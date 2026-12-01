@@ -115,7 +115,12 @@ async function uploadGpx({ file, fields = {}, onProgress }) {
 async function submitBatch() {
   submitUploadButton.disabled = true;
   hideElement(uploadError);
-  const { stoppedBy } = await sendBatch({ entries: batchEntries, uploadFile: uploadGpx });
+  // Named from its file, as one file is by default; the backend would use the GPX's own name.
+  const { stoppedBy } = await sendBatch({
+    entries: batchEntries,
+    uploadFile: ({ file, onProgress }) =>
+      uploadGpx({ file, fields: { name: defaultTourName(file.name) }, onProgress }),
+  });
   const summary = batchSummary(batchEntries);
   if (stoppedBy) {
     const reason = i18n.tApi(stoppedBy);

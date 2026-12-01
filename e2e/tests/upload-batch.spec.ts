@@ -12,13 +12,16 @@ const gpxFile = (name: string) => ({
 });
 const NOT_GPX = { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a gpx') };
 
-// The POST answers 201 with a tour named from the file, and the next list load includes it;
+// The POST answers 201 with a tour named by its name field, and the next list load includes it;
 // `refuse` names files the API turns down, with the error key it answers.
 async function mockUploads(page: Page, tours: MockTour[], refuse: Record<string, string> = {}) {
   const posted: string[] = [];
   await page.route('**/api/v1/tours', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
-    const fileName = /filename="([^"]+)"/.exec(route.request().postData() ?? '')?.[1] ?? '';
+    const body = route.request().postData() ?? '';
+    const fileName = /filename="([^"]+)"/.exec(body)?.[1] ?? '';
+    // The tour is named by the form's name field, as the API does; without one it would not be.
+    const name = /name="name"\r\n\r\n([^\r]*)/.exec(body)?.[1] ?? 'unnamed';
     posted.push(fileName);
     if (fileName in refuse) {
       return route.fulfill({
@@ -29,7 +32,7 @@ async function mockUploads(page: Page, tours: MockTour[], refuse: Record<string,
     }
     const tour = mockTour({
       id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(tours.length).padStart(12, '0')}`,
-      name: fileName.replace(/\.gpx$/i, ''),
+      name,
     });
     tours.push(tour);
     return route.fulfill({
