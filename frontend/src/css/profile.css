@@ -39,7 +39,7 @@
 }
 
 .stats-modal {
-  max-width: 420px;
+  width: min(420px, calc(100vw - 32px));
   text-align: left;
 }
 

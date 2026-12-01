@@ -42,6 +42,8 @@ interface ProfileModal {
     };
     deleteAccountModal: {
       root: Locator;
+      /** The dialog's visible card inside the dimmed overlay. */
+      card: Locator;
       input: Locator;
       confirm: Locator;
     };
@@ -72,6 +74,7 @@ export function initProfileModal(page: Page): ProfileModal {
     },
     deleteAccountModal: {
       root: page.locator('#delete-account-modal'),
+      card: page.locator('#delete-account-modal .modal'),
       input: page.locator('#delete-account-input'),
       confirm: page.locator('#btn-delete-account-confirm'),
     },

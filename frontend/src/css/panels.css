@@ -218,7 +218,10 @@
   border: 1px solid var(--color-border);
   border-radius: 14px;
   padding: 32px 36px;
-  min-width: 300px;
+  /* One readable width for every dialog, 16px clear of the viewport edge at any size. */
+  width: min(440px, calc(100vw - 32px));
+  /* A long unbroken tour name wraps instead of widening the dialog. */
+  overflow-wrap: anywhere;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   text-align: center;
@@ -243,7 +246,7 @@
 }
 
 .help-modal {
-  max-width: 480px;
+  width: min(480px, calc(100vw - 32px));
 }
 
 .help-content {
