@@ -49,6 +49,27 @@ function handleThumbnailErrors({ thumbnail, tile, image }) {
   });
 }
 
+// Each photo's own name ("Photo 3 of 7"), renumbered whenever tiles come or go.
+export function labelThumbnails() {
+  const openers = imageGrid.querySelectorAll('.image-open');
+  openers.forEach((opener, index) => {
+    opener.setAttribute(
+      'aria-label',
+      t('detail.photoAria', { current: index + 1, total: openers.length }),
+    );
+  });
+}
+
+// A button around the image, so the keyboard reaches the lightbox too; the button carries the name.
+function createOpener(image) {
+  const opener = document.createElement('button');
+  opener.type = 'button';
+  opener.className = 'image-open';
+  opener.dataset.testid = 'image-open';
+  opener.addEventListener('click', () => openInLightbox(image));
+  return opener;
+}
+
 export function createImageTile(image) {
   const tile = document.createElement('figure');
   tile.className = 'image-tile';
@@ -57,24 +78,26 @@ export function createImageTile(image) {
   thumbnail.className = 'image-thumb';
   thumbnail.dataset.testid = 'image-thumb';
   thumbnail.src = image.thumbUrl || image.url;
-  thumbnail.alt = t('lightbox.imgAlt');
+  thumbnail.alt = '';
   thumbnail.loading = 'lazy';
   thumbnail.addEventListener('load', () => thumbnail.classList.add('is-loaded'));
-  thumbnail.addEventListener('click', () => openInLightbox(image));
   handleThumbnailErrors({ thumbnail, tile, image });
+  const opener = createOpener(image);
+  opener.appendChild(thumbnail);
 
   const deleteButton = createIconButton({
     className: 'image-delete',
     testId: 'image-delete',
     label: t('detail.deletePhotoAria'),
     glyph: '✕',
-    onClick: (event) => {
+    onClick: async (event) => {
       event.stopPropagation();
-      deleteGalleryPhoto(image, tile);
+      await deleteGalleryPhoto(image, tile);
+      labelThumbnails();
     },
   });
 
-  tile.append(thumbnail, deleteButton);
+  tile.append(opener, deleteButton);
   return tile;
 }
 
@@ -100,6 +123,7 @@ export function renderErrorTile({ tile, message }) {
   );
 
   tile.append(messageElement, actions);
+  labelThumbnails();
 }
 
 export function renderRetryableErrorTile({ tile, message, retryLabel, onRetry }) {
@@ -124,4 +148,5 @@ async function retryTourImages() {
 export function renderGallery(tour) {
   imageGrid.innerHTML = '';
   (tour.images || []).forEach((image) => imageGrid.appendChild(createImageTile(image)));
+  labelThumbnails();
 }

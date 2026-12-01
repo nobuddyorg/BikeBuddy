@@ -66,6 +66,7 @@
   "detail.downloadGpx": "GPX downloaden",
   "detail.deleteTour": "Rit verwijderen",
   "detail.deletePhotoAria": "Foto verwijderen",
+  "detail.photoAria": "Foto {current} van {total}",
   "detail.retryPhotoAria": "Upload opnieuw proberen",
   "detail.dismissPhotoAria": "Verwijderen",
   "detail.photoLoadError": "Foto kon niet worden geladen.",

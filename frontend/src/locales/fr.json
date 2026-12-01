@@ -66,6 +66,7 @@
   "detail.downloadGpx": "Télécharger le GPX",
   "detail.deleteTour": "Supprimer la sortie",
   "detail.deletePhotoAria": "Supprimer la photo",
+  "detail.photoAria": "Photo {current} sur {total}",
   "detail.retryPhotoAria": "Réessayer l'envoi",
   "detail.dismissPhotoAria": "Retirer",
   "detail.photoLoadError": "Impossible de charger la photo.",
