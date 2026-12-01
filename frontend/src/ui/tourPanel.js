@@ -43,6 +43,7 @@ import {
   editDateInput,
   editDescriptionInput,
   editError,
+  submitEditButton,
 } from './dom.js';
 import { openModal, closeModal } from './modal.js';
 import { pushLayer, releaseLayer, syncUrl } from './router.js';
@@ -101,12 +102,18 @@ export function closeDetailPanel() {
   if (focusWasInPanel) focusTourRow(closedTourId);
 }
 
+// The tour whose unsaved edits the form still holds: closing keeps them until a save succeeds.
+let draftTourId = null;
+
 export function openEdit() {
   const tour = selectedTour();
   if (!tour) return;
-  editNameInput.value = tour.name || '';
-  editDateInput.value = toDateInputValue(tour.createdAt);
-  editDescriptionInput.value = tour.description || '';
+  if (draftTourId !== tour.id) {
+    editNameInput.value = tour.name || '';
+    editDateInput.value = toDateInputValue(tour.createdAt);
+    editDescriptionInput.value = tour.description || '';
+    draftTourId = tour.id;
+  }
   hideElement(editError);
   openModal(editModal);
 }
@@ -123,9 +130,19 @@ function showEditError(message) {
 export async function submitEdit(event) {
   event.preventDefault();
   const tour = selectedTour();
-  if (!tour) return;
+  if (!tour || submitEditButton.disabled) return;
 
   hideElement(editError);
+  // Busy until answered, so a second click or Enter cannot send the PATCH twice.
+  submitEditButton.disabled = true;
+  try {
+    await saveEdit(tour);
+  } finally {
+    submitEditButton.disabled = false;
+  }
+}
+
+async function saveEdit(tour) {
   const { response, networkError } = await apiRequest(`/api/v1/tours/${tour.id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -152,6 +169,7 @@ export async function submitEdit(event) {
     description: updated.description,
     createdAt: updated.createdAt,
   });
+  draftTourId = null;
   closeEdit();
   announce(TOURS_CHANGED);
   renderDetailPanel(tour);

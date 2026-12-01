@@ -241,12 +241,9 @@ function wireModals() {
     closeButton: dom.closeProfileButton,
     onClose: closeProfile,
   });
-  wireModalClose({ modal: dom.editModal, closeButton: dom.closeEditButton, onClose: closeEdit });
-  wireModalClose({
-    modal: dom.uploadModal,
-    closeButton: dom.closeUploadButton,
-    onClose: closeUpload,
-  });
+  // Form dialogs ignore the backdrop: a stray click must not throw typed text away (#778).
+  dom.closeEditButton.addEventListener('click', closeEdit);
+  dom.closeUploadButton.addEventListener('click', closeUpload);
   wireModalClose({
     modal: dom.statsModal,
     closeButton: dom.closeStatsButton,

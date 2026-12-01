@@ -7,6 +7,8 @@ interface UploadModal {
   (): Locator;
   /** High-level interactions. */
   do: {
+    /** Clicks the dimmed area beside the dialog. */
+    clickBackdrop(): Promise<void>;
     setName(name: string): Promise<void>;
     setDescription(description: string): Promise<void>;
     pickFile(file: FileInput): Promise<void>;
@@ -41,6 +43,7 @@ export function initUploadModal(page: Page): UploadModal {
     },
   };
   const interactions = {
+    clickBackdrop: async () => root.click({ position: { x: 5, y: 5 } }),
     setName: async (name: string) => locators.name.fill(name),
     setDescription: async (description: string) => locators.description.fill(description),
     pickFile: async (file: FileInput) => locators.file.setInputFiles(file),

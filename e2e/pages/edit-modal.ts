@@ -5,10 +5,13 @@ interface EditModal {
   (): Locator;
   /** High-level interactions. */
   do: {
+    /** Clicks the dimmed area beside the dialog. */
+    clickBackdrop(): Promise<void>;
     setName(name: string): Promise<void>;
     setDescription(description: string): Promise<void>;
     setDate(date: string): Promise<void>;
     submit(): Promise<void>;
+    close(): Promise<void>;
   };
   /** Raw locators. */
   locators: {
@@ -18,6 +21,7 @@ interface EditModal {
     error: Locator;
     buttons: {
       submit: Locator;
+      close: Locator;
     };
   };
 }
@@ -31,13 +35,16 @@ export function initEditModal(page: Page): EditModal {
     error: page.locator('#edit-error'),
     buttons: {
       submit: page.locator('#btn-submit-edit'),
+      close: page.locator('#btn-close-edit'),
     },
   };
   const interactions = {
+    clickBackdrop: async () => root.click({ position: { x: 5, y: 5 } }),
     setName: async (name: string) => locators.name.fill(name),
     setDescription: async (description: string) => locators.description.fill(description),
     setDate: async (date: string) => locators.date.fill(date),
     submit: async () => locators.buttons.submit.click(),
+    close: async () => locators.buttons.close.click(),
   };
   return Object.assign(() => root, { locators, do: interactions });
 }

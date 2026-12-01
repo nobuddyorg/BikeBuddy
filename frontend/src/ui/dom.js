@@ -140,6 +140,7 @@ export const lightboxNextButton = byId('btn-lightbox-next');
 // Edit modal
 export const editModal = byId('edit-modal');
 export const closeEditButton = byId('btn-close-edit');
+export const submitEditButton = byId('btn-submit-edit');
 export const editForm = byId('edit-form');
 export const editNameInput = byId('edit-name');
 export const editDateInput = byId('edit-date');

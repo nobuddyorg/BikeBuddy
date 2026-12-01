@@ -38,9 +38,10 @@ function resetUploadForm() {
   submitUploadButton.disabled = true;
 }
 
+// The form keeps what was typed and chosen until an upload succeeds (#778).
 export function openUpload() {
   if (!state.user) return;
-  resetUploadForm();
+  hideElement(uploadError);
   openModal(uploadModal);
 }
 
@@ -105,6 +106,7 @@ export async function submitUpload(event) {
     return;
   }
   // The tour exists now: nothing below may offer the upload again.
+  resetUploadForm();
   closeUpload();
   toast(t('toast.tourUploaded'), { type: 'success' });
   await loadTours();
