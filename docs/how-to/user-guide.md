@@ -24,7 +24,8 @@ The tour appears in the sidebar and on the map; the view jumps to its route.
 
 ## Find a tour
 
-- **Search**: type in the sidebar search box — fuzzy matching on the tour name.
+- **Search**: type in the sidebar search box — fuzzy matching on the tour name, and exact
+  substrings of the description (the matching part is shown under the row).
 - **Sort**: use the dropdown — by date, name, or length, ascending or descending.
 
 ## Read the map
