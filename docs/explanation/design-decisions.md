@@ -518,32 +518,25 @@ build until someone bumps it on purpose (#566):
 
 Current overrides: `functions/` and `frontend/` pin `qs` to `^6.17.1`,
 because Stryker's `typed-rest-client` pins a vulnerable `qs` exactly
-(GHSA-x5fp-wj9c-mxmx, GHSA-4mjr-xmp4-gh2g, GHSA-6pq8-jhm2-2vcw). `e2e/` needs
-none: `@lhci/cli` 0.16 no longer pulls `tmp` and requires a fixed `uuid` itself,
-and its Lighthouse 13 runs `puppeteer-core` 25, whose `@puppeteer/browsers` 3
+(GHSA-x5fp-wj9c-mxmx, GHSA-4mjr-xmp4-gh2g, GHSA-6pq8-jhm2-2vcw). `e2e/` pins
+`basic-ftp` to `^6.2.6`, because `@lhci/cli` → `proxy-agent` → `get-uri` still
+requires `^5` (GHSA-c475-qrg2-pj4r, GHSA-5pm8-86m8-9m6r, GHSA-r4jh-29pc-gfqr);
+6.0.0's only breaking change refuses separate FTP transfer hosts by default.
+`@lhci/cli` 0.16 no longer pulls `tmp` and requires a fixed `uuid` itself, and
+its Lighthouse 13 runs `puppeteer-core` 25, whose `@puppeteer/browsers` 3
 dropped `extract-zip` (GHSA-jmr9-qjv8-65gv, GHSA-7pqw-9j4j-h8q3).
 
-Accepted risk, all dev tooling that never reaches production, checked November
+Accepted risk, all dev tooling that never reaches production, checked December
 2026:
 
-- `minimatch` 10 (GHSA-g3hv-75wg-m249) under ESLint, typescript-eslint and
-  Stryker in all three packages. The fix is 11.0.1, a major that removes
-  `makeRe()`, `Minimatch#regexp` and the `AST` class, and the latest release of
-  every parent still requires `^10`/`~10.2.4`, so an override would force a
-  major under the linters and the mutation runner. The amplification needs an
-  attacker-supplied pattern at `optimizationLevel` 2; the patterns here come
-  from the repo's own configs. Look again when ESLint or Stryker moves to
-  `minimatch` 11.
-- `basic-ftp` 5 (GHSA-c475-qrg2-pj4r) under `@lhci/cli` → `proxy-agent` →
-  `pac-proxy-agent` → `get-uri`. The fix is in 6.2.1, and even the newest
-  `get-uri` requires `^5`. It parses FTP directory listings; Lighthouse CI
-  never fetches an `ftp:` PAC file. Look again when `get-uri` moves to
-  `basic-ftp` 6.
-- `glob` 13 (GHSA-3g3m-2fjr-6pw4) under `lighthouse` → `@sentry/node` →
-  `@sentry/bundler-plugins`, which requires `^13.0.6`; the fix is 14.0.2. Those
-  are build-time bundler plugins, and Lighthouse loads Sentry only with
-  `enableErrorReporting`, off unless someone opts in. Look again when
-  `lighthouse` bumps `@sentry/node`.
+- `minimatch` 10 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) under Stryker in
+  `functions/` and `frontend/`; ESLint, typescript-eslint and SonarJS are on
+  `minimatch` 11 already. The fixes are in 11.0.1 and 11.0.8, a major that
+  removes `makeRe()`, `Minimatch#regexp` and the `AST` class, and the latest
+  Stryker still requires `~10.2.4`, so an override would force a major under
+  the mutation runner. The amplification needs an attacker-supplied pattern at
+  `optimizationLevel` 2, and Stryker never calls `escape()`; its patterns come
+  from the repo's own configs. Look again when Stryker moves to `minimatch` 11.
 
 Pinned tools outside a lockfile: Azure Functions Core Tools is installed as
 `azure-functions-core-tools@4.13.0` in CI and deploy, because 4.14.0 ships an
