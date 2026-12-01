@@ -97,13 +97,7 @@
         >
           ?
         </button>
-        <button
-          id="btn-upload"
-          class="btn btn-secondary"
-          disabled
-          data-i18n="nav.upload"
-          data-i18n-title="nav.uploadDisabledTitle"
-        ></button>
+        <button id="btn-upload" class="btn btn-secondary hidden" data-i18n="nav.upload"></button>
         <button id="btn-login" class="btn btn-primary" data-i18n="nav.signIn"></button>
         <div id="user-menu" class="user-menu hidden">
           <button id="btn-profile" class="btn btn-ghost"></button>
@@ -117,11 +111,11 @@
         <div class="sidebar-header">
           <div class="sidebar-header-title">
             <h2 id="sidebar-title" data-i18n="sidebar.myTours"></h2>
-            <span id="tour-count" class="badge">0</span>
+            <span id="tour-count" class="badge hidden">0</span>
             <button
               id="btn-stats-header"
               type="button"
-              class="btn btn-ghost stats-header-btn"
+              class="btn btn-ghost stats-header-btn hidden"
               data-i18n-aria-label="stats.openAria"
               data-i18n-title="stats.openAria"
             >
@@ -135,8 +129,16 @@
           ></button>
         </div>
 
+        <!-- The first thing a visitor sees: what BikeBuddy is, before asking them to sign in (#775). -->
         <div id="auth-prompt" class="auth-prompt">
-          <p data-i18n="sidebar.signInPrompt"></p>
+          <h2 class="auth-pitch-title" data-i18n="signedOut.title"></h2>
+          <p class="auth-pitch-lead" data-i18n="help.a1"></p>
+          <ul class="auth-pitch-points">
+            <li data-i18n="signedOut.pointRoutes"></li>
+            <li data-i18n="signedOut.pointPhotos"></li>
+            <li data-i18n="signedOut.pointData"></li>
+          </ul>
+          <p data-i18n="signedOut.signInNote"></p>
           <button
             class="btn btn-primary btn-full"
             id="btn-login-sidebar"
@@ -152,6 +154,11 @@
               data-i18n="privacy.title"
             ></a>
           </p>
+          <!-- Signed out there is no profile, whose menu otherwise holds the language. -->
+          <label class="auth-language">
+            <span data-i18n="signedOut.language"></span>
+            <select id="signed-out-language"></select>
+          </label>
         </div>
 
         <div id="tour-loading" class="tour-loading hidden">

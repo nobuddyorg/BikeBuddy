@@ -32,6 +32,10 @@ interface MainPage {
   locators: {
     userMenu: Locator;
     authPrompt: Locator;
+    /** The signed-out pitch's heading: what BikeBuddy is. */
+    authPitchTitle: Locator;
+    /** The signed-out prompt's language choice. */
+    signedOutLanguage: Locator;
     /** Error toasts (role=alert) currently shown. */
     alerts: Locator;
     /** Action buttons (Undo) on the toasts currently shown. */
@@ -53,6 +57,8 @@ interface MainPage {
       profile: Locator;
       help: Locator;
       stats: Locator;
+      /** The sidebar header's stats button (desktop). */
+      statsHeader: Locator;
       mapExpand: Locator;
       mobileMapFab: Locator;
     };
@@ -71,6 +77,8 @@ export function initMainPage(page: Page): MainPage {
   const locators = {
     userMenu: page.locator('#user-menu'),
     authPrompt: page.locator('#auth-prompt'),
+    authPitchTitle: page.locator('#auth-prompt h2'),
+    signedOutLanguage: page.locator('#signed-out-language'),
     alerts: page.locator('#toasts').getByRole('alert'),
     toastActions: page.locator('#toasts').getByTestId('toast-action'),
     toasts: page.locator('#toasts > *'),
@@ -87,6 +95,7 @@ export function initMainPage(page: Page): MainPage {
       profile: page.locator('#btn-profile'),
       help: page.locator('#btn-help'),
       stats: page.locator('#btn-stats-header, #btn-stats').filter({ visible: true }).first(),
+      statsHeader: page.locator('#btn-stats-header'),
       mapExpand: page.locator('#btn-map-expand'),
       mobileMapFab: page.locator('#btn-mobile-map-fab'),
     },

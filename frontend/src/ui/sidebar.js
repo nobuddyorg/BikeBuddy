@@ -27,6 +27,8 @@ import {
   selectionCount,
   deleteSelectedButton,
   authPrompt,
+  tourCountBadge,
+  statsHeaderButton,
 } from './dom.js';
 
 const t = i18n.t;
@@ -98,6 +100,9 @@ export function renderSidebar() {
   });
 
   setVisible(authPrompt, !signedIn);
+  // Signed out, a 0 would read as "no tours" and the stats would open on nothing.
+  setVisible(tourCountBadge, signedIn);
+  setVisible(statsHeaderButton, signedIn);
   setVisible(tourLoading, loading);
   setVisible(tourLoadError, failed);
   setVisible(noToursState, empty);

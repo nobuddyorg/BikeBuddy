@@ -35,6 +35,7 @@ import {
   languageSearchInput,
   languageList,
   languageSwitcher,
+  signedOutLanguageSelect,
 } from './dom.js';
 
 const t = i18n.t;
@@ -117,6 +118,17 @@ export function setupLanguageSwitcher() {
     },
   });
   languageSearchInput.addEventListener('input', showMatchingLanguages);
+}
+
+// Signed out the choice is this browser's alone; an account's own language still wins at sign-in.
+export function setupSignedOutLanguage() {
+  signedOutLanguageSelect.append(
+    ...SUPPORTED_LOCALES.map(({ code, label, flag }) => new Option(`${flag} ${label}`, code)),
+  );
+  signedOutLanguageSelect.value = i18n.getLocale();
+  signedOutLanguageSelect.addEventListener('change', () =>
+    i18n.setLanguage(signedOutLanguageSelect.value),
+  );
 }
 
 // applyI18n translates these labels like the static markup.

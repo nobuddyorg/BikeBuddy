@@ -56,6 +56,7 @@ import { mapExpandControl, mapExpandTransition } from './lib/layout.js';
 import {
   populateSortSelect,
   setupLanguageSwitcher,
+  setupSignedOutLanguage,
   setupSortMenu,
   setupLineStyleMenu,
 } from './ui/menus.js';
@@ -313,6 +314,7 @@ async function start() {
     document.body.classList.remove('i18n-loading');
   }
   setupLanguageSwitcher();
+  setupSignedOutLanguage();
   setupSortMenu();
   setupLineStyleMenu();
   await initAuth();

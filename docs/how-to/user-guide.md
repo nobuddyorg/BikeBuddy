@@ -5,7 +5,9 @@ a quick version of this.
 
 ## Sign in
 
-Click **Sign In**. Signing in saves your tours to your account. (Locally the app
+Click **Sign In**. Signing in saves your tours to your account; sign-in runs
+through Microsoft, and the account is created on your first sign-in. Before
+signing in you can pick the language under the sign-in button. (Locally the app
 auto-signs-in as a dev user.)
 
 ## Your account

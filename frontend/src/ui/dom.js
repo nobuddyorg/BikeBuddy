@@ -23,6 +23,7 @@ export const tourCountBadge = byId('tour-count');
 export const selectModeButton = byId('btn-select-mode');
 export const authPrompt = byId('auth-prompt');
 export const sidebarSignInButton = byId('btn-login-sidebar');
+export const signedOutLanguageSelect = byId('signed-out-language');
 export const tourLoading = byId('tour-loading');
 export const tourControls = byId('tour-controls');
 export const tourSearchInput = byId('tour-search');

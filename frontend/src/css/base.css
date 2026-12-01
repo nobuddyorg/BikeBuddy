@@ -211,6 +211,43 @@ body.modal-open {
   font-size: 13px;
 }
 
+.auth-pitch-title {
+  color: var(--color-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.auth-pitch-lead {
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.auth-pitch-points {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 20px;
+}
+
+.auth-pitch-points li::marker {
+  color: var(--color-primary);
+}
+
+.auth-language {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-language select {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  color: var(--color-text);
+  font: inherit;
+}
+
 .tour-controls {
   display: flex;
   flex-direction: column;

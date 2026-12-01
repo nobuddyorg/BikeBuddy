@@ -294,12 +294,9 @@ export function renderNavAuth() {
   const signedIn = !!state.user;
   setVisible(signInButton, !signedIn);
   setVisible(userMenu, signedIn);
-  uploadButton.disabled = !signedIn;
-  if (!signedIn) {
-    uploadButton.title = t('nav.uploadDisabledTitle');
-    return;
-  }
-  uploadButton.removeAttribute('title');
+  // Hidden, not disabled: signed out it could only explain itself in a tooltip touch never shows.
+  setVisible(uploadButton, signedIn);
+  if (!signedIn) return;
   const avatarInitials = initials(state.user.name || state.user.email);
   profileButton.textContent = avatarInitials;
   profileButton.setAttribute('aria-label', `${avatarInitials}, ${t('nav.profileAria')}`);
