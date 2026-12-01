@@ -73,3 +73,20 @@ describe('opacityToPercent / percentToOpacity', () => {
     expect(percentToOpacity(35)).toBe(0.35);
   });
 });
+
+describe('DEFAULT_LINE_STYLE', () => {
+  // OpenStreetMap draws roads in orange, salmon, yellow and pink: a ride on a road must not blend
+  // into it (#781).
+  it('is a blue, outside the base map’s road hues', () => {
+    const [red, green, blue] = [1, 3, 5].map((start) =>
+      parseInt(DEFAULT_LINE_STYLE.color.slice(start, start + 2), 16),
+    );
+    expect(blue).toBeGreaterThan(green);
+    expect(green).toBeGreaterThan(red);
+  });
+
+  it('is at least as heavy and opaque as a main road', () => {
+    expect(DEFAULT_LINE_STYLE.weight).toBeGreaterThanOrEqual(4);
+    expect(DEFAULT_LINE_STYLE.opacity).toBeGreaterThanOrEqual(0.9);
+  });
+});
