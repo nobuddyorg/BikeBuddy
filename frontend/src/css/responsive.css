@@ -45,6 +45,16 @@
     z-index: 900;
   }
 
+  /* Full width, above the 52px map button instead of over it. */
+  .toasts {
+    left: 16px;
+    bottom: 84px;
+  }
+
+  .toast {
+    max-width: none;
+  }
+
   /* No header row on mobile: long-press enters select mode (ui/tourGestures.js). */
   .sidebar-header {
     display: none;

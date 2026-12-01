@@ -46,6 +46,7 @@ const PRECACHE_URLS = [
   'lib/layout.js',
   'lib/lineStyle.js',
   'lib/mapData.js',
+  'lib/pausableTimer.js',
   'lib/pendingActions.js',
   'lib/markup.js',
   'lib/pinLayout.js',

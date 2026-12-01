@@ -20,8 +20,11 @@
   font-size: 13px;
   color: var(--color-text);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-  cursor: pointer;
-  max-width: 320px;
+  max-width: 360px;
+}
+
+.toast-message {
+  flex: 1;
 }
 
 .toast-error {
@@ -32,16 +35,45 @@
   border-left-color: #10b981;
 }
 
+/* A real button, 44px tall (WCAG 2.5.5), in the text shade of the brand colour (4.5:1). */
 .toast-action {
   flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  color: var(--color-primary-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toast-action:hover {
+  border-color: var(--color-primary);
+}
+
+.toast-close {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin: -10px -14px -10px -8px;
   background: none;
   border: none;
-  padding: 0;
-  color: var(--color-primary);
+  color: var(--color-text-muted);
   font: inherit;
-  font-weight: 600;
   cursor: pointer;
-  text-decoration: underline;
+}
+
+.toast-close svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: auto;
+}
+
+.toast-close:hover {
+  color: var(--color-text);
 }
 
 .btn-avatar {

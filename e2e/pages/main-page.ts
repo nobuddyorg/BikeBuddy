@@ -20,6 +20,8 @@ interface MainPage {
     forgetLocalSettings(): Promise<void>;
     /** Clicks Undo on the newest toast that offers it. */
     undo(): Promise<void>;
+    /** Closes the newest toast through its own close button. */
+    dismissToast(): Promise<void>;
     /** Plays the browser hiding the page (tab switch, app switcher), then bringing it back. */
     hidePage(): Promise<void>;
     showPage(): Promise<void>;
@@ -34,6 +36,10 @@ interface MainPage {
     alerts: Locator;
     /** Action buttons (Undo) on the toasts currently shown. */
     toastActions: Locator;
+    /** Every toast currently shown, newest last. */
+    toasts: Locator;
+    /** The close buttons of the toasts currently shown. */
+    toastCloseButtons: Locator;
     sidebar: Locator;
     sidebarTitle: Locator;
     /** Links to the privacy notice (#542), each opening it in a new tab. */
@@ -67,6 +73,8 @@ export function initMainPage(page: Page): MainPage {
     authPrompt: page.locator('#auth-prompt'),
     alerts: page.locator('#toasts').getByRole('alert'),
     toastActions: page.locator('#toasts').getByTestId('toast-action'),
+    toasts: page.locator('#toasts > *'),
+    toastCloseButtons: page.locator('#toasts').getByTestId('toast-close'),
     sidebar: page.locator('#sidebar'),
     sidebarTitle: page.locator('#sidebar-title'),
     privacyLinks: {
@@ -98,6 +106,7 @@ export function initMainPage(page: Page): MainPage {
     openMobileMap: async () => locators.buttons.mobileMapFab.click(),
     forgetLocalSettings: async () => page.evaluate(() => localStorage.clear()),
     undo: async () => locators.toastActions.last().click(),
+    dismissToast: async () => locators.toastCloseButtons.last().click(),
     hidePage: async () => setVisibility(page, 'hidden'),
     showPage: async () => setVisibility(page, 'visible'),
     uploadGpx: async ({ name, gpx }: { name: string; gpx: string }) => {
