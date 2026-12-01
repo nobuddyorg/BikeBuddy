@@ -1,3 +1,10 @@
+/* Three columns leave a sliver of map below ~1100px: an open tour takes the list's place (#770). */
+@media (min-width: 769px) and (max-width: 1099px) {
+  .app-layout:has(.detail-panel:not(.hidden)) .sidebar {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   /* On mobile the page scrolls, not the panes: the list is the home screen. */
   body {
@@ -77,21 +84,6 @@
   /* Icon-only here; each button's data-i18n-aria-label keeps its name. */
   .selection-bar-actions .btn-label {
     display: none;
-  }
-
-  /* Icon-only here too; each <label>'s data-i18n-aria-label keeps its name. */
-  .toggle-label-text {
-    display: none;
-  }
-
-  .pin-toggle {
-    padding: 7px;
-  }
-
-  /* Squares up with the expand button once its label is hidden. */
-  #btn-line-style {
-    width: 34px;
-    padding: 0;
   }
 
   /* Off-screen until expanded (.map-expanded) or moved into the detail panel (.in-detail). */

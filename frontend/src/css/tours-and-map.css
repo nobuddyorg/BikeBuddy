@@ -166,6 +166,8 @@
 .map-container {
   flex: 1;
   position: relative;
+  /* The toolbar sizes itself to this pane, not the viewport (#770). */
+  container: map / inline-size;
 }
 
 #map {
@@ -213,6 +215,24 @@
 .pin-toggle input {
   cursor: pointer;
   accent-color: var(--color-primary);
+}
+
+/* A narrow map pane keeps its toolbar icon-only, clear of the zoom control; each control's
+   data-i18n-aria-label keeps its name. */
+@container map (max-width: 640px) {
+  .toggle-label-text {
+    display: none;
+  }
+
+  .pin-toggle {
+    padding: 7px;
+  }
+
+  /* Squares up with the expand button once its label is hidden. */
+  #btn-line-style {
+    width: 34px;
+    padding: 0;
+  }
 }
 
 .line-style-wrap {

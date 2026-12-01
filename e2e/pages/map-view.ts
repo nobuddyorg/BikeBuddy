@@ -15,6 +15,12 @@ interface MapView {
   };
   /** Raw locators. */
   locators: {
+    /** The map pane: the Leaflet map plus its toolbar and overlays. */
+    pane: Locator;
+    /** In view, photo pins, line style and expand, top right. */
+    toolbar: Locator;
+    /** Leaflet's own +/- control, top left. */
+    zoomControl: Locator;
     empty: Locator;
     loadError: Locator;
     buttons: {
@@ -31,6 +37,9 @@ interface MapView {
 export function initMapView(page: Page): MapView {
   const root = page.locator('#map');
   const locators = {
+    pane: page.locator('#map-container'),
+    toolbar: page.locator('#map-toolbar'),
+    zoomControl: root.locator('.leaflet-control-zoom'),
     empty: page.locator('#map-empty'),
     loadError: page.locator('#map-load-error'),
     buttons: {
