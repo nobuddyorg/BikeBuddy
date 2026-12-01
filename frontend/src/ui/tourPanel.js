@@ -27,6 +27,7 @@ import {
   showElement,
   hideElement,
   isHidden,
+  focusTourRow,
   mapEmptyOverlay,
   mobileMapButton,
   detailPanel,
@@ -69,6 +70,8 @@ export async function selectTour(tourId) {
   state.selectedTourId = tourId;
   announce(TOURS_CHANGED);
   renderDetailPanel(tour);
+  // The list re-render took the focused row with it; the heading also announces the tour.
+  detailName.focus();
   // Pushed after the URL shows the tour, so Back closes the panel and keeps the selection.
   // Switching tours in an open panel reuses its entry, so one Back always closes it.
   if (!panelWasOpen) pushLayer(closeDetailPanel);
@@ -82,6 +85,8 @@ export async function selectTour(tourId) {
 
 // Only "Show all tours" (desktop) or reopening the map (mobile) singles out a tour again.
 export function closeDetailPanel() {
+  const closedTourId = state.selectedTourId;
+  const focusWasInPanel = detailPanel.contains(document.activeElement);
   hideElement(detailPanel);
   releaseLayer(closeDetailPanel);
   const wasMobile = isMobileLayout();
@@ -93,6 +98,7 @@ export function closeDetailPanel() {
   if (!wasMobile) redrawAllRoutesInPlace();
   showElement(mobileMapButton);
   refreshMapSize();
+  if (focusWasInPanel) focusTourRow(closedTourId);
 }
 
 export function openEdit() {

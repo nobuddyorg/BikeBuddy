@@ -173,3 +173,25 @@ export const statsLongestButton = byId('btn-stats-longest');
 export const statsLongestDetail = byId('stats-longest-detail');
 export const statsEmpty = byId('stats-empty');
 export const statsPerYear = byId('stats-per-year');
+
+// Focus targets in the tour list, for the moments a re-render or a closing panel would drop focus.
+const isRendered = (element) => element.offsetParent !== null;
+const tourRowContents = () => [...tourList.querySelectorAll('.tour-item-content')];
+
+export function focusTourRow(tourId) {
+  byId(`tour-item-${tourId}`)?.querySelector('.tour-item-content')?.focus();
+}
+
+/** Where the first of these tours sits in the rendered list, or -1. */
+export function tourRowIndex(tourIds) {
+  return tourRowContents().findIndex((row) =>
+    tourIds.some((tourId) => row.parentElement.id === `tour-item-${tourId}`),
+  );
+}
+
+// The row that took that place, else the last row, else search, else the empty list's upload.
+export function focusTourRowAt(index) {
+  const rows = tourRowContents();
+  const candidates = [rows[index], rows.at(-1), tourSearchInput, sidebarUploadButton];
+  candidates.find((candidate) => candidate && isRendered(candidate))?.focus();
+}

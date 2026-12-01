@@ -9,6 +9,7 @@ import { closeDetailPanel } from './tourPanel.js';
 import { confirmDialog } from './confirm.js';
 import { scheduleUndoable } from './undoableAction.js';
 import { announce, TOURS_CHANGED } from './events.js';
+import { focusTourRowAt, tourRowIndex } from './dom.js';
 
 const t = i18n.t;
 
@@ -51,11 +52,14 @@ async function deleteOnServer(tours) {
 // The tour objects themselves, so Undo restores them without a re-fetch.
 function scheduleTourRemoval(tours) {
   const ids = tours.map((tour) => tour.id);
+  const rowIndex = tourRowIndex(ids);
   state.tours = removeToursById(state.tours, ids);
   ids.forEach((id) => state.selectedIds.delete(id));
   if (ids.includes(state.selectedTourId)) closeDetailPanel();
   state.selectMode = false;
   showTours();
+  // The confirmation returned focus to a control that is gone now (#771).
+  focusTourRowAt(Math.max(rowIndex, 0));
 
   scheduleUndoable({
     keys: ids.map(tourKey),
