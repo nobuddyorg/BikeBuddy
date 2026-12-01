@@ -79,20 +79,24 @@ describe('formatElevation', () => {
 });
 
 describe('formatDuration', () => {
+  // Intl may put a no-break space between number and unit; only the words matter here.
+  const duration = (seconds, locale) => formatDuration(seconds, locale).replace(/\s/gu, ' ');
+
   it('formats under an hour as minutes only', () => {
-    expect(formatDuration(45 * 60, EN)).toBe('45m');
+    expect(duration(45 * 60, EN)).toBe('45 mins');
   });
 
   it('formats an hour or more as hours and minutes', () => {
-    expect(formatDuration(2 * 3600 + 15 * 60, EN)).toBe('2h 15m');
+    expect(duration(2 * 3600 + 15 * 60, EN)).toBe('2 hrs 15 mins');
   });
 
-  it('uses the locale’s units', () => {
-    expect(formatDuration(2 * 3600 + 15 * 60, 'fr-FR')).toBe('2h 15min');
+  it('abbreviates both units alike and joins them without a comma (#783)', () => {
+    expect(duration(3600 + 59 * 60, DE)).toBe('1 Std. 59 Min.');
+    expect(duration(2 * 3600 + 15 * 60, 'fr-FR')).toBe('2 h 15 min');
   });
 
   it('rounds to the nearest minute', () => {
-    expect(formatDuration(90, EN)).toBe('2m'); // 1.5 min rounds up
+    expect(duration(90, EN)).toBe('2 mins'); // 1.5 min rounds up
   });
 
   it('returns an em dash for null (unknown, not zero)', () => {

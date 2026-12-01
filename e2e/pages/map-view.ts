@@ -26,6 +26,11 @@ interface MapView {
     buttons: {
       retry: Locator;
     };
+    lineStyle: {
+      button: Locator;
+      width: Locator;
+      reset: Locator;
+    };
     pins: {
       toggle: Locator;
       toggleInput: Locator;
@@ -44,6 +49,11 @@ export function initMapView(page: Page): MapView {
     loadError: page.locator('#map-load-error'),
     buttons: {
       retry: page.locator('#btn-retry-map'),
+    },
+    lineStyle: {
+      button: page.locator('#btn-line-style'),
+      width: page.locator('#line-style-width'),
+      reset: page.locator('#btn-line-style-reset'),
     },
     pins: {
       toggle: page.locator('#pin-toggle'),

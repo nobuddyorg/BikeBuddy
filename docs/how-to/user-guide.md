@@ -40,7 +40,11 @@ uploaded; press **Upload** again later to send only those.
 ## Read the map
 
 - Each tour draws as a line showing where you rode.
-- Click a tour to focus it; **Show All Tours** restores every route on the map.
+- Click a tour to focus it; **Back to all tours** restores every route on the map,
+  and **Fit all tours** zooms the map out to all of them. Deleting a tour leaves
+  the map where it is.
+- **Line style** (top right of the map) sets the colour, width and opacity of
+  every route; **Reset to default** brings back the original look.
 - Toggle **In view** (top right of the map) to show only the tours visible in
   the current map view — useful once you have tours from many different places
   and want the sidebar list to match what you're looking at.

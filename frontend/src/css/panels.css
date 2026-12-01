@@ -91,7 +91,7 @@
   white-space: normal;
 }
 
-.detail-actions .btn-danger {
+.detail-actions .btn-danger-quiet {
   grid-column: 1 / -1;
 }
 
@@ -159,6 +159,17 @@
   height: 16px;
 }
 
+/* Already behind a confirmation, so it need not be the loudest button in its group. */
+.btn-danger-quiet {
+  background: transparent;
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-text);
+}
+
+.btn-danger-quiet:hover:not(:disabled) {
+  background: var(--color-surface-2);
+}
+
 .btn-danger:hover:not(:disabled) {
   background: var(--color-danger-strong-hover);
   border-color: var(--color-danger-strong-hover);
@@ -197,6 +208,18 @@
 .btn-full {
   width: 100%;
   text-align: center;
+}
+
+#tour-pager-prev svg,
+#tour-pager-next svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Disabled pager arrows fade further than .btn's 0.4, beside an enabled one that is muted too. */
+#tour-pager-prev:disabled,
+#tour-pager-next:disabled {
+  opacity: 0.25;
 }
 
 /* Icon-only buttons whose glyph is smaller than the 44x44 hit-area floor (WCAG 2.5.5). */

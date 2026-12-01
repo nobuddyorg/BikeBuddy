@@ -21,6 +21,13 @@
   font-size: 0.85rem;
 }
 
+/* Shows the button opens a menu. */
+.lang-btn .lang-chevron {
+  width: 12px;
+  height: 12px;
+  transform: rotate(90deg);
+}
+
 .lang-menu {
   /* Fixed, centred on the modal card by ui/menus.js rather than on the narrow switcher. */
   position: fixed;
@@ -108,4 +115,17 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Dropzone copy: "drag or click" for a mouse, "tap" for touch. */
+@media (pointer: coarse) {
+  .pointer-fine-only {
+    display: none;
+  }
+}
+
+@media not (pointer: coarse) {
+  .pointer-coarse-only {
+    display: none;
+  }
 }

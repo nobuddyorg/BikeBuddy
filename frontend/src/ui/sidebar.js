@@ -86,9 +86,8 @@ function renderShowAllButton(hasTours) {
   setVisible(showAllButton, hasTours);
   const selectedTour = hasTours && state.tours.find((tour) => tour.id === state.selectedTourId);
   showAllButton.classList.toggle('active', Boolean(selectedTour));
-  showAllButton.textContent = selectedTour
-    ? t('tours.showAllFiltered', { name: selectedTour.name })
-    : t('tours.showAll');
+  // With a tour open it leaves that tour; otherwise it only re-fits the map to every route.
+  showAllButton.textContent = selectedTour ? t('tours.backToAll') : t('tours.fitAll');
 }
 
 export function renderSidebar() {

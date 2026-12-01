@@ -15,6 +15,7 @@ import { hasAuthResponse } from './lib/authFlow.js';
 import {
   openProfile,
   saveProfileName,
+  updateSaveNameState,
   downloadMyData,
   deleteMyAccount,
   closeProfile,
@@ -116,6 +117,7 @@ function wireAccount() {
   dom.signOutButton.addEventListener('click', signOut);
   dom.profileButton.addEventListener('click', openProfile);
   dom.profileNameForm.addEventListener('submit', saveProfileName);
+  dom.profileNameInput.addEventListener('input', updateSaveNameState);
   dom.exportDataButton.addEventListener('click', downloadMyData);
   dom.deleteAccountButton.addEventListener('click', openDeleteAccountModal);
   dom.deleteAccountInput.addEventListener('input', updateDeleteAccountConfirmState);

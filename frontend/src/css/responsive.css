@@ -81,6 +81,16 @@
     display: inline-flex;
   }
 
+  /* The phone has no In view, Select or Fit all tours: its own gestures come first in help. */
+  .help-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .help-content .help-mobile {
+    order: -1;
+  }
+
   /* The ? glyph is too small at .btn's base size inside its 44px target. */
   #btn-help {
     font-size: 18px;

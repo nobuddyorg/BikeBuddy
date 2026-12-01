@@ -56,8 +56,8 @@ describe('format (properties)', () => {
   it('formatDuration rounds to minutes and splits them into hours and minutes', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 10 * 24 * 3600 }), (seconds) => {
-        const text = formatDuration(seconds, 'en-GB');
-        const match = /^(?:(\d+)h )?(\d+)m$/.exec(text);
+        const text = formatDuration(seconds, 'en-GB').replace(/\s/gu, ' ');
+        const match = /^(?:(\d+) hrs? )?(\d+) mins?$/.exec(text);
         expect(match).not.toBeNull();
         const [, hours = '0', minutes] = match;
         expect(Number(minutes)).toBeLessThan(60);

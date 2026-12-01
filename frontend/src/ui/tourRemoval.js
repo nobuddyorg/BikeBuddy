@@ -4,7 +4,7 @@ import { runWithConcurrency } from '../lib/concurrency.js';
 import { state } from './state.js';
 import { apiFetch } from './api.js';
 import { toast } from './toast.js';
-import { renderAllRoutes } from './routes.js';
+import { redrawAllRoutesInPlace } from './routes.js';
 import { closeDetailPanel } from './tourPanel.js';
 import { confirmDialog } from './confirm.js';
 import { scheduleUndoable } from './undoableAction.js';
@@ -15,9 +15,10 @@ const t = i18n.t;
 
 const DELETE_CONCURRENCY = 3;
 
+// The camera stays put: a rider tidying up one region is not thrown back to the overview.
 function showTours() {
   announce(TOURS_CHANGED);
-  return renderAllRoutes();
+  return redrawAllRoutesInPlace();
 }
 
 // keepalive lets the request outlive a closing page; a 404 means another tab deleted it first.

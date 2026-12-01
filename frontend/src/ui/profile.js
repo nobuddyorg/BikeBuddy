@@ -13,6 +13,7 @@ import {
   profileAvatar,
   profileTitle,
   profileNameInput,
+  saveProfileNameButton,
   profileNameError,
   profileEmail,
   profileMemberSince,
@@ -35,6 +36,13 @@ function renderProfile() {
     ? formatDate(state.user.createdAt, i18n.intlLocale())
     : '—';
   profileNameInput.value = state.user.name || '';
+  updateSaveNameState();
+}
+
+// Saving is offered only for a name that differs from the saved one and is not blank.
+export function updateSaveNameState() {
+  const name = profileNameInput.value.trim();
+  saveProfileNameButton.disabled = name === '' || name === (state.user.name || '');
 }
 
 export async function openProfile() {
