@@ -139,6 +139,11 @@
     padding: 0 12px;
   }
 
+  /* iOS Safari zooms into a focused field under 16px and never zooms back; :root outranks .field input. */
+  :root :is(input, textarea, select) {
+    font-size: 16px;
+  }
+
   /* The title would push the navbar buttons off narrow screens. */
   .navbar-title {
     display: none;

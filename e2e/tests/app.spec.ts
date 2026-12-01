@@ -143,5 +143,20 @@ staticTest.describe('BikeBuddy static UI', () => {
         await on(page).a11y.check('mobile list');
       },
     );
+
+    staticTest(
+      'every form field is at least 16px, so iOS does not zoom in on focus',
+      async ({ on, page }) => {
+        await expect(on(page).main.locators.userMenu).toBeVisible();
+        const tooSmall = await on(page)
+          .main()
+          .evaluate((body) =>
+            [...body.querySelectorAll('input, textarea, select')]
+              .filter((field) => parseFloat(getComputedStyle(field).fontSize) < 16)
+              .map((field) => field.id || field.outerHTML),
+          );
+        expect(tooSmall).toEqual([]);
+      },
+    );
   });
 });
