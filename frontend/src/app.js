@@ -2,6 +2,7 @@ import * as i18n from './ui/i18n.js';
 import { state } from './ui/state.js';
 import {
   map,
+  isMobileLayout,
   refreshMapSize,
   moveMapIntoDetailPanel,
   restoreMapToAppLayout,
@@ -51,7 +52,7 @@ import {
 import { renderAllRoutes, renderSelectedToursRoutes } from './ui/routes.js';
 import { renderPins } from './ui/pins.js';
 import { debounce } from './lib/debounce.js';
-import { mapExpandTransition } from './lib/layout.js';
+import { mapExpandControl, mapExpandTransition } from './lib/layout.js';
 import {
   populateSortSelect,
   setupLanguageSwitcher,
@@ -194,6 +195,13 @@ function wireListControls() {
   });
 }
 
+function describeMapExpandButton(expanded) {
+  const { icon, labelKey } = mapExpandControl({ expanded, mobile: isMobileLayout() });
+  dom.mapExpandIcon.setAttribute('href', `icons.svg#${icon}`);
+  dom.mapExpandButton.setAttribute('aria-label', t(labelKey));
+  dom.mapExpandButton.title = t(labelKey);
+}
+
 // The expanded map hides .detail-panel, so a map previewed inside it moves out and back.
 function wireMapExpand() {
   let expandedFromDetail = false;
@@ -201,8 +209,7 @@ function wireMapExpand() {
     const wasInDetail = dom.mapContainer.classList.contains('in-detail');
     if (wasInDetail) restoreMapToAppLayout();
     const expanded = dom.appLayout.classList.toggle('map-expanded');
-    dom.mapExpandButton.setAttribute('aria-pressed', String(expanded));
-    dom.mapExpandButton.title = expanded ? t('map.restoreTitle') : t('map.expandTitle');
+    describeMapExpandButton(expanded);
     const transition = mapExpandTransition({ expanded, wasInDetail, expandedFromDetail });
     expandedFromDetail = transition.expandedFromDetail;
     if (transition.returnToDetail) moveMapIntoDetailPanel();

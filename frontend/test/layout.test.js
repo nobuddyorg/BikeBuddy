@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { centeredLeft, initialFocusIndex, mapExpandTransition } from '../src/lib/layout.js';
+import {
+  centeredLeft,
+  initialFocusIndex,
+  mapExpandControl,
+  mapExpandTransition,
+} from '../src/lib/layout.js';
 
 describe('centeredLeft', () => {
   it('centres the element on its container', () => {
@@ -47,5 +52,30 @@ describe('mapExpandTransition', () => {
     expect(
       mapExpandTransition({ expanded: false, wasInDetail: false, expandedFromDetail: false }),
     ).toEqual({ expandedFromDetail: false, returnToDetail: false, showFab: true });
+  });
+});
+
+describe('mapExpandControl', () => {
+  it('offers to expand a collapsed map', () => {
+    for (const mobile of [true, false]) {
+      expect(mapExpandControl({ expanded: false, mobile })).toEqual({
+        icon: 'expand',
+        labelKey: 'map.expandAria',
+      });
+    }
+  });
+
+  it('offers to close the full-screen phone map', () => {
+    expect(mapExpandControl({ expanded: true, mobile: true })).toEqual({
+      icon: 'collapse',
+      labelKey: 'map.closeAria',
+    });
+  });
+
+  it('offers to restore the desktop panels', () => {
+    expect(mapExpandControl({ expanded: true, mobile: false })).toEqual({
+      icon: 'collapse',
+      labelKey: 'map.restoreTitle',
+    });
   });
 });

@@ -41,6 +41,7 @@
   "map.expandAria": "Expand map",
   "map.expandTitle": "Expand map",
   "map.restoreTitle": "Restore panels",
+  "map.closeAria": "Close map",
   "map.photoPins": "Photo pins",
   "map.lineStyle": "Line style",
   "map.lineStyleColor": "Color",

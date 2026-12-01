@@ -18,3 +18,9 @@ export function mapExpandTransition({ expanded, wasInDetail, expandedFromDetail 
     showFab: !expandedFromDetail,
   };
 }
+
+// Names what the button does next: the expanded phone map closes, the desktop one restores panels.
+export function mapExpandControl({ expanded, mobile }) {
+  if (!expanded) return { icon: 'expand', labelKey: 'map.expandAria' };
+  return { icon: 'collapse', labelKey: mobile ? 'map.closeAria' : 'map.restoreTitle' };
+}
