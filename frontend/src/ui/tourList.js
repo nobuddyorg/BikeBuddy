@@ -1,6 +1,6 @@
 import * as i18n from './i18n.js';
 import { formatCount, formatDate, formatDistance } from '../lib/format.js';
-import { tourListView, fuzzyMatchIndices, matchRuns } from '../lib/tours.js';
+import { tourListView, matchScore, matchRuns, descriptionExcerpt } from '../lib/tours.js';
 import { state } from './state.js';
 import { mapBoundsPlain, isMobileLayout } from './map.js';
 import { selectTour, closeDetailPanel } from './tourPanel.js';
@@ -28,22 +28,36 @@ function createTextDiv(className, text) {
   return div;
 }
 
-// createElement/textContent only: tour names are user-supplied.
+// createElement/textContent only: tour names and descriptions are user-supplied.
+function appendMarkedText(element, { text, indices }) {
+  for (const run of matchRuns(text, indices)) {
+    if (run.matched) {
+      const mark = document.createElement('mark');
+      mark.textContent = run.text;
+      element.appendChild(mark);
+    } else {
+      element.appendChild(document.createTextNode(run.text));
+    }
+  }
+  return element;
+}
+
 function createNameElement(name, matchedIndices) {
   const nameElement = document.createElement('div');
   nameElement.className = 'tour-item-name';
   nameElement.dataset.testid = 'tour-item-name';
   nameElement.title = name; // the full name, for the ellipsis-truncated row
-  for (const run of matchRuns(name, matchedIndices)) {
-    if (run.matched) {
-      const mark = document.createElement('mark');
-      mark.textContent = run.text;
-      nameElement.appendChild(mark);
-    } else {
-      nameElement.appendChild(document.createTextNode(run.text));
-    }
-  }
-  return nameElement;
+  return appendMarkedText(nameElement, { text: name, indices: matchedIndices });
+}
+
+// A tour listed for its description shows the hit, so it is not there for no visible reason.
+function createExcerptElements(tour) {
+  const excerpt = descriptionExcerpt(state.search, tour.description);
+  if (!excerpt.text) return [];
+  const excerptElement = document.createElement('div');
+  excerptElement.className = 'tour-item-excerpt';
+  excerptElement.dataset.testid = 'tour-item-excerpt';
+  return [appendMarkedText(excerptElement, excerpt)];
 }
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -80,10 +94,12 @@ function createCheckbox(tour) {
 function createDetails(tour) {
   const locale = i18n.intlLocale();
   const name = tour.name || '';
+  const nameMatch = matchScore(state.search, name);
   const details = document.createElement('div');
   details.className = 'tour-item-details';
   details.append(
-    createNameElement(name, fuzzyMatchIndices(state.search, name).indices),
+    createNameElement(name, nameMatch.indices),
+    ...(nameMatch.matched ? [] : createExcerptElements(tour)),
     createTextDiv(
       'tour-item-meta',
       t('sidebar.tourItemMeta', {

@@ -1,4 +1,5 @@
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+import { boxOf } from '../geometry';
 
 staticTest.use({
   mockAccount: {
@@ -26,3 +27,40 @@ staticTest(
     await expect(on(page).modal.stats()).toBeHidden();
   },
 );
+
+staticTest.describe('the longest ride row', () => {
+  const LONG_NAME = 'Garmisch Eibsee '.repeat(13).trim();
+  staticTest.use({
+    viewport: { width: 1440, height: 900 },
+    mockAccount: {
+      tours: [
+        mockTour({ id: '11111111-1111-4111-8111-111111111111', name: LONG_NAME, distance: 103 }),
+        mockTour({ id: '22222222-2222-4222-8222-222222222222', name: 'Coastal Run', distance: 8 }),
+      ],
+    },
+  });
+
+  staticTest(
+    'keeps its label apart from a long name, inside the dialog, and has no lone tile',
+    async ({ on, page }) => {
+      await page.goto('/');
+      await on(page).main.do.openStats();
+      const stats = on(page).modal.stats.locators;
+      await expect(stats.longest.detail).toContainText('Garmisch Eibsee');
+
+      const label = await boxOf(stats.longest.label);
+      const detail = await boxOf(stats.longest.detail);
+      const button = await boxOf(stats.longest.button);
+      expect(detail.x - (label.x + label.width)).toBeGreaterThanOrEqual(8);
+      expect(detail.x + detail.width).toBeLessThanOrEqual(button.x + button.width);
+
+      // Five tiles: the last spans the row rather than sitting beside an empty cell.
+      const first = await boxOf(stats.tiles.first());
+      const last = await boxOf(stats.tiles.last());
+      expect(last.width).toBeGreaterThan(first.width * 1.5);
+
+      await stats.longest.button.click();
+      await expect(on(page).detail.locators.name).toHaveText(LONG_NAME);
+    },
+  );
+});

@@ -35,6 +35,8 @@ interface DetailPanel {
     photos: {
       input: Locator;
       thumbnails: Locator;
+      /** The buttons around the thumbnails, which open the lightbox. */
+      openers: Locator;
       pendingTiles: Locator;
       errorTiles: Locator;
       retryButtons: Locator;
@@ -60,6 +62,7 @@ export function initDetailPanel(page: Page): DetailPanel {
     photos: {
       input: page.locator('#image-file'),
       thumbnails: grid.getByTestId('image-thumb'),
+      openers: grid.getByTestId('image-open'),
       pendingTiles: grid.getByTestId('image-tile-pending'),
       errorTiles: grid.getByTestId('image-tile-error'),
       retryButtons: grid.getByTestId('image-tile-retry'),

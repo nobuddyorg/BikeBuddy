@@ -27,6 +27,8 @@ import {
   selectionCount,
   deleteSelectedButton,
   authPrompt,
+  tourCountBadge,
+  statsHeaderButton,
 } from './dom.js';
 
 const t = i18n.t;
@@ -84,9 +86,8 @@ function renderShowAllButton(hasTours) {
   setVisible(showAllButton, hasTours);
   const selectedTour = hasTours && state.tours.find((tour) => tour.id === state.selectedTourId);
   showAllButton.classList.toggle('active', Boolean(selectedTour));
-  showAllButton.textContent = selectedTour
-    ? t('tours.showAllFiltered', { name: selectedTour.name })
-    : t('tours.showAll');
+  // With a tour open it leaves that tour; otherwise it only re-fits the map to every route.
+  showAllButton.textContent = selectedTour ? t('tours.backToAll') : t('tours.fitAll');
 }
 
 export function renderSidebar() {
@@ -98,6 +99,9 @@ export function renderSidebar() {
   });
 
   setVisible(authPrompt, !signedIn);
+  // Signed out, a 0 would read as "no tours" and the stats would open on nothing.
+  setVisible(tourCountBadge, signedIn);
+  setVisible(statsHeaderButton, signedIn);
   setVisible(tourLoading, loading);
   setVisible(tourLoadError, failed);
   setVisible(noToursState, empty);

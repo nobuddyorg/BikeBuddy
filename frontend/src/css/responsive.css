@@ -1,3 +1,10 @@
+/* Three columns leave a sliver of map below ~1100px: an open tour takes the list's place (#770). */
+@media (min-width: 769px) and (max-width: 1099px) {
+  .app-layout:has(.detail-panel:not(.hidden)) .sidebar {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   /* On mobile the page scrolls, not the panes: the list is the home screen. */
   body {
@@ -38,6 +45,16 @@
     z-index: 900;
   }
 
+  /* Full width, above the 52px map button instead of over it. */
+  .toasts {
+    left: 16px;
+    bottom: 84px;
+  }
+
+  .toast {
+    max-width: none;
+  }
+
   /* No header row on mobile: long-press enters select mode (ui/tourGestures.js). */
   .sidebar-header {
     display: none;
@@ -64,6 +81,16 @@
     display: inline-flex;
   }
 
+  /* The phone has no In view, Select or Fit all tours: its own gestures come first in help. */
+  .help-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .help-content .help-mobile {
+    order: -1;
+  }
+
   /* The ? glyph is too small at .btn's base size inside its 44px target. */
   #btn-help {
     font-size: 18px;
@@ -77,21 +104,6 @@
   /* Icon-only here; each button's data-i18n-aria-label keeps its name. */
   .selection-bar-actions .btn-label {
     display: none;
-  }
-
-  /* Icon-only here too; each <label>'s data-i18n-aria-label keeps its name. */
-  .toggle-label-text {
-    display: none;
-  }
-
-  .pin-toggle {
-    padding: 7px;
-  }
-
-  /* Squares up with the expand button once its label is hidden. */
-  #btn-line-style {
-    width: 34px;
-    padding: 0;
   }
 
   /* Off-screen until expanded (.map-expanded) or moved into the detail panel (.in-detail). */
@@ -139,6 +151,11 @@
     padding: 0 12px;
   }
 
+  /* iOS Safari zooms into a focused field under 16px and never zooms back; :root outranks .field input. */
+  :root :is(input, textarea, select) {
+    font-size: 16px;
+  }
+
   /* The title would push the navbar buttons off narrow screens. */
   .navbar-title {
     display: none;
@@ -156,8 +173,6 @@
   }
 
   .modal {
-    min-width: 0;
-    width: calc(100vw - 32px);
     padding: 28px 20px;
   }
 }

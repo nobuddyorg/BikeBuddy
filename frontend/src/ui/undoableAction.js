@@ -9,6 +9,7 @@ const UNDO_GRACE_MS = 6000;
 const pendingActions = createPendingActions({
   setTimer: (callback, delayMs) => setTimeout(callback, delayMs),
   clearTimer: (timer) => clearTimeout(timer),
+  now: () => Date.now(),
 });
 
 // A hidden page may never come back (a closed tab, a phone app switcher): what is still pending
@@ -24,9 +25,12 @@ export const pendingKeys = () => pendingActions.pendingKeys();
 // The request waits for the Undo window, so Undo needs no server-side restore.
 export function scheduleUndoable({ message, commit, revert, keys = [] }) {
   const action = pendingActions.schedule({ keys, commit, delayMs: UNDO_GRACE_MS });
+  // Hovering or focusing the toast holds the delete with it, so Undo cannot run out mid-reach.
   toast(message, {
     type: 'success',
     durationMs: UNDO_GRACE_MS,
+    onHold: action.pause,
+    onRelease: action.resume,
     action: {
       label: t('toast.undo'),
       onClick: () => {

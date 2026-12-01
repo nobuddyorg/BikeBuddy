@@ -39,7 +39,7 @@
 }
 
 .stats-modal {
-  max-width: 420px;
+  width: min(420px, calc(100vw - 32px));
   text-align: left;
 }
 
@@ -74,8 +74,9 @@
 
 .stats-longest {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  /* Keeps the label and the tour name apart in every locale. */
+  gap: 12px;
   width: 100%;
   margin-top: 10px;
   background: var(--color-surface-2);
@@ -90,6 +91,36 @@
 
 .stats-longest:hover {
   border-color: var(--color-primary);
+}
+
+.stats-longest-label {
+  flex-shrink: 0;
+}
+
+/* Truncated: the full name is in the tour the row opens. */
+.stats-longest-detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+
+/* Shows the row opens something, for touch users who never see its hover. */
+.stats-longest-chevron {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-muted);
+}
+
+/* An odd tile out spans the row instead of leaving an empty cell beside it. */
+.stat-tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .stats-empty {
@@ -179,6 +210,54 @@
 .field textarea:focus {
   outline: none;
   border-color: var(--color-primary);
+}
+
+/* The name and description of a single upload; a batch hides them (#782). */
+.upload-single-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.upload-batch {
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.upload-batch-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.upload-batch-row:last-child {
+  border-bottom: none;
+}
+
+.upload-batch-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+.upload-batch-status {
+  flex-shrink: 0;
+  max-width: 60%;
+  text-align: right;
+  color: var(--color-text-muted);
+}
+
+.upload-batch-row[data-status='invalid'] .upload-batch-status,
+.upload-batch-row[data-status='failed'] .upload-batch-status {
+  color: var(--color-danger-text);
 }
 
 .dropzone {

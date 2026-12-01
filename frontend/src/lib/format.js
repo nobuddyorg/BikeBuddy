@@ -46,16 +46,16 @@ export function formatElevation(metres, locale) {
   return unitFormat({ locale, unit: 'meter', fractionDigits: 0 }).format(metres);
 }
 
+// Short units for both parts, joined by a space: narrow ones mix "1h" with "59 Min." in German, and
+// a list format adds a comma there ("1h, 59 Min.").
 export function formatDuration(seconds, locale) {
   if (typeof seconds !== 'number') return UNKNOWN;
   const totalMinutes = Math.round(seconds / SECONDS_PER_MINUTE);
   const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
   const minutes = totalMinutes % MINUTES_PER_HOUR;
-  const format = (unit, value) =>
-    unitFormat({ locale, unit, fractionDigits: 0, unitDisplay: 'narrow' }).format(value);
-  const parts =
-    hours === 0 ? [format('minute', minutes)] : [format('hour', hours), format('minute', minutes)];
-  return new Intl.ListFormat(locale, { type: 'unit', style: 'narrow' }).format(parts);
+  const format = (unit, value) => unitFormat({ locale, unit, fractionDigits: 0 }).format(value);
+  if (hours === 0) return format('minute', minutes);
+  return `${format('hour', hours)} ${format('minute', minutes)}`;
 }
 
 export function formatSpeed(kilometresPerHour, locale) {

@@ -36,6 +36,22 @@
   }
 }
 
+/* The photo's button: no chrome of its own, a visible focus ring like the tour rows. */
+.image-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.image-open:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 /* Shimmers until the photo paints over it; an error replaces the whole tile. */
 .image-thumb {
   width: 100%;

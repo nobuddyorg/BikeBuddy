@@ -147,6 +147,48 @@ fullstackTest.describe('a GPX file without track points', () => {
   });
 });
 
+// Several files at once: one stored tour per file, and the API's refusal stays on its own row (#782).
+fullstackTest.describe('a batch upload', () => {
+  fullstackTest.use({
+    allowedConsoleErrors: { matching: [/status of 400 .*\/api\/v1\/tours/] },
+  });
+
+  fullstackTest(
+    'stores a tour per GPX file and reports the one the API refused',
+    async ({ on, page }) => {
+      await page.goto('/');
+      await expect(on(page).main.locators.userMenu).toBeVisible();
+      const gpxFile = (name: string, content: string) => ({
+        name,
+        mimeType: 'application/gpx+xml',
+        buffer: Buffer.from(content),
+      });
+
+      await on(page).main.locators.buttons.upload.click();
+      await on(page).modal.upload.do.pickFiles([
+        gpxFile('Lake.gpx', GPX),
+        gpxFile(
+          'Waypoints.gpx',
+          '<?xml version="1.0"?><gpx version="1.1"><wpt lat="48" lon="11"/></gpx>',
+        ),
+        gpxFile('Hill.gpx', GPX),
+      ]);
+      await on(page).modal.upload.do.submit();
+
+      const rows = on(page).modal.upload.locators.batchRows;
+      await expect(rows.nth(0)).toContainText('Uploaded');
+      await expect(rows.nth(1)).toContainText('no track or route points');
+      await expect(rows.nth(2)).toContainText('Uploaded');
+      await expect(on(page).main.locators.toasts.last()).toHaveText(
+        '2 tours uploaded, 1 not uploaded.',
+      );
+      await expect(on(page).list.row('Hill').locators.content).toBeVisible();
+      const stored = (await devUserTours()).map((tour) => tour.name).sort();
+      expect(stored).toEqual(['Hill', 'Lake']);
+    },
+  );
+});
+
 fullstackTest('download GPX from the detail panel', async ({ on, page }) => {
   await page.goto('/');
   await expect(on(page).main.locators.userMenu).toBeVisible();

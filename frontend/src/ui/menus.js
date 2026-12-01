@@ -2,6 +2,7 @@ import { SUPPORTED_LOCALES, filterLocales } from '../lib/i18n.js';
 import { SORT_OPTIONS } from '../lib/tours.js';
 import { centeredLeft } from '../lib/layout.js';
 import {
+  DEFAULT_LINE_STYLE,
   WEIGHT_MIN,
   WEIGHT_MAX,
   OPACITY_MIN,
@@ -30,11 +31,13 @@ import {
   lineStyleWidthValue,
   lineStyleOpacityInput,
   lineStyleOpacityValue,
+  lineStyleResetButton,
   languageButton,
   languageMenu,
   languageSearchInput,
   languageList,
   languageSwitcher,
+  signedOutLanguageSelect,
 } from './dom.js';
 
 const t = i18n.t;
@@ -50,6 +53,18 @@ function spans(parts) {
     span.textContent = text;
     return span;
   });
+}
+
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
+function chevronIcon() {
+  const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
+  icon.setAttribute('class', 'lang-chevron');
+  icon.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(SVG_NAMESPACE, 'use');
+  use.setAttribute('href', 'icons.svg#chevron-right');
+  icon.appendChild(use);
+  return icon;
 }
 
 function createLanguageOption(locale) {
@@ -101,6 +116,7 @@ export function setupLanguageSwitcher() {
       ['lang-flag', meta.flag],
       ['lang-name', meta.label],
     ]),
+    chevronIcon(),
   );
   languageButton.setAttribute('aria-label', `${meta.flag} ${meta.label}, ${t('profile.langAria')}`);
   languageList.append(...SUPPORTED_LOCALES.map(createLanguageOption));
@@ -117,6 +133,17 @@ export function setupLanguageSwitcher() {
     },
   });
   languageSearchInput.addEventListener('input', showMatchingLanguages);
+}
+
+// Signed out the choice is this browser's alone; an account's own language still wins at sign-in.
+export function setupSignedOutLanguage() {
+  signedOutLanguageSelect.append(
+    ...SUPPORTED_LOCALES.map(({ code, label, flag }) => new Option(`${flag} ${label}`, code)),
+  );
+  signedOutLanguageSelect.value = i18n.getLocale();
+  signedOutLanguageSelect.addEventListener('change', () =>
+    i18n.setLanguage(signedOutLanguageSelect.value),
+  );
 }
 
 // applyI18n translates these labels like the static markup.
@@ -201,4 +228,8 @@ export function setupLineStyleMenu() {
     input.addEventListener('input', () => updateLineStyle(readPatch()));
     input.addEventListener('change', commitLineStyle);
   }
+  lineStyleResetButton.addEventListener('click', () => {
+    updateLineStyle(DEFAULT_LINE_STYLE);
+    commitLineStyle();
+  });
 }

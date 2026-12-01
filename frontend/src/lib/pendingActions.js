@@ -1,44 +1,52 @@
 // @ts-check
 
+import { createPausableTimer } from './pausableTimer.js';
+
 /**
  * Actions that commit after a grace period unless undone, and all at once when the page goes away:
  * a delete held only in a timer is lost with the tab (#559).
  *
- * @param {{ setTimer: (callback: () => void, delayMs: number) => unknown,
- *   clearTimer: (timer: unknown) => void }} timers
+ * @param {import('./pausableTimer.js').Clock} clock
  */
-export function createPendingActions({ setTimer, clearTimer }) {
-  /** @type {Set<{ keys: string[], commit: () => unknown, timer?: unknown }>} */
-  const pending = new Set();
+export function createPendingActions(clock) {
+  /** @type {Map<{ keys: string[], commit: () => unknown }, ReturnType<typeof createPausableTimer>>} */
+  const pending = new Map();
 
-  // Its timer is cleared here and on undo, so an entry commits at most once.
-  function commitNow(entry) {
+  // Its timer is cancelled here and on undo, so an entry commits at most once.
+  function commitNow([entry, timer]) {
+    timer.cancel();
     pending.delete(entry);
-    clearTimer(entry.timer);
     entry.commit();
   }
 
   /**
    * @param {{ keys?: string[], commit: () => unknown, delayMs: number }} action `keys` name what
    *   the action is about, for pendingKeys
-   * @returns {{ undo: () => boolean }} undo answers whether it still stopped the commit
+   * @returns {{ undo: () => boolean, pause: () => void, resume: () => void }} undo answers whether
+   *   it still stopped the commit; pause and resume hold the grace period while the rider decides
    */
   function schedule({ keys = [], commit, delayMs }) {
     const entry = { keys, commit };
-    entry.timer = setTimer(() => commitNow(entry), delayMs);
-    pending.add(entry);
+    const timer = createPausableTimer({
+      callback: () => commitNow([entry, timer]),
+      delayMs,
+      clock,
+    });
+    pending.set(entry, timer);
     return {
       undo: () => {
         if (!pending.delete(entry)) return false;
-        clearTimer(entry.timer);
+        timer.cancel();
         return true;
       },
+      pause: timer.pause,
+      resume: timer.resume,
     };
   }
 
   return {
     schedule,
     flushAll: () => [...pending].forEach(commitNow),
-    pendingKeys: () => new Set([...pending].flatMap((entry) => entry.keys)),
+    pendingKeys: () => new Set([...pending.keys()].flatMap((entry) => entry.keys)),
   };
 }

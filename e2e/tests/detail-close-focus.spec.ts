@@ -60,3 +60,39 @@ staticTest.describe('closing the detail panel', () => {
     await expect(on(page).list.locators.current).toHaveCount(0);
   });
 });
+
+staticTest.describe('from the keyboard', () => {
+  staticTest.beforeEach(async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alpine Loop').locators.content.focus();
+    await page.keyboard.press('Enter');
+    await expect(on(page).detail.locators.name).toHaveText('Alpine Loop');
+  });
+
+  staticTest('opening a tour moves focus to its heading', async ({ on, page }) => {
+    // Not <body>: the re-rendered list took the focused row with it (#771).
+    await expect(on(page).detail.locators.name).toBeFocused();
+  });
+
+  staticTest('closing the tour returns focus to its row', async ({ on, page }) => {
+    await on(page).detail.locators.buttons.close.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(on(page).detail()).toBeHidden();
+    await expect(on(page).list.row('Alpine Loop').locators.content).toBeFocused();
+  });
+
+  staticTest(
+    'deleting the tour moves focus to the row that took its place',
+    async ({ on, page }) => {
+      await on(page).detail.locators.buttons.delete.focus();
+      await page.keyboard.press('Enter');
+      await expect(on(page).modal.confirm.locators.buttons.ok).toBeVisible();
+      await on(page).modal.confirm.locators.buttons.ok.focus();
+      await page.keyboard.press('Enter');
+
+      await expect(on(page).list.row('Alpine Loop')()).toHaveCount(0);
+      await expect(on(page).list.row('Coastal Run').locators.content).toBeFocused();
+    },
+  );
+});

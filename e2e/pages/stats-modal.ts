@@ -11,6 +11,13 @@ interface StatsModal {
   locators: {
     totalDistance: Locator;
     totalCount: Locator;
+    tiles: Locator;
+    longest: {
+      /** The row that opens the longest tour. */
+      button: Locator;
+      label: Locator;
+      detail: Locator;
+    };
     buttons: {
       close: Locator;
     };
@@ -22,6 +29,12 @@ export function initStatsModal(page: Page): StatsModal {
   const locators = {
     totalDistance: page.locator('#stats-total-distance'),
     totalCount: page.locator('#stats-total-count'),
+    tiles: root.getByTestId('stat-tile'),
+    longest: {
+      button: page.locator('#btn-stats-longest'),
+      label: page.locator('#btn-stats-longest .stats-longest-label'),
+      detail: page.locator('#stats-longest-detail'),
+    },
     buttons: {
       close: page.locator('#btn-close-stats'),
     },

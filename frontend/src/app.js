@@ -2,6 +2,7 @@ import * as i18n from './ui/i18n.js';
 import { state } from './ui/state.js';
 import {
   map,
+  isMobileLayout,
   refreshMapSize,
   moveMapIntoDetailPanel,
   restoreMapToAppLayout,
@@ -14,6 +15,7 @@ import { hasAuthResponse } from './lib/authFlow.js';
 import {
   openProfile,
   saveProfileName,
+  updateSaveNameState,
   downloadMyData,
   deleteMyAccount,
   closeProfile,
@@ -31,7 +33,7 @@ import {
   downloadSelectedGpx,
 } from './ui/tourPanel.js';
 import { deleteSelectedTour, deleteSelectedTours } from './ui/tourRemoval.js';
-import { openUpload, closeUpload, submitUpload, selectFile } from './ui/uploadModal.js';
+import { openUpload, closeUpload, submitUpload, selectFiles } from './ui/uploadModal.js';
 import { uploadImages } from './ui/imageUpload.js';
 import {
   closeLightbox,
@@ -51,10 +53,11 @@ import {
 import { renderAllRoutes, renderSelectedToursRoutes } from './ui/routes.js';
 import { renderPins } from './ui/pins.js';
 import { debounce } from './lib/debounce.js';
-import { mapExpandTransition } from './lib/layout.js';
+import { mapExpandControl, mapExpandTransition } from './lib/layout.js';
 import {
   populateSortSelect,
   setupLanguageSwitcher,
+  setupSignedOutLanguage,
   setupSortMenu,
   setupLineStyleMenu,
 } from './ui/menus.js';
@@ -114,6 +117,7 @@ function wireAccount() {
   dom.signOutButton.addEventListener('click', signOut);
   dom.profileButton.addEventListener('click', openProfile);
   dom.profileNameForm.addEventListener('submit', saveProfileName);
+  dom.profileNameInput.addEventListener('input', updateSaveNameState);
   dom.exportDataButton.addEventListener('click', downloadMyData);
   dom.deleteAccountButton.addEventListener('click', openDeleteAccountModal);
   dom.deleteAccountInput.addEventListener('input', updateDeleteAccountConfirmState);
@@ -194,6 +198,13 @@ function wireListControls() {
   });
 }
 
+function describeMapExpandButton(expanded) {
+  const { icon, labelKey } = mapExpandControl({ expanded, mobile: isMobileLayout() });
+  dom.mapExpandIcon.setAttribute('href', `icons.svg#${icon}`);
+  dom.mapExpandButton.setAttribute('aria-label', t(labelKey));
+  dom.mapExpandButton.title = t(labelKey);
+}
+
 // The expanded map hides .detail-panel, so a map previewed inside it moves out and back.
 function wireMapExpand() {
   let expandedFromDetail = false;
@@ -201,8 +212,7 @@ function wireMapExpand() {
     const wasInDetail = dom.mapContainer.classList.contains('in-detail');
     if (wasInDetail) restoreMapToAppLayout();
     const expanded = dom.appLayout.classList.toggle('map-expanded');
-    dom.mapExpandButton.setAttribute('aria-pressed', String(expanded));
-    dom.mapExpandButton.title = expanded ? t('map.restoreTitle') : t('map.expandTitle');
+    describeMapExpandButton(expanded);
     const transition = mapExpandTransition({ expanded, wasInDetail, expandedFromDetail });
     expandedFromDetail = transition.expandedFromDetail;
     if (transition.returnToDetail) moveMapIntoDetailPanel();
@@ -234,12 +244,9 @@ function wireModals() {
     closeButton: dom.closeProfileButton,
     onClose: closeProfile,
   });
-  wireModalClose({ modal: dom.editModal, closeButton: dom.closeEditButton, onClose: closeEdit });
-  wireModalClose({
-    modal: dom.uploadModal,
-    closeButton: dom.closeUploadButton,
-    onClose: closeUpload,
-  });
+  // Form dialogs ignore the backdrop: a stray click must not throw typed text away (#778).
+  dom.closeEditButton.addEventListener('click', closeEdit);
+  dom.closeUploadButton.addEventListener('click', closeUpload);
   wireModalClose({
     modal: dom.statsModal,
     closeButton: dom.closeStatsButton,
@@ -259,7 +266,7 @@ function wireModals() {
   wireDropzone({
     zone: dom.gpxDropzone,
     input: dom.gpxFileInput,
-    onFiles: ([file]) => selectFile(file),
+    onFiles: selectFiles,
   });
   dom.lightboxPreviousButton.addEventListener('click', showPreviousPhoto);
   dom.lightboxNextButton.addEventListener('click', showNextPhoto);
@@ -309,6 +316,7 @@ async function start() {
     document.body.classList.remove('i18n-loading');
   }
   setupLanguageSwitcher();
+  setupSignedOutLanguage();
   setupSortMenu();
   setupLineStyleMenu();
   await initAuth();

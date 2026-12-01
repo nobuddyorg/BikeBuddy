@@ -55,25 +55,64 @@ function contiguousScore({ haystack, needle, start }) {
   return SUBSTRING_SCORE;
 }
 
-// Any contiguous run outranks a scatter, and a tight scatter outranks a sprawling one.
+const indexRange = (start, length) => Array.from({ length }, (_, offset) => start + offset);
+
+function contiguousMatch({ needle, haystack }) {
+  const start = haystack.indexOf(needle);
+  if (start === -1) return { matched: false, score: 0, indices: [] };
+  return {
+    matched: true,
+    score: contiguousScore({ haystack, needle, start }),
+    indices: indexRange(start, needle.length),
+  };
+}
+
+// Any contiguous run outranks a scatter, and a tight scatter outranks a sprawling one. The indices
+// are the letters that made the match, so a highlight shows what the ranking used (#774).
 export function matchScore(query, text) {
   const needle = query.trim().toLowerCase();
-  if (!needle) return { matched: true, score: 0 };
+  if (!needle) return { matched: true, score: 0, indices: [] };
   const haystack = text.toLowerCase();
-  const start = haystack.indexOf(needle);
-  if (start !== -1) return { matched: true, score: contiguousScore({ haystack, needle, start }) };
+  const contiguous = contiguousMatch({ needle, haystack });
+  if (contiguous.matched) return contiguous;
   const { matched, indices } = fuzzyMatchIndices(needle, haystack);
-  if (!matched) return { matched: false, score: 0 };
+  if (!matched) return { matched: false, score: 0, indices: [] };
   const span = indices[indices.length - 1] - indices[0] + 1;
-  return { matched: true, score: Math.max(1, SUBSEQUENCE_CEILING - span) };
+  return { matched: true, score: Math.max(1, SUBSEQUENCE_CEILING - span), indices };
+}
+
+// A description is long enough to hold almost any scatter of letters, so only a substring counts.
+export function substringMatch(query, text) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return { matched: true, score: 0, indices: [] };
+  return contiguousMatch({ needle, haystack: text.toLowerCase() });
 }
 
 function relevance({ tour, query }) {
   const byName = matchScore(query, tour.name || '');
   if (byName.matched) return [{ tour, score: byName.score }];
-  const byDescription = matchScore(query, tour.description || '');
+  const byDescription = substringMatch(query, tour.description || '');
   if (!byDescription.matched) return [];
   return [{ tour, score: byDescription.score - DESCRIPTION_PENALTY }];
+}
+
+const EXCERPT_CONTEXT = 30;
+const ELLIPSIS = '…';
+
+// The part of a description around its first hit, so a row listed for its description shows why.
+export function descriptionExcerpt(query, description) {
+  const needle = query.trim().toLowerCase();
+  const text = description || '';
+  const start = needle ? text.toLowerCase().indexOf(needle) : -1;
+  if (start === -1) return { text: '', indices: [] };
+  const from = Math.max(0, start - EXCERPT_CONTEXT);
+  const to = Math.min(text.length, start + needle.length + EXCERPT_CONTEXT);
+  const prefix = from > 0 ? ELLIPSIS : '';
+  const suffix = to < text.length ? ELLIPSIS : '';
+  return {
+    text: prefix + text.slice(from, to) + suffix,
+    indices: indexRange(prefix.length + start - from, needle.length),
+  };
 }
 
 // Relevance first; the chosen sort breaks ties, and is the only order without a query.

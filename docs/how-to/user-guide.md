@@ -5,7 +5,9 @@ a quick version of this.
 
 ## Sign in
 
-Click **Sign In**. Signing in saves your tours to your account. (Locally the app
+Click **Sign In**. Signing in saves your tours to your account; sign-in runs
+through Microsoft, and the account is created on your first sign-in. Before
+signing in you can pick the language under the sign-in button. (Locally the app
 auto-signs-in as a dev user.)
 
 ## Your account
@@ -22,15 +24,27 @@ and all its data.
 
 The tour appears in the sidebar and on the map; the view jumps to its route.
 
+To bring in a ride history, drop or choose several `.gpx` files at once. Each
+becomes its own tour, named from its file (rename it afterwards), and the
+dialog lists every file with its own progress or error. Files that are not GPX
+are refused up front; one failure does not stop the rest. If you hit the upload
+rate, tour or storage limit, the batch stops and says how many files were not
+uploaded; press **Upload** again later to send only those.
+
 ## Find a tour
 
-- **Search**: type in the sidebar search box — fuzzy matching on the tour name.
+- **Search**: type in the sidebar search box — fuzzy matching on the tour name, and exact
+  substrings of the description (the matching part is shown under the row).
 - **Sort**: use the dropdown — by date, name, or length, ascending or descending.
 
 ## Read the map
 
 - Each tour draws as a line showing where you rode.
-- Click a tour to focus it; **Show All Tours** restores every route on the map.
+- Click a tour to focus it; **Back to all tours** restores every route on the map,
+  and **Fit all tours** zooms the map out to all of them. Deleting a tour leaves
+  the map where it is.
+- **Line style** (top right of the map) sets the colour, width and opacity of
+  every route; **Reset to default** brings back the original look.
 - Toggle **In view** (top right of the map) to show only the tours visible in
   the current map view — useful once you have tours from many different places
   and want the sidebar list to match what you're looking at.

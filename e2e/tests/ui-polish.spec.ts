@@ -1,0 +1,102 @@
+import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+
+// The small items of #783 that change behaviour.
+
+const ALPS = mockTour({
+  id: '12121212-1212-4121-8121-121212121212',
+  name: 'Alps crossing',
+  heatmapData: [
+    [47.4, 11.0],
+    [47.45, 11.05],
+  ],
+});
+const COAST = mockTour({
+  id: '34343434-3434-4343-8343-343434343434',
+  name: 'Coast loop',
+  heatmapData: [
+    [53.5, 8.0],
+    [53.55, 8.05],
+  ],
+});
+const LAKE = mockTour({
+  id: '56565656-5656-4565-8565-565656565656',
+  name: 'Lake loop',
+  heatmapData: [
+    [47.41, 11.01],
+    [47.44, 11.04],
+  ],
+});
+
+staticTest.use({ mockAccount: { tours: [ALPS, COAST, LAKE] } });
+
+staticTest('the all-tours button says what it does in each state', async ({ on, page }) => {
+  await page.goto('/');
+  await expect(on(page).list.locators.buttons.showAll).toHaveText('Fit all tours');
+
+  await on(page).list.row('Alps crossing').do.click();
+  await expect(on(page).list.locators.buttons.showAll).toHaveText('Back to all tours');
+});
+
+staticTest('deleting a tour leaves the camera where the rider put it', async ({ on, page }) => {
+  await page.goto('/');
+  await on(page).list.row('Alps crossing').do.click();
+  await expect(on(page).map()).not.toHaveAttribute('data-zooming');
+  await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+  const zoom = await on(page).map().getAttribute('data-zoom');
+
+  await on(page).detail.do.deleteTour();
+  await expect(on(page).map()).toHaveAttribute('data-route-lines', '2');
+
+  await expect(on(page).map()).toHaveAttribute('data-zoom', zoom ?? '');
+});
+
+staticTest('Save name is offered only for a changed, non-blank name', async ({ on, page }) => {
+  await page.goto('/');
+  await on(page).main.do.openProfile();
+  const save = on(page).modal.profile.locators.buttons.saveName;
+  await expect(save).toBeDisabled();
+
+  await on(page).modal.profile.do.setName('New Name');
+  await expect(save).toBeEnabled();
+  await on(page).modal.profile.do.setName('   ');
+  await expect(save).toBeDisabled();
+  await on(page).modal.profile.do.setName('Local Dev');
+  await expect(save).toBeDisabled();
+});
+
+staticTest('the line style can be reset to its default', async ({ on, page }) => {
+  await page.goto('/');
+  const { lineStyle } = on(page).map.locators;
+  await lineStyle.button.click();
+  const defaultWidth = await lineStyle.width.inputValue();
+
+  await lineStyle.width.fill('12');
+  await expect(lineStyle.width).toHaveValue('12');
+  await lineStyle.reset.click();
+
+  await expect(lineStyle.width).toHaveValue(defaultWidth);
+  await page.reload();
+  await lineStyle.button.click();
+  await expect(lineStyle.width).toHaveValue(defaultWidth);
+});
+
+staticTest.describe('on a phone', () => {
+  staticTest.use({ viewport: { width: 390, height: 844 } });
+
+  staticTest('help leads with the phone’s own gestures', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).main.do.openHelp();
+
+    const questions = on(page).modal.help.locators.questions;
+    const first = await questions.evaluateAll(
+      (headings) =>
+        headings
+          .map((heading) => ({
+            text: heading.textContent,
+            top: heading.getBoundingClientRect().top,
+          }))
+          .sort((a, b) => a.top - b.top)[0].text,
+    );
+    expect(first).toContain('On mobile');
+  });
+});

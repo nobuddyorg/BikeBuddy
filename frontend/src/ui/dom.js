@@ -23,6 +23,7 @@ export const tourCountBadge = byId('tour-count');
 export const selectModeButton = byId('btn-select-mode');
 export const authPrompt = byId('auth-prompt');
 export const sidebarSignInButton = byId('btn-login-sidebar');
+export const signedOutLanguageSelect = byId('signed-out-language');
 export const tourLoading = byId('tour-loading');
 export const tourControls = byId('tour-controls');
 export const tourSearchInput = byId('tour-search');
@@ -61,7 +62,9 @@ export const lineStyleWidthInput = byId('line-style-width');
 export const lineStyleWidthValue = byId('line-style-width-value');
 export const lineStyleOpacityInput = byId('line-style-opacity');
 export const lineStyleOpacityValue = byId('line-style-opacity-value');
+export const lineStyleResetButton = byId('btn-line-style-reset');
 export const mapExpandButton = byId('btn-map-expand');
+export const mapExpandIcon = byId('map-expand-icon');
 export const mapEmptyOverlay = byId('map-empty');
 export const mapLoadErrorOverlay = byId('map-load-error');
 export const retryMapButton = byId('btn-retry-map');
@@ -104,6 +107,7 @@ export const languageSearchInput = byId('lang-search');
 export const languageList = byId('lang-list');
 export const profileNameForm = byId('profile-name-form');
 export const profileNameInput = byId('profile-name-input');
+export const saveProfileNameButton = byId('btn-save-profile-name');
 export const profileNameError = byId('profile-name-error');
 export const signOutButton = byId('btn-logout');
 export const exportDataButton = byId('btn-export-data');
@@ -117,6 +121,8 @@ export const uploadNameInput = byId('upload-name');
 export const uploadDescriptionInput = byId('upload-description');
 export const gpxDropzone = byId('dropzone');
 export const gpxFileInput = byId('upload-file');
+export const uploadSingleFields = byId('upload-single-fields');
+export const uploadBatchList = byId('upload-batch');
 export const gpxDropzoneFilename = byId('dropzone-filename');
 export const uploadProgress = byId('upload-progress');
 export const uploadProgressBar = byId('upload-progress-bar');
@@ -139,6 +145,7 @@ export const lightboxNextButton = byId('btn-lightbox-next');
 // Edit modal
 export const editModal = byId('edit-modal');
 export const closeEditButton = byId('btn-close-edit');
+export const submitEditButton = byId('btn-submit-edit');
 export const editForm = byId('edit-form');
 export const editNameInput = byId('edit-name');
 export const editDateInput = byId('edit-date');
@@ -172,3 +179,25 @@ export const statsLongestButton = byId('btn-stats-longest');
 export const statsLongestDetail = byId('stats-longest-detail');
 export const statsEmpty = byId('stats-empty');
 export const statsPerYear = byId('stats-per-year');
+
+// Focus targets in the tour list, for the moments a re-render or a closing panel would drop focus.
+const isRendered = (element) => element.offsetParent !== null;
+const tourRowContents = () => [...tourList.querySelectorAll('.tour-item-content')];
+
+export function focusTourRow(tourId) {
+  byId(`tour-item-${tourId}`)?.querySelector('.tour-item-content')?.focus();
+}
+
+/** Where the first of these tours sits in the rendered list, or -1. */
+export function tourRowIndex(tourIds) {
+  return tourRowContents().findIndex((row) =>
+    tourIds.some((tourId) => row.parentElement.id === `tour-item-${tourId}`),
+  );
+}
+
+// The row that took that place, else the last row, else search, else the empty list's upload.
+export function focusTourRowAt(index) {
+  const rows = tourRowContents();
+  const candidates = [rows[index], rows.at(-1), tourSearchInput, sidebarUploadButton];
+  candidates.find((candidate) => candidate && isRendered(candidate))?.focus();
+}

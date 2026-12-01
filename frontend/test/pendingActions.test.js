@@ -4,7 +4,9 @@ import { createPendingActions } from '../src/lib/pendingActions.js';
 function setUp() {
   const timers = new Map();
   let nextId = 0;
+  let time = 0;
   const pendingActions = createPendingActions({
+    now: () => time,
     setTimer: (callback, delayMs) => {
       nextId += 1;
       timers.set(nextId, { callback, delayMs });
@@ -13,7 +15,10 @@ function setUp() {
     clearTimer: (id) => timers.delete(id),
   });
   const fire = () => [...timers.values()].forEach(({ callback }) => callback());
-  return { pendingActions, timers, fire };
+  const advance = (ms) => {
+    time += ms;
+  };
+  return { pendingActions, timers, fire, advance };
 }
 
 describe('createPendingActions', () => {
@@ -80,5 +85,37 @@ describe('createPendingActions', () => {
     expect(pendingActions.pendingKeys()).toEqual(new Set(['c']));
     pendingActions.flushAll();
     expect(pendingActions.pendingKeys()).toEqual(new Set());
+  });
+
+  it('holds the grace period while paused, and resumes with the time it had left', () => {
+    const { pendingActions, timers, fire, advance } = setUp();
+    const commit = vi.fn();
+
+    const action = pendingActions.schedule({ commit, delayMs: 6000 });
+    advance(2500);
+    action.pause();
+    expect(timers.size).toBe(0);
+    advance(30_000);
+    action.resume();
+
+    expect([...timers.values()].map((timer) => timer.delayMs)).toEqual([3500]);
+    expect(commit).not.toHaveBeenCalled();
+    fire();
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('still commits a paused action on a flush, and undoes one', () => {
+    const { pendingActions } = setUp();
+    const flushed = vi.fn();
+    const undone = vi.fn();
+
+    pendingActions.schedule({ commit: flushed, delayMs: 6000 }).pause();
+    const action = pendingActions.schedule({ commit: undone, delayMs: 6000 });
+    action.pause();
+
+    expect(action.undo()).toBe(true);
+    pendingActions.flushAll();
+    expect(flushed).toHaveBeenCalledTimes(1);
+    expect(undone).not.toHaveBeenCalled();
   });
 });

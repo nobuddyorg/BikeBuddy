@@ -1,0 +1,106 @@
+import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+import { boxOf } from '../geometry';
+
+// Undo is a comfortable, readable target that does not run out while the rider reaches for it,
+// and errors stay until read (#776).
+
+const ALPS = mockTour({ id: '12121212-1212-4121-8121-121212121212', name: 'Alps crossing' });
+const LAKE = mockTour({ id: '34343434-3434-4343-8343-343434343434', name: 'Lake loop' });
+
+staticTest.use({ mockAccount: { tours: [ALPS, LAKE] } });
+
+staticTest('hovering the Undo toast holds it and the pending delete', async ({ on, page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  const deleteRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'DELETE') deleteRequests.push(request.url());
+  });
+
+  await on(page).list.row('Alps crossing').do.click();
+  await on(page).detail.do.deleteTour();
+  const undoToast = on(page).main.locators.toasts.last();
+  await undoToast.hover();
+  await page.clock.runFor(30_000);
+
+  await expect(undoToast).toBeVisible();
+  expect(deleteRequests).toEqual([]);
+  await on(page).a11y.check('undo toast');
+
+  await on(page).main.locators.sidebar.hover();
+  await page.clock.runFor(7_000);
+  await expect(on(page).main.locators.toastActions).toHaveCount(0);
+  await expect.poll(() => deleteRequests).toEqual([expect.stringContaining(ALPS.id)]);
+});
+
+staticTest(
+  'focus inside the toast holds it too, and Undo restores the tour',
+  async ({ on, page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await on(page).list.row('Alps crossing').do.click();
+    await on(page).detail.do.deleteTour();
+
+    await on(page).main.locators.toastActions.last().focus();
+    await page.clock.runFor(30_000);
+    await page.keyboard.press('Enter');
+
+    await expect(on(page).list.row('Alps crossing')()).toHaveCount(1);
+  },
+);
+
+staticTest(
+  'clicking beside Undo does not dismiss the toast; its close button does',
+  async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alps crossing').do.click();
+    await on(page).detail.do.deleteTour();
+    const undoToast = on(page).main.locators.toasts.last();
+
+    await undoToast.click({ position: { x: 8, y: 8 } });
+    await expect(on(page).main.locators.toastActions).toHaveCount(1);
+
+    await on(page).main.do.dismissToast();
+    await expect(on(page).main.locators.toasts).toHaveCount(0);
+    // Dismissed, not undone: the tour stays deleted.
+    await expect(on(page).list.row('Alps crossing')()).toHaveCount(0);
+  },
+);
+
+staticTest.describe('an error toast', () => {
+  staticTest.use({ allowedConsoleErrors: { matching: [/status of 500/, /answered 500/] } });
+
+  staticTest('is still on screen 8 seconds later, until it is closed', async ({ on, page }) => {
+    await page.clock.install();
+    await page.route(`**/api/v1/tours/${ALPS.id}`, (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+    );
+    await page.goto('/');
+    await on(page).list.row('Alps crossing').do.click();
+    await expect(on(page).main.locators.alerts).toHaveCount(1);
+
+    await page.clock.runFor(8_000);
+    await expect(on(page).main.locators.alerts).toHaveCount(1);
+
+    await on(page).main.do.dismissToast();
+    await expect(on(page).main.locators.alerts).toHaveCount(0);
+  });
+});
+
+staticTest.describe('on a phone', () => {
+  staticTest.use({ viewport: { width: 390, height: 844 } });
+
+  staticTest('Undo is a 44px target and the toast clears the map button', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alps crossing').do.tap();
+    await on(page).detail.do.deleteTour();
+    await expect(on(page).main.locators.buttons.mobileMapFab).toBeVisible();
+
+    const undo = await boxOf(on(page).main.locators.toastActions.last());
+    const toast = await boxOf(on(page).main.locators.toasts.last());
+    const fab = await boxOf(on(page).main.locators.buttons.mobileMapFab);
+    expect(undo.height).toBeGreaterThanOrEqual(44);
+    expect(undo.width).toBeGreaterThanOrEqual(44);
+    expect(toast.y + toast.height).toBeLessThanOrEqual(fab.y);
+  });
+});

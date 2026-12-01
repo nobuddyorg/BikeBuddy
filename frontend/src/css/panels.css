@@ -39,6 +39,13 @@
   padding-right: 40px;
 }
 
+/* Focused when a tour opens (ui/tourPanel.js), so keyboard users see where they are. */
+.detail-title:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .detail-date {
   font-size: 13px;
   color: var(--color-text-muted);
@@ -84,7 +91,7 @@
   white-space: normal;
 }
 
-.detail-actions .btn-danger {
+.detail-actions .btn-danger-quiet {
   grid-column: 1 / -1;
 }
 
@@ -152,6 +159,17 @@
   height: 16px;
 }
 
+/* Already behind a confirmation, so it need not be the loudest button in its group. */
+.btn-danger-quiet {
+  background: transparent;
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-text);
+}
+
+.btn-danger-quiet:hover:not(:disabled) {
+  background: var(--color-surface-2);
+}
+
 .btn-danger:hover:not(:disabled) {
   background: var(--color-danger-strong-hover);
   border-color: var(--color-danger-strong-hover);
@@ -192,6 +210,18 @@
   text-align: center;
 }
 
+#tour-pager-prev svg,
+#tour-pager-next svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Disabled pager arrows fade further than .btn's 0.4, beside an enabled one that is muted too. */
+#tour-pager-prev:disabled,
+#tour-pager-next:disabled {
+  opacity: 0.25;
+}
+
 /* Icon-only buttons whose glyph is smaller than the 44x44 hit-area floor (WCAG 2.5.5). */
 #btn-help,
 #tour-pager-prev,
@@ -218,7 +248,10 @@
   border: 1px solid var(--color-border);
   border-radius: 14px;
   padding: 32px 36px;
-  min-width: 300px;
+  /* One readable width for every dialog, 16px clear of the viewport edge at any size. */
+  width: min(440px, calc(100vw - 32px));
+  /* A long unbroken tour name wraps instead of widening the dialog. */
+  overflow-wrap: anywhere;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   text-align: center;
@@ -243,7 +276,7 @@
 }
 
 .help-modal {
-  max-width: 480px;
+  width: min(480px, calc(100vw - 32px));
 }
 
 .help-content {

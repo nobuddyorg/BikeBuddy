@@ -1,0 +1,115 @@
+import type { Page } from '@playwright/test';
+import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+import type { MockTour } from '../fixtures/api-responses';
+
+// Several GPX files at once: one tour each, named from its file, each with its own outcome (#782).
+
+const GPX = '<?xml version="1.0"?><gpx></gpx>';
+const gpxFile = (name: string) => ({
+  name,
+  mimeType: 'application/gpx+xml',
+  buffer: Buffer.from(GPX),
+});
+const NOT_GPX = { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a gpx') };
+
+// The POST answers 201 with a tour named by its name field, and the next list load includes it;
+// `refuse` names files the API turns down, with the error key it answers.
+async function mockUploads(page: Page, tours: MockTour[], refuse: Record<string, string> = {}) {
+  const posted: string[] = [];
+  await page.route('**/api/v1/tours', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const body = route.request().postData() ?? '';
+    const fileName = /filename="([^"]+)"/.exec(body)?.[1] ?? '';
+    // The tour is named by the form's name field, as the API does; without one it would not be.
+    const name = /name="name"\r\n\r\n([^\r]*)/.exec(body)?.[1] ?? 'unnamed';
+    posted.push(fileName);
+    if (fileName in refuse) {
+      return route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: refuse[fileName] }),
+      });
+    }
+    const tour = mockTour({
+      id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(tours.length).padStart(12, '0')}`,
+      name,
+    });
+    tours.push(tour);
+    return route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify(tour),
+    });
+  });
+  return posted;
+}
+
+staticTest(
+  'three files, one not a GPX: two tours, each row with its own outcome',
+  async ({ on, page, mockAccount }) => {
+    await page.goto('/');
+    const posted = await mockUploads(page, mockAccount.tours);
+    await on(page).main.do.openUpload();
+
+    await on(page).modal.upload.do.pickFiles([gpxFile('Alps.gpx'), NOT_GPX, gpxFile('Lake.gpx')]);
+
+    const rows = on(page).modal.upload.locators.batchRows;
+    await expect(rows).toHaveCount(3);
+    await expect(on(page).modal.upload.locators.name).toBeHidden();
+    await expect(rows.nth(1)).toContainText('.gpx');
+    await on(page).a11y.check('upload batch');
+
+    await on(page).modal.upload.do.submit();
+
+    await expect(rows.nth(0)).toContainText('Uploaded');
+    await expect(rows.nth(2)).toContainText('Uploaded');
+    await expect(on(page).main.locators.toasts.last()).toHaveText(
+      '2 tours uploaded, 1 not uploaded.',
+    );
+    expect(posted).toEqual(['Alps.gpx', 'Lake.gpx']);
+    await expect(on(page).list.row('Alps').locators.content).toBeVisible();
+    await expect(on(page).list.row('Lake').locators.content).toBeVisible();
+    // A batch opens no tour.
+    await expect(on(page).detail()).toBeHidden();
+  },
+);
+
+staticTest.describe('at the tour limit', () => {
+  staticTest.use({ allowedConsoleErrors: { matching: [/status of 403/] } });
+
+  staticTest(
+    'the batch stops and says which files were not uploaded',
+    async ({ on, page, mockAccount }) => {
+      await page.goto('/');
+      const posted = await mockUploads(page, mockAccount.tours, { 'B.gpx': 'errors.tourLimit' });
+      await on(page).main.do.openUpload();
+
+      await on(page).modal.upload.do.pickFiles([
+        gpxFile('A.gpx'),
+        gpxFile('B.gpx'),
+        gpxFile('C.gpx'),
+      ]);
+      await on(page).modal.upload.do.submit();
+
+      const rows = on(page).modal.upload.locators.batchRows;
+      await expect(rows.nth(1)).toContainText('maximum number of tours');
+      await expect(rows.nth(2)).toContainText('Not uploaded');
+      await expect(on(page).modal.upload.locators.error).toContainText('1 file was not uploaded');
+      expect(posted).toEqual(['A.gpx', 'B.gpx']);
+      await expect(on(page).list.row('A').locators.content).toBeVisible();
+    },
+  );
+});
+
+staticTest('a batch that all arrives closes the dialog', async ({ on, page, mockAccount }) => {
+  await page.goto('/');
+  await mockUploads(page, mockAccount.tours);
+  await on(page).main.do.openUpload();
+
+  await on(page).modal.upload.do.pickFiles([gpxFile('One.gpx'), gpxFile('Two.gpx')]);
+  await on(page).modal.upload.do.submit();
+
+  await expect(on(page).modal.upload()).toBeHidden();
+  await expect(on(page).main.locators.toasts.last()).toHaveText('2 tours uploaded.');
+  await expect(on(page).list.row('Two').locators.content).toBeVisible();
+});

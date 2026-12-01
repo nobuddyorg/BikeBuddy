@@ -6,7 +6,12 @@ import { state } from './state.js';
 import { showElement, hideElement, imageGrid, imageError } from './dom.js';
 import { getAccessToken, API_BASE } from './api.js';
 import { renderPins } from './pins.js';
-import { createImageTile, renderErrorTile, renderRetryableErrorTile } from './gallery.js';
+import {
+  createImageTile,
+  labelThumbnails,
+  renderErrorTile,
+  renderRetryableErrorTile,
+} from './gallery.js';
 
 const t = i18n.t;
 
@@ -36,7 +41,10 @@ function createPendingImageTile({ file, onRetry }) {
     setError: (message) => renderErrorTile({ tile, message }),
     setRetryableError: (message) =>
       renderRetryableErrorTile({ tile, message, retryLabel: t('detail.retryPhotoAria'), onRetry }),
-    setDone: (image) => tile.replaceWith(createImageTile(image)),
+    setDone: (image) => {
+      tile.replaceWith(createImageTile(image));
+      labelThumbnails();
+    },
   };
 }
 

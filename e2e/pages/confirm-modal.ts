@@ -10,6 +10,8 @@ interface ConfirmModal {
   };
   /** Raw locators. */
   locators: {
+    /** The dialog's visible card inside the dimmed overlay. */
+    card: Locator;
     message: Locator;
     buttons: {
       ok: Locator;
@@ -21,6 +23,7 @@ interface ConfirmModal {
 export function initConfirmModal(page: Page): ConfirmModal {
   const root = page.locator('#confirm-modal');
   const locators = {
+    card: root.locator('.modal'),
     message: page.locator('#confirm-modal-message'),
     buttons: {
       ok: page.locator('#btn-confirm-ok'),

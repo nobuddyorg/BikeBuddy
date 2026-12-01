@@ -1,6 +1,7 @@
 // @ts-check
 
-export const DEFAULT_LINE_STYLE = { color: '#d97a36', weight: 3, opacity: 0.75 };
+// Outside OpenStreetMap's orange, salmon and pink road colours, and heavier than its roads (#781).
+export const DEFAULT_LINE_STYLE = { color: '#2563eb', weight: 4, opacity: 0.9 };
 
 export const WEIGHT_MIN = 1;
 export const WEIGHT_MAX = 16;

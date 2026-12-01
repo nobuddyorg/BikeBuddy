@@ -128,8 +128,9 @@ fullstackTest.describe('user journeys', () => {
       },
     );
 
+    // The API's 400 for a blank name is UpdateProfile's unit test; the UI no longer sends one (#783).
     fullstackTest(
-      'rejects an empty profile name and keeps the previous one',
+      'refuses an empty profile name and keeps the previous one',
       async ({ on, page }) => {
         await page.goto('/');
         await expect(on(page).main.locators.userMenu).toBeVisible();
@@ -141,9 +142,9 @@ fullstackTest.describe('user journeys', () => {
         await expect(on(page).main.locators.buttons.profile).toHaveText('VN');
 
         await on(page).modal.profile.do.setName('');
-        await on(page).modal.profile.do.saveName();
 
-        await expect(on(page).modal.profile.locators.nameError).toBeVisible();
+        await expect(on(page).modal.profile.locators.buttons.saveName).toBeDisabled();
+        await page.reload();
         await expect(on(page).main.locators.buttons.profile).toHaveText('VN');
       },
     );

@@ -93,6 +93,33 @@ staticTest.describe('BikeBuddy static UI', () => {
     await on(page).a11y.check('signed out');
   });
 
+  staticTest(
+    'signed out, the page says what BikeBuddy is and shows no dead controls',
+    async ({ on, page }) => {
+      await on(page).main.do.logout();
+
+      await expect(on(page).main.locators.authPitchTitle).toHaveText('Your rides, on one map');
+      await expect(on(page).main.locators.authPrompt).toContainText(
+        'Photos pinned where you took them',
+      );
+      await expect(on(page).main.locators.authPrompt).toContainText('Microsoft');
+      // Nothing that would silently ignore a click, nor a 0 that reads as "no tours".
+      await expect(on(page).main.locators.buttons.upload).toBeHidden();
+      await expect(on(page).main.locators.buttons.statsHeader).toBeHidden();
+      await expect(on(page).list.locators.count).toBeHidden();
+    },
+  );
+
+  staticTest('signed out, the language can still be chosen', async ({ on, page }) => {
+    await on(page).main.do.logout();
+    await expect(on(page).main.locators.signedOutLanguage).toHaveValue('en');
+
+    await on(page).main.locators.signedOutLanguage.selectOption('de');
+
+    await expect(on(page).main.locators.authPitchTitle).toHaveText(/Touren auf einer Karte$/);
+    await expect(on(page).main.locators.signedOutLanguage).toHaveValue('de');
+  });
+
   staticTest('help modal explains the app and closes', async ({ on, page }) => {
     await on(page).main.do.openHelp();
     await expect(on(page).modal.help()).toBeVisible();
@@ -141,6 +168,31 @@ staticTest.describe('BikeBuddy static UI', () => {
         );
         expect(overflows).toBe(false);
         await on(page).a11y.check('mobile list');
+      },
+    );
+
+    staticTest(
+      'signed out, the phone page pitches the app above the sign-in',
+      async ({ on, page }) => {
+        await on(page).main.do.logout();
+        await expect(on(page).main.locators.authPitchTitle).toBeInViewport();
+        await expect(on(page).main.locators.buttons.login).toBeVisible();
+        await on(page).a11y.check('signed out on a phone');
+      },
+    );
+
+    staticTest(
+      'every form field is at least 16px, so iOS does not zoom in on focus',
+      async ({ on, page }) => {
+        await expect(on(page).main.locators.userMenu).toBeVisible();
+        const tooSmall = await on(page)
+          .main()
+          .evaluate((body) =>
+            [...body.querySelectorAll('input, textarea, select')]
+              .filter((field) => parseFloat(getComputedStyle(field).fontSize) < 16)
+              .map((field) => field.id || field.outerHTML),
+          );
+        expect(tooSmall).toEqual([]);
       },
     );
   });
