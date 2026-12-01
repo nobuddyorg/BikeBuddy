@@ -1,7 +1,9 @@
 import * as i18n from './i18n.js';
 import { defaultTourName, validateGpxUpload } from '../lib/files.js';
 import { uploadFields } from '../lib/upload.js';
+import { planGpxBatch, hasSendable, batchSummary, skippedCount } from '../lib/batchUpload.js';
 import { xhrUpload } from './uploadRequest.js';
+import { renderBatch, sendBatch } from './uploadBatch.js';
 import { state } from './state.js';
 import { getAccessToken, API_BASE } from './api.js';
 import { toast } from './toast.js';
@@ -11,10 +13,13 @@ import { openModal, closeModal } from './modal.js';
 import {
   showElement,
   hideElement,
+  setVisible,
   uploadModal,
   uploadForm,
   uploadNameInput,
   uploadDescriptionInput,
+  uploadSingleFields,
+  uploadBatchList,
   gpxDropzone,
   gpxDropzoneFilename,
   uploadProgress,
@@ -26,10 +31,19 @@ import {
 const t = i18n.t;
 
 let selectedFiles = [];
+// Several files at once: each becomes a tour named from its file (#782). Empty for one file.
+let batchEntries = [];
+
+function showBatchMode(isBatch) {
+  setVisible(uploadSingleFields, !isBatch);
+  setVisible(uploadBatchList, isBatch);
+}
 
 function resetUploadForm() {
   selectedFiles = [];
+  batchEntries = [];
   uploadForm.reset();
+  showBatchMode(false);
   hideElement(gpxDropzoneFilename);
   hideElement(uploadProgress);
   hideElement(uploadError);
@@ -54,8 +68,10 @@ function showUploadError(message) {
   showElement(uploadError);
 }
 
-export function selectFile(file) {
+function selectFile(file) {
   hideElement(uploadError);
+  batchEntries = [];
+  showBatchMode(false);
   if (!file) return;
   const [problem] = validateGpxUpload(file);
   if (problem) {
@@ -69,14 +85,59 @@ export function selectFile(file) {
   if (!uploadNameInput.value) uploadNameInput.value = defaultTourName(file.name);
 }
 
+// One file keeps the name and description fields; several list the files instead.
+export function selectFiles(files) {
+  if (files.length <= 1) {
+    selectFile(files[0]);
+    return;
+  }
+  hideElement(uploadError);
+  hideElement(gpxDropzoneFilename);
+  selectedFiles = [];
+  batchEntries = planGpxBatch(files);
+  renderBatch(batchEntries);
+  showBatchMode(true);
+  submitUploadButton.disabled = !hasSendable(batchEntries);
+}
+
 function showUploadFailure(message) {
   showUploadError(message);
   hideElement(uploadProgress);
   submitUploadButton.disabled = false;
 }
 
+async function uploadGpx({ file, fields = {}, onProgress }) {
+  const token = await getAccessToken();
+  return xhrUpload({ url: `${API_BASE}/api/v1/tours`, file, fields, token, onProgress });
+}
+
+// One list reload and one toast for the whole batch, and no detail panel.
+async function submitBatch() {
+  submitUploadButton.disabled = true;
+  hideElement(uploadError);
+  const { stoppedBy } = await sendBatch({ entries: batchEntries, uploadFile: uploadGpx });
+  const summary = batchSummary(batchEntries);
+  if (stoppedBy) {
+    const reason = i18n.tApi(stoppedBy);
+    showUploadError(t('upload.batchStopped', { reason, count: skippedCount(batchEntries) }));
+  }
+  if (summary.type === 'success') {
+    resetUploadForm();
+    closeUpload();
+  } else {
+    // Pressing Upload again sends only what failed or was skipped.
+    submitUploadButton.disabled = !hasSendable(batchEntries);
+  }
+  toast(t(summary.key, summary.params), { type: summary.type });
+  await loadTours();
+}
+
 export async function submitUpload(event) {
   event.preventDefault();
+  if (batchEntries.length > 0) {
+    await submitBatch();
+    return;
+  }
   const [file] = selectedFiles;
   if (!file) return;
 
@@ -91,12 +152,9 @@ export async function submitUpload(event) {
 
   let created;
   try {
-    const token = await getAccessToken();
-    created = await xhrUpload({
-      url: `${API_BASE}/api/v1/tours`,
+    created = await uploadGpx({
       file,
       fields,
-      token,
       onProgress: (percent) => {
         uploadProgressBar.style.width = `${percent}%`;
       },

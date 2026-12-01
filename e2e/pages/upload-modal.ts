@@ -12,6 +12,8 @@ interface UploadModal {
     setName(name: string): Promise<void>;
     setDescription(description: string): Promise<void>;
     pickFile(file: FileInput): Promise<void>;
+    /** Several files at once: a batch, one tour per file. */
+    pickFiles(files: Exclude<FileInput, string>[]): Promise<void>;
     submit(): Promise<void>;
     close(): Promise<void>;
   };
@@ -21,6 +23,8 @@ interface UploadModal {
     description: Locator;
     file: Locator;
     dropzoneFilename: Locator;
+    /** One row per file of a batch, each with its own status. */
+    batchRows: Locator;
     error: Locator;
     buttons: {
       submit: Locator;
@@ -36,6 +40,7 @@ export function initUploadModal(page: Page): UploadModal {
     description: page.locator('#upload-description'),
     file: page.locator('#upload-file'),
     dropzoneFilename: page.locator('#dropzone-filename'),
+    batchRows: page.locator('#upload-batch').getByTestId('upload-batch-row'),
     error: page.locator('#upload-error'),
     buttons: {
       submit: page.locator('#btn-submit-upload'),
@@ -47,6 +52,7 @@ export function initUploadModal(page: Page): UploadModal {
     setName: async (name: string) => locators.name.fill(name),
     setDescription: async (description: string) => locators.description.fill(description),
     pickFile: async (file: FileInput) => locators.file.setInputFiles(file),
+    pickFiles: async (files: Exclude<FileInput, string>[]) => locators.file.setInputFiles(files),
     submit: async () => locators.buttons.submit.click(),
     close: async () => locators.buttons.close.click(),
   };

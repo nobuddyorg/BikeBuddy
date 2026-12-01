@@ -594,29 +594,37 @@
         </button>
         <h2 id="upload-modal-title" class="profile-name" data-i18n="upload.title"></h2>
         <form id="upload-form" class="upload-form">
-          <label class="field">
-            <span data-i18n="upload.name"></span>
-            <input
-              id="upload-name"
-              type="text"
-              maxlength="200"
-              data-i18n-placeholder="upload.namePlaceholder"
-            />
-          </label>
-          <label class="field">
-            <span data-i18n="upload.description"></span>
-            <textarea
-              id="upload-description"
-              rows="4"
-              maxlength="2000"
-              data-i18n-placeholder="upload.descPlaceholder"
-            ></textarea>
-          </label>
+          <!-- One file only: a batch names each tour from its file (#782). -->
+          <div id="upload-single-fields" class="upload-single-fields">
+            <label class="field">
+              <span data-i18n="upload.name"></span>
+              <input
+                id="upload-name"
+                type="text"
+                maxlength="200"
+                data-i18n-placeholder="upload.namePlaceholder"
+              />
+            </label>
+            <label class="field">
+              <span data-i18n="upload.description"></span>
+              <textarea
+                id="upload-description"
+                rows="4"
+                maxlength="2000"
+                data-i18n-placeholder="upload.descPlaceholder"
+              ></textarea>
+            </label>
+          </div>
           <div id="dropzone" class="dropzone" tabindex="0" role="button">
-            <input id="upload-file" type="file" accept=".gpx" hidden />
+            <input id="upload-file" type="file" accept=".gpx" multiple hidden />
             <p class="dropzone-text" data-i18n-html="upload.dropText"></p>
             <p id="dropzone-filename" class="dropzone-filename hidden"></p>
           </div>
+          <ul
+            id="upload-batch"
+            class="upload-batch hidden"
+            data-i18n-aria-label="upload.batchFilesAria"
+          ></ul>
           <div id="upload-progress" class="progress hidden">
             <div id="upload-progress-bar" class="progress-bar"></div>
           </div>

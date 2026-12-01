@@ -24,6 +24,13 @@ and all its data.
 
 The tour appears in the sidebar and on the map; the view jumps to its route.
 
+To bring in a ride history, drop or choose several `.gpx` files at once. Each
+becomes its own tour, named from its file (rename it afterwards), and the
+dialog lists every file with its own progress or error. Files that are not GPX
+are refused up front; one failure does not stop the rest. If you hit the upload
+rate, tour or storage limit, the batch stops and says how many files were not
+uploaded; press **Upload** again later to send only those.
+
 ## Find a tour
 
 - **Search**: type in the sidebar search box — fuzzy matching on the tour name, and exact

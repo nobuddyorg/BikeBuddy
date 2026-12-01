@@ -32,7 +32,7 @@ import {
   downloadSelectedGpx,
 } from './ui/tourPanel.js';
 import { deleteSelectedTour, deleteSelectedTours } from './ui/tourRemoval.js';
-import { openUpload, closeUpload, submitUpload, selectFile } from './ui/uploadModal.js';
+import { openUpload, closeUpload, submitUpload, selectFiles } from './ui/uploadModal.js';
 import { uploadImages } from './ui/imageUpload.js';
 import {
   closeLightbox,
@@ -264,7 +264,7 @@ function wireModals() {
   wireDropzone({
     zone: dom.gpxDropzone,
     input: dom.gpxFileInput,
-    onFiles: ([file]) => selectFile(file),
+    onFiles: selectFiles,
   });
   dom.lightboxPreviousButton.addEventListener('click', showPreviousPhoto);
   dom.lightboxNextButton.addEventListener('click', showNextPhoto);
