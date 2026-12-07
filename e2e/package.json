@@ -23,13 +23,13 @@
     "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
-    "eslint": "^10.13.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-playwright": "^2.12.2",
     "globals": "^17.14.0",
-    "monocart-coverage-reports": "^3.2.1",
+    "monocart-coverage-reports": "^3.3.1",
     "prettier": "^3.10.1",
     "typescript": "^5.7.0",
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.74.0"
   },
   "overrides": {
     "basic-ftp": "^6.2.6"
