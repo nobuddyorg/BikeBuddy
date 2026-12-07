@@ -471,9 +471,10 @@ formats its output ([Run the checks CI runs, locally](../how-to/developer-guide.
 
 ## Dependency updates and npm audit
 
-Dependabot opens weekly, grouped PRs for npm (`functions/`, `frontend/`,
-`e2e/`), GitHub Actions and pre-commit hooks, each with a 7-day cooldown. Only
-**patch updates of direct devDependencies** merge themselves
+Dependabot opens monthly, grouped PRs for npm (`functions/`, `frontend/`,
+`e2e/`), GitHub Actions, pre-commit hooks and the OpenTofu providers, each with
+a 7-day cooldown; security updates follow neither the schedule nor the
+cooldown. Only **patch updates of direct devDependencies** merge themselves
 (`dependabot-auto-merge.yml`): a devDependency reaches the CI runner, a runtime
 dependency (`sharp`, `jsonwebtoken`, `jwks-rsa`, `@azure/*`) reaches
 production, and an action reaches the deploy credentials. Groups are split by
