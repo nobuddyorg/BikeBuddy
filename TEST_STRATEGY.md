@@ -671,7 +671,7 @@ irreversible. Mitigations, always:
    local stack matches the one developers run.
 
 **Scheduled jobs:** the deletion job (§12); dependency updates — auto-merge
-patch-level dev-only bumps at most. A dev dependency reaches the CI runner; a
+dev-only bumps below a major at most. A dev dependency reaches the CI runner; a
 runtime one reaches every user's browser or the API. That asymmetry is a
 security control. An auto-merged update the deploy never picks up is a patch
 that exists only in the repository.

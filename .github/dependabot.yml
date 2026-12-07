@@ -6,23 +6,33 @@ updates:
       - "/"
       - "/.github/actions/*"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     cooldown:
       default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
 
   # .pre-commit-config.yaml pins its hook revisions the same way.
   - package-ecosystem: "pre-commit"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     cooldown:
       default-days: 7
+    groups:
+      hooks:
+        patterns:
+          - "*"
 
   # Groups split by dependency type: a mixed group reports as direct:production, which is never auto-merged.
   - package-ecosystem: "npm"
     directory: "/functions"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    # The default of 5 would leave the rest of a monthly run waiting for the next one.
+    open-pull-requests-limit: 10
     # Held until the tooling supports them: Stryker scores 0 % under vitest 5, and TypeScript 7 drops
     # the JS API typescript-eslint, SonarJS and Stryker call. Lift together, as one reviewed PR.
     ignore:
@@ -42,23 +52,20 @@ updates:
       stryker-mutator:
         patterns:
           - "@stryker-mutator/*"
-      patch-updates-dev:
+      minor-and-patch-dev:
         dependency-type: "development"
         patterns:
           - "*"
         update-types:
+          - "minor"
           - "patch"
-      patch-updates-prod:
+      minor-and-patch-prod:
         dependency-type: "production"
         patterns:
           - "*"
         update-types:
-          - "patch"
-      minor-updates:
-        patterns:
-          - "*"
-        update-types:
           - "minor"
+          - "patch"
     cooldown:
       default-days: 7
 
@@ -68,7 +75,9 @@ updates:
       - "/frontend"
       - "/e2e"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    # The default of 5 would leave the rest of a monthly run waiting for the next one.
+    open-pull-requests-limit: 10
     # Held until the tooling supports them: Stryker scores 0 % under vitest 5, and TypeScript 7 drops
     # the JS API typescript-eslint, SonarJS and Stryker call. Lift together, as one reviewed PR.
     ignore:
@@ -91,17 +100,18 @@ updates:
       stryker-mutator:
         patterns:
           - "@stryker-mutator/*"
-      patch-updates-dev:
+      # devDependencies by manifest, shipped to the browser from frontend/src/vendor/: never auto-merged.
+      vendored:
+        patterns:
+          - "@azure/msal-browser"
+          - "leaflet"
+      minor-and-patch-dev:
         dependency-type: "development"
         patterns:
           - "*"
         update-types:
-          - "patch"
-      minor-updates:
-        patterns:
-          - "*"
-        update-types:
           - "minor"
+          - "patch"
     cooldown:
       default-days: 7
 
@@ -109,6 +119,10 @@ updates:
   - package-ecosystem: "opentofu"
     directory: "/infrastructure"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     cooldown:
       default-days: 7
+    groups:
+      providers:
+        patterns:
+          - "*"

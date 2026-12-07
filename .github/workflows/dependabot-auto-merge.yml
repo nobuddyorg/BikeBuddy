@@ -21,10 +21,14 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       # `--auto` waits only for *required* checks: branch protection must require every gate job.
-      - name: Merge devDependency patch-level updates only
+      # msal-browser and leaflet are devDependencies by manifest but ship to the browser (frontend/src/vendor/).
+      - name: Merge devDependency patch and minor updates only
         if: >-
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' &&
-          steps.metadata.outputs.dependency-type == 'direct:development'
+          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor') &&
+          steps.metadata.outputs.dependency-type == 'direct:development' &&
+          !contains(steps.metadata.outputs.dependency-names, '@azure/msal-browser') &&
+          !contains(steps.metadata.outputs.dependency-names, 'leaflet')
         run: gh pr merge --auto --merge "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
