@@ -1,4 +1,4 @@
-Copied from the npm package @azure/msal-browser@5.29.0 (integrity pinned in frontend/package-lock.json)
+Copied from the npm package @azure/msal-browser@5.30.0 (integrity pinned in frontend/package-lock.json)
 by scripts/quality/verify-vendor.mjs --write:
-  lib/msal-browser.min.js -> msal-browser.min.js  sha256-GyD5v7q7LjOAEEJWN2F5S3gYqndGBuTtHMsa2moYzgM=
-  lib/redirect-bridge/msal-redirect-bridge.min.js -> msal-redirect-bridge.min.js  sha256-mo5WVQZd9BNo2AHiESrisBbZntkqbXf+CpYjkuwYDwM=
+  lib/msal-browser.min.js -> msal-browser.min.js  sha256-ERWwgEmLebC0tiHdPfR4sKmxA19dB21XQdGIjwaSO4Q=
+  lib/redirect-bridge/msal-redirect-bridge.min.js -> msal-redirect-bridge.min.js  sha256-YEqp6xTidwZGNqB7Xg1ZvT4aOYq5JlphT1JHrfIZlZA=
