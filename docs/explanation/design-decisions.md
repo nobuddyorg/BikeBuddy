@@ -474,12 +474,16 @@ formats its output ([Run the checks CI runs, locally](../how-to/developer-guide.
 Dependabot opens monthly, grouped PRs for npm (`functions/`, `frontend/`,
 `e2e/`), GitHub Actions, pre-commit hooks and the OpenTofu providers, each with
 a 7-day cooldown; security updates follow neither the schedule nor the
-cooldown. Only **patch updates of direct devDependencies** merge themselves
-(`dependabot-auto-merge.yml`): a devDependency reaches the CI runner, a runtime
-dependency (`sharp`, `jsonwebtoken`, `jwks-rsa`, `@azure/*`) reaches
-production, and an action reaches the deploy credentials. Groups are split by
-dependency type, because a mixed group reports as `direct:production` and would
-never qualify. Every lockfile entry must resolve from the npm registry over
+cooldown. Only **patch and minor updates of direct devDependencies** merge
+themselves (`dependabot-auto-merge.yml`): a devDependency reaches the CI
+runner, a runtime dependency (`sharp`, `jsonwebtoken`, `jwks-rsa`, `@azure/*`)
+reaches production, and an action reaches the deploy credentials. The vendored
+`@azure/msal-browser` and `leaflet` are devDependencies by manifest but ship to
+the browser, so they have a group of their own and never merge themselves.
+Groups are split by dependency type, because a mixed group reports as
+`direct:production` and would never qualify; a grouped PR reports its highest
+update type, so a major stays outside the groups that merge themselves. Every
+lockfile entry must resolve from the npm registry over
 https with an integrity hash (lockfile-lint, pre-commit).
 
 Two majors are held in `.github/dependabot.yml`, because the tooling cannot run

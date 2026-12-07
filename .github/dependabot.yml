@@ -52,23 +52,20 @@ updates:
       stryker-mutator:
         patterns:
           - "@stryker-mutator/*"
-      patch-updates-dev:
+      minor-and-patch-dev:
         dependency-type: "development"
         patterns:
           - "*"
         update-types:
+          - "minor"
           - "patch"
-      patch-updates-prod:
+      minor-and-patch-prod:
         dependency-type: "production"
         patterns:
           - "*"
         update-types:
-          - "patch"
-      minor-updates:
-        patterns:
-          - "*"
-        update-types:
           - "minor"
+          - "patch"
     cooldown:
       default-days: 7
 
@@ -103,17 +100,18 @@ updates:
       stryker-mutator:
         patterns:
           - "@stryker-mutator/*"
-      patch-updates-dev:
+      # devDependencies by manifest, shipped to the browser from frontend/src/vendor/: never auto-merged.
+      vendored:
+        patterns:
+          - "@azure/msal-browser"
+          - "leaflet"
+      minor-and-patch-dev:
         dependency-type: "development"
         patterns:
           - "*"
         update-types:
-          - "patch"
-      minor-updates:
-        patterns:
-          - "*"
-        update-types:
           - "minor"
+          - "patch"
     cooldown:
       default-days: 7
 
