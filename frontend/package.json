@@ -14,11 +14,11 @@
     "mutation:summary": "node ../functions/scripts/mutation-summary.mjs --title 'Mutation testing (frontend)' --artifact mutation-report-frontend"
   },
   "devDependencies": {
-    "@azure/msal-browser": "5.29.0",
+    "@azure/msal-browser": "5.30.0",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
     "@vitest/coverage-v8": "^4.1.12",
-    "fast-check": "^4.10.2",
+    "fast-check": "^4.11.0",
     "leaflet": "1.9.4",
     "typescript": "^5.9.3",
     "vitest": "^4.1.11"
