@@ -55,6 +55,9 @@
     "vitest": "^4.1.9"
   },
   "overrides": {
-    "qs": "^6.17.1"
+    "qs": "^6.17.1",
+    "@stryker-mutator/core": {
+      "minimatch@~10.2.4": "^11.0.13"
+    }
   }
 }
