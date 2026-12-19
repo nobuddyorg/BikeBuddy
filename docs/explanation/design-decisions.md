@@ -523,25 +523,21 @@ build until someone bumps it on purpose (#566):
 
 Current overrides: `functions/` and `frontend/` pin `qs` to `^6.17.1`,
 because Stryker's `typed-rest-client` pins a vulnerable `qs` exactly
-(GHSA-x5fp-wj9c-mxmx, GHSA-4mjr-xmp4-gh2g, GHSA-6pq8-jhm2-2vcw). `e2e/` pins
-`basic-ftp` to `^6.2.6`, because `@lhci/cli` → `proxy-agent` → `get-uri` still
-requires `^5` (GHSA-c475-qrg2-pj4r, GHSA-5pm8-86m8-9m6r, GHSA-r4jh-29pc-gfqr);
-6.0.0's only breaking change refuses separate FTP transfer hosts by default.
-`@lhci/cli` 0.16 no longer pulls `tmp` and requires a fixed `uuid` itself, and
-its Lighthouse 13 runs `puppeteer-core` 25, whose `@puppeteer/browsers` 3
-dropped `extract-zip` (GHSA-jmr9-qjv8-65gv, GHSA-7pqw-9j4j-h8q3).
+(GHSA-x5fp-wj9c-mxmx, GHSA-4mjr-xmp4-gh2g, GHSA-6pq8-jhm2-2vcw). They also
+lift Stryker's `minimatch` `~10.2.4` to `^11.0.13` (GHSA-g3hv-75wg-m249,
+GHSA-c859-jr93-m5j4; no 10.x is patched). The key is
+`"@stryker-mutator/core": { "minimatch@~10.2.4": ... }`, because a scoped
+override reaches the whole subtree, and npm 10's `npm ci` rejects a lockfile
+where it moved another range. Major 11 removes `makeRe()`, `Minimatch#regexp`
+and the `AST` class; Stryker calls only `minimatch()`, `hasMagic()` and
+`match()`, which behave the same, and its dry run passes on 11.
+`@lhci/cli` 0.17 in `e2e/` runs `chrome-launcher` 1.2.3, which dropped `rimraf`
+3 and with it `glob` 7 (GHSA-c6wh-w8c3-cv3g); its `get-uri` 8.0.2 requires the
+fixed `basic-ftp` 6 (GHSA-c475-qrg2-pj4r) itself, so `e2e/` needs no override.
+`tmp`, `uuid` and `extract-zip` (GHSA-jmr9-qjv8-65gv) left the tree with
+earlier `@lhci/cli` releases.
 
-Accepted risk, all dev tooling that never reaches production, checked December
-2026:
-
-- `minimatch` 10 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) under Stryker in
-  `functions/` and `frontend/`; ESLint, typescript-eslint and SonarJS are on
-  `minimatch` 11 already. The fixes are in 11.0.1 and 11.0.8, a major that
-  removes `makeRe()`, `Minimatch#regexp` and the `AST` class, and the latest
-  Stryker still requires `~10.2.4`, so an override would force a major under
-  the mutation runner. The amplification needs an attacker-supplied pattern at
-  `optimizationLevel` 2, and Stryker never calls `escape()`; its patterns come
-  from the repo's own configs. Look again when Stryker moves to `minimatch` 11.
+Accepted risk: none, checked December 2026.
 
 Pinned tools outside a lockfile: Azure Functions Core Tools is installed as
 `azure-functions-core-tools@4.13.0` in CI and deploy, because 4.14.0 ships an
