@@ -26,6 +26,16 @@ interface DetailPanel {
     name: Locator;
     description: Locator;
     date: Locator;
+    stats: {
+      distance: Locator;
+      elevationGain: Locator;
+      duration: Locator;
+      averageSpeed: Locator;
+      movingTime: Locator;
+      elevationLoss: Locator;
+      minElevation: Locator;
+      maxElevation: Locator;
+    };
     buttons: {
       edit: Locator;
       downloadGpx: Locator;
@@ -53,6 +63,16 @@ export function initDetailPanel(page: Page): DetailPanel {
     name: page.locator('#detail-name'),
     description: page.locator('#detail-description'),
     date: page.locator('#detail-date'),
+    stats: {
+      distance: page.locator('#detail-distance'),
+      elevationGain: page.locator('#detail-elevation-gain'),
+      duration: page.locator('#detail-duration'),
+      averageSpeed: page.locator('#detail-avg-speed'),
+      movingTime: page.locator('#detail-moving-time'),
+      elevationLoss: page.locator('#detail-elevation-loss'),
+      minElevation: page.locator('#detail-min-elevation'),
+      maxElevation: page.locator('#detail-max-elevation'),
+    },
     buttons: {
       edit: page.locator('#btn-edit-tour'),
       downloadGpx: page.locator('#btn-download-gpx'),

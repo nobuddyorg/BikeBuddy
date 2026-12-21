@@ -49,6 +49,15 @@ uploaded; press **Upload** again later to send only those.
   the current map view — useful once you have tours from many different places
   and want the sidebar list to match what you're looking at.
 
+## Read a tour's stats
+
+Open a tour (click it) to see its stats in the detail panel: distance,
+elevation gain, duration (start to finish) and average speed, plus moving time
+(pauses and gaps between GPX segments left out; the average speed uses it),
+elevation loss, and the lowest and highest point. A stat the GPX can't give,
+such as elevation from a file without heights, shows as **—**; the extra stats
+appear only when the tour has them.
+
 ## Photos
 
 1. Open a tour (click it) to reveal the detail panel.

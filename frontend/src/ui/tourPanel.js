@@ -26,6 +26,7 @@ import {
 import {
   showElement,
   hideElement,
+  setVisible,
   isHidden,
   focusTourRow,
   mapEmptyOverlay,
@@ -37,6 +38,10 @@ import {
   detailElevationGain,
   detailDuration,
   detailAverageSpeed,
+  detailMovingTime,
+  detailElevationLoss,
+  detailMinElevation,
+  detailMaxElevation,
   detailDescription,
   editModal,
   editNameInput,
@@ -175,6 +180,22 @@ async function saveEdit(tour) {
   renderDetailPanel(tour);
 }
 
+// A tour from before these stats has none: its row hides rather than showing "—".
+function renderOptionalStat({ element, value, format, locale }) {
+  setVisible(element.parentElement, typeof value === 'number');
+  element.textContent = format(value, locale);
+}
+
+function renderOptionalStats(tour, locale) {
+  const stats = [
+    { element: detailMovingTime, value: tour.movingSeconds, format: formatDuration },
+    { element: detailElevationLoss, value: tour.elevationLoss, format: formatElevation },
+    { element: detailMinElevation, value: tour.minElevation, format: formatElevation },
+    { element: detailMaxElevation, value: tour.maxElevation, format: formatElevation },
+  ];
+  for (const stat of stats) renderOptionalStat({ ...stat, locale });
+}
+
 function renderDetailMeta(tour) {
   const locale = i18n.intlLocale();
   detailName.textContent = tour.name;
@@ -183,6 +204,7 @@ function renderDetailMeta(tour) {
   detailElevationGain.textContent = formatElevation(tour.elevationGain, locale);
   detailDuration.textContent = formatDuration(tour.durationSeconds, locale);
   detailAverageSpeed.textContent = formatSpeed(tour.avgSpeed, locale);
+  renderOptionalStats(tour, locale);
   detailDescription.textContent = tour.description || '';
 }
 
