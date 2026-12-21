@@ -7,6 +7,7 @@ const { getTours } = require('../../src/GetTours');
 const { getTour } = require('../../src/GetTour');
 const { getMapData } = require('../../src/GetMapData');
 const { createHeatmapCache } = require('../../src/lib/heatmapCache');
+const { STORED_STAT_FIELDS } = require('../../src/lib/tourStats');
 const {
   fakeToursContainer,
   fakeTracksContainer,
@@ -41,6 +42,13 @@ const account = () => [
     distance: 120.5,
     heatmapData: TRACK,
     segmentStarts: [2],
+    elevationGain: 850,
+    elevationLoss: 840,
+    minElevation: 520,
+    maxElevation: 1480,
+    durationSeconds: 10800,
+    movingSeconds: 9000,
+    avgSpeed: 16.8,
     images: [
       mocks.mockPhoto({ id: 'pinned', lat: 48.1, lon: 11.5 }),
       mocks.mockPhoto({ id: 'unpinned' }),
@@ -51,18 +59,17 @@ const account = () => [
 
 // The same tours as stored (#615): the points in a track item, their number on the tour.
 function storedAs(tours) {
-  const documents = tours.map(
-    ({ id, name, description, distance, createdAt, heatmapData, images }) => ({
-      id,
-      userId: USER_ID,
-      name,
-      description,
-      distance,
-      createdAt,
-      pointCount: heatmapData.length,
-      images: images.map((image) => ({ id: image.id, lat: image.lat, lon: image.lon })),
-    }),
-  );
+  const documents = tours.map((tour) => ({
+    ...Object.fromEntries(STORED_STAT_FIELDS.map((field) => [field, tour[field]])),
+    id: tour.id,
+    userId: USER_ID,
+    name: tour.name,
+    description: tour.description,
+    distance: tour.distance,
+    createdAt: tour.createdAt,
+    pointCount: tour.heatmapData.length,
+    images: tour.images.map((image) => ({ id: image.id, lat: image.lat, lon: image.lon })),
+  }));
   const tracks = tours
     .filter(({ heatmapData }) => heatmapData.length > 0)
     .map(({ id, heatmapData, segmentStarts }) => ({

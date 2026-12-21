@@ -10,7 +10,19 @@ interface MockPhoto {
   lon?: number;
 }
 
-export interface MockTour {
+type TourStats = Record<
+  | 'elevationGain'
+  | 'elevationLoss'
+  | 'minElevation'
+  | 'maxElevation'
+  | 'durationSeconds'
+  | 'movingSeconds'
+  | 'avgSpeed',
+  number | null
+>;
+
+/** The stats are absent unless a spec sets them; the detail then answers null, like an old tour. */
+export interface MockTour extends Partial<TourStats> {
   id: string;
   name: string;
   description: string;
@@ -33,7 +45,7 @@ export const DEV_USER = {
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
-const STATS_UNKNOWN = {
+const STATS_UNKNOWN: TourStats = {
   elevationGain: null,
   elevationLoss: null,
   minElevation: null,
@@ -75,6 +87,6 @@ export const mapEntry = ({ id, heatmapData, segmentStarts, images }: MockTour) =
   images: images.filter((image) => image.lat !== undefined && image.lon !== undefined),
 });
 
-export const tourDetail = (tour: MockTour) => ({ ...tour, ...STATS_UNKNOWN });
+export const tourDetail = (tour: MockTour) => ({ ...STATS_UNKNOWN, ...tour });
 
 export const TOUR_NOT_FOUND = { error: 'errors.tourNotFound' };
