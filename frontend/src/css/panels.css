@@ -110,6 +110,7 @@
   border: none;
   border-radius: 7px;
   cursor: pointer;
+  font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   padding: 7px 14px;
@@ -186,23 +187,6 @@
 
 .btn-ghost:hover:not(:disabled) {
   color: var(--color-text);
-}
-
-/* After .btn on purpose: same specificity, so its zero padding wins. */
-.stats-header-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-}
-
-.stats-header-btn svg {
-  display: block;
-  width: 20px;
-  height: 20px;
 }
 
 .btn-full {
@@ -303,4 +287,10 @@
   border-radius: 4px;
   padding: 1px 5px;
   font-size: 12px;
+}
+
+/* One line per name of what is about to be deleted. */
+#confirm-modal-message {
+  text-align: left;
+  white-space: pre-line;
 }

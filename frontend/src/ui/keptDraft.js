@@ -1,0 +1,33 @@
+import { state } from './state.js';
+
+// Only this tab's storage: a shared computer keeps no plan beyond it. Rename when a draft's shape changes.
+const STORAGE_KEY = 'bb-unsaved-plan';
+
+let riderId = '';
+
+// Dev auth has no Entra account.
+const idOf = (user) => user.accountId ?? user.id;
+
+/** Keeps an unsaved plan for its rider's next sign-in, which loads the page anew; null keeps none. */
+export function keepDraft(draft) {
+  if (state.user) riderId = idOf(state.user);
+  try {
+    if (draft) sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ riderId, draft }));
+    else sessionStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    console.warn(error); // blocked or full: the plan is then lost with the page
+  }
+}
+
+/** The plan kept for whoever is signed in now, once; null if there is none or it is someone else's. */
+export function takeDraft() {
+  let kept = null;
+  try {
+    kept = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
+  } catch (error) {
+    console.warn(error);
+  }
+  if (!kept) return null;
+  keepDraft(null);
+  return kept.riderId === idOf(state.user) ? kept.draft : null;
+}

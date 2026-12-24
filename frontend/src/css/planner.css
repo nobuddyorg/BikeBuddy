@@ -1,0 +1,371 @@
+/* Planning takes the place of the tour list and an open tour, which wait behind it. */
+.app-layout.planning :is(.sidebar, .detail-panel, .mobile-map-fab, .map-top-controls),
+.app-layout.planning .map-empty-overlay {
+  display: none;
+}
+
+.app-layout.planning #map {
+  cursor: crosshair;
+}
+
+/* Isolated, so the close button cannot rise above the phone's sticky map. */
+.planner-panel {
+  position: relative;
+  isolation: isolate;
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  padding: 12px 16px 20px;
+  overflow-y: auto;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+/* Level with the heading's row, and above the stops' crosses. */
+.planner-panel > .detail-close {
+  top: 12px;
+  right: 16px;
+}
+
+.planner-head {
+  display: flex;
+  /* At a larger text size the button goes below the heading. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  /* Clears .detail-close. */
+  padding-right: 44px;
+}
+
+/* Words beside the cross, in its style: .btn alone has another font than the heading. */
+.planner-head .btn {
+  padding-inline: 8px;
+  font-family: inherit;
+}
+
+.planner-head .detail-title {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+}
+
+/* The focus goes there to keep the keyboard closed; a finger needs no frame around a heading. */
+@media (pointer: coarse) {
+  .planner-head .detail-title:focus-visible {
+    outline: none;
+  }
+}
+
+.planner-panel .btn {
+  min-height: 44px;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+/* As .btn:disabled, for a button that keeps the focus while its request runs. */
+.planner-panel .btn[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.4;
+}
+
+.planner-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+/* More room than a hint has to its own control. */
+.planner-group:has(> .planner-setting) {
+  gap: 18px;
+}
+
+/* The heading's row is taller than its text. */
+.planner-head + .planner-group {
+  margin-top: 12px;
+}
+
+.planner-group:not(:has(> :not(.hidden))) {
+  display: none;
+}
+
+/* The credit and the busy line hold text alone, which :has() cannot see. */
+.planner-group.planner-hint,
+.planner-group.planner-busy {
+  display: block;
+}
+
+.planner-hint {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.planner-search {
+  display: flex;
+  gap: 8px;
+  /* Scrolled to on a phone, it stands clear of the map above. */
+  scroll-margin-top: 10px;
+}
+
+.planner-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+
+/* Chrome draws it in blue. */
+.planner-search input::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+
+/* The answer can take seconds: the place service gets one request a second from all riders. */
+.planner-search.searching .btn {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.planner-search-status:not(:empty) {
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.planner-places {
+  list-style: none;
+}
+
+.planner-places:not(:empty) {
+  margin-top: 8px;
+}
+
+.planner-place {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  font: inherit;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.planner-place:hover {
+  background: var(--color-surface-2);
+}
+
+.planner-place:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.planner-place-name {
+  font-weight: 500;
+}
+
+.planner-place-detail {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.planner-stops {
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.planner-stops:empty {
+  display: none;
+}
+
+.planner-stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.planner-stop-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px 0;
+  line-height: 1.35;
+}
+
+.planner-stop-name {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.planner-stop-place {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.planner-stop-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.planner-save {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.planner-save input {
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+
+/* Two in a row; at a larger text size a word too long for half the panel gets a row of its own. */
+.planner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 8px;
+}
+
+.planner-actions .btn {
+  flex: 1 1 calc(50% - 5px);
+  max-width: 100%;
+  padding-inline: 8px;
+}
+
+.planner-actions .btn-danger-quiet {
+  flex-basis: 100%;
+}
+
+.planner-setting,
+.planner-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.planner-field-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* 44px to touch around the thin track; the margins take that room back from the gaps. */
+.planner-field input[type='range'] {
+  width: 100%;
+  height: 44px;
+  margin-block: -12px -14px;
+  outline: none;
+  accent-color: var(--color-primary);
+}
+
+/* Around the slider's own 44px it would cross the texts above and below. */
+.planner-field:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 44px to touch; the margins take the room around its one line back from the gaps. */
+.planner-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-block: -12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.planner-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-primary);
+}
+
+/* Busy line and figures share one place. */
+.planner-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.planner-answer > * {
+  grid-area: 1 / 1;
+}
+
+.planner-answer > .pending {
+  visibility: hidden;
+}
+
+/* Reserves the line of a figure that is still to come. */
+.planner-answer dd:empty::before {
+  content: '\200b';
+}
+
+/* In place while empty, as a live region has to be, but without the gap it would add. */
+.planner-save-status:empty {
+  margin-top: -12px;
+}
+
+.planner-busy {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.planner-busy .spinner {
+  display: inline-block;
+  margin-right: 10px;
+  vertical-align: text-bottom;
+}
+
+.planner-panel .detail-meta {
+  margin-bottom: 0;
+}
+
+.planner-pin span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--color-primary-strong);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* The phone shows map and stops together: the map stays put while the stops scroll below it. */
+@media (max-width: 768px) {
+  /* Keeps a focused control out from under the map. */
+  html:has(.app-layout.planning) {
+    scroll-padding-top: calc(var(--navbar-height) + 45vh);
+  }
+
+  .app-layout.planning .map-container {
+    display: block;
+    flex: none;
+    order: -1;
+    position: sticky;
+    top: var(--navbar-height);
+    height: 45vh;
+    z-index: 1;
+  }
+
+  .planner-panel {
+    width: 100%;
+    border-right: none;
+    overflow: visible;
+  }
+}

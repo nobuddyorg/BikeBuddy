@@ -51,9 +51,14 @@ describe('userFromAccount', () => {
   it('takes the id and the signed-in address', () => {
     expect(userFromAccount({ homeAccountId: 'h1', username: 'ada@example.com' })).toEqual({
       id: 'h1',
+      accountId: 'h1',
       email: 'ada@example.com',
     });
-    expect(userFromAccount({ homeAccountId: 'h1' })).toEqual({ id: 'h1', email: '' });
+    expect(userFromAccount({ homeAccountId: 'h1' })).toEqual({
+      id: 'h1',
+      accountId: 'h1',
+      email: '',
+    });
   });
 });
 
@@ -64,6 +69,7 @@ describe('userFromAuthResult', () => {
     const claims = { email: 'mail@example.com', preferred_username: 'pref@example.com' };
     expect(userFromAuthResult({ account, idTokenClaims: claims })).toEqual({
       id: 'h1',
+      accountId: 'h1',
       email: 'mail@example.com',
     });
     expect(

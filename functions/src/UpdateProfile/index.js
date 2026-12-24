@@ -4,6 +4,7 @@ const { apiRoute } = require('../lib/functionsApp');
 const { z } = require('zod');
 const authMiddleware = require('../middleware/authMiddleware');
 const db = require('../lib/db');
+const { readJsonBody } = require('../lib/jsonBody');
 const { refusePendingDeletion } = require('../lib/pendingDeletion');
 const system = require('../lib/system');
 const { nameSchema, languageSchema } = require('../lib/validation');
@@ -16,16 +17,6 @@ const profileSchema = z
   .refine((data) => data.name !== undefined || data.language !== undefined, {
     message: 'A name or a language is required.',
   });
-
-// Malformed JSON reads as an empty body, which the schema then refuses.
-async function readJsonBody(request) {
-  try {
-    return (await request.json()) ?? {};
-  } catch (parseError) {
-    if (!(parseError instanceof SyntaxError)) throw parseError;
-    return {};
-  }
-}
 
 // External ID's sign-up may not collect a name, so the profile may not exist yet.
 async function updateProfile(

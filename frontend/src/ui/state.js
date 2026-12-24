@@ -1,9 +1,16 @@
 import { DEFAULT_SORT } from '../lib/tours.js';
+import { DEFAULT_TAB } from '../lib/sidebarView.js';
 import { loadLineStyle } from './lineStyleStorage.js';
 
 export const state = {
   user: null,
   tours: [],
+  // Saved plans, newest first; never among the tours, which count as ridden.
+  plans: [],
+  plansLoaded: false,
+  plansLoadFailed: false,
+  // View state only: neither stored nor in the URL.
+  sidebarTab: DEFAULT_TAB,
   selectedTourId: null,
   // Photo uploads wait for this; the gallery render it ends with would wipe their tiles.
   detailLoading: Promise.resolve(),
@@ -17,6 +24,10 @@ export const state = {
   search: '',
   filterInView: false,
   page: 1,
+  // The planner owns the map: tours and pins that finish loading meanwhile are not drawn.
+  planning: false,
   selectMode: false,
+  // Checked in the done tab, drawn on the map; the planned tab's are not.
   selectedIds: new Set(),
+  selectedPlanIds: new Set(),
 };

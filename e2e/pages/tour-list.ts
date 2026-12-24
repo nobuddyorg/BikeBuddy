@@ -32,6 +32,8 @@ interface TourList {
     loadError: Locator;
     search: Locator;
     sort: Locator;
+    /** Says how many match a search or are selected, for a screen reader alone. */
+    status: Locator;
     filterInView: {
       toggle: Locator;
       toggleInput: Locator;
@@ -52,6 +54,9 @@ interface TourList {
       deleteSelected: Locator;
       cancelSelect: Locator;
       showAll: Locator;
+      /** The phone's sort menu, opened by an icon. */
+      sortMenu: Locator;
+      sortOptions: Locator;
     };
   };
 }
@@ -69,6 +74,7 @@ export function initTourList(page: Page): TourList {
     loadError: page.locator('#tour-load-error'),
     search: page.locator('#tour-search'),
     sort: page.locator('#tour-sort'),
+    status: page.locator('#list-status'),
     filterInView: {
       toggle: page.locator('#filter-in-view-toggle'),
       toggleInput: page.locator('#filter-in-view-input'),
@@ -89,6 +95,8 @@ export function initTourList(page: Page): TourList {
       deleteSelected: page.locator('#btn-delete-selected'),
       cancelSelect: page.locator('#btn-cancel-select'),
       showAll: page.locator('#btn-show-all'),
+      sortMenu: page.locator('#btn-sort-menu'),
+      sortOptions: page.locator('#sort-menu-list').getByRole('button'),
     },
   };
   const interactions = {

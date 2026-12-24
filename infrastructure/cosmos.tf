@@ -116,3 +116,24 @@ resource "azurerm_cosmosdb_sql_container" "tracks" {
     prevent_destroy = true
   }
 }
+
+# Planned routes, apart from the tours: no reader of rides can count a plan as one.
+resource "azurerm_cosmosdb_sql_container" "plans" {
+  name                = "plans"
+  resource_group_name = azurerm_resource_group.main.name
+  account_name        = azurerm_cosmosdb_account.main.name
+  database_name       = azurerm_cosmosdb_sql_database.main.name
+  partition_key_paths = ["/userId"]
+
+  indexing_policy {
+    indexing_mode = "consistent"
+    included_path { path = "/*" }
+    # Never queried; indexing them would only raise the write RU.
+    excluded_path { path = "/points/*" }
+    excluded_path { path = "/stops/*" }
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}

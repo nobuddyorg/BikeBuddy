@@ -1,10 +1,16 @@
 'use strict';
 
 const { spawn } = require('node:child_process');
+const { readFileSync } = require('node:fs');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { resolve } = require('node:path');
 const { assertEmulatorTargets } = require('./emulatorGuard');
 const { startOidcProvider } = require('./oidcProvider');
+const { GEOCODING_USER_AGENT, startGeocodingStub } = require('./geocodingStub');
+const { startRoutingStub } = require('./routingStub');
+const { Values: localSettings } = JSON.parse(
+  readFileSync(resolve(__dirname, '..', '..', 'local.settings.json.example'), 'utf8'),
+);
 
 // Its own port: a dev host on :7071 (often SKIP_AUTH) is never reused or disturbed.
 const HOST_PORT = 7072;
@@ -52,11 +58,21 @@ function stopProcessGroup(child) {
  * Core Tools lets a non-empty environment variable win over local.settings.json, so each of these
  * replaces whatever the developer's settings say, SKIP_AUTH included.
  */
-function hostEnvironment({ metadataUrl, cosmosConnectionString, blobConnectionString }) {
+function hostEnvironment({
+  metadataUrl,
+  routingUrl,
+  geocodingUrl,
+  cosmosConnectionString,
+  blobConnectionString,
+}) {
   return {
     ...process.env,
     ...TEST_ENTRA_SETTINGS,
     ENTRA_OIDC_METADATA_URL: metadataUrl,
+    ROUTING_URL: routingUrl,
+    GEOCODING_URL: geocodingUrl,
+    GEOCODING_USER_AGENT,
+    FUNCTIONS_REQUEST_BODY_SIZE_LIMIT: localSettings.FUNCTIONS_REQUEST_BODY_SIZE_LIMIT,
     SKIP_AUTH: 'false',
     COSMOS_CONNECTION_STRING: cosmosConnectionString,
     BLOB_CONNECTION_STRING: blobConnectionString,
@@ -79,7 +95,8 @@ async function startHost(environment) {
   return child;
 }
 
-// Starts a local OIDC issuer and an authenticated Functions host; Cosmos and Azurite must run.
+// Starts a local OIDC issuer, routing and geocoding stubs and an authenticated Functions host;
+// Cosmos and Azurite must run.
 module.exports = async function setup(project) {
   const { cosmosConnectionString, blobConnectionString } = assertEmulatorTargets();
   if (await isUp()) {
@@ -87,16 +104,24 @@ module.exports = async function setup(project) {
   }
 
   const issuer = await startOidcProvider({ audience: TEST_ENTRA_SETTINGS.ENTRA_CLIENT_ID });
+  let routing;
+  let geocoding;
   let host;
   try {
+    routing = await startRoutingStub();
+    geocoding = await startGeocodingStub();
     host = await startHost(
       hostEnvironment({
         metadataUrl: issuer.metadataUrl,
+        routingUrl: routing.url,
+        geocodingUrl: geocoding.url,
         cosmosConnectionString,
         blobConnectionString,
       }),
     );
   } catch (error) {
+    await geocoding?.close();
+    await routing?.close();
     await issuer.close();
     throw error;
   }
@@ -104,6 +129,8 @@ module.exports = async function setup(project) {
   project.provide('integration', { apiBaseUrl: API_BASE_URL, signing: issuer.signing });
   return async () => {
     stopProcessGroup(host);
+    await geocoding.close();
+    await routing.close();
     await issuer.close();
   };
 };

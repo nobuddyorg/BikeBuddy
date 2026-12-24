@@ -5,6 +5,9 @@
   <symbol id="stats" viewBox="0 0 24 24">
     <path d="M5 19V10h3v9H5zm5.5 0V5h3v14h-3zM16 19v-6h3v6h-3z" />
   </symbol>
+  <symbol id="select" viewBox="0 0 24 24">
+    <path d="M4 7l1.8 1.8L9 5.5M4 16l1.8 1.8L9 14.5M13 7.5h7M13 16.5h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
   <symbol id="close" viewBox="0 0 24 24">
     <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
   </symbol>

@@ -15,7 +15,7 @@ import { renderPins } from './pins.js';
 
 const L = window.L;
 
-const ALL_TOURS_PADDING_PX = 40;
+export const ALL_TOURS_PADDING_PX = 40;
 export const SINGLE_TOUR_PADDING_PX = 60;
 
 const ensureMapData = queueMapDataLoads();
@@ -29,6 +29,7 @@ export function clearRouteLayer() {
     state.routeLayer = null;
   }
   drawnLines.clear();
+  map.getContainer().dataset.routeLines = '0';
 }
 
 function drawRoutes(pointSets) {
@@ -54,7 +55,7 @@ export function redrawRoutes() {
   state.routeLayer?.eachLayer((layer) => layer.setStyle(state.lineStyle));
 }
 
-function fitToPoints(pointSets, paddingPx) {
+export function fitToPoints(pointSets, paddingPx) {
   const allPoints = pointSets.flat();
   if (allPoints.length === 0) return;
   whenCameraFree((moveOptions) => {
@@ -65,6 +66,7 @@ function fitToPoints(pointSets, paddingPx) {
 }
 
 export function renderRoutes(pointSets, paddingPx) {
+  if (state.planning) return;
   drawRoutes(pointSets);
   fitToPoints(pointSets, paddingPx);
 }
@@ -108,6 +110,7 @@ export async function renderAllRoutes({ pendingMapResponse } = {}) {
 // Closing a tour on desktop leaves the camera alone; only "Show all tours" re-fits.
 export async function redrawAllRoutesInPlace() {
   const { pointSets, loaded } = await loadAllPointSets();
+  if (state.planning) return;
   drawRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }

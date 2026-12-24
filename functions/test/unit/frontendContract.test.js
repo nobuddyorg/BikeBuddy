@@ -9,7 +9,11 @@ const {
   SUPPORTED_LANGUAGE_CODES,
   NAME_MAX_LENGTH,
   DESCRIPTION_MAX_LENGTH,
+  MAX_ROUTE_STOPS,
+  MAX_MOTORWAY_KM,
 } = require('../../src/lib/validation');
+const { placeLookupSchema } = require('../../src/lib/placeLookupSchema');
+const { MAX_PLANS_PER_USER, planSchema } = require('../../src/lib/plan');
 const { MAX_TOUR_IMAGES } = require('../../src/UploadImage');
 const { MAX_FILE_BYTES } = require('../../src/lib/parseMultipart');
 
@@ -89,6 +93,48 @@ describe('limits', () => {
     expect(megabytesOf('MAX_IMAGE_BYTES')).toBe(MAX_FILE_BYTES);
   });
 
+  test('the stops of a planned route', () => {
+    const planner = readText(path.join(FRONTEND, 'lib/planner.js'));
+    const [, maxStops] = /export const MAX_STOPS = (\d+);/.exec(planner);
+    expect(Number(maxStops)).toBe(MAX_ROUTE_STOPS);
+  });
+
+  test('the saved plans per rider', () => {
+    const plans = readText(path.join(FRONTEND, 'lib/plans.js'));
+    const [, maxPlans] = /export const MAX_PLANS = (\d+);/.exec(plans);
+    expect(Number(maxPlans)).toBe(MAX_PLANS_PER_USER);
+  });
+
+  test("the planner's motorway slider", () => {
+    const [slider] = /<input\s+id="planner-motorway"[^>]*>/.exec(
+      readText(path.join(FRONTEND, 'index.html')),
+    );
+    expect(Number(/max="(\d+)"/.exec(slider)[1])).toBe(MAX_MOTORWAY_KM);
+  });
+
+  // Whether the API takes a text this long, asked of the schemas themselves.
+  const acceptsSearch = (length) =>
+    placeLookupSchema.safeParse({ text: 'x'.repeat(length), language: 'en' }).success;
+  const acceptsPlanName = (length) => planSchema.shape.name.safeParse('x'.repeat(length)).success;
+
+  test.each([
+    ['planner-name', acceptsPlanName],
+    ['planner-search-input', acceptsSearch],
+  ])("the maxlength of #%s is the API's longest text", (id, accepts) => {
+    const html = readText(path.join(FRONTEND, 'index.html'));
+    const [field] = new RegExp(`<input\\s+id="${id}"[^>]*>`).exec(html);
+    const maxLength = Number(/maxlength="(\d+)"/.exec(field)[1]);
+
+    expect([accepts(maxLength), accepts(maxLength + 1)]).toEqual([true, false]);
+  });
+
+  test('the shortest search text', () => {
+    const search = readText(path.join(FRONTEND, 'ui/plannerSearch.js'));
+    const shortest = Number(/const MIN_TEXT_LENGTH = (\d+);/.exec(search)[1]);
+
+    expect([acceptsSearch(shortest), acceptsSearch(shortest - 1)]).toEqual([true, false]);
+  });
+
   test("every name and description field's maxlength", () => {
     const html = readText(path.join(FRONTEND, 'index.html'));
     const fields = [...html.matchAll(/<(?:input|textarea)\b[^>]*>/g)]
@@ -103,6 +149,8 @@ describe('limits', () => {
     expect(fields.map(({ id }) => id).sort()).toEqual([
       'edit-description',
       'edit-name',
+      'planner-name',
+      'planner-search-input',
       'profile-name-input',
       'upload-description',
       'upload-name',

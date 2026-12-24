@@ -1,5 +1,11 @@
 import { resolveAuthConfig } from '../lib/authConfig.js';
-import { needsSignIn } from '../lib/authFlow.js';
+import {
+  accessTokenFor,
+  accountsBeside,
+  needsSignIn,
+  onlyAccount,
+  requireCached,
+} from '../lib/authFlow.js';
 import { createAuthedFetch, createTokenSource } from '../lib/session.js';
 import { announce, SESSION_EXPIRED } from './events.js';
 
@@ -11,6 +17,8 @@ export const API_BASE = AUTH_CONFIG.apiBase;
 export const LOGIN_REQUEST = { scopes: AUTH_CONFIG.loginScopes };
 
 let msalClient;
+// Whose page this is. The cache cannot tell: another tab may have signed in someone else since.
+let account;
 
 export async function createAuthClient() {
   // The page itself, already registered in Entra; app.js makes it the redirect bridge too.
@@ -30,6 +38,27 @@ export async function createAuthClient() {
   return msalClient;
 }
 
+export const cachedAccount = () => onlyAccount(msalClient.getAllAccounts());
+
+/** Makes this page the account's, and the account the only one this browser holds tokens for. */
+export async function bindToAccount(signedIn) {
+  account = signedIn;
+  for (const other of accountsBeside(msalClient.getAllAccounts(), signedIn)) {
+    await msalClient.clearCache({ account: other });
+  }
+}
+
+export async function forgetAccounts() {
+  account = undefined;
+  await msalClient.clearCache();
+}
+
+/** Leaves the page for the provider's sign-out, with no account left in this browser. */
+export async function signOutAtProvider() {
+  if (account) await bindToAccount(account);
+  await msalClient.logoutRedirect({ account });
+}
+
 // Starts a cold Function App while the page loads; its answer carries nothing, so it is not awaited.
 export function wakeApi() {
   if (AUTH_CONFIG.useDevAuth) return;
@@ -37,11 +66,11 @@ export function wakeApi() {
 }
 
 async function acquireSilently({ forceRefresh }) {
-  if (AUTH_CONFIG.useDevAuth || !msalClient) return '';
-  const [account] = msalClient.getAllAccounts();
+  // Never bound in dev auth, nor before a sign-in.
   if (!account) return '';
-  const result = await msalClient.acquireTokenSilent({ ...LOGIN_REQUEST, account, forceRefresh });
-  return result.accessToken;
+  requireCached(msalClient.getAllAccounts(), account);
+  const answer = await msalClient.acquireTokenSilent({ ...LOGIN_REQUEST, account, forceRefresh });
+  return accessTokenFor(account, answer);
 }
 
 /**

@@ -17,6 +17,7 @@ import { renderPins } from './pins.js';
 import { ensureDetail } from './tourData.js';
 import { resetImageSection, renderGallery } from './gallery.js';
 import { announce, TOURS_CHANGED } from './events.js';
+import { showTab } from './sidebarTabs.js';
 import {
   refreshMapSize,
   isMobileLayout,
@@ -50,7 +51,7 @@ import {
   editError,
   submitEditButton,
 } from './dom.js';
-import { openModal, closeModal } from './modal.js';
+import { openModal, closeModal, currentOpenModal } from './modal.js';
 import { pushLayer, releaseLayer, syncUrl } from './router.js';
 
 const t = i18n.t;
@@ -73,6 +74,8 @@ export async function selectTour(tourId) {
   if (!tour) return;
 
   const panelWasOpen = !isHidden(detailPanel);
+  // The planner's close shows the tour from before it again, which is no reason to switch tabs.
+  if (tourId !== state.selectedTourId) showTab('done');
   state.selectedTourId = tourId;
   announce(TOURS_CHANGED);
   renderDetailPanel(tour);
@@ -87,6 +90,11 @@ export async function selectTour(tourId) {
     renderGallery(tour);
   });
   await state.detailLoading;
+}
+
+/** Opens a tour that was just stored, unless the rider has gone on to the planner or a dialog. */
+export async function selectNewTour(tourId) {
+  if (!state.planning && !currentOpenModal()) await selectTour(tourId);
 }
 
 // Only "Show all tours" (desktop) or reopening the map (mobile) singles out a tour again.

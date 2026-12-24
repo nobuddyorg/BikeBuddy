@@ -1,12 +1,14 @@
 'use strict';
 
-// Two riders, each with a tour and a photo: neither reaches, changes or sees the other's.
+// Two riders, each with a tour, a photo and a plan: neither reaches, changes or sees the other's.
 
 const { randomUUID } = require('node:crypto');
 const { connectHarness } = require('./harness');
-const { TOUR_SCOPED_ENDPOINTS, named } = require('./endpoints');
+const { TOUR_SCOPED_ENDPOINTS, PLAN_SCOPED_ENDPOINTS, named } = require('./endpoints');
 const { blobNameOf, exportUrlsOf, mapUrlsOf, ownerView, signedUrlsOf } = require('./views');
 const { geotaggedJpeg } = require('../fixtures/jpegs');
+
+const OWNED_ENDPOINTS = [...TOUR_SCOPED_ENDPOINTS, ...PLAN_SCOPED_ENDPOINTS];
 
 let alice;
 let bob;
@@ -15,7 +17,14 @@ let jpeg;
 async function seed(user) {
   const tourId = await user.api.createTour({ name: `Isolation ${randomUUID()}` });
   const image = await user.api.addPhoto({ tourId, jpeg });
-  return { tourId, imageId: image.id, jpeg };
+  const plan = await user.api.createPlan();
+  return {
+    tourId,
+    imageId: image.id,
+    jpeg,
+    planId: plan.id,
+    planVersion: plan.updatedAt,
+  };
 }
 
 beforeAll(async () => {
@@ -33,13 +42,18 @@ afterAll(async () => {
   await Promise.all([alice?.api.deleteAccount(), bob?.api.deleteAccount()]);
 });
 
-const idsOf = (tours) => tours.map((tour) => tour.id);
+const idsOf = (documents) => documents.map(({ id }) => id);
 
-describe("another rider's tour, by its known id", () => {
-  test.each(named(TOUR_SCOPED_ENDPOINTS))(
+describe("another rider's tour or plan, by its known id", () => {
+  test.each(named(OWNED_ENDPOINTS))(
     '%s answers 404, exactly as for an id that does not exist',
     async (_name, endpoint) => {
-      const nowhere = { tourId: randomUUID(), imageId: randomUUID(), jpeg };
+      const nowhere = {
+        ...alice.target,
+        tourId: randomUUID(),
+        imageId: randomUUID(),
+        planId: randomUUID(),
+      };
 
       const foreign = await endpoint.send(bob.api, alice.target);
       const missing = await endpoint.send(bob.api, nowhere);
@@ -49,7 +63,7 @@ describe("another rider's tour, by its known id", () => {
         status: missing.status,
         body: await missing.json(),
       });
-      // Still there, and untouched: a 404 for a deleted tour would prove nothing.
+      // Still there, and untouched: a 404 for something deleted would prove nothing.
       expect(await ownerView(alice.api, alice.target)).toEqual(alice.before);
     },
   );
@@ -65,11 +79,19 @@ describe("another rider's tour, by its known id", () => {
     expect(await ownerView(bob.api, bob.target)).toEqual(bob.before);
   });
 
-  test.each(named(TOUR_SCOPED_ENDPOINTS))(
+  test.each(named(OWNED_ENDPOINTS))(
     '%s answers 400 for a malformed id, before any read',
     async (_name, endpoint) => {
-      const malformed = { tourId: 'not-a-uuid', imageId: 'not-a-uuid', jpeg };
-      expect((await endpoint.send(bob.api, malformed)).status).toBe(400);
+      const malformed = {
+        ...bob.target,
+        tourId: 'not-a-uuid',
+        imageId: 'not-a-uuid',
+        planId: 'not-a-uuid',
+      };
+      const response = await endpoint.send(bob.api, malformed);
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: 'errors.invalidId' });
     },
   );
 });
@@ -78,20 +100,24 @@ describe('what each rider can see', () => {
   test.each([
     ['alice', () => [alice, bob]],
     ['bob', () => [bob, alice]],
-  ])("%s's list, map and export hold only their own tour", async (_name, riders) => {
+  ])("%s's lists, map and export hold only their own tour and plan", async (_name, riders) => {
     const [self, other] = riders();
-    const [tours, map, exported] = await Promise.all([
+    const [tours, plans, map, exported] = await Promise.all([
       self.api.readJson('/tours'),
+      self.api.readJson('/plans'),
       self.api.readJson('/map'),
       self.api.readJson('/me/export'),
     ]);
 
     expect(idsOf(tours)).toEqual([self.target.tourId]);
+    expect(idsOf(plans)).toEqual([self.target.planId]);
     expect(idsOf(map)).toEqual([self.target.tourId]);
     expect(idsOf(exported.tours)).toEqual([self.target.tourId]);
+    expect(idsOf(exported.plans)).toEqual([self.target.planId]);
     expect(exported.user.id).toBe(self.userId);
-    const everything = JSON.stringify({ tours, map, exported });
-    for (const foreignId of [other.userId, other.target.tourId, other.target.imageId]) {
+    const everything = JSON.stringify({ tours, plans, map, exported });
+    const { tourId, imageId, planId } = other.target;
+    for (const foreignId of [other.userId, tourId, imageId, planId]) {
       expect(everything).not.toContain(foreignId);
     }
   });

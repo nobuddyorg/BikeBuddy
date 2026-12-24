@@ -83,3 +83,28 @@ run "production_cors_trusts_https_origins_only" {
     error_message = "The storage CORS rules must hold HTTPS origins only (no http://localhost)."
   }
 }
+
+run "places_are_searched_over_https_under_the_name_of_the_site" {
+  command = plan
+  assert {
+    condition     = azurerm_function_app_flex_consumption.main.app_settings["GEOCODING_URL"] == "https://nominatim.openstreetmap.org"
+    error_message = "Riders' searches must reach Nominatim over HTTPS."
+  }
+  assert {
+    condition     = azurerm_function_app_flex_consumption.main.app_settings["GEOCODING_USER_AGENT"] == "BikeBuddy (+https://nobuddy.org/BikeBuddy/)"
+    error_message = "GEOCODING_USER_AGENT must name the app and its site, or the API keeps place search off."
+  }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.main.app_settings["ROUTING_CLIENT_ID"] == "nobuddy.org/BikeBuddy"
+    error_message = "ROUTING_CLIENT_ID must name the app's site, as the public routing server asks published apps to."
+  }
+}
+
+run "the_host_refuses_a_body_longer_than_any_upload" {
+  command = plan
+  assert {
+    condition     = azurerm_function_app_flex_consumption.main.app_settings["FUNCTIONS_REQUEST_BODY_SIZE_LIMIT"] == tostring(12 * 1024 * 1024)
+    error_message = "Without FUNCTIONS_REQUEST_BODY_SIZE_LIMIT the host reads far longer bodies than any upload into memory; below 10 MB plus the multipart framing it refuses uploads."
+  }
+}

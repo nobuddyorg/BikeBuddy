@@ -1,0 +1,329 @@
+import type { Page } from '@playwright/test';
+import { expect, json, mockPlan, mockTour, staticTest } from '../fixtures/api-mocks';
+import { DEV_USER } from '../fixtures/api-responses';
+import type { PlanApi } from '../fixtures/plan-api';
+import { fakeEntra, type FakeEntra } from '../fixtures/fake-entra';
+import {
+  gate,
+  loseAnswersToNewPlans,
+  messagesIn,
+  planRouteFromHere,
+  type On,
+} from '../fixtures/planner-journeys';
+
+// A session that ends mid-planning: signing in again leaves the page for Entra and loads it anew.
+
+const english = messagesIn('en');
+
+const ALB = mockPlan({ id: '33333333-3333-4333-8333-333333333333', name: 'Swabian Alb' });
+
+staticTest.use({
+  allowedConsoleErrors: { matching: [/status of 401/] },
+  mockAccount: { tours: [], plans: [ALB] },
+});
+
+let entra: FakeEntra;
+
+staticTest.beforeEach(async ({ on, page }) => {
+  entra = await fakeEntra(page);
+  await page.route('**/api/v1/health', (route) => json(route, { body: { status: 'ok' } }));
+  await page.goto('/');
+  await on(page).main.locators.buttons.login.click();
+  await expect(on(page).main.locators.userMenu).toBeVisible();
+  await expect(on(page).plans.row(ALB.name)).toHaveCount(1);
+});
+
+/** Refuses one save, as the API does once the session is over. */
+async function saveAfterSessionEnded(page: Page, on: On) {
+  const refused = '**/api/v1/plans{,/*}';
+  await page.route(refused, (route) =>
+    json(route, { status: 401, body: { error: 'errors.unauthorized' } }),
+  );
+  await on(page).planner.do.save();
+  await expect(on(page).main.locators.buttons.login).toBeVisible();
+  await page.unroute(refused);
+}
+
+async function deleteFromList(page: Page, on: On, name: string) {
+  await on(page).tabs.do.showPlanned();
+  await on(page).list.do.enterSelectMode();
+  await on(page).plans.row(name).click();
+  await on(page).list.do.deleteSelected();
+  await expect(on(page).plans.row(name)).toHaveCount(0);
+}
+
+const keptPlan = (page: Page) => page.evaluate(() => sessionStorage.getItem('bb-unsaved-plan'));
+
+staticTest('an unsaved new plan is back after signing in', async ({ on, page, planApi }) => {
+  const { locators } = on(page).planner;
+  await planRouteFromHere(page, on);
+  await saveAfterSessionEnded(page, on);
+  await on(page).planner.do.setName('Named while signed out');
+
+  await on(page).main.locators.buttons.login.click();
+
+  await expect(on(page).main.locators.userMenu).toBeVisible();
+  await expect(on(page).planner()).toBeVisible();
+  await expect(locators.stops).toHaveCount(2);
+  await expect(locators.result.distance).toBeVisible();
+  await expect(locators.save.name).toHaveValue('Named while signed out');
+  await on(page).planner.do.save();
+  await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+  expect(planApi.stored()).toHaveLength(2);
+
+  // Taken out once: an ordinary reload brings nothing back.
+  await page.reload();
+  await expect(on(page).plans.row('Named while signed out')).toHaveCount(1);
+  await expect(on(page).planner()).toBeHidden();
+});
+
+staticTest.describe('with an answer that got lost before', () => {
+  staticTest.use({
+    allowedConsoleErrors: {
+      matching: [/status of (401|409)/, /ERR_FAILED/, /Failed to fetch/],
+    },
+  });
+
+  async function saveUnanswered(page: Page, on: On, planApi: PlanApi) {
+    await planRouteFromHere(page, on);
+    await on(page).planner.do.setName('Harz');
+    const answerAgain = await loseAnswersToNewPlans(page, planApi);
+    await on(page).planner.do.save();
+    await expect(on(page).planner.locators.save.error).toHaveText(english['errors.network']);
+    await answerAgain();
+    await saveAfterSessionEnded(page, on);
+    await on(page).main.locators.buttons.login.click();
+    await expect(on(page).planner.locators.save.name).toHaveValue('Harz');
+  }
+
+  staticTest('a new plan is still stored once', async ({ on, page, planApi }) => {
+    await saveUnanswered(page, on, planApi);
+
+    await on(page).planner.do.save();
+
+    await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
+    expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Harz']);
+  });
+
+  staticTest(
+    'a plan deleted while it is saved again stays a draft',
+    async ({ on, page, planApi }) => {
+      const answer = gate();
+      await saveUnanswered(page, on, planApi);
+      await page.route('**/api/v1/plans/*', async (route) => {
+        await answer.opened;
+        return route.fallback();
+      });
+      const stored = page.waitForResponse(
+        (response) => response.request().method() === 'PUT' && response.ok(),
+      );
+      await on(page).planner.do.save();
+      await on(page).planner.do.close();
+      await deleteFromList(page, on, 'Harz');
+
+      answer.open();
+      await stored;
+
+      await expect.poll(() => planApi.stored(), { timeout: 15_000 }).toHaveLength(1);
+      await expect(on(page).plans.row('Harz')).toHaveCount(0);
+      await on(page).planner.do.open();
+      await expect(on(page).planner.locators.save.name).toHaveValue('Harz');
+      await on(page).planner.do.save();
+      await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
+      expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Harz']);
+    },
+  );
+
+  staticTest('a plan outlives the deletion of what was stored', async ({ on, page, planApi }) => {
+    await saveUnanswered(page, on, planApi);
+    const first = planApi.stored()[1].id;
+    await on(page).planner.do.close();
+    await deleteFromList(page, on, 'Harz');
+    await on(page).planner.do.open();
+
+    await on(page).planner.do.save();
+
+    await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
+    // The deletion waits for Undo to pass.
+    await expect
+      .poll(() => planApi.stored().map(({ id }) => id), { timeout: 15_000 })
+      .not.toContain(first);
+    expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Harz']);
+  });
+});
+
+staticTest('changes to a saved plan are back as changes to it', async ({ on, page, planApi }) => {
+  await on(page).plans.do.open(ALB.name);
+  await on(page).planner.do.setName('Alb by night');
+  await saveAfterSessionEnded(page, on);
+
+  await on(page).main.locators.buttons.login.click();
+
+  await expect(on(page).planner.locators.save.name).toHaveValue('Alb by night');
+  await expect(on(page).planner.locators.save.savedActions).toBeVisible();
+  await on(page).planner.do.save();
+  await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
+  expect(planApi.stored().map(({ id, name }) => [id, name])).toEqual([[ALB.id, 'Alb by night']]);
+});
+
+staticTest('a plan is not shown to the next rider at this browser', async ({ on, page }) => {
+  await planRouteFromHere(page, on);
+  await saveAfterSessionEnded(page, on);
+  entra.userId = '44444444-4444-4444-8444-444444444444';
+  const someoneElse = { ...DEV_USER, id: 'another-rider', name: 'Someone Else' };
+  await page.route('**/api/v1/me', (route) => json(route, { body: someoneElse }));
+
+  await on(page).main.locators.buttons.login.click();
+
+  await expect(on(page).main.locators.buttons.profile).toHaveText('SE');
+  await expect(on(page).planner()).toBeHidden();
+  await expect(on(page).planner.locators.buttons.open).toHaveText(english['planner.open']);
+  expect(await keptPlan(page)).toBeNull();
+});
+
+staticTest('a plan dropped while signed out stays dropped', async ({ on, page }) => {
+  await planRouteFromHere(page, on);
+  await saveAfterSessionEnded(page, on);
+  await on(page).planner.do.startNewPlan();
+  await on(page).modal.confirm.do.confirm();
+  await expect(on(page).planner.locators.stops).toHaveCount(0);
+
+  await on(page).main.locators.buttons.login.click();
+
+  await expect(on(page).main.locators.userMenu).toBeVisible();
+  await expect(on(page).plans.row(ALB.name)).toHaveCount(1);
+  await expect(on(page).planner()).toBeHidden();
+});
+
+staticTest('a plan dropped before a reload stays dropped', async ({ on, page }) => {
+  await planRouteFromHere(page, on);
+  await saveAfterSessionEnded(page, on);
+  await on(page).planner.do.startNewPlan();
+  await on(page).modal.confirm.do.confirm();
+  await expect(on(page).planner.locators.stops).toHaveCount(0);
+
+  await page.reload();
+
+  await expect(on(page).main.locators.userMenu).toBeVisible();
+  await expect(on(page).plans.row(ALB.name)).toHaveCount(1);
+  await expect(on(page).planner()).toBeHidden();
+  expect(await keptPlan(page)).toBeNull();
+});
+
+staticTest(
+  'a plan is back before the profile is, and gone after signing out',
+  async ({ on, page }) => {
+    const profile = gate();
+    await planRouteFromHere(page, on);
+    await saveAfterSessionEnded(page, on);
+    await page.route('**/api/v1/me', async (route) => {
+      await profile.opened;
+      return route.fallback();
+    });
+
+    await on(page).main.locators.buttons.login.click();
+    await expect(on(page).planner.locators.stops).toHaveCount(2);
+    profile.open();
+    await expect(on(page).main.locators.buttons.profile).toHaveText('LD');
+    await on(page).main.do.logout();
+
+    await expect(on(page).main.locators.buttons.login).toBeVisible();
+    await expect(on(page).planner()).toBeHidden();
+    expect(await keptPlan(page)).toBeNull();
+  },
+);
+
+staticTest('a plan stored while its session ended is there once', async ({ on, page, planApi }) => {
+  const answer = gate();
+  await planRouteFromHere(page, on);
+  await on(page).planner.do.setName('Trip');
+  await page.route('**/api/v1/plans', async (route) => {
+    if (route.request().method() === 'POST') await answer.opened;
+    return route.fallback();
+  });
+  await on(page).planner.do.save();
+  let sessionEnded = true;
+  await page.route('**/api/v1/routes/plan', (route) =>
+    sessionEnded
+      ? json(route, { status: 401, body: { error: 'errors.unauthorized' } })
+      : route.fallback(),
+  );
+  await on(page).planner.do.makeRoundTrip();
+  await expect(on(page).main.locators.buttons.login).toBeVisible();
+  sessionEnded = false;
+  answer.open();
+  await expect.poll(() => planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Trip']);
+  await expect(on(page).planner.locators.save.savedActions).toBeVisible();
+
+  await on(page).main.locators.buttons.login.click();
+
+  // Back as a change to the stored plan, no longer as a new one.
+  await expect(on(page).planner.locators.save.savedActions).toBeVisible();
+  await on(page).planner.do.save();
+  await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
+  expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Trip']);
+});
+
+staticTest.describe('with a tour open before', () => {
+  const ALPINE = mockTour({ id: '11111111-1111-4111-8111-111111111111', name: 'Alpine Loop' });
+  staticTest.use({ mockAccount: { tours: [ALPINE], plans: [ALB] } });
+
+  for (const { device, viewport } of [
+    { device: 'desktop', viewport: { width: 1280, height: 720 } },
+    { device: 'phone', viewport: { width: 390, height: 844 } },
+  ]) {
+    staticTest(`a plan is back with its map on a ${device}`, async ({ on, page }) => {
+      await page.setViewportSize(viewport);
+      await on(page).list.row(ALPINE.name).do.click();
+      await expect(page).toHaveURL(/#\/tour\//);
+      await page.reload();
+      await expect(on(page).detail.locators.name).toHaveText(ALPINE.name);
+      await on(page).detail.do.close();
+      await planRouteFromHere(page, on);
+      await saveAfterSessionEnded(page, on);
+
+      await on(page).main.locators.buttons.login.click();
+
+      await expect(on(page).main.locators.userMenu).toBeVisible();
+      await expect(on(page).planner.locators.stops).toHaveCount(2);
+      await expect(on(page).map()).toBeVisible();
+    });
+  }
+});
+
+staticTest('a plan outlives the change to the language of its rider', async ({ on, page }) => {
+  await planRouteFromHere(page, on);
+  await saveAfterSessionEnded(page, on);
+  await page.route('**/api/v1/me', (route) =>
+    json(route, { body: { ...DEV_USER, language: 'de' } }),
+  );
+
+  await on(page).main.locators.buttons.login.click();
+
+  await expect(on(page).planner.locators.buttons.save).toHaveText(messagesIn('de')['planner.save']);
+  await expect(on(page).planner.locators.stops).toHaveCount(2);
+});
+
+staticTest.describe('while the profile does not load', () => {
+  staticTest.use({
+    allowedConsoleErrors: { matching: [/status of (401|503)/, /\/api\/v1\/me answered 503/] },
+  });
+
+  staticTest('a plan still finds its rider', async ({ on, page }) => {
+    let failing = true;
+    await page.route('**/api/v1/me', (route) =>
+      failing
+        ? json(route, { status: 503, body: { error: 'errors.unavailable' } })
+        : route.fallback(),
+    );
+    await page.reload();
+    await expect(on(page).plans.row(ALB.name)).toHaveCount(1);
+    await planRouteFromHere(page, on);
+    await saveAfterSessionEnded(page, on);
+    failing = false;
+
+    await on(page).main.locators.buttons.login.click();
+
+    await expect(on(page).planner.locators.stops).toHaveCount(2);
+  });
+});

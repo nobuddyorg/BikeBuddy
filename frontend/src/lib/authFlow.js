@@ -18,6 +18,57 @@ export function needsSignIn(error) {
   return typeof code === 'string' && !NETWORK_ERROR_CODES.has(code);
 }
 
+// With an errorCode like MSAL's own, so needsSignIn counts it.
+class AccountMismatchError extends Error {
+  /** @param {string} message */
+  constructor(message) {
+    super(message);
+    this.errorCode = 'account_mismatch';
+  }
+}
+
+/** @typedef {{ homeAccountId: string }} Account */
+
+/**
+ * The account to go on with; none if there are several, as MSAL lists them in no fixed order.
+ *
+ * @param {Account[]} cached
+ */
+export const onlyAccount = (cached) => (cached.length === 1 ? cached[0] : undefined);
+
+/**
+ * @param {Account[]} cached
+ * @param {Account} account
+ */
+export const accountsBeside = (cached, { homeAccountId }) =>
+  cached.filter((other) => other.homeAccountId !== homeAccountId);
+
+/**
+ * Another tab has signed this account out, or someone else in, once it is gone from the shared
+ * cache; the hidden iframe would bring it back.
+ *
+ * @param {Account[]} cached
+ * @param {Account} account
+ */
+export function requireCached(cached, { homeAccountId }) {
+  if (cached.some((account) => account.homeAccountId === homeAccountId)) return;
+  throw new AccountMismatchError('Another tab has ended the session of this account');
+}
+
+/**
+ * The token, only if it is for this account: the hidden iframe answers for whoever is signed in at
+ * the provider by now, and that rider's token must not act on this one's page.
+ *
+ * @param {Account} account
+ * @param {{ account: Account | null, accessToken: string }} answer
+ */
+export function accessTokenFor({ homeAccountId }, { account, accessToken }) {
+  if (account?.homeAccountId !== homeAccountId) {
+    throw new AccountMismatchError('The identity provider answered for another account');
+  }
+  return accessToken;
+}
+
 /**
  * The identity provider's answer carries `state`, in the fragment or the query; the app's own URLs
  * never do. Such a page load is the redirect bridge, not the app.

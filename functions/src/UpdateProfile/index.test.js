@@ -3,6 +3,7 @@
 const { updateProfile } = require('./index');
 const { fakeUsersContainer, cosmosError } = require('../../test/fakes/cosmosContainer');
 const { signedInAs, signedOut, fixedClock, NOW } = require('../../test/fakes/collaborators');
+const { jsonRequest } = require('../../test/fakes/jsonRequest');
 
 const INVALID = 'errors.profileInvalid';
 const STORED = { id: 'u1', name: null, email: 'ada@example.com', createdAt: 'x' };
@@ -15,16 +16,13 @@ function setUp({
 } = {}) {
   const users = fakeUsersContainer(profiles);
   const deletions = fakeUsersContainer(queued);
-  const run = (json) =>
-    updateProfile(
-      { json },
-      {
-        authenticate,
-        usersContainer: () => users,
-        deletionsContainer: () => deletions,
-        now: fixedClock,
-      },
-    );
+  const run = (readBody) =>
+    updateProfile(jsonRequest(readBody), {
+      authenticate,
+      usersContainer: () => users,
+      deletionsContainer: () => deletions,
+      now: fixedClock,
+    });
   const withBody = (body) => async () => body;
   const writes = () => users.calls.filter((call) => call.operation !== 'read');
   return { users, run, withBody, writes };
@@ -116,7 +114,7 @@ describe('PATCH /api/me', () => {
   it('returns 400 for a body that is not JSON, writing nothing', async () => {
     const { users, run } = setUp();
 
-    const response = await run(async () => JSON.parse('{"name": '));
+    const response = await run(async () => undefined);
 
     expect(response.status).toBe(400);
     expect(response.jsonBody.error).toBe(INVALID);

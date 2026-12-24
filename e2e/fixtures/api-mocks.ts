@@ -3,19 +3,25 @@ import { buddyTest } from '../pages/buddy-test';
 
 import {
   DEV_USER,
+  FOUND_PLACES,
+  PLANNED_ROUTE,
   TOUR_NOT_FOUND,
   listItem,
   mapEntry,
+  placesAnswer,
   tourDetail,
+  type MockPlan,
   type MockTour,
 } from './api-responses';
+import { createPlanApi, type PlanApi, type PlanBody } from './plan-api';
 
-export { mockPhoto, mockTour } from './api-responses';
+export { PLANNED_ROUTE, ROUTE_NOT_FOUND, mockPhoto, mockPlan, mockTour } from './api-responses';
 
-const json = (route: Route, { status = 200, body }: { status?: number; body: unknown }) =>
+/** Answers a request as the API does: the status and a JSON body. */
+export const json = (route: Route, { status = 200, body }: { status?: number; body: unknown }) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-async function mockApi(page: Page, tours: MockTour[]) {
+export async function mockApi(page: Page, tours: MockTour[]) {
   await page.route('**/api/v1/me', (route) => json(route, { body: DEV_USER }));
   await page.route('**/api/v1/map', (route) => json(route, { body: tours.map(mapEntry) }));
   await page.route('**/api/v1/tours', (route) => json(route, { body: tours.map(listItem) }));
@@ -25,20 +31,59 @@ async function mockApi(page: Page, tours: MockTour[]) {
     if (!tour) return json(route, { status: 404, body: TOUR_NOT_FOUND });
     return json(route, { body: tourDetail(tour) });
   });
+  await page.route('**/api/v1/routes/plan', (route) => json(route, { body: PLANNED_ROUTE }));
+}
+
+async function mockPlans(page: Page, planApi: PlanApi) {
+  await page.route('**/api/v1/plans', (route) => {
+    const request = route.request();
+    return json(
+      route,
+      request.method() === 'POST'
+        ? planApi.create(request.postDataJSON() as PlanBody & { id: string })
+        : planApi.list(),
+    );
+  });
+  await page.route('**/api/v1/plans/*', (route) => {
+    const request = route.request();
+    const planId = new URL(request.url()).pathname.split('/').pop() ?? '';
+    if (request.method() === 'DELETE') return json(route, planApi.remove(planId));
+    if (request.method() === 'GET') return json(route, planApi.read(planId));
+    return json(
+      route,
+      planApi.change(planId, request.postDataJSON() as PlanBody & { updatedAt: string }),
+    );
+  });
+}
+
+// A position gets no name, as out in the woods: a spec about names answers with one itself.
+export async function mockPlaces(page: Page) {
+  await page.route('**/api/v1/places/lookup', (route) => {
+    const lookup = route.request().postDataJSON() as { text?: string };
+    return json(route, { body: placesAnswer(lookup.text ? FOUND_PLACES : []) });
+  });
 }
 
 // An object, not a bare array: test.use() would read an array as [value, options].
-export const staticTest = buddyTest.extend<{ mockAccount: { tours: MockTour[] }; mockedApi: void }>(
-  {
-    mockAccount: [{ tours: [] }, { option: true }],
-    mockedApi: [
-      async ({ page, mockAccount }, use) => {
-        await mockApi(page, mockAccount.tours);
-        await use();
-      },
-      { auto: true },
-    ],
+export const staticTest = buddyTest.extend<{
+  mockAccount: { tours: MockTour[]; plans?: MockPlan[] };
+  /** The account's saved plans: read back what is stored, or change it as another device would. */
+  planApi: PlanApi;
+  mockedApi: void;
+}>({
+  mockAccount: [{ tours: [] }, { option: true }],
+  planApi: async ({ mockAccount }, use) => {
+    await use(createPlanApi({ plans: mockAccount.plans ?? [] }));
   },
-);
+  mockedApi: [
+    async ({ page, mockAccount, planApi }, use) => {
+      await mockApi(page, mockAccount.tours);
+      await mockPlans(page, planApi);
+      await mockPlaces(page);
+      await use();
+    },
+    { auto: true },
+  ],
+});
 
 export { expect } from '@playwright/test';

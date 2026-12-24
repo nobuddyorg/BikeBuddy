@@ -58,7 +58,8 @@ ceiling on what a burst of traffic can cost per hour.
 Serverless bills per **Request Unit (RU)** consumed plus storage.
 
 - **Point reads** (id + partition key) cost ~1 RU: `GET /api/v1/tours/{tourId}`,
-  the profile, every ownership check.
+  the profile, every ownership check. A document with a long track costs more:
+  a saved plan holds up to about 100 KB.
 - **Writes** cost ~5–10 RU per document depending on size.
 - **`GET /api/v1/tours`** is a single-partition query (partition key `/userId`)
   and never returns `heatmapData`, the cheapest shape.
@@ -71,6 +72,11 @@ Serverless bills per **Request Unit (RU)** consumed plus storage.
   `functions/scripts/init-cosmos.js` creates the same policy for the local
   emulator, whose vnext-preview build does not fully honour custom index
   policies, so the effect is only measurable on real Cosmos DB.
+- Saved plans add one more container, which costs nothing by itself on
+  serverless, and at most 100 plans or about 10 MB per rider. Their index leaves
+  out `/points/*` and `/stops/*`. The list selects only a plan's name and
+  figures, but Cosmos still loads the whole documents: an estimated 1,000 RU for
+  100 plans, not measured.
 
 At a few hundred tours and light traffic this stays well under €1. Per-request
 RU is measured, not guessed: see [load testing](how-to/load-testing.md) and the
@@ -101,6 +107,13 @@ little:
 - one log alert on token failures, evaluated every 15 minutes.
 
 Check the first month's bill for these meters.
+
+### Route planner — €0
+
+Routes come from FOSSGIS's public Valhalla server and places from the
+OpenStreetMap Foundation's public Nominatim server, both free under a fair-use
+policy the API paces itself for (design decisions, "Route planner"). Nothing
+switches to a paid service if either is down.
 
 ### Bandwidth (egress) — €0
 

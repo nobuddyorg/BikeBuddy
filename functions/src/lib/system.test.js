@@ -1,6 +1,13 @@
 'use strict';
 
-const { currentTime, newId, uploadRateLimiter } = require('./system');
+const {
+  currentTime,
+  newId,
+  uploadRateLimiter,
+  routePlanRateLimiter,
+  placeLookupRateLimiter,
+  ridersPlanning,
+} = require('./system');
 
 describe('system', () => {
   it('reads the current time', () => {
@@ -21,5 +28,102 @@ describe('system', () => {
     const rider = `rider-${newId()}`;
     const outcome = uploadRateLimiter.take(rider, Date.now());
     expect(outcome).toEqual({ allowed: true });
+  });
+
+  it('holds a budget of 60 planned routes per rider for this instance', () => {
+    const rider = `rider-${newId()}`;
+    const now = Date.now();
+    const outcomes = Array.from({ length: 61 }, () => routePlanRateLimiter.take(rider, now));
+
+    expect(outcomes.filter(({ allowed }) => allowed)).toHaveLength(60);
+    expect(outcomes.at(-1).allowed).toBe(false);
+  });
+
+  it('holds a budget of 60 place lookups per rider, apart from the planned routes', () => {
+    const rider = `rider-${newId()}`;
+    const now = Date.now();
+    routePlanRateLimiter.take(rider, now);
+    const outcomes = Array.from({ length: 61 }, () => placeLookupRateLimiter.take(rider, now));
+
+    expect(outcomes.filter(({ allowed }) => allowed)).toHaveLength(60);
+    expect(outcomes.at(-1).allowed).toBe(false);
+  });
+
+  it('starts with no rider planning a route', () => {
+    expect([...ridersPlanning]).toEqual([]);
+  });
+
+  describe('routing', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+
+    // The client is built at load, so each case loads the module afresh; fetch never leaves here.
+    async function requestSentWith(environment) {
+      for (const [name, value] of Object.entries(environment)) vi.stubEnv(name, value);
+      const fetchRoute = vi.fn(async () => Response.json({ trip: { legs: [] } }));
+      vi.stubGlobal('fetch', fetchRoute);
+      delete require.cache[require.resolve('./system')];
+      const { routing } = require('./system');
+      await routing.findRoutes({ stops: [], motorways: false, alternatives: false });
+      const [url, { headers }] = fetchRoute.mock.lastCall;
+      return { url, clientId: headers['X-Client-Id'] };
+    }
+
+    it('asks the public server, unnamed, unless configured', async () => {
+      expect(await requestSentWith({ ROUTING_URL: '', ROUTING_CLIENT_ID: '' })).toEqual({
+        url: 'https://valhalla1.openstreetmap.de/route',
+        clientId: undefined,
+      });
+    });
+
+    it('asks the server in ROUTING_URL as the app in ROUTING_CLIENT_ID', async () => {
+      const environment = {
+        ROUTING_URL: 'http://127.0.0.1:43123',
+        ROUTING_CLIENT_ID: 'bikebuddy-test',
+      };
+      expect(await requestSentWith(environment)).toEqual({
+        url: 'http://127.0.0.1:43123/route',
+        clientId: 'bikebuddy-test',
+      });
+    });
+  });
+
+  describe('places', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+
+    // Built at load like the routing client; fetch never leaves here.
+    function loadWith(environment) {
+      for (const [name, value] of Object.entries(environment)) vi.stubEnv(name, value);
+      const fetchPlaces = vi.fn(async () => Response.json([]));
+      vi.stubGlobal('fetch', fetchPlaces);
+      delete require.cache[require.resolve('./system')];
+      return { places: require('./system').places, fetchPlaces };
+    }
+    const SEARCH = { text: 'Miltenberg', language: 'de' };
+
+    it('asks no server unless one is configured', async () => {
+      const { places, fetchPlaces } = loadWith({ GEOCODING_URL: '', GEOCODING_USER_AGENT: '' });
+
+      await expect(places.findPlaces(SEARCH)).rejects.toThrow('place search is switched off');
+      expect(fetchPlaces).not.toHaveBeenCalled();
+    });
+
+    it('asks the server in GEOCODING_URL as the app in GEOCODING_USER_AGENT', async () => {
+      const { places, fetchPlaces } = loadWith({
+        GEOCODING_URL: 'http://127.0.0.1:43124',
+        GEOCODING_USER_AGENT: 'BikeBuddy test',
+      });
+
+      expect(await places.findPlaces(SEARCH)).toEqual([]);
+
+      const [url, { headers }] = fetchPlaces.mock.lastCall;
+      expect(url).toMatch(/^http:\/\/127\.0\.0\.1:43124\/search\?/);
+      expect(headers).toEqual({ 'User-Agent': 'BikeBuddy test' });
+    });
   });
 });

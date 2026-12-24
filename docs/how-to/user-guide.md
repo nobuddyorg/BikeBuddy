@@ -33,9 +33,16 @@ uploaded; press **Upload** again later to send only those.
 
 ## Find a tour
 
+The sidebar has two tabs: **Planned** holds your [saved plans](#open-change-or-finish-a-saved-plan),
+**Ridden** your tours, which is shown first. Search, sort and **Select**
+above the tabs work on both lists, and each tab shows how many entries it has, or how many a search leaves.
+
 - **Search**: type in the sidebar search box — fuzzy matching on the tour name, and exact
   substrings of the description (the matching part is shown under the row).
-- **Sort**: use the dropdown — by date, name, or length, ascending or descending.
+- **Sort**: use the dropdown — by date, name, or length, ascending or descending. A
+  plan's date is the day you last changed it.
+- **Delete several**: click **Select**, tick what should go and click **Delete**. On a
+  phone, you can also hold an entry to start selecting, or swipe a single one to the right.
 
 ## Read the map
 
@@ -48,6 +55,57 @@ uploaded; press **Upload** again later to send only those.
 - Toggle **In view** (top right of the map) to show only the tours visible in
   the current map view — useful once you have tours from many different places
   and want the sidebar list to match what you're looking at.
+
+## Plan a motorbike route
+
+1. Click **Plan a route** in the sidebar.
+2. Set your start, stops and destination (2 to 10 in all): type a place or
+   address and press **Search**, then pick a result; tap the map; or use **Add
+   map centre**. Drag a stop to move it; ↑ and ✕ in the list reorder and remove
+   stops.
+3. Turn on **Round trip, back to the start** to add the way home from your last
+   stop. It takes other roads than the way out where it can; for some
+   destinations it still repeats most of them.
+4. Set **Motorway, at most** (20 km to begin with). It is used at the beginning
+   of the ride, to get out of the city; the rest avoids motorways. On a round
+   trip each direction has this limit, and the way home uses it at the end. At 0
+   the route avoids motorways all the way. If no such route is found, the panel
+   says so.
+5. Leave **Prefer curvy roads** on for the more winding of the possible routes.
+   It applies to the way out, and only without stops in between; with them, you
+   choose the curves by where you place them.
+6. Click **Save plan** to keep it in your account; without a name of your own it
+   gets the suggested one. **Download GPX** gives you the file for your satnav.
+
+![Route planner with four stops, the motorway limit, and the planned route on the map](../assets/screenshots/plan-route.png)
+
+The route follows every change; a round trip takes a few seconds longer to
+find. Riding times do not include traffic. If a place is not found, add its town
+or county, or tap the map instead.
+
+## Open, change or finish a saved plan
+
+Your plans are listed in the sidebar's **Planned** tab, the last changed first; it
+opens when you close the planner after saving. A red **!** on the tab means they
+could not be loaded: open it and click **Try again**. Plans do not count as tours, neither on the map nor in your stats. You can keep
+up to 100.
+
+- **Change**: open the plan, change it and click **Save plan** again. If you
+  changed or deleted it on another device in the meantime, BikeBuddy tells you;
+  saving once more keeps your version as a new plan.
+- **After the ride**: open the plan and click **Upload the ride** to add the
+  recording from your satnav as a tour. Without a recording, **Mark as ridden**
+  adds the planned route itself, with today's date and no riding time. Either
+  way the plan leaves **Planned** and the tour is under **Ridden**. If you change the plan while the ride is still
+  being added, your changes stay open as a new plan; if you save them, the plan
+  stays in **Planned**.
+- **Delete**: open the plan and click **Delete plan**; you can undo it for a few
+  seconds.
+
+**New plan** starts an empty one. If you close the planner without saving, your
+draft stays until you reload the page: **Continue planning** brings it back. If
+your session ends while you plan, the route stays on screen, and it is back after
+you sign in again in the same browser tab.
 
 ## Read a tour's stats
 
@@ -77,8 +135,9 @@ so each is clickable. Default off.
 Open a tour, then use **Edit** (name/description) or **Delete Tour** in the
 detail panel.
 
-## Select and delete multiple tours
+## Select and delete several at once
 
-Click **Select** in the sidebar to enter selection mode, check off the tours you
-want to remove, then click **Delete** in the selection bar to remove them all at
-once. **Cancel** exits selection mode without deleting anything.
+Click **Select** in the sidebar (the checklist icon on a phone) to enter selection mode, check
+off the tours or plans you want to remove, then click **Delete** in the selection bar to remove
+them all at once; the question before it names them. **Cancel**, a second click on **Select** or
+switching to the other tab ends the selection without deleting anything.

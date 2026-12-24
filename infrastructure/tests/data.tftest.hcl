@@ -72,3 +72,24 @@ run "tracks_are_partitioned_like_tours" {
     error_message = "Track points are read by id only; indexing them would only raise the write RU."
   }
 }
+
+run "plans_are_partitioned_like_tours" {
+  command = plan
+  assert {
+    condition     = azurerm_cosmosdb_sql_container.plans.name == "plans"
+    error_message = "functions/src/lib/db.js opens the plans container by the name \"plans\"."
+  }
+  assert {
+    condition = (
+      azurerm_cosmosdb_sql_container.plans.partition_key_paths ==
+      azurerm_cosmosdb_sql_container.tours.partition_key_paths
+    )
+    error_message = "A plan sits in its rider's partition (/userId), like a tour."
+  }
+  assert {
+    condition = toset([
+      for path in azurerm_cosmosdb_sql_container.plans.indexing_policy[0].excluded_path : path.path
+    ]) == toset(["/points/*", "/stops/*"])
+    error_message = "A plan's points and stops are never queried; indexing them would only raise the write RU."
+  }
+}

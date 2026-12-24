@@ -13,10 +13,19 @@
  * until scripts/backfillStoredBytes.js reads it from the blobs.
  * Track 1: the tour's id and userId, its points in `heatmapData`, and `segmentStarts`, the index
  * where each GPX segment after the first begins (empty for one segment).
+ * Plan 1: a planned route: its name, `stops` with optional names, the settings, the last calculated
+ * `route` figures with its `points`, `createdAt` and `updatedAt`; both route fields are absent
+ * where none was found.
  * User 1: id, name, email, createdAt, and `language` once one is chosen.
  */
 const TOUR_SCHEMA_VERSION = 3;
 const TRACK_SCHEMA_VERSION = 1;
+const PLAN_SCHEMA_VERSION = 1;
 const USER_SCHEMA_VERSION = 1;
 
-module.exports = { TOUR_SCHEMA_VERSION, TRACK_SCHEMA_VERSION, USER_SCHEMA_VERSION };
+module.exports = {
+  TOUR_SCHEMA_VERSION,
+  TRACK_SCHEMA_VERSION,
+  PLAN_SCHEMA_VERSION,
+  USER_SCHEMA_VERSION,
+};

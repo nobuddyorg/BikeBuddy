@@ -6,6 +6,7 @@ const { getMe } = require('../../src/GetMe/index');
 const { updateProfile } = require('../../src/UpdateProfile/index');
 const { fakeUsersContainer } = require('../fakes/cosmosContainer');
 const { signedInAs, fixedClock } = require('../fakes/collaborators');
+const { jsonRequest } = require('../fakes/jsonRequest');
 
 describe('profile: PATCH then GET /api/me', () => {
   it('keeps the chosen name and fills the email from the token', async () => {
@@ -16,7 +17,7 @@ describe('profile: PATCH then GET /api/me', () => {
 
     await getMe({}, { ...store, authenticate: firstSignIn });
     const patched = await updateProfile(
-      { json: async () => ({ name: 'Chosen Name' }) },
+      jsonRequest(async () => ({ name: 'Chosen Name' })),
       { ...store, authenticate: firstSignIn },
     );
     const afterSignIn = await getMe({}, { ...store, authenticate: laterSignIn });

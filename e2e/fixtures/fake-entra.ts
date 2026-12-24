@@ -40,15 +40,21 @@ export interface FakeEntra {
   session: 'alive' | 'hidden-from-iframes' | 'ended';
   /** Entra caps a SPA's refresh token at 24 hours; `expired` answers it with AADSTS700084. */
   refreshTokens: 'valid' | 'expired';
+  /** Who signs in at Entra from now on. */
+  userId: string;
   authorizeVisits: AuthorizeVisit[];
   logoutVisits: number;
 }
 
+const REFRESH_TOKEN_PREFIX = 'refresh-token-of-';
+/** The access token of this rider, as a request to the API carries it. */
+export const accessTokenOf = (userId: string) => `access-token-of-${userId}`;
+
 const base64Url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
-const CLIENT_INFO = base64Url({ uid: USER_OID, utid: TENANT_ID });
+const clientInfo = (userId: string) => base64Url({ uid: userId, utid: TENANT_ID });
 
-function idToken(nonce: string) {
+function idToken({ nonce, userId }: { nonce: string; userId: string }) {
   const now = Math.floor(Date.now() / 1000);
   const claims = {
     aud: CLIENT_ID,
@@ -57,7 +63,7 @@ function idToken(nonce: string) {
     nbf: now,
     exp: now + 3600,
     sub: 'rider-subject',
-    oid: USER_OID,
+    oid: userId,
     tid: TENANT_ID,
     nonce,
     name: 'Rider',
@@ -87,6 +93,7 @@ export async function fakeEntra(page: Page): Promise<FakeEntra> {
   const entra: FakeEntra = {
     session: 'alive',
     refreshTokens: 'valid',
+    userId: USER_OID,
     authorizeVisits: [],
     logoutVisits: 0,
   };
@@ -119,7 +126,7 @@ export async function fakeEntra(page: Page): Promise<FakeEntra> {
     pendingNonce = params.get('nonce') ?? '';
     return redirectTo(
       route,
-      `${redirectUri}#code=fake-code&client_info=${CLIENT_INFO}&state=${state}`,
+      `${redirectUri}#code=fake-code&client_info=${clientInfo(entra.userId)}&state=${state}`,
     );
   };
 
@@ -132,6 +139,8 @@ export async function fakeEntra(page: Page): Promise<FakeEntra> {
         error_codes: [700084],
       });
     }
+    // A refresh token stays its rider's, whoever has signed in since.
+    const userId = form.get('refresh_token')?.replace(REFRESH_TOKEN_PREFIX, '') ?? entra.userId;
     // A redeemed code comes with a new refresh token, good for another 24 hours.
     if (form.get('grant_type') === 'authorization_code') entra.refreshTokens = 'valid';
     return json(route, 200, {
@@ -140,11 +149,11 @@ export async function fakeEntra(page: Page): Promise<FakeEntra> {
       // Under MSAL's five-minute renewal margin: every load renews, through the refresh token.
       expires_in: 60,
       ext_expires_in: 60,
-      access_token: 'fake-access-token',
-      refresh_token: 'fake-refresh-token',
+      access_token: accessTokenOf(userId),
+      refresh_token: REFRESH_TOKEN_PREFIX + userId,
       refresh_token_expires_in: 86400,
-      id_token: idToken(pendingNonce),
-      client_info: CLIENT_INFO,
+      id_token: idToken({ nonce: pendingNonce, userId }),
+      client_info: clientInfo(userId),
     });
   };
 

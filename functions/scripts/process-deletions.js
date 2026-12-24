@@ -1,3 +1,4 @@
+// @ts-check
 'use strict';
 
 // Usage: node scripts/process-deletions.js [--dry-run]; a missing env variable is named on start.
@@ -18,6 +19,7 @@ runDeletionJob({
       userId,
       toursContainer: db.toursContainer,
       tracksContainer: db.tracksContainer,
+      plansContainer: db.plansContainer,
       usersContainer: db.usersContainer,
       gpxContainer: blobStorage.gpxContainer,
       imagesContainer: blobStorage.imagesContainer,

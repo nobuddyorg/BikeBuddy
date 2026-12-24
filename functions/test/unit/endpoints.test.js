@@ -11,6 +11,7 @@ const {
   PUBLIC_ENDPOINTS,
   AUTHENTICATED_ENDPOINTS,
   TOUR_SCOPED_ENDPOINTS,
+  PLAN_SCOPED_ENDPOINTS,
 } = require('../integration/endpoints');
 
 // At load, not inside a test: Stryker counts module-level code run in a test as covered by it.
@@ -46,6 +47,14 @@ describe('the authorization matrix', () => {
       'DELETE tours/{tourId}',
       'POST tours/{tourId}/images',
       'DELETE tours/{tourId}/images/{imageId}',
+    ]);
+  });
+
+  test('treats every route under a plan id as plan-scoped', () => {
+    expect(asKeys(PLAN_SCOPED_ENDPOINTS)).toEqual([
+      'GET plans/{planId}',
+      'PUT plans/{planId}',
+      'DELETE plans/{planId}',
     ]);
   });
 });

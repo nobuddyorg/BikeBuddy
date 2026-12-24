@@ -6,6 +6,7 @@ const { CosmosClient } = require('@azure/cosmos');
 const { queryUserItems, MAX_ITEMS_PER_REQUEST } = require('../../src/lib/db');
 const { getMapData } = require('../../src/GetMapData/index');
 const { getTour } = require('../../src/GetTour/index');
+const { getPlans } = require('../../src/GetPlans/index');
 const { exportData } = require('../../src/ExportData/index');
 const { purgeAccountData } = require('../../src/lib/accountPurge');
 const { createHeatmapCache } = require('../../src/lib/heatmapCache');
@@ -46,6 +47,7 @@ const client = new CosmosClient({
 const database = client.database(process.env.COSMOS_DATABASE ?? 'bikebuddy');
 const tours = database.container('tours');
 const tracks = database.container('tracks');
+const plans = database.container('plans');
 const users = database.container('users');
 const seededIds = [];
 
@@ -115,6 +117,7 @@ describe('hot query guards', () => {
     authenticate: signedInAs(USER_ID),
     toursContainer: () => tours,
     tracksContainer: () => tracks,
+    plansContainer: () => plans,
     usersContainer: () => users,
     gpxContainer: async () => fakeGpxContainer(),
     imagesContainer: async () => fakeImagesContainer(),
@@ -153,6 +156,15 @@ describe('hot query guards', () => {
     expectOnlyPartition(requests, USER_ID);
   });
 
+  it("the plan list reads only the caller's partition, in one query", async () => {
+    requests.length = 0;
+    const response = await getPlans({}, handlerCollaborators);
+
+    expect(response.jsonBody).toEqual([]);
+    expect(requests.filter((request) => !request.queryPlan)).toHaveLength(1);
+    expectOnlyPartition(requests, USER_ID);
+  });
+
   it("the export reads only the caller's partition", async () => {
     requests.length = 0;
     const response = await exportData({}, handlerCollaborators);
@@ -168,12 +180,13 @@ describe('hot query guards', () => {
       const id = randomUUID();
       await tours.items.create({ id, userId: purgedUser, name: `Purged ${index}` });
       await tracks.items.create({ id, userId: purgedUser, heatmapData: [] });
+      await plans.items.create({ id, userId: purgedUser, name: `Purged ${index}` });
     }
     requests.length = 0;
 
     await purgeAccountData({ ...handlerCollaborators, userId: purgedUser });
 
-    expect(requests.filter((request) => request.operation === 'delete')).toHaveLength(7);
+    expect(requests.filter((request) => request.operation === 'delete')).toHaveLength(10);
     expectOnlyPartition(requests, purgedUser);
   });
 });

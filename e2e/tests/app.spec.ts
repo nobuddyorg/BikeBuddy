@@ -105,7 +105,7 @@ staticTest.describe('BikeBuddy static UI', () => {
       await expect(on(page).main.locators.authPrompt).toContainText('Microsoft');
       // Nothing that would silently ignore a click, nor a 0 that reads as "no tours".
       await expect(on(page).main.locators.buttons.upload).toBeHidden();
-      await expect(on(page).main.locators.buttons.statsHeader).toBeHidden();
+      await expect(on(page).main.locators.buttons.stats).toBeHidden();
       await expect(on(page).list.locators.count).toBeHidden();
     },
   );

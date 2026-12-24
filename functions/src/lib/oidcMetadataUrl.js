@@ -1,8 +1,8 @@
 // @ts-check
 'use strict';
 
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-const WEB_PROTOCOLS = new Set(['http:', 'https:']);
+const { isLoopbackWebUrl } = require('./loopbackUrl');
+
 // Set by Azure on a deployed Function App.
 const AZURE_INSTANCE_SETTINGS = ['WEBSITE_SITE_NAME', 'WEBSITE_INSTANCE_ID'];
 
@@ -11,12 +11,6 @@ function entraMetadataUrl(environment) {
   const subdomain = environment.ENTRA_TENANT_SUBDOMAIN;
   const tenantId = environment.ENTRA_TENANT_ID;
   return `https://${subdomain}.ciamlogin.com/${tenantId}/v2.0/.well-known/openid-configuration`;
-}
-
-function isLoopbackWebUrl(value) {
-  if (!URL.canParse(value)) return false;
-  const url = new URL(value);
-  return WEB_PROTOCOLS.has(url.protocol) && LOOPBACK_HOSTS.has(url.hostname);
 }
 
 // An override that is remote or inside Azure throws: falling back to Entra would hide the misconfiguration.

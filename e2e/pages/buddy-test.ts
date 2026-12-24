@@ -5,6 +5,9 @@ import { initMainPage } from './main-page';
 import { initTourList } from './tour-list';
 import { initDetailPanel } from './detail-panel';
 import { initMapView } from './map-view';
+import { initPlanList } from './plan-list';
+import { initSidebarTabs } from './sidebar-tabs';
+import { initRoutePlanner } from './route-planner';
 import { initUploadModal } from './upload-modal';
 import { initProfileModal } from './profile-modal';
 import { initEditModal } from './edit-modal';
@@ -38,6 +41,15 @@ function createPageTree(page: Page) {
     },
     get map() {
       return initMapView(page);
+    },
+    get tabs() {
+      return initSidebarTabs(page);
+    },
+    get plans() {
+      return initPlanList(page);
+    },
+    get planner() {
+      return initRoutePlanner(page);
     },
     get privacy() {
       return initPrivacyPage(page);
@@ -98,9 +110,12 @@ export const buddyTest = test.extend<BuddyFixtures>({
   ],
   offlineBasemap: [
     async ({ page }, use) => {
-      await page.route('https://tile.openstreetmap.org/**', (route) =>
-        route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }),
-      );
+      // Of the whole context: a test may open a second tab.
+      await page
+        .context()
+        .route('https://tile.openstreetmap.org/**', (route) =>
+          route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }),
+        );
       await use();
     },
     { auto: true },

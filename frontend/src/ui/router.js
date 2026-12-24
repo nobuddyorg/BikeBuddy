@@ -49,11 +49,16 @@ export function pushLayer(close) {
 
 // A close by button or Escape takes its entry back too, so Back never lands on a closed layer.
 export function releaseLayer(close) {
-  if (layerStack.at(-1) !== close) return;
-  layerStack.pop();
+  const index = layerStack.lastIndexOf(close);
+  if (index === -1) return;
+  // An entry carries only its depth, so one is as good as another for a layer below the top.
+  layerStack.splice(index, 1);
   ownBacks++;
   history.back();
 }
+
+/** The open layers, bottom first. */
+export const openLayers = () => [...layerStack];
 
 export function initHistory() {
   window.addEventListener('popstate', () => {
@@ -64,6 +69,10 @@ export function initHistory() {
       return;
     }
     const depth = history.state?.depth ?? 0;
+    // Also fires for an address changed by hand or by the sign-in, which must stay as it is.
+    if (layerStack.length <= depth) return;
     while (layerStack.length > depth) layerStack.pop()();
+    // The filters may have changed under the layer.
+    syncUrl();
   });
 }

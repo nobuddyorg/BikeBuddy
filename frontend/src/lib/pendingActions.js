@@ -16,7 +16,7 @@ export function createPendingActions(clock) {
   function commitNow([entry, timer]) {
     timer.cancel();
     pending.delete(entry);
-    entry.commit();
+    return entry.commit();
   }
 
   /**
@@ -47,6 +47,13 @@ export function createPendingActions(clock) {
   return {
     schedule,
     flushAll: () => [...pending].forEach(commitNow),
+    /** Commits what is about any of these keys, and waits for it. @param {string[]} keys */
+    flush: (keys) =>
+      Promise.all(
+        [...pending]
+          .filter(([entry]) => entry.keys.some((key) => keys.includes(key)))
+          .map(commitNow),
+      ),
     pendingKeys: () => new Set([...pending.keys()].flatMap((entry) => entry.keys)),
   };
 }

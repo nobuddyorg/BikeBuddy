@@ -22,6 +22,9 @@ document.addEventListener('visibilitychange', () => {
 /** What the pending actions are about, so a refetch in the Undo window does not bring it back. */
 export const pendingKeys = () => pendingActions.pendingKeys();
 
+/** Ends the Undo window of what these keys name; resolves once that is committed. */
+export const commitPending = (keys) => pendingActions.flush(keys);
+
 // The request waits for the Undo window, so Undo needs no server-side restore.
 export function scheduleUndoable({ message, commit, revert, keys = [] }) {
   const action = pendingActions.schedule({ keys, commit, delayMs: UNDO_GRACE_MS });

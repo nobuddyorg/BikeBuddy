@@ -15,9 +15,9 @@ on a map, and attaches photos. Seven locales. Features:
   no build step. `frontend/src/`; logic in `lib/`, rendering in `ui/`.
 - **Backend**: Azure Functions (Node 24, Flex Consumption), one folder per
   function in `functions/src/<Name>/`, shared code in `functions/src/lib/`.
-- **Data**: Cosmos DB Serverless (`users` by `/id`, `tours` and `tracks` by
-  `/userId`, `deletions`), Blob Storage (private containers, short-lived SAS
-  URLs).
+- **Data**: Cosmos DB Serverless (`users` by `/id`, `tours`, `tracks` and
+  `plans` by `/userId`, `deletions`), Blob Storage (private containers,
+  short-lived SAS URLs).
 - **Authorization**: in the handlers, and nothing else. Entra External ID
   issues OIDC access tokens; `authMiddleware` validates them per request.
 - **Infrastructure**: OpenTofu in `infrastructure/`.
@@ -45,8 +45,9 @@ design-decisions.md and the linked issues, not here.
 
 - A frontend check is UX, never authorization. Every endpoint except
   `/api/health` authenticates through `authMiddleware`; every tour-scoped
-  endpoint loads the tour through `loadOwnedTour`. The partition key comes
-  **from the token, never from the request** (security.md, "Posture").
+  endpoint loads the tour through `loadOwnedTour`, every plan-scoped one the
+  plan through `loadOwnedPlan`. The partition key comes **from the token, never
+  from the request** (security.md, "Posture").
 - Token checks (signature, issuer, audience, the `access_as_user` scope) live
   in `authMiddleware` and are only ever tightened; the scope is what refuses an
   ID token for the same client id, so never rely on the audience check alone.

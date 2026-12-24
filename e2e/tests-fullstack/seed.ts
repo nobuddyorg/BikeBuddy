@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { APIRequestContext, APIResponse } from '@playwright/test';
+import { FOUND_PLACES, PLANNED_ROUTE } from '../fixtures/api-responses';
 
 // Through the API as the user, so every seeded tour and photo is a shape the handlers produce.
 
@@ -25,6 +27,8 @@ interface SeedTour {
 export interface Seeder {
   /** Uploads a GPX track; returns the new tour's id. */
   tour(tour: SeedTour): Promise<string>;
+  /** Saves a plan with two named stops and a calculated route. */
+  plan(plan: { name: string }): Promise<void>;
   /** Uploads a photo fixture (PHOTOS) to a tour. */
   photo(photo: { tourId: string; path: string }): Promise<void>;
 }
@@ -62,6 +66,24 @@ export function createSeeder(request: APIRequestContext): Seeder {
       await expectCreated(response, `tour "${tour.name}"`);
       const { id } = (await response.json()) as { id: string };
       return id;
+    },
+    plan: async ({ name }) => {
+      const response = await request.post('/api/v1/plans', {
+        data: {
+          id: randomUUID(),
+          name,
+          stops: FOUND_PLACES.map((place) => ({
+            lat: place.lat,
+            lon: place.lon,
+            name: place.name,
+          })),
+          motorwayKm: 20,
+          curvy: true,
+          roundTrip: false,
+          route: PLANNED_ROUTE,
+        },
+      });
+      await expectCreated(response, `plan "${name}"`);
     },
     photo: async ({ tourId, path }) => {
       const response = await request.post(`/api/v1/tours/${tourId}/images`, {

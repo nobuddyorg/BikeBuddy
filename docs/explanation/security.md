@@ -31,7 +31,32 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   gets 401 with nothing written (`functions/test/integration/`).
 - Uploads are validated by magic bytes and resized server-side; images are served
   via short-lived SAS URLs, not public containers.
-- User text (tour names and descriptions, profile names) is stored as typed,
+- Request bodies are limited twice. The API keeps at most 512 KiB of a JSON body
+  (`lib/jsonBody.js`), twice the longest plan, and answers a longer one like any
+  other invalid body, with or without a `Content-Length`. The Functions host
+  refuses every body over 12 MiB (`FUNCTIONS_REQUEST_BODY_SIZE_LIMIT`), which the
+  API cannot do itself: the host reads a body that declares its length into
+  memory, and parses it if it is JSON, before any handler and its authentication
+  run. **What is left:** a body under that limit still costs the host many times
+  its size in memory while it is parsed. The limit cannot go lower while uploads
+  go through the API.
+- The route planner sends a rider's stops to FOSSGIS's public Valhalla server,
+  from the API and without the rider's name, account or IP address.
+  `ROUTING_URL` can redirect them only to a loopback host, and an HTTP redirect
+  is refused.
+- The place search sends the search text, the rough map area and the positions
+  of stops to the OpenStreetMap Foundation's Nominatim server, in the same way:
+  from the API, without whose they are, and with HTTP redirects refused. The
+  server is the operator's setting (`GEOCODING_URL`, `https:` or loopback only),
+  never the request's. No search text or position reaches a URL we log or an
+  error message.
+- A saved plan is a rider's own data like a tour: every plan route loads it
+  through `loadOwnedPlan`, with the partition key from the token, so another
+  user's plan answers the same 404 as a nonexistent id. The app picks the id of a new
+  plan; it counts within that partition only, so it cannot name another user's plan. Creating one is refused
+  (410) while the account is queued for deletion, and the export and the account
+  deletion include plans.
+- User text (tour, plan and stop names, descriptions, profile names) is stored as typed,
   only trimmed (#574). XSS is prevented where it is shown: the page writes it
   through `textContent` or `value`, and the frontend ESLint config fails on every
   HTML-parsing sink (`innerHTML` other than clearing, `insertAdjacentHTML`,

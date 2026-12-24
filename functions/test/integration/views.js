@@ -41,19 +41,24 @@ const exportUrlsOf = (exported) =>
 
 const statusOf = async (url) => (await fetch(url)).status;
 
-/** What the owner sees of one tour and their account, and whether its blobs still read. */
-async function ownerView(api, { tourId }) {
-  const [tour, tours, profile, exported] = await Promise.all([
+/** What the owner sees of one tour, one plan and their account, and whether the blobs still read. */
+async function ownerView(api, { tourId, planId }) {
+  const [tour, tours, plan, plans, profile, exported] = await Promise.all([
     api.readJson(`/tours/${tourId}`),
     api.readJson('/tours'),
+    api.readJson(`/plans/${planId}`),
+    api.readJson('/plans'),
     api.readJson('/me'),
     api.readJson('/me/export'),
   ]);
   return {
     tour: withoutSignedUrls(tour),
     tours,
+    plan,
+    plans,
     profile,
     exportedTours: exported.tours.map(withoutSignedUrls),
+    exportedPlans: exported.plans,
     blobStatuses: await Promise.all(signedUrlsOf(tour).map(statusOf)),
   };
 }

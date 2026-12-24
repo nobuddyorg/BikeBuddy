@@ -38,6 +38,16 @@ resource "azurerm_function_app_flex_consumption" "main" {
     ENTRA_TENANT_SUBDOMAIN = var.entra_tenant_subdomain
     ENTRA_TENANT_ID        = var.entra_tenant_id
     ENTRA_CLIENT_ID        = var.entra_client_id
+    # Names this deployment to FOSSGIS's routing server, which asks published apps for it; a fork puts
+    # its own site here.
+    ROUTING_CLIENT_ID = "nobuddy.org/BikeBuddy"
+    # Place search; an empty URL switches it off. The User-Agent names this deployment, as Nominatim's
+    # usage policy asks, so a fork must put its own site here.
+    GEOCODING_URL        = "https://nominatim.openstreetmap.org"
+    GEOCODING_USER_AGENT = "BikeBuddy (+https://nobuddy.org/BikeBuddy/)"
+    # 12 MiB: the host reads and parses a JSON body before any handler runs. Room for a
+    # 10 MB upload; keep it equal to functions/local.settings.json.example.
+    FUNCTIONS_REQUEST_BODY_SIZE_LIMIT = "12582912"
   }
 
   lifecycle {

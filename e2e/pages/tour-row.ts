@@ -1,9 +1,11 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { initConfirmModal } from './confirm-modal';
 
-// ui/tourGestures.js's LONG_PRESS_MS (500) plus 250 ms for a busy runner's timer drift.
+// ui/rowGestures.js's LONG_PRESS_MS (500) plus 250 ms for a busy runner's timer drift.
 const LONG_PRESS_HOLD_MS = 500 + 250;
-// Past ui/tourGestures.js's SWIPE_ACTION_THRESHOLD_PX (72).
+// A held finger is never quite still.
+const HOLD_DRIFT = { x: 11, y: 3 };
+// Past ui/rowGestures.js's SWIPE_ACTION_THRESHOLD_PX (72).
 const SWIPE_TO_DELETE_PX = 120;
 const SWIPE_STEPS = 5;
 const SWIPE_STEP_MS = 16;
@@ -91,7 +93,7 @@ export function initTourRow(page: Page, { list, name }: { list: Locator; name: s
     await expect
       .poll(() => locators.content.evaluate((element) => getComputedStyle(element).transform))
       .toMatch(RESTING_TRANSFORM);
-    await expect(list).not.toHaveAttribute('data-click-guard');
+    await expect(page.locator('#sidebar')).not.toHaveAttribute('data-click-guard');
   };
 
   const interactions = {
@@ -109,13 +111,14 @@ export function initTourRow(page: Page, { list, name }: { list: Locator; name: s
       const at = await centreOf(locators.content);
       await touchGesture(page, async (send) => {
         await send({ type: 'touchStart', at });
+        await send({ type: 'touchMove', at: { x: at.x + HOLD_DRIFT.x, y: at.y + HOLD_DRIFT.y } });
         // eslint-disable-next-line playwright/no-wait-for-timeout -- the hold is the gesture's input, timed by the app's own setTimeout
         await page.waitForTimeout(LONG_PRESS_HOLD_MS);
         await send({ type: 'touchEnd', atMs: LONG_PRESS_HOLD_MS });
       });
       await expect(locators.content).toHaveAttribute('aria-checked', 'true');
       // The ghost click must get its chance to land before a spec asserts the settled state.
-      await expect(list).not.toHaveAttribute('data-click-guard');
+      await expect(page.locator('#sidebar')).not.toHaveAttribute('data-click-guard');
     },
     swipe,
     swipeToDelete: async () => {

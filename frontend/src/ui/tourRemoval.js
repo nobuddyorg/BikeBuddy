@@ -8,8 +8,9 @@ import { redrawAllRoutesInPlace } from './routes.js';
 import { closeDetailPanel } from './tourPanel.js';
 import { confirmDialog } from './confirm.js';
 import { scheduleUndoable } from './undoableAction.js';
+import { clearSelection, isSelecting } from './selectMode.js';
 import { announce, TOURS_CHANGED } from './events.js';
-import { focusTourRowAt, tourRowIndex } from './dom.js';
+import { focusRowAt, focusTourRow, rowIndex, tourList } from './dom.js';
 
 const t = i18n.t;
 
@@ -53,14 +54,13 @@ async function deleteOnServer(tours) {
 // The tour objects themselves, so Undo restores them without a re-fetch.
 function scheduleTourRemoval(tours) {
   const ids = tours.map((tour) => tour.id);
-  const rowIndex = tourRowIndex(ids);
+  const index = rowIndex(tourList, ids);
   state.tours = removeToursById(state.tours, ids);
-  ids.forEach((id) => state.selectedIds.delete(id));
   if (ids.includes(state.selectedTourId)) closeDetailPanel();
-  state.selectMode = false;
+  if (isSelecting('done')) clearSelection();
   showTours();
   // The confirmation returned focus to a control that is gone now (#771).
-  focusTourRowAt(Math.max(rowIndex, 0));
+  focusRowAt(tourList, Math.max(index, 0));
 
   scheduleUndoable({
     keys: ids.map(tourKey),
@@ -69,14 +69,16 @@ function scheduleTourRemoval(tours) {
     revert: () => {
       state.tours.push(...tours);
       showTours();
+      focusTourRow(tours[0].id);
     },
   });
 }
 
-async function confirmTourRemoval({ title, message, tours }) {
+async function confirmTourRemoval({ title, message, names, tours }) {
   const confirmed = await confirmDialog({
     title,
     message,
+    names,
     confirmLabel: t('common.delete'),
   });
   if (confirmed) scheduleTourRemoval(tours);
@@ -103,6 +105,7 @@ export async function deleteSelectedTours() {
   await confirmTourRemoval({
     title: t('confirm.deleteToursTitle'),
     message: t('confirm.deleteToursMessage', { count: tours.length }),
+    names: tours.map(({ name }) => name || '–'),
     tours,
   });
 }

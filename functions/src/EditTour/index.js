@@ -3,21 +3,13 @@
 const { apiRoute } = require('../lib/functionsApp');
 const authMiddleware = require('../middleware/authMiddleware');
 const db = require('../lib/db');
+const { readJsonBody } = require('../lib/jsonBody');
 const { loadOwnedTour } = require('../lib/ownedTour');
 const { tourMetaSchema, tourMetaError } = require('../lib/validation');
 const { ERROR_KEYS, error } = require('../lib/http');
 const { toTourSummaryResponse } = require('../lib/tourResponse');
 
 const EDITABLE_FIELDS = ['name', 'description', 'createdAt'];
-
-async function readJsonBody(request) {
-  try {
-    return { body: await request.json() };
-  } catch (parseError) {
-    if (!(parseError instanceof SyntaxError)) throw parseError;
-    return { response: error(400, ERROR_KEYS.tourInvalid) };
-  }
-}
 
 // A per-field patch, not a replace: a photo appended to /images meanwhile must survive.
 async function editTour(
@@ -28,9 +20,9 @@ async function editTour(
   if (guard.response) return guard.response;
   const { tour } = guard;
 
-  const input = await readJsonBody(request);
-  if (input.response) return input.response;
-  const parsed = tourMetaSchema.safeParse(input.body ?? {});
+  const body = await readJsonBody(request);
+  if (body === undefined) return error(400, ERROR_KEYS.tourInvalid);
+  const parsed = tourMetaSchema.safeParse(body ?? {});
   if (!parsed.success) return tourMetaError(parsed.error);
 
   const operations = EDITABLE_FIELDS.filter((field) => parsed.data[field] !== undefined).map(

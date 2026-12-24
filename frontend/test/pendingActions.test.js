@@ -63,6 +63,33 @@ describe('createPendingActions', () => {
     expect(timers.size).toBe(0);
   });
 
+  it('commits only what these keys name, and waits until that is done', async () => {
+    const { pendingActions, timers } = setUp();
+    const other = vi.fn();
+    let finish;
+    const slow = new Promise((resolve) => {
+      finish = resolve;
+    });
+    const named = vi.fn(() => slow);
+    pendingActions.schedule({ keys: ['a', 'b'], commit: named, delayMs: 1 });
+    pendingActions.schedule({ keys: ['c'], commit: other, delayMs: 1 });
+    const done = vi.fn();
+
+    const flushed = pendingActions.flush(['b', 'unknown']).then(done);
+    await Promise.resolve();
+
+    expect(named).toHaveBeenCalledTimes(1);
+    expect(other).not.toHaveBeenCalled();
+    expect(pendingActions.pendingKeys()).toEqual(new Set(['c']));
+    expect(timers.size).toBe(1);
+    // A macrotask later still waiting: Promise.all alone settles in a few microtasks.
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(done).not.toHaveBeenCalled();
+    finish();
+    await flushed;
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
   it('no longer undoes an action once it committed', () => {
     const { pendingActions } = setUp();
     const commit = vi.fn();

@@ -26,6 +26,22 @@ paths:
     get:
       responses:
         "200": { description: The user's tours (list DTOs) }
+  /plans:
+    get:
+      responses:
+        "200": { description: The user's saved plans (list DTOs) }
+  /plans/{planId}:
+    get:
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema: { type: string }
+          # A well-formed id that does not exist: exercises the not-found path.
+          example: 00000000-0000-4000-8000-000000000000
+      responses:
+        "200": { description: One plan with its stops and route }
+        "404": { description: Not the caller's plan }
   /map:
     get:
       responses:

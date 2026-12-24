@@ -6,6 +6,7 @@ import { renderAllRoutes } from './routes.js';
 import { isMobileLayout } from './map.js';
 import { selectTour } from './tourPanel.js';
 import { renderTourList } from './tourList.js';
+import { renderSidebarTabs } from './sidebarTabs.js';
 import { consumeDeepLinkTourId, syncUrl } from './router.js';
 import { toast } from './toast.js';
 import { pendingKeys } from './undoableAction.js';
@@ -18,17 +19,17 @@ import {
   tourLoadError,
   tourLoading,
   tourControls,
+  selectModeButton,
   inViewToggle,
   lineStyleControl,
   showAllButton,
-  selectModeButton,
   mobileMapButton,
   selectionBar,
   selectionCount,
+  listStatus,
   deleteSelectedButton,
   authPrompt,
-  tourCountBadge,
-  statsHeaderButton,
+  planRouteButton,
 } from './dom.js';
 
 const t = i18n.t;
@@ -53,7 +54,8 @@ async function fetchTours() {
 // Only the first load has a deep link; consuming it keeps a retry from reopening it.
 async function openDeepLinkedTour() {
   const deepLinkId = consumeDeepLinkTourId();
-  if (!deepLinkId) return;
+  // Opened behind the planner, it would take the phone's map and the next Back step.
+  if (!deepLinkId || state.planning) return;
   if (state.tours.some((tour) => tour.id === deepLinkId)) await selectTour(deepLinkId);
   else syncUrl(); // an unknown or deleted tour leaves the URL
 }
@@ -76,10 +78,28 @@ export async function loadTours() {
   await openDeepLinkedTour();
 }
 
-function renderSelectionControls(hasTours) {
-  setVisible(selectionBar, hasTours && state.selectMode);
-  selectionCount.textContent = t('sidebar.selectedCount', { count: state.selectedIds.size });
-  deleteSelectedButton.disabled = state.selectedIds.size === 0;
+const viewState = () =>
+  sidebarViewState({
+    signedIn: Boolean(state.user),
+    loadingTours: state.loadingTours,
+    toursLoadFailed: state.toursLoadFailed,
+    tourCount: state.tours.length,
+  });
+
+/** Search and sort apply to both lists, the selection to the one that is shown. */
+export function renderListControls() {
+  const isPlanned = state.sidebarTab === 'planned';
+  const hasPlans = state.plans.length > 0;
+  const { hasTours, loading } = viewState();
+  const hasRows = isPlanned ? hasPlans : hasTours;
+  const { size } = isPlanned ? state.selectedPlanIds : state.selectedIds;
+  setVisible(tourControls, loading || hasPlans || hasTours);
+  selectModeButton.disabled = !hasRows;
+  selectModeButton.setAttribute('aria-pressed', String(state.selectMode));
+  setVisible(selectionBar, hasRows && state.selectMode);
+  selectionCount.textContent = t('sidebar.selectedCount', { count: size });
+  if (state.selectMode) listStatus.textContent = selectionCount.textContent;
+  deleteSelectedButton.disabled = size === 0;
 }
 
 function renderShowAllButton(hasTours) {
@@ -91,32 +111,21 @@ function renderShowAllButton(hasTours) {
 }
 
 export function renderSidebar() {
-  const { signedIn, loading, failed, empty, hasTours } = sidebarViewState({
-    signedIn: Boolean(state.user),
-    loadingTours: state.loadingTours,
-    toursLoadFailed: state.toursLoadFailed,
-    tourCount: state.tours.length,
-  });
+  const { signedIn, loading, failed, empty, hasTours } = viewState();
 
+  renderSidebarTabs();
   setVisible(authPrompt, !signedIn);
-  // Signed out, a 0 would read as "no tours" and the stats would open on nothing.
-  setVisible(tourCountBadge, signedIn);
-  setVisible(statsHeaderButton, signedIn);
+  setVisible(planRouteButton, signedIn);
   setVisible(tourLoading, loading);
   setVisible(tourLoadError, failed);
   setVisible(noToursState, empty);
-  for (const control of [
-    inViewToggle,
-    tourControls,
-    lineStyleControl,
-    tourList,
-    selectModeButton,
-  ]) {
-    setVisible(control, hasTours);
-  }
+  setVisible(lineStyleControl, hasTours);
+  setVisible(tourList, hasTours);
+  // Outside its panel, but the done tab's: plans are not on the map.
+  setVisible(inViewToggle, hasTours && state.sidebarTab === 'done');
   // The expanded map owns this button while it is open.
   setVisible(mobileMapButton, hasTours && !appLayout.classList.contains('map-expanded'));
   renderShowAllButton(hasTours);
-  renderSelectionControls(hasTours);
+  renderListControls();
   renderTourList({ signedIn, loading, hasTours });
 }

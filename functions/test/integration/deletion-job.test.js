@@ -75,6 +75,7 @@ test('deletes the identity the API queued and rejects the other two', async () =
         userId,
         toursContainer: db.toursContainer,
         tracksContainer: db.tracksContainer,
+        plansContainer: db.plansContainer,
         usersContainer: db.usersContainer,
         gpxContainer: blobStorage.gpxContainer,
         imagesContainer: blobStorage.imagesContainer,

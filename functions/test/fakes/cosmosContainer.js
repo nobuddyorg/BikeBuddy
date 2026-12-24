@@ -186,5 +186,13 @@ const fakeUsersContainer = (documents = []) =>
   createFakeContainer({ partitionKeyPath: 'id', documents });
 const fakeTracksContainer = (documents = []) =>
   createFakeContainer({ partitionKeyPath: 'userId', documents });
+const fakePlansContainer = (documents = []) =>
+  createFakeContainer({ partitionKeyPath: 'userId', documents });
 
-module.exports = { fakeToursContainer, fakeUsersContainer, fakeTracksContainer, cosmosError };
+module.exports = {
+  fakeToursContainer,
+  fakeUsersContainer,
+  fakeTracksContainer,
+  fakePlansContainer,
+  cosmosError,
+};

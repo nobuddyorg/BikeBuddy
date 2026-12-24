@@ -84,6 +84,16 @@ describe('runInitCosmos', () => {
           excludedPaths: [{ path: '/heatmapData/*' }],
         },
       },
+      {
+        id: 'plans',
+        partitionKey: '/userId',
+        indexingPolicy: {
+          indexingMode: 'consistent',
+          automatic: true,
+          includedPaths: [{ path: '/*' }],
+          excludedPaths: [{ path: '/points/*' }, { path: '/stops/*' }],
+        },
+      },
     ]);
     expect(log.lines).toEqual([
       '✓ database "bikebuddy"',
@@ -91,6 +101,7 @@ describe('runInitCosmos', () => {
       '✓ container "deletions" (partitionKey /id)',
       '✓ container "tours" (partitionKey /userId)',
       '✓ container "tracks" (partitionKey /userId)',
+      '✓ container "plans" (partitionKey /userId)',
       'Cosmos initialized.',
     ]);
   });

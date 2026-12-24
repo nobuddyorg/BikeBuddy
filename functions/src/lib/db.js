@@ -144,6 +144,7 @@ module.exports = {
   usersContainer: () => database().container('users'),
   toursContainer: () => database().container('tours'),
   tracksContainer: () => database().container('tracks'),
+  plansContainer: () => database().container('plans'),
   // Queued and checked (pendingDeletion.js) by the API, drained by the scheduled deletion job.
   deletionsContainer: () => database().container('deletions'),
   readItem,

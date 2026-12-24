@@ -1,0 +1,175 @@
+import type { Locator } from '@playwright/test';
+import { expect, json, mockPlan, staticTest } from '../fixtures/api-mocks';
+import { FAILED } from '../fixtures/api-responses';
+import { gate, messagesIn, openPlanner } from '../fixtures/planner-journeys';
+import { boxOf } from '../geometry';
+
+// By keyboard and screen reader the planner is a list of steps: each leaves the rider beside what
+// it changed, and says what it did.
+
+const english = messagesIn('en');
+
+const LONG = mockPlan({
+  id: '33333333-3333-4333-8333-333333333333',
+  name: 'Nine villages',
+  stops: Array.from({ length: 9 }, (_, index) => ({
+    lat: 48.5 + index * 0.05,
+    lon: 9.5 + (index % 3) * 0.1,
+    name: `Village ${index + 1}`,
+  })),
+});
+
+const buttonsOf = (stop: Locator) => stop.getByRole('button');
+
+staticTest.use({ mockAccount: { tours: [], plans: [LONG] } });
+
+for (const { layout, viewport } of [
+  { layout: 'a low desktop window', viewport: { width: 1280, height: 600 } },
+  { layout: 'a phone', viewport: { width: 390, height: 844 } },
+]) {
+  staticTest.describe(`a long list of stops in ${layout}`, () => {
+    staticTest.use({ viewport });
+
+    staticTest('stays where it is while a stop is moved or removed', async ({ on, page }) => {
+      const { locators } = on(page).planner;
+      await page.goto('/');
+      await on(page).plans.do.open(LONG.name);
+      await locators.stops.nth(7).scrollIntoViewIfNeeded();
+      const before = await boxOf(locators.stops.nth(6));
+
+      await on(page).planner.do.moveStopUp(7);
+
+      await expect(locators.stopPlaces.nth(6)).toHaveText('Village 8');
+      await expect(buttonsOf(locators.stops.nth(6)).first()).toBeFocused();
+      expect((await boxOf(locators.stops.nth(6))).y).toBeCloseTo(before.y, 0);
+
+      await on(page).planner.do.removeStop(7);
+
+      await expect(locators.stops).toHaveCount(8);
+      await expect(buttonsOf(locators.stops.nth(7)).last()).toBeFocused();
+      expect((await boxOf(locators.stops.nth(6))).y).toBeCloseTo(before.y, 0);
+
+      await on(page).planner.do.removeStop(7);
+      await expect(buttonsOf(locators.stops.nth(6)).last()).toBeFocused();
+      await on(page).planner.do.moveStopUp(1);
+      await expect(buttonsOf(locators.stops.first())).toBeFocused();
+    });
+  });
+}
+
+staticTest('the tenth stop is announced with the limit', async ({ on, page }) => {
+  const { locators } = on(page).planner;
+  await page.goto('/');
+  await on(page).plans.do.open(LONG.name);
+  await locators.buttons.addMapCentre.focus();
+
+  await page.keyboard.press('Enter');
+
+  await expect(locators.stops).toHaveCount(10);
+  await expect(buttonsOf(locators.stops.last()).first()).toBeFocused();
+  await expect(locators.stopStatus).toContainText('added: Destination.');
+  await expect(locators.stopStatus).toContainText(english['planner.full']);
+  await expect(locators.stopStatus).toHaveRole('status');
+});
+
+staticTest('a found place is announced with its part in the route', async ({ on, page }) => {
+  const { locators } = on(page).planner;
+  await openPlanner(page, on);
+
+  await on(page).planner.do.searchPlace('Rüdesheim');
+  await on(page).planner.do.pickPlace(0);
+  await expect(locators.stopStatus).toHaveText('Rüdesheim added: Start.');
+
+  await on(page).planner.do.searchPlace('Rüdesheim');
+  await on(page).planner.do.pickPlace(1);
+  await expect(locators.stopStatus).toHaveText('Rüdesheim am Rhein added: Destination.');
+
+  await on(page).planner.do.removeStop(0);
+  await expect(locators.stopStatus).toBeEmpty();
+});
+
+staticTest('the settings are described by their hints', async ({ on, page }) => {
+  const { locators } = on(page).planner;
+  await openPlanner(page, on);
+
+  await expect(locators.motorwayLimit).toHaveAccessibleDescription(english['planner.motorwayHint']);
+  await expect(locators.curvy).toHaveAccessibleDescription('');
+  await on(page).planner.do.close();
+  await on(page).plans.do.open(LONG.name);
+
+  await expect(locators.curvy).toBeDisabled();
+  await expect(locators.curvy).toHaveAccessibleDescription(english['planner.curvyHint']);
+});
+
+staticTest(
+  'saving keeps the focus and takes one press at a time',
+  async ({ on, page, planApi }) => {
+    const answer = gate();
+    let saves = 0;
+    await page.route(`**/api/v1/plans/${LONG.id}`, async (route) => {
+      if (route.request().method() !== 'PUT') return route.fallback();
+      saves += 1;
+      await answer.opened;
+      return route.fallback();
+    });
+    const { save } = on(page).planner.locators.buttons;
+    await page.goto('/');
+    await on(page).plans.do.open(LONG.name);
+    await on(page).planner.do.setName('Eight villages');
+    await save.focus();
+
+    await page.keyboard.press('Enter');
+    await expect(save).toBeDisabled();
+    await expect(save).toBeFocused();
+    await page.keyboard.press('Enter');
+    answer.open();
+
+    await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
+    await expect(save).toBeEnabled();
+    await expect(save).toBeFocused();
+    expect(saves).toBe(1);
+    expect(planApi.stored().map(({ name }) => name)).toEqual(['Eight villages']);
+    // Typing makes it untrue.
+    await on(page).planner.do.setName('Seven villages');
+    await expect(on(page).planner.locators.save.status).toBeEmpty();
+  },
+);
+
+staticTest.describe('while the API fails', () => {
+  staticTest.use({ allowedConsoleErrors: { matching: [/status of 500 .*\/api\/v1\/plans/] } });
+
+  staticTest('a refused save keeps the focus too', async ({ on, page }) => {
+    await page.route(`**/api/v1/plans/${LONG.id}`, (route) =>
+      route.request().method() === 'PUT'
+        ? json(route, { status: 500, body: FAILED })
+        : route.fallback(),
+    );
+    const { locators } = on(page).planner;
+    await page.goto('/');
+    await on(page).plans.do.open(LONG.name);
+    await locators.buttons.save.focus();
+
+    await page.keyboard.press('Enter');
+
+    await expect(locators.save.error).toHaveText(english['errors.unexpected']);
+    await expect(locators.buttons.save).toBeFocused();
+  });
+
+  staticTest('plans loaded on a second try take the focus', async ({ on, page }) => {
+    let failing = true;
+    await page.route('**/api/v1/plans', (route) =>
+      failing ? json(route, { status: 500, body: FAILED }) : route.fallback(),
+    );
+    await page.goto('/');
+    await on(page).tabs.do.showPlanned();
+    const { buttons } = on(page).plans.locators;
+    await buttons.retry.focus();
+    await page.keyboard.press('Enter');
+    await expect(buttons.retry).toBeFocused();
+    failing = false;
+
+    await page.keyboard.press('Enter');
+
+    await expect(on(page).plans.row(LONG.name)).toBeFocused();
+  });
+});
