@@ -44,8 +44,13 @@ interface ProfileModal {
       root: Locator;
       /** The dialog's visible card inside the dimmed overlay. */
       card: Locator;
+      /** Says what is deleted. */
+      warning: Locator;
+      /** Names the phrase to type. */
+      label: Locator;
       input: Locator;
       confirm: Locator;
+      close: Locator;
     };
   };
 }
@@ -75,8 +80,11 @@ export function initProfileModal(page: Page): ProfileModal {
     deleteAccountModal: {
       root: page.locator('#delete-account-modal'),
       card: page.locator('#delete-account-modal .modal'),
+      warning: page.locator('#delete-account-modal p'),
+      label: page.locator('#delete-account-hint'),
       input: page.locator('#delete-account-input'),
       confirm: page.locator('#btn-delete-account-confirm'),
+      close: page.locator('#btn-close-delete-account'),
     },
   };
   const interactions = {

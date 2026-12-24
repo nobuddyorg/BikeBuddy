@@ -212,6 +212,11 @@
   border-color: var(--color-primary);
 }
 
+/* As far apart as the fields of .upload-form, which the button must not touch. */
+#delete-account-modal .field {
+  margin-block: 14px;
+}
+
 /* The name and description of a single upload; a batch hides them (#782). */
 .upload-single-fields {
   display: flex;

@@ -224,6 +224,16 @@
   }
 }
 
+/* Thumb-sized (WCAG 2.5.5), also on a phone held sideways, which has the desktop layout. */
+@media (max-width: 768px), (pointer: coarse) {
+  .btn-full,
+  .confirm-modal-actions .btn,
+  .map-empty-card .btn,
+  .navbar-actions > button {
+    min-height: 44px;
+  }
+}
+
 @media (max-width: 480px) {
   .btn {
     padding: 7px 10px;

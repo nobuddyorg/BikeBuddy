@@ -242,17 +242,22 @@
   position: relative;
 }
 
+/* A 44x44 hit area (WCAG 2.5.5), as .detail-close. */
 .modal-close {
   position: absolute;
-  top: 12px;
-  right: 14px;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
   color: var(--color-text-muted);
   cursor: pointer;
   font-size: 16px;
   line-height: 1;
-  padding: 4px;
 }
 
 .modal-close:hover {
