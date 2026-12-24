@@ -252,6 +252,8 @@ export async function endLocalSession() {
 export async function signOut() {
   if (AUTH_CONFIG.useDevAuth) return endLocalSession();
   forgetSignedIn();
+  // Now, as an answer still on its way could end the session first and keep it for a next sign-in.
+  discardPlan();
   try {
     await signOutAtProvider();
   } catch (error) {
