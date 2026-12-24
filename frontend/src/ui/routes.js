@@ -1,5 +1,6 @@
 import { queueMapDataLoads } from '../lib/mapData.js';
 import { hasNoPoints, routePointSets, selectionKey } from '../lib/routes.js';
+import * as i18n from './i18n.js';
 import { state } from './state.js';
 import { isMobileLayout, map, rememberCamera, whenCameraFree } from './map.js';
 import {
@@ -8,6 +9,7 @@ import {
   setVisible,
   mapEmptyOverlay,
   mapLoadErrorOverlay,
+  mapLoadErrorReason,
   mapLoadingOverlay,
 } from './dom.js';
 import { apiFetch } from './api.js';
@@ -82,6 +84,7 @@ async function loadMapData(pendingMapResponse) {
     return true;
   } catch (error) {
     console.error(error);
+    mapLoadErrorReason.textContent = i18n.tApi(error.problem ?? '');
     return false;
   }
 }

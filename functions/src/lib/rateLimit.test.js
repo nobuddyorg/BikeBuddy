@@ -2,6 +2,8 @@
 
 const {
   UPLOADS_PER_HOUR,
+  mapLoadLimits,
+  exportLimits,
   ROUTE_PLAN_LIMITS,
   PLACE_LOOKUP_LIMITS,
   createRateLimiter,
@@ -142,6 +144,36 @@ describe('uploadByteLimits', () => {
 
     expect(limits.capacity).toBe(20 * GIGABYTE);
     expect(limits.refillIntervalMs).toBeCloseTo(uploadByteLimits({}).refillIntervalMs / 10, 12);
+  });
+});
+
+describe('mapLoadLimits and exportLimits', () => {
+  it.each([
+    ['60 map loads at once, then one every 10 seconds', mapLoadLimits, 60, 10],
+    ['5 exports at once, then one every 10 minutes', exportLimits, 5, 600],
+  ])('allow %s, by default', (_label, limitsFrom, atOnce, secondsForOne) => {
+    const limiter = createRateLimiter(limitsFrom({}));
+    for (let request = 0; request < atOnce; request++) {
+      expect(limiter.take('rider', { nowMs: T0 }).allowed).toBe(true);
+    }
+
+    expect(limiter.take('rider', { nowMs: T0 })).toEqual({
+      allowed: false,
+      retryAfterSeconds: secondsForOne,
+    });
+  });
+
+  it.each([
+    ['map loads', mapLoadLimits],
+    ['exports', exportLimits],
+  ])('take the %s per hour from DOWNLOAD_RATE_LIMIT_PER_HOUR', (_label, limitsFrom) => {
+    expect(limitsFrom({ DOWNLOAD_RATE_LIMIT_PER_HOUR: '3600' })).toEqual({
+      capacity: 3600,
+      refillIntervalMs: 1000,
+    });
+    expect(() => limitsFrom({ DOWNLOAD_RATE_LIMIT_PER_HOUR: '0' })).toThrow(
+      'DOWNLOAD_RATE_LIMIT_PER_HOUR must be a positive integer, not "0"',
+    );
   });
 });
 

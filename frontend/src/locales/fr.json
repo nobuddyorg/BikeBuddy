@@ -236,6 +236,8 @@
   "errors.tourInvalid": "Vérifie les informations de la sortie.",
   "errors.pageInvalid": "Cette page de résultats n'est plus disponible. Veuillez recharger.",
   "errors.rateLimited": "Tu as beaucoup importé en peu de temps. Attends quelques minutes, puis réessaie.",
+  "errors.exportRateLimited": "Tu as demandé tes données plusieurs fois en peu de temps. Attends quelques minutes, puis réessaie.",
+  "errors.mapRateLimited": "Tu as chargé la carte très souvent en peu de temps. Attends une minute, puis réessaie.",
   "errors.tourLimit": "Tu as atteint le nombre maximum de sorties. Supprime une sortie pour en importer une nouvelle.",
   "errors.storageLimit": "Ton espace de stockage est plein. Supprime des sorties ou des photos pour en importer d'autres.",
   "errors.network": "Erreur réseau.",

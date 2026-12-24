@@ -117,6 +117,10 @@ plan through `loadOwnedPlan`, in the caller's partition.
   design-decisions.md, "Upload limits"). The stored size is recorded on
   the documents: `gpxBytes` on a tour, `bytes` (full size plus thumbnail) on
   each photo entry.
+- Reading the whole account is limited per rider: the data export to one at a
+  time, 5 in a burst, then one every 10 minutes (`429 errors.exportRateLimited`),
+  and `GET /map` to 60 in a burst, then one every 10 seconds
+  (`429 errors.mapRateLimited`), both with `Retry-After`.
 - Route plans are limited per rider: one at a time, and 60 in a burst, then one
   every 30 seconds. Place lookups have the same burst and pace, two at a time.
 - A rider can keep 100 saved plans. Saving one counts towards the 100 uploads

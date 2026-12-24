@@ -1,10 +1,17 @@
 // @ts-check
 
 import { markFetched, isStale } from './sasCache.js';
+import { parseErrorMessage } from './upload.js';
+
+// `problem` is the API's error key, for the rider; '' when it names none.
+const refusal = async (response) =>
+  Object.assign(new Error(`GET /api/v1/map answered ${response.status}`), {
+    problem: parseErrorMessage(await response.text(), ''),
+  });
 
 async function fetchMapEntriesById({ apiFetch, pendingResponse }) {
   const response = await (pendingResponse ?? apiFetch('/api/v1/map'));
-  if (!response.ok) throw new Error(`GET /api/v1/map answered ${response.status}`);
+  if (!response.ok) throw await refusal(response);
   const entries = await response.json();
   if (!Array.isArray(entries)) return new Map();
   return new Map(entries.map((entry) => [entry.id, entry]));

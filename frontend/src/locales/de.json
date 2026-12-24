@@ -236,6 +236,8 @@
   "errors.tourInvalid": "Bitte überprüfe die Angaben zur Tour.",
   "errors.pageInvalid": "Diese Ergebnisseite ist nicht mehr verfügbar. Bitte lade neu.",
   "errors.rateLimited": "Du hast in kurzer Zeit sehr viel hochgeladen. Bitte warte ein paar Minuten und versuche es dann erneut.",
+  "errors.exportRateLimited": "Du hast deine Daten in kurzer Zeit mehrmals angefordert. Bitte warte ein paar Minuten und versuche es dann erneut.",
+  "errors.mapRateLimited": "Du hast die Karte in kurzer Zeit sehr oft geladen. Bitte warte eine Minute und versuche es dann erneut.",
   "errors.tourLimit": "Du hast die maximale Anzahl an Touren erreicht. Lösche eine Tour, um eine neue hochzuladen.",
   "errors.storageLimit": "Dein Speicher ist voll. Lösche Touren oder Fotos, um mehr hochzuladen.",
   "errors.network": "Netzwerkfehler.",

@@ -3,9 +3,11 @@
 // The per-rider limits against the real host and stores: a refusal writes and reads nothing.
 
 const { randomUUID } = require('node:crypto');
+const { exportData } = require('../../src/ExportData/index');
+const { getMapData } = require('../../src/GetMapData/index');
 const { uploadTour } = require('../../src/UploadTour/index');
 const { createRateLimiter } = require('../../src/lib/rateLimit');
-const { signedInAs } = require('../fakes/collaborators');
+const { fixedClock, signedInAs } = require('../fakes/collaborators');
 const { SAMPLE_GPX } = require('./api');
 const { connectHarness } = require('./harness');
 const { assertEmulatorTargets } = require('./emulatorGuard');
@@ -30,7 +32,48 @@ afterEach(async () => {
   await rider.api.deleteAccount();
 });
 
-// The host's allowance is gigabytes, so the handler runs here on the real stores with a small one.
+const refusals = (responses) => responses.filter(({ status }) => status === 429);
+
+// The host's limits are raised for the other specs, so these handlers run here on the real stores.
+it.each([
+  ['GET /map', getMapData, 'errors.mapRateLimited'],
+  ['GET /me/export', exportData, 'errors.exportRateLimited'],
+])('answers 429 with Retry-After for %s over the rate', async (_label, handler, errorKey) => {
+  await rider.api.readJson('/me');
+  const rateLimiter = createRateLimiter({ capacity: 2, refillIntervalMs: 60_000 });
+  const load = (userId) =>
+    handler(
+      { query: new URLSearchParams() },
+      { authenticate: signedInAs(userId), rateLimiter, now: fixedClock },
+    );
+  expect([await load(rider.userId), await load(rider.userId)]).toEqual([
+    expect.objectContaining({ status: 200 }),
+    expect.objectContaining({ status: 200 }),
+  ]);
+
+  expect(await load(rider.userId)).toEqual({
+    status: 429,
+    headers: { 'Retry-After': '60' },
+    jsonBody: { error: errorKey },
+  });
+  // Another rider's budget is their own.
+  expect((await load(randomUUID())).status).toBe(200);
+});
+
+it('answers 429 for an export while another one of the same rider runs', async () => {
+  const responses = await Promise.all(
+    Array.from({ length: 10 }, () => rider.api.request('/me/export')),
+  );
+
+  expect(refusals(responses).length).toBeGreaterThan(0);
+  for (const response of refusals(responses)) {
+    expect(response.headers.get('retry-after')).toBe('30');
+    expect(await response.json()).toEqual({ error: 'errors.exportRateLimited' });
+  }
+  expect((await rider.api.request('/me/export')).status).toBe(200);
+});
+
+// The host's allowance is gigabytes, so this one runs here with a small one too.
 it('counts the bytes of a tour that was deleted again towards the upload allowance', async () => {
   const buffer = Buffer.from(SAMPLE_GPX);
   const byteLimiter = createRateLimiter({ capacity: buffer.length, refillIntervalMs: 60_000 });

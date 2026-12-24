@@ -236,6 +236,8 @@
   "errors.tourInvalid": "Controleer de ritgegevens.",
   "errors.pageInvalid": "Deze pagina met resultaten is niet meer beschikbaar. Laad opnieuw.",
   "errors.rateLimited": "Je hebt in korte tijd veel geüpload. Wacht een paar minuten en probeer het opnieuw.",
+  "errors.exportRateLimited": "Je hebt je gegevens in korte tijd meerdere keren opgevraagd. Wacht een paar minuten en probeer het opnieuw.",
+  "errors.mapRateLimited": "Je hebt de kaart in korte tijd heel vaak geladen. Wacht een minuut en probeer het opnieuw.",
   "errors.tourLimit": "Je hebt het maximale aantal ritten bereikt. Verwijder een rit om een nieuwe te uploaden.",
   "errors.storageLimit": "Je opslag is vol. Verwijder ritten of foto's om meer te uploaden.",
   "errors.network": "Netwerkfout.",

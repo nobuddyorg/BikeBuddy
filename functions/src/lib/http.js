@@ -23,6 +23,8 @@ const ERROR_KEYS = Object.freeze({
   tourInvalid: 'errors.tourInvalid',
   pageInvalid: 'errors.pageInvalid',
   rateLimited: 'errors.rateLimited',
+  exportRateLimited: 'errors.exportRateLimited',
+  mapRateLimited: 'errors.mapRateLimited',
   tourLimit: 'errors.tourLimit',
   storageLimit: 'errors.storageLimit',
   profileInvalid: 'errors.profileInvalid',

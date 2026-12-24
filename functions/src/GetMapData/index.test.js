@@ -3,6 +3,7 @@
 const { getMapData } = require('./index');
 const { MAX_ITEMS_PER_REQUEST } = require('../lib/db');
 const { createHeatmapCache } = require('../lib/heatmapCache');
+const { createRateLimiter } = require('../lib/rateLimit');
 const { fakeToursContainer, fakeTracksContainer } = require('../../test/fakes/cosmosContainer');
 const { fakeImagesContainer } = require('../../test/fakes/blobContainer');
 const {
@@ -60,6 +61,7 @@ function setUp({
         imagesContainer,
         now: fixedClock,
         heatmapCache: createHeatmapCache(),
+        rateLimiter: { take: () => ({ allowed: true }) },
         ...options,
       },
     );
@@ -277,6 +279,23 @@ describe('GET /api/v1/map', () => {
     expect(tracks.calls.length).toBeGreaterThan(trackReadsAfterFirst);
     expect(response.jsonBody.map((tour) => tour.id)).toEqual(['t1', 't2', 't3']);
     expect(response.jsonBody[2].heatmapData).toEqual([TRACK[0], TRACK[2]]);
+  });
+
+  it('returns 429 over the rate limit, for the whole map and a page alike, reading nothing', async () => {
+    const rateLimiter = createRateLimiter({ capacity: 2, refillIntervalMs: 10_000 });
+    const { tours, tracks, run } = setUp({ rateLimiter });
+    expect((await run()).status).toBe(200);
+    expect((await run({ limit: '1' })).status).toBe(200);
+    const readsBefore = [tours.calls.length, tracks.calls.length];
+
+    for (const parameters of [{}, { limit: '1' }]) {
+      expect(await run(parameters)).toEqual({
+        status: 429,
+        headers: { 'Retry-After': '10' },
+        jsonBody: { error: 'errors.mapRateLimited' },
+      });
+    }
+    expect([tours.calls.length, tracks.calls.length]).toEqual(readsBefore);
   });
 
   describe('with ?limit, one page at a time (#579)', () => {

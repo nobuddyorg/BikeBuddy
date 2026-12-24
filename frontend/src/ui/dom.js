@@ -73,6 +73,7 @@ export const mapExpandButton = byId('btn-map-expand');
 export const mapExpandIcon = byId('map-expand-icon');
 export const mapEmptyOverlay = byId('map-empty');
 export const mapLoadErrorOverlay = byId('map-load-error');
+export const mapLoadErrorReason = byId('map-load-error-reason');
 export const retryMapButton = byId('btn-retry-map');
 export const mapLoadingOverlay = byId('map-loading');
 export const mobileMapButton = byId('btn-mobile-map-fab');

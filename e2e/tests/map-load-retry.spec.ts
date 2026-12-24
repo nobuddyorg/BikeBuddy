@@ -1,7 +1,12 @@
-import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+import { expect, json, mockTour, staticTest } from '../fixtures/api-mocks';
+import { messagesIn } from '../fixtures/planner-journeys';
+
+const messages = messagesIn('en');
 
 staticTest.use({
-  allowedConsoleErrors: { matching: [/status of 503/, /GET \/api\/v1\/map answered 503/] },
+  allowedConsoleErrors: {
+    matching: [/status of (429|503)/, /GET \/api\/v1\/map answered (429|503)/],
+  },
   mockAccount: {
     tours: [
       mockTour({
@@ -62,6 +67,20 @@ staticTest.describe('when the map data fails to load but the tours do not', () =
       expect(mapRequests).toBeGreaterThan(failedRequests);
     },
   );
+
+  staticTest('says why once the rider has loaded the map too often', async ({ on, page }) => {
+    const { loadError } = on(page).map.locators;
+    await expect(loadError).toBeVisible();
+    await expect(loadError).not.toContainText(messages['errors.mapRateLimited']);
+    await page.route('**/api/v1/map', (route) =>
+      json(route, { status: 429, body: { error: 'errors.mapRateLimited' } }),
+    );
+
+    await on(page).map.do.retryLoad();
+
+    await expect(loadError).toContainText(messages['errors.mapRateLimited']);
+    await on(page).a11y.check('map refused for too many loads');
+  });
 
   staticTest('recovers through the retry button', async ({ on, page }) => {
     await expect(on(page).map.locators.loadError).toBeVisible();

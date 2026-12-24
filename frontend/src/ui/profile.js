@@ -106,10 +106,28 @@ export async function selectLanguage(code) {
   i18n.setLanguage(code);
 }
 
+// The API refuses a second export while one runs, and a large account takes seconds.
+let exportRunning = false;
+
 export async function downloadMyData() {
+  if (exportRunning) return;
+  exportRunning = true;
+  try {
+    await requestExport();
+  } finally {
+    exportRunning = false;
+  }
+}
+
+async function requestExport() {
   const { response, networkError } = await apiRequest('/api/v1/me/export');
-  if (networkError || !response.ok) {
+  if (networkError) {
     toast(t('toast.exportError'), { type: 'error' });
+    return;
+  }
+  if (!response.ok) {
+    const message = parseErrorMessage(await response.text(), t('toast.exportError'));
+    toast(i18n.tApi(message), { type: 'error' });
     return;
   }
   const url = URL.createObjectURL(await response.blob());

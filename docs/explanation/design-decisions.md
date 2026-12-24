@@ -222,6 +222,12 @@ and compute:
   until its soft delete ends (14 days, #541), so uploading and deleting in turn
   would escape them. A history of hundreds of tours with photos still fits. The
   refusal is the upload limit's (`429 errors.rateLimited`).
+- **Exports and map loads** per rider: one export at a time and 5 in a burst,
+  then one every 10 minutes; 60 map loads in a burst, then one every 10 seconds,
+  a page of the map (`?limit`) counting like the whole. An export of a full
+  account is about 97 MB of JSON and stalled the event loop for 2 s, an uncached
+  whole map of one for 6 s (measured with fakes); five such exports at once ran
+  out of an instance's 2 GB. The map's message appears above its retry button.
 - The platform ceiling: at most 2 Flex instances, and a budget that stops the
   Function App once the month's actual spend reaches it
   ([infrastructure.md](../how-to/infrastructure.md#budget-stop)).

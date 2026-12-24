@@ -8,6 +8,8 @@ const {
   createRateLimiter,
   uploadRateLimits,
   uploadByteLimits,
+  mapLoadLimits,
+  exportLimits,
   ROUTE_PLAN_LIMITS,
   PLACE_LOOKUP_LIMITS,
 } = require('./rateLimit');
@@ -22,6 +24,12 @@ const newId = () => randomUUID();
 // One upload budget for tour and photo uploads, shared by both handlers in this instance (#549).
 const uploadRateLimiter = createRateLimiter(uploadRateLimits(process.env));
 const uploadByteLimiter = createRateLimiter(uploadByteLimits(process.env));
+
+const mapLoadRateLimiter = createRateLimiter(mapLoadLimits(process.env));
+
+// Each running export holds the rider's whole account in memory.
+const exportRateLimiter = createRateLimiter(exportLimits(process.env));
+const exportSlots = createRiderSlots(1);
 
 const routePlanRateLimiter = createRateLimiter(ROUTE_PLAN_LIMITS);
 
@@ -47,6 +55,9 @@ module.exports = {
   newId,
   uploadRateLimiter,
   uploadByteLimiter,
+  mapLoadRateLimiter,
+  exportRateLimiter,
+  exportSlots,
   routePlanRateLimiter,
   routing,
   placeLookupRateLimiter,

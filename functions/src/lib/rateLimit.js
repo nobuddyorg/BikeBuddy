@@ -9,10 +9,15 @@ const UPLOADS_PER_HOUR = 100;
 // to import a long ride history, then 1 GB a day.
 const UPLOAD_BYTES_AT_ONCE = 2 * 1024 ** 3;
 const UPLOAD_BYTES_PER_DAY = 1024 ** 3;
+// An uncached map holds up the event loop: 60 page loads at once, then one every 10 seconds.
+const MAP_LOAD_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 10 * 1000 });
+// An export reads the whole account, up to about 100 MB: 5 at once, then one every 10 minutes.
+const EXPORT_LIMITS = Object.freeze({ capacity: 5, refillIntervalMs: 10 * 60 * 1000 });
 // Every moved stop plans again: a burst of 60, then one every 30 seconds.
 const ROUTE_PLAN_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
 // Every search and every named stop asks once: a burst of 60, then one every 30 seconds.
 const PLACE_LOOKUP_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
+const DOWNLOAD_VARIABLE = 'DOWNLOAD_RATE_LIMIT_PER_HOUR';
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -57,20 +62,47 @@ function createRateLimiter({ capacity, refillIntervalMs, maxKeys = MAX_TRACKED_K
   return { take };
 }
 
+const perHour = (/** @type {number} */ requests) => ({
+  capacity: requests,
+  refillIntervalMs: HOUR_MS / requests,
+});
+
 /**
- * The upload budget: `UPLOAD_RATE_LIMIT_PER_HOUR`, or 100. Only local stacks set it, since they run
+ * The limits a `variable` sets per hour, or the defaults. Only local stacks set one, since they run
  * every test as one dev user (scripts/development/start-backend.sh); a malformed value fails.
  *
  * @param {Record<string, string | undefined>} environment
+ * @param {{ variable: string, defaults: { capacity: number, refillIntervalMs: number } }} setting
  */
-function uploadRateLimits(environment) {
-  const configured = environment.UPLOAD_RATE_LIMIT_PER_HOUR;
-  if (configured !== undefined && !POSITIVE_INTEGER.test(configured)) {
-    throw new Error(`UPLOAD_RATE_LIMIT_PER_HOUR must be a positive integer, not "${configured}"`);
+function configuredLimits(environment, { variable, defaults }) {
+  const configured = environment[variable];
+  if (configured === undefined) return defaults;
+  if (!POSITIVE_INTEGER.test(configured)) {
+    throw new Error(`${variable} must be a positive integer, not "${configured}"`);
   }
-  const perHour = configured === undefined ? UPLOADS_PER_HOUR : Number(configured);
-  return { capacity: perHour, refillIntervalMs: HOUR_MS / perHour };
+  return perHour(Number(configured));
 }
+
+/** @param {Record<string, string | undefined>} environment */
+const uploadRateLimits = (environment) =>
+  configuredLimits(environment, {
+    variable: 'UPLOAD_RATE_LIMIT_PER_HOUR',
+    defaults: perHour(UPLOADS_PER_HOUR),
+  });
+
+/** @param {Record<string, string | undefined>} environment */
+const mapLoadLimits = (environment) =>
+  configuredLimits(environment, {
+    variable: DOWNLOAD_VARIABLE,
+    defaults: MAP_LOAD_LIMITS,
+  });
+
+/** @param {Record<string, string | undefined>} environment */
+const exportLimits = (environment) =>
+  configuredLimits(environment, {
+    variable: DOWNLOAD_VARIABLE,
+    defaults: EXPORT_LIMITS,
+  });
 
 /**
  * The upload allowance in bytes, which grows with the upload budget where a local stack raises it.
@@ -111,6 +143,8 @@ module.exports = {
   createRateLimiter,
   uploadRateLimits,
   uploadByteLimits,
+  mapLoadLimits,
+  exportLimits,
   tooManyRequests,
   refuseOverRate,
 };

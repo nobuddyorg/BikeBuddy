@@ -236,6 +236,8 @@
   "errors.tourInvalid": "Revisa los datos de la ruta.",
   "errors.pageInvalid": "Esta página de resultados ya no está disponible. Vuelve a cargar.",
   "errors.rateLimited": "Has subido mucho en poco tiempo. Espera unos minutos e inténtalo de nuevo.",
+  "errors.exportRateLimited": "Has solicitado tus datos varias veces en poco tiempo. Espera unos minutos e inténtalo de nuevo.",
+  "errors.mapRateLimited": "Has cargado el mapa muchas veces en poco tiempo. Espera un minuto e inténtalo de nuevo.",
   "errors.tourLimit": "Has alcanzado el número máximo de rutas. Elimina una ruta para subir una nueva.",
   "errors.storageLimit": "Tu almacenamiento está lleno. Elimina rutas o fotos para subir más.",
   "errors.network": "Error de red.",

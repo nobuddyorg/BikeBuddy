@@ -9,6 +9,9 @@ const {
   placeLookupRateLimiter,
   planSlots,
   lookupSlots,
+  mapLoadRateLimiter,
+  exportRateLimiter,
+  exportSlots,
 } = require('./system');
 
 describe('system', () => {
@@ -42,6 +45,18 @@ describe('system', () => {
     expect(uploadByteLimiter.take(rider, { nowMs }).allowed).toBe(false);
   });
 
+  it.each([
+    ['60 map loads', mapLoadRateLimiter, 60],
+    ['5 exports', exportRateLimiter, 5],
+  ])('holds a budget of %s per rider for this instance', (_label, limiter, budget) => {
+    const rider = `rider-${newId()}`;
+    const nowMs = Date.now();
+    const outcomes = Array.from({ length: budget + 1 }, () => limiter.take(rider, { nowMs }));
+
+    expect(outcomes.filter(({ allowed }) => allowed)).toHaveLength(budget);
+    expect(outcomes.at(-1).allowed).toBe(false);
+  });
+
   it('holds a budget of 60 planned routes per rider for this instance', () => {
     const rider = `rider-${newId()}`;
     const now = Date.now();
@@ -68,6 +83,7 @@ describe('system', () => {
   it.each([
     ['planned route', planSlots, 1],
     ['place lookups', lookupSlots, 2],
+    ['export', exportSlots, 1],
   ])('runs %s of one rider only so many at a time', async (_label, slots, limit) => {
     const rider = `rider-${newId()}`;
     const { promise, resolve } = Promise.withResolvers();

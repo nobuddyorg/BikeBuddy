@@ -3,6 +3,7 @@ import { ensureMapData, queueMapDataLoads } from '../src/lib/mapData.js';
 import { SAS_CACHE_TTL_MS, isStale } from '../src/lib/sasCache.js';
 
 const ok = (body) => ({ ok: true, json: async () => body });
+const refused = (status, body = '') => ({ ok: false, status, text: async () => body });
 const NOW = Date.parse('2026-08-20T12:00:00Z');
 
 describe('ensureMapData', () => {
@@ -98,17 +99,28 @@ describe('ensureMapData', () => {
     const tours = [{ id: 't1' }];
 
     await expect(
-      ensureMapData({ apiFetch: async () => ({ ok: false, status: 503 }), tours, now: NOW }),
+      ensureMapData({ apiFetch: async () => refused(503), tours, now: NOW }),
     ).rejects.toThrow('GET /api/v1/map answered 503');
 
     expect(tours[0]).toMatchObject({ id: 't1', heatmapData: [], images: [] });
     expect(isStale(tours[0], NOW)).toBe(true);
   });
 
+  it.each([
+    ['the error key the API names', '{"error":"errors.mapRateLimited"}', 'errors.mapRateLimited'],
+    ['nothing for an answer without one', '<html>', ''],
+  ])('rejects with %s', async (_label, body, problem) => {
+    const apiFetch = async () => refused(429, body);
+
+    await expect(
+      ensureMapData({ apiFetch, tours: [{ id: 't1' }], now: NOW }),
+    ).rejects.toMatchObject({ message: 'GET /api/v1/map answered 429', problem });
+  });
+
   it('retries on the next call after a failure', async () => {
     const tours = [{ id: 't1' }];
     await expect(
-      ensureMapData({ apiFetch: async () => ({ ok: false, status: 503 }), tours, now: NOW }),
+      ensureMapData({ apiFetch: async () => refused(503), tours, now: NOW }),
     ).rejects.toThrow();
     const apiFetch = vi.fn(async () => ok([{ id: 't1', heatmapData: [[1, 1]], images: [] }]));
 
@@ -130,7 +142,7 @@ describe('ensureMapData', () => {
 
     await expect(
       ensureMapData({
-        apiFetch: async () => ({ ok: false, status: 500 }),
+        apiFetch: async () => refused(500),
         tours: [stale],
         now: NOW,
       }),
@@ -298,7 +310,7 @@ describe('queueMapDataLoads', () => {
     const ensure = queueMapDataLoads();
     const apiFetch = vi
       .fn()
-      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValueOnce(refused(503))
       .mockResolvedValueOnce(ok([{ id: 't1', heatmapData: [[1, 1]], images: [] }]));
     const tours = [{ id: 't1' }];
 

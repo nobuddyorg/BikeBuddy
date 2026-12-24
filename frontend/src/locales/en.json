@@ -236,6 +236,8 @@
   "errors.tourInvalid": "Please check the tour details.",
   "errors.pageInvalid": "This page of results is no longer available. Please reload.",
   "errors.rateLimited": "You've uploaded a lot in a short time. Please wait a few minutes and try again.",
+  "errors.exportRateLimited": "You've requested your data several times in a short time. Please wait a few minutes and try again.",
+  "errors.mapRateLimited": "You've loaded the map very often in a short time. Please wait a minute and try again.",
   "errors.tourLimit": "You've reached the maximum number of tours. Delete a tour to upload a new one.",
   "errors.storageLimit": "Your storage is full. Delete tours or photos to upload more.",
   "errors.network": "Network error.",
