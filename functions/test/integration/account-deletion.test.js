@@ -107,7 +107,14 @@ describe('a sign-in while the account deletion is queued', () => {
       () => carol.api.sendJson('/me', { method: 'PATCH', body: { name: 'Carol again' } }),
     ],
     ['POST /tours', () => carol.api.uploadTour({ name: 'After deletion', gpx: SAMPLE_GPX })],
-    ['POST /plans', () => carol.api.sendJson('/plans', { method: 'POST', body: SAMPLE_PLAN })],
+    [
+      'POST /plans',
+      () =>
+        carol.api.sendJson('/plans', {
+          method: 'POST',
+          body: { ...SAMPLE_PLAN, id: randomUUID() },
+        }),
+    ],
   ])('%s answers 410 and creates nothing', async (_name, send) => {
     const response = await send();
 

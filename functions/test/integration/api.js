@@ -1,5 +1,7 @@
 'use strict';
 
+const { randomUUID } = require('node:crypto');
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 
@@ -110,7 +112,7 @@ function apiClient({ baseUrl, headers }) {
 
   /** Seeds a plan through the API; its summary, whose `updatedAt` is the version to change it by. */
   const createPlan = async (plan = SAMPLE_PLAN) =>
-    expectJson(await sendJson('/plans', { method: 'POST', body: plan }), {
+    expectJson(await sendJson('/plans', { method: 'POST', body: { id: randomUUID(), ...plan } }), {
       status: 201,
       call: 'POST /plans',
     });

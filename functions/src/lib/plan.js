@@ -25,6 +25,8 @@ const planSchema = routeWishSchema.extend({
     .max(MAX_ROUTE_STOPS),
   route: calculatedRouteSchema.optional(),
 });
+// The app picks the id, so a save whose answer got lost can be sent again and is stored once.
+const newPlanSchema = planSchema.extend({ id: z.uuid() });
 // `updatedAt` as the rider opened the plan: a save over a newer one is refused.
 const planChangeSchema = planSchema.extend({ updatedAt: z.iso.datetime() });
 
@@ -88,6 +90,7 @@ const toPlanSummaryResponse = ({ id, name, updatedAt, route }) => ({
 module.exports = {
   MAX_PLANS_PER_USER,
   planSchema,
+  newPlanSchema,
   planChangeSchema,
   newPlanDocument,
   changedPlanDocument,

@@ -40,7 +40,7 @@ async function mockPlans(page: Page, planApi: PlanApi) {
     return json(
       route,
       request.method() === 'POST'
-        ? planApi.create(request.postDataJSON() as PlanBody)
+        ? planApi.create(request.postDataJSON() as PlanBody & { id: string })
         : planApi.list(),
     );
   });

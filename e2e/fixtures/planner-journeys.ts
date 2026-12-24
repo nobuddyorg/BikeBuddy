@@ -1,6 +1,7 @@
 // The steps and probes the planner's specs share.
 import { readFileSync } from 'node:fs';
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
+import type { PlanApi } from './plan-api';
 import { expect, type staticTest } from './api-mocks';
 
 export const PLAN_URL = '**/api/v1/routes/plan';
@@ -71,4 +72,16 @@ export async function planRouteFromHere(page: Page, on: On) {
 export async function planRoute(page: Page, on: On) {
   await page.goto('/');
   await planRouteFromHere(page, on);
+}
+
+/** New plans are stored, but the connection drops before the answer; returns what ends that. */
+export async function loseAnswersToNewPlans(page: Page, planApi: PlanApi) {
+  const url = '**/api/v1/plans';
+  const storeAndHangUp = (route: Route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    planApi.create(route.request().postDataJSON() as Parameters<PlanApi['create']>[0]);
+    return route.abort();
+  };
+  await page.route(url, storeAndHangUp);
+  return () => page.unroute(url, storeAndHangUp);
 }

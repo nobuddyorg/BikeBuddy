@@ -3,6 +3,7 @@
 // Every route the host registers under /api/v1/, as the authorization matrix calls it; test/unit
 // keeps it complete and holds each unversioned alias to the same handler (#579).
 
+const { randomUUID } = require('node:crypto');
 const { SAMPLE_PLAN } = require('./api');
 const { FINDABLE_TEXT } = require('./geocodingStub');
 const { PLANNABLE_STOPS } = require('./routingStub');
@@ -76,7 +77,7 @@ const AUTHENTICATED_ENDPOINTS = [
     send: (api) =>
       api.sendJson('/plans', {
         method: 'POST',
-        body: { ...SAMPLE_PLAN, name: 'Saved by the wrong caller' },
+        body: { ...SAMPLE_PLAN, id: randomUUID(), name: 'Saved by the wrong caller' },
       }),
   },
   {

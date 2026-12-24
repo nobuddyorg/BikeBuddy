@@ -25,7 +25,7 @@ const {
   fakePlansContainer,
 } = require('../fakes/cosmosContainer');
 const { fakeImagesContainer, fakeGpxContainer } = require('../fakes/blobContainer');
-const { signedInAs, fixedClock, idsInOrder } = require('../fakes/collaborators');
+const { signedInAs, fixedClock } = require('../fakes/collaborators');
 const { jsonRequest } = require('../fakes/jsonRequest');
 
 const USER_ID = 'local-dev-user';
@@ -235,7 +235,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
       return { ...document, route: figures, points };
     };
 
-    // One account, held once by the handlers and once by the mock, with the same clock and ids.
+    // One account, held once by the handlers and once by the mock, with the same clock.
     function bothSides() {
       const container = fakePlansContainer(plans().map(stored));
       const shared = {
@@ -243,7 +243,6 @@ describe('the static e2e mocks answer as the handlers do', () => {
         plansContainer: () => container,
         deletionsContainer: () => fakeUsersContainer(),
         rateLimiter: { take: () => ({ allowed: true }) },
-        newId: idsInOrder(NEW),
         now: fixedClock,
       };
       const send = (handler) => (planId, body) =>
@@ -259,7 +258,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
           change: send(updatePlan),
           remove: send(deletePlan),
         },
-        mock: createPlanApi({ plans: plans(), newId: idsInOrder(NEW), now: fixedClock }),
+        mock: createPlanApi({ plans: plans(), now: fixedClock }),
       };
     }
 
@@ -285,8 +284,9 @@ describe('the static e2e mocks answer as the handlers do', () => {
       ['GET of a plan', 200, (api) => api.read(WITH_ROUTE)],
       ['GET of a plan without a route', 200, (api) => api.read(WITHOUT_ROUTE)],
       ['GET of a missing plan', 404, (api) => api.read(MISSING)],
-      ['POST', 201, (api) => api.create(withRoute())],
-      ['POST without a route', 201, (api) => api.create(withoutRoute)],
+      ['POST', 201, (api) => api.create({ ...withRoute(), id: NEW })],
+      ['POST of a stored plan', 409, (api) => api.create({ ...withRoute(), id: WITH_ROUTE })],
+      ['POST without a route', 201, (api) => api.create({ ...withoutRoute, id: NEW })],
       ['PUT', 200, (api) => api.change(WITH_ROUTE, { ...withRoute(), updatedAt: opened(0) })],
       [
         'PUT that drops the route',

@@ -91,14 +91,14 @@ plan through `loadOwnedPlan`, in the caller's partition.
 - **Saved plans** (`/plans`): the body of `POST` and `PUT` is
   `{ name, stops: [{ lat, lon, name? }], motorwayKm, curvy, roundTrip, route? }`,
   with the limits of `POST /routes/plan`, names of 1 to 200 characters, and as
-  `route` that endpoint's answer. `PUT` adds the `updatedAt` the plan was opened
-  with. Both answer the list's summary,
+  `route` that endpoint's answer. `POST` adds the `id` (a UUID) the plan is to have,
+  `PUT` the `updatedAt` it was opened with. Both answer the list's summary,
   `{ id, name, updatedAt, distanceKm?, durationSeconds? }`: `POST` with 201 and
   `Location: /api/v1/plans/{id}`, `PUT` with 200. `GET /plans/{planId}` answers
   the whole plan with `createdAt` and `updatedAt`; `DELETE` answers 204. Errors:
   `400 errors.planInvalid` (the body), `400 errors.planLimit` (100 plans),
   `404 errors.planNotFound`, `409 errors.planChanged` (changed since it was
-  opened), `410 errors.accountDeleted` (`POST` only) and
+  opened; for `POST`, stored already), `410 errors.accountDeleted` (`POST` only) and
   `429 errors.rateLimited`. See design-decisions.md, "Saved plans".
 - **Place lookup** (`POST /places/lookup`): the JSON body is
   `{ text, near?: { lat, lon }, language }` for a search, with 2 to 200

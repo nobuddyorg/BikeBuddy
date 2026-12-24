@@ -52,7 +52,8 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   error message.
 - A saved plan is a rider's own data like a tour: every plan route loads it
   through `loadOwnedPlan`, with the partition key from the token, so another
-  user's plan answers the same 404 as a nonexistent id. Creating one is refused
+  user's plan answers the same 404 as a nonexistent id. The app picks the id of a new
+  plan; it counts within that partition only, so it cannot name another user's plan. Creating one is refused
   (410) while the account is queued for deletion, and the export and the account
   deletion include plans.
 - User text (tour, plan and stop names, descriptions, profile names) is stored as typed,

@@ -9,7 +9,7 @@ const { refusePendingDeletion } = require('../lib/pendingDeletion');
 const { refuseOverRate } = require('../lib/rateLimit');
 const {
   MAX_PLANS_PER_USER,
-  planSchema,
+  newPlanSchema,
   newPlanDocument,
   toPlanSummaryResponse,
 } = require('../lib/plan');
@@ -18,9 +18,24 @@ const { ERROR_KEYS, unauthorized, error } = require('../lib/http');
 const OWN_IDS_QUERY = 'SELECT c.id FROM c WHERE c.userId = @userId';
 
 // Saves at the same moment each count before the others, so a burst can pass the limit by a few.
-async function hasMaximumPlans(container, userId) {
+async function isOverLimit(container, { planId, userId }) {
   const plans = await db.queryUserItems(container, { userId, query: OWN_IDS_QUERY });
-  return plans.length >= MAX_PLANS_PER_USER;
+  return plans.length >= MAX_PLANS_PER_USER && !plans.some(({ id }) => id === planId);
+}
+
+// An id counts within the caller's partition only: another rider's plan of that id is never met.
+async function storeNewPlan(container, document) {
+  try {
+    await db.createItem(container, document);
+  } catch (createError) {
+    if (createError.code === 409) return error(409, ERROR_KEYS.planChanged);
+    throw createError;
+  }
+  return {
+    status: 201,
+    headers: { Location: `/api/v1/plans/${document.id}` },
+    jsonBody: toPlanSummaryResponse(document),
+  };
 }
 
 async function createPlan(
@@ -30,7 +45,6 @@ async function createPlan(
     deletionsContainer = db.deletionsContainer,
     plansContainer = db.plansContainer,
     rateLimiter = system.uploadRateLimiter,
-    newId = system.newId,
     now = system.currentTime,
   } = {},
 ) {
@@ -42,19 +56,16 @@ async function createPlan(
   const throttled = refuseOverRate(rateLimiter, { userId, now: now() });
   if (throttled) return throttled;
 
-  const plan = planSchema.safeParse(await readJsonBody(request));
-  if (!plan.success) return error(400, ERROR_KEYS.planInvalid);
-  if (await hasMaximumPlans(plansContainer(), userId)) return error(400, ERROR_KEYS.planLimit);
-
-  const planId = newId();
-  const document = newPlanDocument({ planId, userId, plan: plan.data, createdAt: now() });
-  await db.createItem(plansContainer(), document);
-
-  return {
-    status: 201,
-    headers: { Location: `/api/v1/plans/${planId}` },
-    jsonBody: toPlanSummaryResponse(document),
-  };
+  const creation = newPlanSchema.safeParse(await readJsonBody(request));
+  if (!creation.success) return error(400, ERROR_KEYS.planInvalid);
+  const { id: planId, ...plan } = creation.data;
+  if (await isOverLimit(plansContainer(), { planId, userId })) {
+    return error(400, ERROR_KEYS.planLimit);
+  }
+  return storeNewPlan(
+    plansContainer(),
+    newPlanDocument({ planId, userId, plan, createdAt: now() }),
+  );
 }
 
 apiRoute('CreatePlan', {

@@ -8,20 +8,15 @@ import {
   type MockPlan,
 } from './api-responses';
 
-/** What the planner sends: a whole plan, on a change with the `updatedAt` it was opened with. */
+/** What the planner sends: a whole plan, a new one with its `id`, a change with the `updatedAt` it was opened with. */
 export type PlanBody = Omit<MockPlan, 'id' | 'createdAt' | 'updatedAt'>;
 
 interface PlanStore {
   plans: MockPlan[];
-  newId?: () => string;
   now?: () => Date;
 }
 
-export function createPlanApi({
-  plans,
-  newId = () => crypto.randomUUID(),
-  now = () => new Date(),
-}: PlanStore) {
+export function createPlanApi({ plans, now = () => new Date() }: PlanStore) {
   let stored = [...plans];
   const find = (planId: string) => stored.find(({ id }) => id === planId);
   const storedFields = ({ name, stops, motorwayKm, curvy, roundTrip, route }: PlanBody) => ({
@@ -46,9 +41,10 @@ export function createPlanApi({
       const plan = find(planId);
       return plan ? { status: 200, body: planDetail(plan) } : { status: 404, body: PLAN_NOT_FOUND };
     },
-    create: (body: PlanBody) => {
+    create: ({ id, ...body }: PlanBody & { id: string }) => {
+      if (find(id)) return { status: 409, body: PLAN_CHANGED };
       const savedAt = now().toISOString();
-      const plan = { ...storedFields(body), id: newId(), createdAt: savedAt, updatedAt: savedAt };
+      const plan = { ...storedFields(body), id, createdAt: savedAt, updatedAt: savedAt };
       stored = [...stored, plan];
       return { status: 201, body: planSummary(plan) };
     },

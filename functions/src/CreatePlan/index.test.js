@@ -4,13 +4,7 @@ const { createPlan } = require('./index');
 const { MAX_PLANS_PER_USER } = require('../lib/plan');
 const { createRateLimiter } = require('../lib/rateLimit');
 const { fakePlansContainer, fakeUsersContainer } = require('../../test/fakes/cosmosContainer');
-const {
-  signedInAs,
-  signedOut,
-  fixedClock,
-  idsInOrder,
-  NOW,
-} = require('../../test/fakes/collaborators');
+const { signedInAs, signedOut, fixedClock, NOW } = require('../../test/fakes/collaborators');
 const { jsonRequest } = require('../../test/fakes/jsonRequest');
 const {
   PLAN_BODY,
@@ -19,7 +13,9 @@ const {
   planDocumentWithoutRoute,
 } = require('../../test/fixtures/plans');
 
-const CREATED = { id: 'p1', createdAt: NOW.toISOString(), updatedAt: NOW.toISOString() };
+const PLAN_ID = '22222222-2222-4222-8222-222222222222';
+const NEW_PLAN = { ...PLAN_BODY, id: PLAN_ID };
+const CREATED = { id: PLAN_ID, createdAt: NOW.toISOString(), updatedAt: NOW.toISOString() };
 
 function setUp({
   authenticate = signedInAs('u1'),
@@ -29,13 +25,12 @@ function setUp({
 } = {}) {
   const plans = fakePlansContainer(documents);
   const rateLimiter = createRateLimiter({ capacity, refillIntervalMs: 36_000 });
-  const run = (readBody = async () => PLAN_BODY) =>
+  const run = (readBody = async () => NEW_PLAN) =>
     createPlan(jsonRequest(readBody), {
       authenticate,
       plansContainer: () => plans,
       deletionsContainer: () => fakeUsersContainer(deletions),
       rateLimiter,
-      newId: idsInOrder('p1'),
       now: fixedClock,
     });
   return { plans, run };
@@ -51,16 +46,16 @@ describe('POST /api/plans', () => {
 
     expect(response).toStrictEqual({
       status: 201,
-      headers: { Location: '/api/v1/plans/p1' },
+      headers: { Location: `/api/v1/plans/${PLAN_ID}` },
       jsonBody: {
-        id: 'p1',
+        id: PLAN_ID,
         name: 'Odenwald',
         updatedAt: NOW.toISOString(),
         distanceKm: 84.2,
         durationSeconds: 5400,
       },
     });
-    expect(plans.stored('p1', 'u1')).toStrictEqual({
+    expect(plans.stored(PLAN_ID, 'u1')).toStrictEqual({
       ...planDocument(CREATED),
       _etag: expect.any(String),
       _ts: expect.any(Number),
@@ -70,28 +65,67 @@ describe('POST /api/plans', () => {
   it('stores a plan no route was found for', async () => {
     const { plans, run } = setUp();
 
-    expect((await run(async () => PLAN_WITHOUT_ROUTE)).status).toBe(201);
+    expect((await run(async () => ({ ...PLAN_WITHOUT_ROUTE, id: PLAN_ID }))).status).toBe(201);
 
-    expect(plans.stored('p1', 'u1')).toStrictEqual({
+    expect(plans.stored(PLAN_ID, 'u1')).toStrictEqual({
       ...planDocumentWithoutRoute(CREATED),
       _etag: expect.any(String),
       _ts: expect.any(Number),
     });
   });
 
-  it('takes the owner and the id from the server, never from the body', async () => {
+  it('takes the owner from the token, never from the body', async () => {
     const { plans, run } = setUp();
 
-    await run(async () => ({ ...PLAN_BODY, id: 'chosen', userId: 'u2' }));
+    await run(async () => ({ ...NEW_PLAN, userId: 'u2' }));
 
     expect(plans.all().map(({ id, userId }) => ({ id, userId }))).toEqual([
-      { id: 'p1', userId: 'u1' },
+      { id: PLAN_ID, userId: 'u1' },
     ]);
+  });
+
+  it('answers 409 to a plan it has already stored, and leaves that as it is', async () => {
+    const { plans, run } = setUp();
+    await run();
+
+    const again = await run(async () => ({ ...NEW_PLAN, name: 'Sent again' }));
+
+    expect(again).toEqual({ status: 409, jsonBody: { error: 'errors.planChanged' } });
+    expect(plans.all()).toHaveLength(1);
+    expect(plans.stored(PLAN_ID, 'u1').name).toBe('Odenwald');
+  });
+
+  it("never meets another rider's plan of the same id", async () => {
+    const theirs = planDocument({ id: PLAN_ID, userId: 'u2', name: 'Theirs' });
+    const { plans, run } = setUp({ documents: [theirs] });
+
+    expect((await run()).status).toBe(201);
+
+    expect(plans.stored(PLAN_ID, 'u2').name).toBe('Theirs');
+    expect(plans.stored(PLAN_ID, 'u1').name).toBe('Odenwald');
+  });
+
+  it('surfaces any other failure of the store', async () => {
+    const { plans, run } = setUp();
+    const outage = Object.assign(new Error('unavailable'), { code: 503 });
+    plans.failOn('create', { error: outage });
+
+    await expect(run()).rejects.toBe(outage);
+  });
+
+  it('says that the hundredth plan is stored already, not that there is no room', async () => {
+    const { run } = setUp({
+      documents: [...plansOf('u1', MAX_PLANS_PER_USER - 1), planDocument({ id: PLAN_ID })],
+    });
+
+    expect((await run()).status).toBe(409);
   });
 
   it.each([
     ['that is not JSON', async () => undefined],
-    ['without a name', async () => ({ ...PLAN_BODY, name: '' })],
+    ['without a name', async () => ({ ...NEW_PLAN, name: '' })],
+    ['without an id', async () => PLAN_BODY],
+    ['with an id that is no UUID', async () => ({ ...NEW_PLAN, id: 'chosen' })],
   ])('answers 400 for a body %s and stores nothing', async (_title, readBody) => {
     const { plans, run } = setUp();
 

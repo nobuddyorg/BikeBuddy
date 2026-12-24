@@ -1,8 +1,15 @@
 import type { Page } from '@playwright/test';
 import { expect, json, mockPlan, mockTour, staticTest } from '../fixtures/api-mocks';
 import { DEV_USER } from '../fixtures/api-responses';
+import type { PlanApi } from '../fixtures/plan-api';
 import { fakeEntra, type FakeEntra } from '../fixtures/fake-entra';
-import { gate, messagesIn, planRouteFromHere, type On } from '../fixtures/planner-journeys';
+import {
+  gate,
+  loseAnswersToNewPlans,
+  messagesIn,
+  planRouteFromHere,
+  type On,
+} from '../fixtures/planner-journeys';
 
 // A session that ends mid-planning: signing in again leaves the page for Entra and loads it anew.
 
@@ -37,6 +44,14 @@ async function saveAfterSessionEnded(page: Page, on: On) {
   await page.unroute(refused);
 }
 
+async function deleteFromList(page: Page, on: On, name: string) {
+  await on(page).tabs.do.showPlanned();
+  await on(page).list.do.enterSelectMode();
+  await on(page).plans.row(name).click();
+  await on(page).list.do.deleteSelected();
+  await expect(on(page).plans.row(name)).toHaveCount(0);
+}
+
 const keptPlan = (page: Page) => page.evaluate(() => sessionStorage.getItem('bb-unsaved-plan'));
 
 staticTest('an unsaved new plan is back after signing in', async ({ on, page, planApi }) => {
@@ -60,6 +75,81 @@ staticTest('an unsaved new plan is back after signing in', async ({ on, page, pl
   await page.reload();
   await expect(on(page).plans.row('Named while signed out')).toHaveCount(1);
   await expect(on(page).planner()).toBeHidden();
+});
+
+staticTest.describe('with an answer that got lost before', () => {
+  staticTest.use({
+    allowedConsoleErrors: {
+      matching: [/status of (401|409)/, /ERR_FAILED/, /Failed to fetch/],
+    },
+  });
+
+  async function saveUnanswered(page: Page, on: On, planApi: PlanApi) {
+    await planRouteFromHere(page, on);
+    await on(page).planner.do.setName('Harz');
+    const answerAgain = await loseAnswersToNewPlans(page, planApi);
+    await on(page).planner.do.save();
+    await expect(on(page).planner.locators.save.error).toHaveText(english['errors.network']);
+    await answerAgain();
+    await saveAfterSessionEnded(page, on);
+    await on(page).main.locators.buttons.login.click();
+    await expect(on(page).planner.locators.save.name).toHaveValue('Harz');
+  }
+
+  staticTest('a new plan is still stored once', async ({ on, page, planApi }) => {
+    await saveUnanswered(page, on, planApi);
+
+    await on(page).planner.do.save();
+
+    await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
+    expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Harz']);
+  });
+
+  staticTest(
+    'a plan deleted while it is saved again stays a draft',
+    async ({ on, page, planApi }) => {
+      const answer = gate();
+      await saveUnanswered(page, on, planApi);
+      await page.route('**/api/v1/plans/*', async (route) => {
+        await answer.opened;
+        return route.fallback();
+      });
+      const stored = page.waitForResponse(
+        (response) => response.request().method() === 'PUT' && response.ok(),
+      );
+      await on(page).planner.do.save();
+      await on(page).planner.do.close();
+      await deleteFromList(page, on, 'Harz');
+
+      answer.open();
+      await stored;
+
+      await expect.poll(() => planApi.stored(), { timeout: 15_000 }).toHaveLength(1);
+      await expect(on(page).plans.row('Harz')).toHaveCount(0);
+      await on(page).planner.do.open();
+      await expect(on(page).planner.locators.save.name).toHaveValue('Harz');
+      await on(page).planner.do.save();
+      await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
+      expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Harz']);
+    },
+  );
+
+  staticTest('a plan outlives the deletion of what was stored', async ({ on, page, planApi }) => {
+    await saveUnanswered(page, on, planApi);
+    const first = planApi.stored()[1].id;
+    await on(page).planner.do.close();
+    await deleteFromList(page, on, 'Harz');
+    await on(page).planner.do.open();
+
+    await on(page).planner.do.save();
+
+    await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
+    // The deletion waits for Undo to pass.
+    await expect
+      .poll(() => planApi.stored().map(({ id }) => id), { timeout: 15_000 })
+      .not.toContain(first);
+    expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Harz']);
+  });
 });
 
 staticTest('changes to a saved plan are back as changes to it', async ({ on, page, planApi }) => {

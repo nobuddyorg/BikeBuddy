@@ -1,8 +1,10 @@
 'use strict';
 
-const { UUID_PATTERN, ISO_TIMESTAMP_PATTERN, SAMPLE_PLAN } = require('./api');
+const { ISO_TIMESTAMP_PATTERN, SAMPLE_PLAN } = require('./api');
 const { connectHarness } = require('./harness');
 
+const PLAN_ID = '22222222-2222-4222-8222-222222222222';
+const NEW_PLAN = { ...SAMPLE_PLAN, id: PLAN_ID };
 // JSON leaves an undefined field out.
 const PLAN_WITHOUT_ROUTE = { ...SAMPLE_PLAN, route: undefined };
 
@@ -27,12 +29,12 @@ const save = ({ planId, ...body }) =>
 
 describe('POST and GET /api/plans', () => {
   test('a saved plan is read back whole, and listed without its stops and points', async () => {
-    const created = await rider.api.sendJson('/plans', { method: 'POST', body: SAMPLE_PLAN });
+    const created = await rider.api.sendJson('/plans', { method: 'POST', body: NEW_PLAN });
 
     expect(created.status).toBe(201);
     const summary = await created.json();
     expect(summary).toEqual({
-      id: expect.stringMatching(UUID_PATTERN),
+      id: PLAN_ID,
       name: SAMPLE_PLAN.name,
       updatedAt: expect.stringMatching(ISO_TIMESTAMP_PATTERN),
       distanceKm: 58.3,
@@ -46,6 +48,32 @@ describe('POST and GET /api/plans', () => {
       updatedAt: summary.updatedAt,
     });
     expect(await rider.api.readJson('/plans')).toEqual([summary]);
+  });
+
+  test('a plan sent twice, even at once, is stored once; the others answer 409', async () => {
+    const send = () => rider.api.sendJson('/plans', { method: 'POST', body: NEW_PLAN });
+
+    const responses = await Promise.all([send(), send(), send()]);
+    const late = await send();
+
+    expect(responses.map(({ status }) => status).sort()).toEqual([201, 409, 409]);
+    expect(late.status).toBe(409);
+    expect(await late.json()).toEqual({ error: 'errors.planChanged' });
+    expect(await rider.api.readJson('/plans')).toHaveLength(1);
+  });
+
+  test("a plan with the id of another rider's is the caller's own and leaves theirs", async () => {
+    const other = harness.newUser();
+    try {
+      await other.api.createPlan({ ...NEW_PLAN, name: 'Theirs' });
+
+      await rider.api.createPlan({ ...NEW_PLAN, name: 'Mine' });
+
+      expect((await rider.api.readJson(`/plans/${PLAN_ID}`)).name).toBe('Mine');
+      expect((await other.api.readJson(`/plans/${PLAN_ID}`)).name).toBe('Theirs');
+    } finally {
+      await other.api.deleteAccount();
+    }
   });
 
   test('the list has the last saved plan first, with or without a route', async () => {
@@ -67,7 +95,7 @@ describe('POST and GET /api/plans', () => {
   test('a plan with one stop answers 400 and is not stored', async () => {
     const response = await rider.api.sendJson('/plans', {
       method: 'POST',
-      body: { ...SAMPLE_PLAN, stops: SAMPLE_PLAN.stops.slice(1) },
+      body: { ...NEW_PLAN, stops: SAMPLE_PLAN.stops.slice(1) },
     });
 
     expect(response.status).toBe(400);
@@ -78,7 +106,7 @@ describe('POST and GET /api/plans', () => {
   describe('a plan in a body longer than any client sends', () => {
     // Spaces are JSON too, so only the length can be what is refused.
     const paddedPlan = (megabytes) =>
-      Buffer.from(JSON.stringify(SAMPLE_PLAN).padEnd(megabytes * 1024 * 1024));
+      Buffer.from(JSON.stringify(NEW_PLAN).padEnd(megabytes * 1024 * 1024));
     const saveRaw = (init) =>
       rider.api.request('/plans', {
         method: 'POST',

@@ -32,11 +32,15 @@ const DETACHING_STATUSES = [404, CONFLICT];
 let planner;
 // The stored plan on screen, as opened or last saved; null while it is a new one.
 let saved = null;
+// The id a new plan is sent with, the same on every try; empty until its first.
+let newPlanId = '';
 // Counts the plans shown, so an answer about an earlier one leaves this one alone.
 let shownCount = 0;
 let sending = false;
 // The save on its way, so what follows an upload does not overtake it.
 let saving = Promise.resolve();
+// The id that save writes to; empty once the rider has deleted that plan.
+let savingId = '';
 
 function suggestedName() {
   const { key, params } = suggestPlanName(planner.draft());
@@ -93,13 +97,14 @@ function reportProblem({ shown, name, problem }) {
   }
 }
 
-/** What of an unsaved plan the planner itself does not hold: the name as typed and the stored version. */
-export const saveState = () => ({ name: dom.plannerNameInput.value, saved });
+/** What of an unsaved plan the planner itself does not hold: the name as typed, the stored version and a new plan's id. */
+export const saveState = () => ({ name: dom.plannerNameInput.value, saved, newPlanId });
 
 /** Puts a plan on screen, with its stored version if that differs, or null for a new one. */
 export function showSavedPlan(plan, stored = plan) {
   shownCount += 1;
   saved = stored;
+  newPlanId = plan?.newPlanId ?? '';
   dom.plannerNameInput.value = plan?.name ?? '';
   showSaveProblem('');
 }
@@ -119,9 +124,23 @@ async function changePlan({ id, updatedAt }, plan) {
   return updatePlan(id, { plan: body, updatedAt: stored.updatedAt });
 }
 
-async function addPlan(plan) {
+async function addPlan(id, plan) {
   await makeRoomForPlan();
-  return createPlan(planBody(plan));
+  const creation = await createPlan({ ...planBody(plan), id });
+  if (creation.status !== CONFLICT) return creation;
+  // An earlier try has stored it, and its answer got lost. Only as created is it that try's.
+  const { answer: stored, ...failure } = await fetchPlan(id);
+  return stored ? changePlan({ id, updatedAt: stored.createdAt }, plan) : failure;
+}
+
+function sendPlan(plan) {
+  if (saved) {
+    savingId = saved.id;
+    return changePlan(saved, plan);
+  }
+  newPlanId ||= crypto.randomUUID();
+  savingId = newPlanId;
+  return addPlan(newPlanId, plan);
 }
 
 function reportSaved({ shown, answer }) {
@@ -138,10 +157,13 @@ async function save() {
   // Behind the planner: closed even before the answer, it leaves the rider beside the plans.
   showTab('planned');
   if (!isSaved()) announce(NEW_PLAN_SAVING);
-  const { answer, status, problem } = await (saved ? changePlan(saved, plan) : addPlan(plan));
+  const { answer, status, problem } = await sendPlan(plan);
   if (!answer) {
     reportProblem({ shown, name: plan.name, problem });
     if (shown === shownCount) detachIfGone(status);
+  } else if (savingId === '') {
+    // Deleted meanwhile, as detachPlan notes: the draft stays unsaved, and only the list is read anew.
+    loadPlans();
   } else {
     if (state.user) reportSaved({ shown, answer });
     // Signed out meanwhile too: kept as unsaved, the plan would be stored twice.
@@ -157,16 +179,23 @@ function adoptSaved(plan) {
   planner.onSaved();
 }
 
-function detachIfGone(status) {
-  if (!isSaved() || !DETACHING_STATUSES.includes(status)) return;
+// What is on screen is a plan of its own from now on, so it needs an id of its own.
+function detach() {
   saved = null;
+  newPlanId = '';
+}
+
+function detachIfGone(status) {
+  if (!DETACHING_STATUSES.includes(status)) return;
+  detach();
   loadPlans();
 }
 
 /** The stored plan is going away: what is left of it in the planner is a plan of its own. */
 export function detachPlan(planId) {
-  if (saved?.id !== planId) return;
-  saved = null;
+  if (savingId === planId) savingId = '';
+  if (![saved?.id, newPlanId].includes(planId)) return;
+  detach();
   renderSaveControls();
 }
 

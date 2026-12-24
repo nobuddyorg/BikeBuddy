@@ -400,6 +400,12 @@ downloads as GPX and can be saved as a plan.
   saves over it. `updatedAt` travels in the body
   because `_etag` stays server-side and the platform's CORS settings do not
   expose an ETag header.
+- **The app picks a new plan's id** (`POST /plans`), and sends the same one on every
+  try, so a save whose answer got lost can be repeated: the API answers 409, and the
+  app saves over what that first try stored, as long as nobody has changed it since
+  (its `updatedAt` is still its `createdAt`). Otherwise it is the conflict above. The
+  id counts within the caller's partition only, which comes from the token, so one
+  that another rider already uses neither reaches nor reveals their plan.
 - **An unsaved plan outlives an expired session** (`ui/keptDraft.js`). Signing in
   again loads the page anew, so the plan waits in `sessionStorage` with its
   Entra account id: it is gone with the tab, taken out as soon as someone signs in,

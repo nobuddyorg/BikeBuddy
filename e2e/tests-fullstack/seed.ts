@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,6 +70,7 @@ export function createSeeder(request: APIRequestContext): Seeder {
     plan: async ({ name }) => {
       const response = await request.post('/api/v1/plans', {
         data: {
+          id: randomUUID(),
           name,
           stops: FOUND_PLACES.map((place) => ({
             lat: place.lat,

@@ -45,6 +45,7 @@ export const fetchPlans = () => ask('/api/v1/plans');
 
 export const fetchPlan = (planId) => ask(`/api/v1/plans/${planId}`);
 
+/** With the id it is to have: the API answers 409 to one it has already stored. */
 export const createPlan = (plan) => send('/api/v1/plans', { method: 'POST', body: plan });
 
 /** `updatedAt` as the plan was opened: the API refuses a save over a newer one. */

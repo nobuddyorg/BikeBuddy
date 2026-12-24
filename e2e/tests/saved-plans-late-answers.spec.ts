@@ -1,11 +1,13 @@
 import type { Page, Route } from '@playwright/test';
 import { expect, json, mockPlan, mockTour, staticTest } from '../fixtures/api-mocks';
 import { FAILED, placesAnswer } from '../fixtures/api-responses';
+import type { PlanApi } from '../fixtures/plan-api';
 import {
   DESTINATION,
   PLACES_URL,
   START,
   gate,
+  loseAnswersToNewPlans,
   messagesIn,
   planRoute,
   sentLookups,
@@ -194,6 +196,79 @@ staticTest.describe('a save', () => {
       await expect(locators.save.savedActions).toBeVisible();
       expect(planApi.stored().map(({ name }) => name)).toEqual(['Alb by night']);
     });
+
+    staticTest('of a new plan is not stored twice', async ({ on, page, planApi }) => {
+      const { locators } = on(page).planner;
+      await saveUnanswered(page, on, planApi);
+
+      await on(page).planner.do.setName('Harz by night');
+      await on(page).planner.do.save();
+
+      await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+      expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Harz by night']);
+
+      // The next one is a plan of its own.
+      await on(page).planner.do.startNewPlan();
+      await on(page).planner.do.tapMap(START);
+      await on(page).planner.do.tapMap(DESTINATION);
+      await expect(locators.result.root).toBeVisible();
+      await on(page).planner.do.setName('Eifel');
+      await on(page).planner.do.save();
+      await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+      expect(planApi.stored()).toHaveLength(3);
+    });
+
+    /** Saves a new plan which is stored, though the rider is told that the network failed. */
+    async function saveUnanswered(page: Page, on: On, planApi: PlanApi) {
+      const { locators } = on(page).planner;
+      const answerAgain = await loseAnswersToNewPlans(page, planApi);
+      await planRoute(page, on);
+      await on(page).planner.do.setName('Harz');
+      await on(page).planner.do.save();
+      await expect(locators.save.error).toHaveText(english['errors.network']);
+      await answerAgain();
+    }
+
+    staticTest(
+      'of a new plan, then changed on another device, keeps both',
+      async ({ on, page, planApi }) => {
+        const { locators } = on(page).planner;
+        await saveUnanswered(page, on, planApi);
+        const harz = planApi.stored()[1];
+        planApi.change(harz.id, { ...harz, name: 'Harz from the laptop' });
+
+        await on(page).planner.do.save();
+
+        await expect(locators.save.error).toHaveText(english['errors.planChanged']);
+        expect(planApi.stored()[1].name).toBe('Harz from the laptop');
+        await on(page).planner.do.save();
+        await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+        expect(planApi.stored().map(({ name }) => name)).toEqual([
+          ALB.name,
+          'Harz from the laptop',
+          'Harz',
+        ]);
+      },
+    );
+
+    staticTest(
+      'of a new plan is a failure while what it stored cannot be read',
+      async ({ on, page, planApi }) => {
+        const { locators } = on(page).planner;
+        await saveUnanswered(page, on, planApi);
+        const url = '**/api/v1/plans/*';
+        const fail = (route: Route) => json(route, { status: 500, body: FAILED });
+        await page.route(url, fail);
+
+        await on(page).planner.do.save();
+
+        await expect(locators.save.error).toHaveText(english['errors.unexpected']);
+        await page.unroute(url, fail);
+        await on(page).planner.do.save();
+        await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+        expect(planApi.stored()).toHaveLength(2);
+      },
+    );
 
     staticTest('is said to once the planner is closed', async ({ on, page }) => {
       const answer = gate();
