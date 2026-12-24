@@ -56,14 +56,14 @@ export const planName = ({ typed, suggested }) =>
 export const planBody = ({ route, ...plan }) => (route ? { ...plan, route } : plan);
 
 // Names of places that arrive late are no change of the rider's.
-/** @param {Plan} plan */
-const comparable = ({ name, stops, motorwayKm, curvy, roundTrip }) =>
+/** What two versions of a plan are compared by. @param {Plan} plan */
+export const planContent = ({ name, stops, motorwayKm, curvy, roundTrip }) =>
   JSON.stringify([name, stops.map(positionKey), motorwayKm, curvy, roundTrip]);
 
 /** @param {Plan} plan @param {Plan | null} saved as opened or last saved, null for a new plan */
 export function hasUnsavedChanges(plan, saved) {
   if (plan.stops.length < 2) return false;
-  return saved === null || comparable(plan) !== comparable(saved);
+  return saved === null || planContent(plan) !== planContent(saved);
 }
 
 /** @param {{ id: string, name: string, updatedAt: string, route?: Route | null }} plan @returns {PlanSummary} */

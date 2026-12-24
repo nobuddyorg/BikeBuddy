@@ -415,8 +415,8 @@ downloads as GPX and can be saved as a plan.
   If the stored one is newer, or changes before the write (`IfMatch`), the API
   answers `409 errors.planChanged` instead of overwriting it, and the next save
   keeps the rider's version as a new plan. The planner first reads what is
-  stored: if that is the plan being saved, an earlier answer was lost, and it
-  saves over it. `updatedAt` travels in the body
+  stored: if that is what it sent now or since the last answer, an answer was
+  lost, and it saves over it. `updatedAt` travels in the body
   because `_etag` stays server-side and the platform's CORS settings do not
   expose an ETag header.
 - **The app picks a new plan's id** (`POST /plans`), and sends the same one on every

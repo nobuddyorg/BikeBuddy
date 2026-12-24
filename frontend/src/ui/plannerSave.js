@@ -2,6 +2,7 @@ import { routeToGpx } from '../lib/planner.js';
 import {
   hasUnsavedChanges,
   planBody,
+  planContent,
   planName,
   planSummary,
   suggestPlanName,
@@ -34,6 +35,8 @@ let planner;
 let saved = null;
 // The id a new plan is sent with, the same on every try; empty until its first.
 let newPlanId = '';
+// What was sent since the last answer: the API may have stored any of it.
+let unanswered = [];
 // Counts the plans shown, so an answer about an earlier one leaves this one alone.
 let shownCount = 0;
 let sending = false;
@@ -97,14 +100,20 @@ function reportProblem({ shown, name, problem }) {
   }
 }
 
-/** What of an unsaved plan the planner itself does not hold: the name as typed, the stored version and a new plan's id. */
-export const saveState = () => ({ name: dom.plannerNameInput.value, saved, newPlanId });
+/** What of an unsaved plan the planner itself does not hold: the name as typed and what its next save needs. */
+export const saveState = () => ({
+  name: dom.plannerNameInput.value,
+  saved,
+  newPlanId,
+  unanswered,
+});
 
 /** Puts a plan on screen, with its stored version if that differs, or null for a new one. */
 export function showSavedPlan(plan, stored = plan) {
   shownCount += 1;
   saved = stored;
   newPlanId = plan?.newPlanId ?? '';
+  unanswered = plan?.unanswered ?? [];
   dom.plannerNameInput.value = plan?.name ?? '';
   showSaveProblem('');
 }
@@ -114,33 +123,34 @@ function setSending(value) {
   renderSaveControls();
 }
 
-async function changePlan({ id, updatedAt }, plan) {
-  const body = planBody(plan);
+async function changePlan({ id, updatedAt }, { body, sent }) {
   const change = await updatePlan(id, { plan: body, updatedAt });
   if (change.status !== CONFLICT) return change;
-  // The newer version may be this very plan, from a save whose answer got lost.
+  // The newer version may be the rider's own, from a save whose answer got lost.
   const { answer: stored } = await fetchPlan(id);
-  if (!stored || hasUnsavedChanges(plan, stored)) return change;
+  if (!stored || !sent.includes(planContent(stored))) return change;
   return updatePlan(id, { plan: body, updatedAt: stored.updatedAt });
 }
 
-async function addPlan(id, plan) {
+async function addPlan(id, change) {
   await makeRoomForPlan();
-  const creation = await createPlan({ ...planBody(plan), id });
+  const creation = await createPlan({ ...change.body, id });
   if (creation.status !== CONFLICT) return creation;
   // An earlier try has stored it, and its answer got lost. Only as created is it that try's.
   const { answer: stored, ...failure } = await fetchPlan(id);
-  return stored ? changePlan({ id, updatedAt: stored.createdAt }, plan) : failure;
+  return stored ? changePlan({ id, updatedAt: stored.createdAt }, change) : failure;
 }
 
 function sendPlan(plan) {
+  unanswered = [...unanswered, planContent(plan)];
+  const change = { body: planBody(plan), sent: unanswered };
   if (saved) {
     savingId = saved.id;
-    return changePlan(saved, plan);
+    return changePlan(saved, change);
   }
   newPlanId ||= crypto.randomUUID();
   savingId = newPlanId;
-  return addPlan(newPlanId, plan);
+  return addPlan(newPlanId, change);
 }
 
 function reportSaved({ shown, answer }) {
@@ -174,6 +184,7 @@ async function save() {
 
 function adoptSaved(plan) {
   saved = plan;
+  unanswered = [];
   // The name stays as stored, even when a stop changes later.
   if (dom.plannerNameInput.value.trim() === '') dom.plannerNameInput.value = plan.name;
   planner.onSaved();
@@ -183,6 +194,7 @@ function adoptSaved(plan) {
 function detach() {
   saved = null;
   newPlanId = '';
+  unanswered = [];
 }
 
 function detachIfGone(status) {

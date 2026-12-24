@@ -7,6 +7,7 @@ import {
   PLACES_URL,
   START,
   gate,
+  loseAnswersToChanges,
   loseAnswersToNewPlans,
   messagesIn,
   planRoute,
@@ -174,20 +175,21 @@ staticTest.describe('a save', () => {
       },
     });
 
-    staticTest('is no change of another device', async ({ on, page, planApi }) => {
-      const url = `**/api/v1/plans/${ALB.id}`;
-      const storeAndHangUp = (route: Route) => {
-        planApi.change(ALB.id, route.request().postDataJSON() as typeof ALB);
-        return route.abort();
-      };
-      const { locators } = on(page).planner;
+    /** Renames ALB, which is stored, though the rider is told that the network failed. */
+    async function renameUnanswered(page: Page, on: On, planApi: PlanApi) {
       await page.goto('/');
       await on(page).plans.do.open(ALB.name);
-      await page.route(url, storeAndHangUp);
+      const answerAgain = await loseAnswersToChanges(page, planApi);
       await on(page).planner.do.setName('Alb by night');
       await on(page).planner.do.save();
-      await expect(locators.save.error).toHaveText(english['errors.network']);
-      await page.unroute(url, storeAndHangUp);
+      await expect(on(page).planner.locators.save.error).toHaveText(english['errors.network']);
+      await answerAgain();
+      expect(planApi.stored().map(({ name }) => name)).toEqual(['Alb by night']);
+    }
+
+    staticTest('is no change of another device', async ({ on, page, planApi }) => {
+      const { locators } = on(page).planner;
+      await renameUnanswered(page, on, planApi);
 
       await on(page).planner.do.save();
 
@@ -195,6 +197,40 @@ staticTest.describe('a save', () => {
       await expect(locators.save.error).toBeHidden();
       await expect(locators.save.savedActions).toBeVisible();
       expect(planApi.stored().map(({ name }) => name)).toEqual(['Alb by night']);
+    });
+
+    staticTest('is none after further changes either', async ({ on, page, planApi }) => {
+      const { locators } = on(page).planner;
+      const url = '**/api/v1/plans/*';
+      const hangUp = (route: Route) => route.abort();
+      await renameUnanswered(page, on, planApi);
+      // This one does not even reach the API.
+      await page.route(url, hangUp);
+      await on(page).planner.do.setName('Alb by dusk');
+      await on(page).planner.do.save();
+      await expect(locators.save.error).toHaveText(english['errors.network']);
+      await page.unroute(url, hangUp);
+
+      await on(page).planner.do.setName('Alb by day');
+      await on(page).planner.do.save();
+
+      await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+      await expect(locators.save.error).toBeHidden();
+      await expect(locators.save.savedActions).toBeVisible();
+      expect(planApi.stored().map(({ id, name }) => [id, name])).toEqual([[ALB.id, 'Alb by day']]);
+    });
+
+    staticTest('hides no change of another device', async ({ on, page, planApi }) => {
+      const { locators } = on(page).planner;
+      await renameUnanswered(page, on, planApi);
+      const [alb] = planApi.stored();
+      planApi.change(alb.id, { ...alb, name: 'Alb from the laptop' });
+      await on(page).planner.do.setName('Alb by day');
+
+      await on(page).planner.do.save();
+
+      await expect(locators.save.error).toHaveText(english['errors.planChanged']);
+      expect(planApi.stored().map(({ name }) => name)).toEqual(['Alb from the laptop']);
     });
 
     staticTest('of a new plan is not stored twice', async ({ on, page, planApi }) => {

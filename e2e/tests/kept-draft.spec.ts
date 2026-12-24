@@ -5,6 +5,7 @@ import type { PlanApi } from '../fixtures/plan-api';
 import { fakeEntra, type FakeEntra } from '../fixtures/fake-entra';
 import {
   gate,
+  loseAnswersToChanges,
   loseAnswersToNewPlans,
   messagesIn,
   planRouteFromHere,
@@ -103,6 +104,25 @@ staticTest.describe('with an answer that got lost before', () => {
 
     await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
     expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Harz']);
+  });
+
+  staticTest('a change is no change of another device', async ({ on, page, planApi }) => {
+    const { locators } = on(page).planner;
+    await on(page).plans.do.open(ALB.name);
+    await on(page).planner.do.setName('Alb by night');
+    const answerAgain = await loseAnswersToChanges(page, planApi);
+    await on(page).planner.do.save();
+    await expect(locators.save.error).toHaveText(english['errors.network']);
+    await answerAgain();
+    await on(page).planner.do.setName('Alb by day');
+    await saveAfterSessionEnded(page, on);
+    await on(page).main.locators.buttons.login.click();
+    await expect(locators.save.name).toHaveValue('Alb by day');
+
+    await on(page).planner.do.save();
+
+    await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+    expect(planApi.stored().map(({ id, name }) => [id, name])).toEqual([[ALB.id, 'Alb by day']]);
   });
 
   staticTest(
