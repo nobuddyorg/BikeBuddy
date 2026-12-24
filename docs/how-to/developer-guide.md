@@ -511,6 +511,10 @@ await on(page).a11y.check('upload modal with a file error');
   Playwright report as `axe-<context>.json`.
 - An accepted exclusion is a selector plus its reason in `EXCLUDED` in
   `e2e/axe.ts`; there are none today. Never disable a rule.
+- For the scan alone, the helper overrides three styles axe cannot read:
+  Leaflet's blend mode for tiles (it crashes the contrast rule), the clipping
+  `body` (axe takes the fixed header above it for hidden) and running fades. A
+  rule that crashes fails the test, as axe itself only skips it.
 - `frontend/test/contrast.test.js` pins the colour tokens' contrast ratios
   (both themes), so a token change fails before any browser runs.
 

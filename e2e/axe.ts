@@ -11,10 +11,41 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-
 // Accepted exclusions: a selector with its reason, never a disabled rule.
 const EXCLUDED: { selector: string; reason: string }[] = [];
 
+// What axe cannot read, though it looks the same without it: Leaflet's blend mode for tiles crashes
+// the contrast rule; a clipping body hides the fixed header above it; a fade has no contrast yet.
+const READABLE_CSS = `
+  .leaflet-container img.leaflet-tile { mix-blend-mode: normal !important; }
+  body { overflow: clip !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+`;
+
+// An adopted sheet, because the page's CSP blocks an added <style>.
+async function withReadableStyles<Result>(page: Page, scan: () => Promise<Result>) {
+  await page.evaluate((css) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    document.adoptedStyleSheets.push(sheet);
+  }, READABLE_CSS);
+  const result = await scan();
+  await page.evaluate(() => {
+    document.adoptedStyleSheets.pop();
+  });
+  return result;
+}
+
 export async function expectNoAxeViolations(page: Page, context: string) {
   let builder = new AxeBuilder({ page }).withTags(AXE_TAGS);
   for (const { selector } of EXCLUDED) builder = builder.exclude(selector);
-  const { violations } = await builder.analyze();
+  const { violations, incomplete } = await withReadableStyles(page, () => builder.analyze());
+
+  // A rule that throws is skipped and reported as merely incomplete.
+  const crashed = incomplete.filter(({ nodes }) =>
+    nodes.some(({ none }) => none.some(({ id }) => id === 'error-occurred')),
+  );
+  expect(
+    crashed.map(({ id }) => id),
+    `axe rules that crashed at "${context}"`,
+  ).toEqual([]);
 
   if (violations.length > 0) {
     await test.info().attach(`axe-${context}.json`, {
