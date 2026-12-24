@@ -109,6 +109,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/routes.js',
   'src/lib/sasCache.js',
   'src/lib/session.js',
+  'src/lib/shortcuts.js',
   'src/lib/sidebarView.js',
   'src/lib/stats.js',
   'src/lib/tourDetail.js',

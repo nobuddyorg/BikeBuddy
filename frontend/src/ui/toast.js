@@ -1,6 +1,6 @@
 import * as i18n from './i18n.js';
 import { createPausableTimer } from '../lib/pausableTimer.js';
-import { toastContainer } from './dom.js';
+import { createTextSpan, toastContainer } from './dom.js';
 
 const t = i18n.t;
 
@@ -48,6 +48,13 @@ function createCloseButton(onClick) {
   return button;
 }
 
+// Read out with the message: the button is out of the keyboard's reach while the toast lasts.
+function createShortcutHint(text) {
+  const hint = createTextSpan('visually-hidden pointer-fine-only', text);
+  hint.dataset.testid = 'toast-hint';
+  return hint;
+}
+
 // While the pointer is over it or focus is inside, the toast (and onHold's caller) waits.
 function holdWhileAttended({ toastElement, timer, onHold, onRelease }) {
   const reasons = new Set();
@@ -78,6 +85,7 @@ function holdWhileAttended({ toastElement, timer, onHold, onRelease }) {
 
 /**
  * Only its own buttons dismiss a toast: a near miss on Undo must not take Undo away with it.
+ * An action's shortcut ({ keys, hint }) is only announced here; the caller listens for the keys.
  * onHold/onRelease run as attention to the toast starts and ends, e.g. to hold a pending delete.
  */
 export function toast(
@@ -105,17 +113,20 @@ export function toast(
   text.textContent = message;
   toastElement.appendChild(text);
   if (action) {
-    toastElement.appendChild(
-      createButton({
-        className: 'toast-action',
-        testId: 'toast-action',
-        label: action.label,
-        onClick: () => {
-          action.onClick();
-          remove();
-        },
-      }),
-    );
+    const actionButton = createButton({
+      className: 'toast-action',
+      testId: 'toast-action',
+      label: action.label,
+      onClick: () => {
+        action.onClick();
+        remove();
+      },
+    });
+    if (action.shortcut) {
+      actionButton.setAttribute('aria-keyshortcuts', action.shortcut.keys);
+      toastElement.appendChild(createShortcutHint(action.shortcut.hint));
+    }
+    toastElement.appendChild(actionButton);
   }
   toastElement.appendChild(createCloseButton(remove));
 

@@ -46,6 +46,8 @@ interface MainPage {
     alerts: Locator;
     /** Action buttons (Undo) on the toasts currently shown. */
     toastActions: Locator;
+    /** Tells a screen reader which keys press Undo. */
+    undoHint: Locator;
     /** Every toast currently shown, newest last. */
     toasts: Locator;
     /** The close buttons of the toasts currently shown. */
@@ -87,6 +89,7 @@ export function initMainPage(page: Page): MainPage {
     signedOutLanguage: page.locator('#signed-out-language'),
     alerts: page.locator('#toasts').getByRole('alert'),
     toastActions: page.locator('#toasts').getByTestId('toast-action'),
+    undoHint: page.locator('#toasts').getByTestId('toast-hint'),
     toasts: page.locator('#toasts > *'),
     toastCloseButtons: page.locator('#toasts').getByTestId('toast-close'),
     sidebar: page.locator('#sidebar'),

@@ -144,7 +144,7 @@
   "help.q4": "🔍 Je ritten en plannen terugvinden",
   "help.a4": "Gebruik het zoekveld om op naam of beschrijving te filteren en het sorteermenu om te sorteren op datum, naam of afstand. Schakel <strong>In beeld</strong> in om alleen ritten te tonen die op de huidige kaart zichtbaar zijn.",
   "help.q5": "🗑️ Meerdere selecteren & verwijderen",
-  "help.a5": "Klik op <strong>Selecteren</strong> in de zijbalk om meerdere ritten of plannen aan te vinken en samen te verwijderen.",
+  "help.a5": "Klik op <strong>Selecteren</strong> in de zijbalk om meerdere ritten of plannen aan te vinken en samen te verwijderen. Na het verwijderen kun je een paar seconden lang op <strong>Ongedaan maken</strong> klikken of <code>Ctrl+Z</code> indrukken (<code>Cmd+Z</code> op een Mac).",
   "help.q6": "🗺️ Kaart & routes",
   "help.a6": "Klik op een rit om die uit te lichten; <strong>Terug naar alle ritten</strong> herstelt alle routes, en <strong>Alle ritten in beeld</strong> zoomt de kaart op alle ritten.",
   "help.q9": "🏍️ Route plannen",
@@ -271,6 +271,7 @@
 
   "toast.toursLoadError": "Je ritten konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
   "toast.undo": "Ongedaan maken",
+  "toast.undoHint": "Druk op Ctrl+Z, of Cmd+Z op een Mac, om dit ongedaan te maken.",
   "toast.undoTooLate": "Te laat om ongedaan te maken: het is al verwijderd.",
   "toast.dismissAria": "Melding sluiten",
   "toast.tourDeleteError": "Rit kon niet worden verwijderd.",

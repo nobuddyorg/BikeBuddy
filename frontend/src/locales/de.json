@@ -144,7 +144,7 @@
   "help.q4": "🔍 Touren und Pläne finden",
   "help.a4": "Nutze die Suche zum Filtern nach Namen oder Beschreibung und das Sortiermenü, um nach Datum, Name oder Länge zu ordnen. Schalte <strong>Im Blick</strong> ein, um nur Touren zu zeigen, die auf der aktuellen Karte sichtbar sind.",
   "help.q5": "🗑️ Mehrere auswählen & löschen",
-  "help.a5": "Klicke in der Seitenleiste auf <strong>Auswählen</strong>, um mehrere Touren oder Pläne anzuhaken und gemeinsam zu löschen.",
+  "help.a5": "Klicke in der Seitenleiste auf <strong>Auswählen</strong>, um mehrere Touren oder Pläne anzuhaken und gemeinsam zu löschen. Nach dem Löschen kannst du einige Sekunden lang auf <strong>Rückgängig</strong> klicken oder <code>Strg+Z</code> drücken (am Mac <code>Cmd+Z</code>).",
   "help.q6": "🗺️ Karte & Routen",
   "help.a6": "Klicke eine Tour an, um sie hervorzuheben; <strong>Zurück zu allen Touren</strong> bringt alle Routen zurück, und <strong>Alle Touren einpassen</strong> zoomt die Karte auf alle.",
   "help.q9": "🏍️ Route planen",
@@ -271,6 +271,7 @@
 
   "toast.toursLoadError": "Deine Touren konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
   "toast.undo": "Rückgängig",
+  "toast.undoHint": "Mit Strg+Z, am Mac Cmd+Z, machst du das rückgängig.",
   "toast.undoTooLate": "Rückgängig nicht mehr möglich: Es wurde bereits gelöscht.",
   "toast.dismissAria": "Meldung schließen",
   "toast.tourDeleteError": "Tour konnte nicht gelöscht werden.",

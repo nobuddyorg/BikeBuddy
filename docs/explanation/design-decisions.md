@@ -291,6 +291,8 @@ which the number of tours per rider bounds.
   404 counts as deleted (another tab was first), and a tour list reloaded
   within the window leaves the pending tours out (#559). Still best-effort: a
   browser killed outright sends nothing, and the server has no soft delete.
+  Ctrl+Z or Cmd+Z outside a text field presses the newest Undo: by Tab the
+  button is further away than six seconds.
 - Map tiles come from `tile.openstreetmap.org`: keyless, and within the OSMF
   tile usage policy for interactive viewing (attribution shown, a Referer
   sent, nothing prefetched, the service worker never caches tiles). It has no

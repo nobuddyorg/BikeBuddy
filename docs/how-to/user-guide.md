@@ -46,6 +46,8 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
   plan's date is the day you last changed it.
 - **Delete several**: click **Select**, tick what should go and click **Delete**. On a
   phone, you can also hold an entry to start selecting, or swipe a single one to the right.
+- **Undo a delete**: for six seconds after deleting a tour, plan or photo, click **Undo**
+  or press **Ctrl+Z** (**Cmd+Z** on a Mac). In a text field the keys undo your typing instead.
 
 ## Read the map
 

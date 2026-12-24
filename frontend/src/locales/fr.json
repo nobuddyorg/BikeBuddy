@@ -144,7 +144,7 @@
   "help.q4": "🔍 Retrouver tes sorties et tes itinéraires",
   "help.a4": "Utilise la recherche pour filtrer par nom ou description et le menu de tri pour trier par date, nom ou distance. Active <strong>En vue</strong> pour n'afficher que les sorties visibles sur la carte actuelle.",
   "help.q5": "🗑️ Sélectionner et supprimer plusieurs éléments",
-  "help.a5": "Clique sur <strong>Sélectionner</strong> dans la barre latérale pour cocher plusieurs sorties ou itinéraires et les supprimer ensemble.",
+  "help.a5": "Clique sur <strong>Sélectionner</strong> dans la barre latérale pour cocher plusieurs sorties ou itinéraires et les supprimer ensemble. Après une suppression, tu as quelques secondes pour cliquer sur <strong>Annuler</strong> ou appuyer sur <code>Ctrl+Z</code> (<code>Cmd+Z</code> sur un Mac).",
   "help.q6": "🗺️ Carte et parcours",
   "help.a6": "Clique sur une sortie pour la mettre en avant ; <strong>Retour à toutes les sorties</strong> restaure tous les parcours, et <strong>Cadrer toutes les sorties</strong> ajuste la carte sur l'ensemble.",
   "help.q9": "🏍️ Planifier un itinéraire",
@@ -271,6 +271,7 @@
 
   "toast.toursLoadError": "Impossible de charger tes sorties. Vérifie ta connexion et réessaie.",
   "toast.undo": "Annuler",
+  "toast.undoHint": "Appuie sur Ctrl+Z, ou Cmd+Z sur un Mac, pour annuler.",
   "toast.undoTooLate": "Trop tard pour annuler : la suppression a déjà eu lieu.",
   "toast.dismissAria": "Fermer le message",
   "toast.tourDeleteError": "Impossible de supprimer la sortie.",

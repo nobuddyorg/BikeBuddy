@@ -144,7 +144,7 @@
   "help.q4": "🔍 Encuentra tus rutas y planes",
   "help.a4": "Usa el buscador para filtrar por nombre o descripción y el menú de orden para ordenar por fecha, nombre o longitud. Activa <strong>En vista</strong> para mostrar solo las rutas visibles en el mapa actual.",
   "help.q5": "🗑️ Seleccionar y eliminar varias",
-  "help.a5": "Haz clic en <strong>Seleccionar</strong> en la barra lateral para marcar varias rutas o planes y eliminarlos juntos.",
+  "help.a5": "Haz clic en <strong>Seleccionar</strong> en la barra lateral para marcar varias rutas o planes y eliminarlos juntos. Después de eliminar, tienes unos segundos para hacer clic en <strong>Deshacer</strong> o pulsar <code>Ctrl+Z</code> (<code>Cmd+Z</code> en un Mac).",
   "help.q6": "🗺️ Mapa y rutas",
   "help.a6": "Haz clic en una ruta para enfocarla; <strong>Volver a todas las rutas</strong> recupera todas las rutas y <strong>Encuadrar todas las rutas</strong> ajusta el mapa a todas ellas.",
   "help.q9": "🏍️ Planificar una ruta",
@@ -271,6 +271,7 @@
 
   "toast.toursLoadError": "No se pudieron cargar tus rutas. Comprueba tu conexión e inténtalo de nuevo.",
   "toast.undo": "Deshacer",
+  "toast.undoHint": "Pulsa Ctrl+Z, o Cmd+Z en un Mac, para deshacerlo.",
   "toast.undoTooLate": "Ya no se puede deshacer: ya se ha eliminado.",
   "toast.dismissAria": "Cerrar mensaje",
   "toast.tourDeleteError": "No se pudo eliminar la ruta.",

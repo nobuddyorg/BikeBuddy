@@ -144,7 +144,7 @@
   "help.q4": "🔍 Trova i tuoi giri e percorsi",
   "help.a4": "Usa la ricerca per filtrare per nome o descrizione e il menu di ordinamento per ordinare per data, nome o lunghezza. Attiva <strong>In vista</strong> per mostrare solo i giri visibili sulla mappa attuale.",
   "help.q5": "🗑️ Seleziona ed elimina più elementi",
-  "help.a5": "Clicca su <strong>Seleziona</strong> nella barra laterale per selezionare più giri o percorsi ed eliminarli insieme.",
+  "help.a5": "Clicca su <strong>Seleziona</strong> nella barra laterale per selezionare più giri o percorsi ed eliminarli insieme. Dopo un'eliminazione hai qualche secondo per cliccare su <strong>Annulla</strong> o premere <code>Ctrl+Z</code> (<code>Cmd+Z</code> su un Mac).",
   "help.q6": "🗺️ Mappa e percorsi",
   "help.a6": "Clicca su un giro per metterlo in evidenza; <strong>Torna a tutti i giri</strong> ripristina tutti i percorsi e <strong>Inquadra tutti i giri</strong> adatta la mappa a tutti.",
   "help.q9": "🏍️ Pianifica un percorso",
@@ -271,6 +271,7 @@
 
   "toast.toursLoadError": "Impossibile caricare i tuoi giri. Controlla la connessione e riprova.",
   "toast.undo": "Annulla",
+  "toast.undoHint": "Premi Ctrl+Z, o Cmd+Z su un Mac, per annullare.",
   "toast.undoTooLate": "Troppo tardi per annullare: è già stato eliminato.",
   "toast.dismissAria": "Chiudi messaggio",
   "toast.tourDeleteError": "Impossibile eliminare il giro.",

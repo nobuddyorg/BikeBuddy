@@ -144,7 +144,7 @@
   "help.q4": "🔍 Find your tours and plans",
   "help.a4": "Use the search box to filter by name or description and the sort menu to order by date, name, or length. Toggle <strong>In view</strong> to show only tours visible on the current map.",
   "help.q5": "🗑️ Select & delete multiple",
-  "help.a5": "Click <strong>Select</strong> in the sidebar to check off several tours or plans and delete them together.",
+  "help.a5": "Click <strong>Select</strong> in the sidebar to check off several tours or plans and delete them together. After a delete you have a few seconds to click <strong>Undo</strong> or press <code>Ctrl+Z</code> (<code>Cmd+Z</code> on a Mac).",
   "help.q6": "🗺️ Map & routes",
   "help.a6": "Click a tour to focus it; <strong>Back to all tours</strong> brings back every route, and <strong>Fit all tours</strong> zooms the map to all of them.",
   "help.q9": "🏍️ Plan a route",
@@ -271,6 +271,7 @@
 
   "toast.toursLoadError": "Couldn’t load your tours. Check your connection and try again.",
   "toast.undo": "Undo",
+  "toast.undoHint": "Press Ctrl+Z, or Cmd+Z on a Mac, to undo.",
   "toast.undoTooLate": "Too late to undo: it was already deleted.",
   "toast.dismissAria": "Dismiss message",
   "toast.tourDeleteError": "Could not delete the tour.",

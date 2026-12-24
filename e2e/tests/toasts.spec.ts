@@ -67,6 +67,52 @@ staticTest(
   },
 );
 
+staticTest.describe('Undo from the keyboard', () => {
+  for (const shortcut of ['Control+z', 'Meta+z']) {
+    staticTest(`${shortcut} takes back the newest delete first`, async ({ on, page }) => {
+      await page.goto('/');
+      await on(page).list.row('Alps crossing').do.click();
+      await on(page).detail.do.deleteTour();
+      await on(page).list.row('Lake loop').do.click();
+      await on(page).detail.do.deleteTour();
+      await expect(on(page).main.locators.undoHint.last()).toHaveText(/Ctrl\+Z.*to undo/);
+
+      await page.keyboard.press(shortcut);
+      await expect(on(page).list.row('Lake loop').locators.content).toBeFocused();
+      await expect(on(page).list.row('Alps crossing')()).toHaveCount(0);
+
+      await page.keyboard.press(shortcut);
+      await expect(on(page).list.row('Alps crossing').locators.content).toBeFocused();
+      await expect(on(page).main.locators.toasts).toHaveCount(0);
+    });
+  }
+
+  staticTest('it leaves the focus in an open dialog', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alps crossing').do.click();
+    await on(page).detail.do.deleteTour();
+    await on(page).main.do.openHelp();
+
+    await page.keyboard.press('Control+z');
+
+    await expect(on(page).list.row('Alps crossing')()).toHaveCount(1);
+    await expect(on(page).modal.help().locator(':focus')).toHaveCount(1);
+  });
+
+  staticTest('in a text field it undoes the typing alone', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alps crossing').do.click();
+    await on(page).detail.do.deleteTour();
+    await on(page).list.locators.search.focus();
+    await page.keyboard.type('Lake');
+
+    await page.keyboard.press('Control+z');
+
+    await expect(on(page).list.locators.search).not.toHaveValue('Lake');
+    await expect(on(page).main.locators.toastActions).toHaveCount(1);
+  });
+});
+
 staticTest.describe('an error toast', () => {
   staticTest.use({ allowedConsoleErrors: { matching: [/status of 500/, /answered 500/] } });
 

@@ -144,7 +144,7 @@
   "help.q4": "🔍 Encontra os teus percursos e planos",
   "help.a4": "Usa a pesquisa para filtrar por nome ou descrição e o menu de ordenação para ordenar por data, nome ou distância. Ativa <strong>À vista</strong> para mostrar apenas os percursos visíveis no mapa atual.",
   "help.q5": "🗑️ Selecionar e eliminar vários",
-  "help.a5": "Clica em <strong>Selecionar</strong> na barra lateral para assinalar vários percursos ou planos e eliminá-los em conjunto.",
+  "help.a5": "Clica em <strong>Selecionar</strong> na barra lateral para assinalar vários percursos ou planos e eliminá-los em conjunto. Depois de eliminares, tens alguns segundos para clicar em <strong>Desfazer</strong> ou premir <code>Ctrl+Z</code> (<code>Cmd+Z</code> num Mac).",
   "help.q6": "🗺️ Mapa e percursos",
   "help.a6": "Clica num percurso para o destacar; <strong>Voltar a todos os percursos</strong> restaura todos os percursos e <strong>Enquadrar todos os percursos</strong> ajusta o mapa a todos.",
   "help.q9": "🏍️ Planear uma rota",
@@ -271,6 +271,7 @@
 
   "toast.toursLoadError": "Não foi possível carregar os teus percursos. Verifica a tua ligação e tenta novamente.",
   "toast.undo": "Desfazer",
+  "toast.undoHint": "Prime Ctrl+Z, ou Cmd+Z num Mac, para desfazer.",
   "toast.undoTooLate": "Já não é possível anular: já foi eliminado.",
   "toast.dismissAria": "Fechar mensagem",
   "toast.tourDeleteError": "Não foi possível eliminar o percurso.",
