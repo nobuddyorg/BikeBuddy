@@ -1,0 +1,111 @@
+import type { Page } from '@playwright/test';
+import { expect, json, mockPhoto, mockTour, staticTest } from '../fixtures/api-mocks';
+import { listItem } from '../fixtures/api-responses';
+import { gate, messagesIn } from '../fixtures/planner-journeys';
+
+// What a saved edit changes, on screen and on the server, and what it leaves alone.
+
+const english = messagesIn('en');
+
+const ALPINE = mockTour({
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Alpine Loop',
+  description: 'Two lines\r\nas an upload stores them',
+  createdAt: '2026-07-02T08:00:00.000Z',
+  images: [1, 2].map((index) => mockPhoto({ id: `33333333-3333-4333-8333-00000000000${index}` })),
+});
+const COASTAL = mockTour({ id: '22222222-2222-4222-8222-222222222222', name: 'Coastal Run' });
+
+staticTest.use({ mockAccount: { tours: [ALPINE, COASTAL] } });
+
+/** Stores edits of the Alpine Loop as the API does, once `before` is over; returns them as sent. */
+async function acceptEdits(page: Page, before = Promise.resolve()) {
+  const edits: object[] = [];
+  await page.route(`**/api/v1/tours/${ALPINE.id}`, async (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    const edit = route.request().postDataJSON() as object;
+    edits.push(edit);
+    await before;
+    return json(route, { body: listItem({ ...ALPINE, ...edit }) });
+  });
+  return edits;
+}
+
+staticTest('an edited tour keeps its photos on screen', async ({ on, page }) => {
+  await acceptEdits(page);
+  const { name, photos } = on(page).detail.locators;
+  await page.goto('/');
+  await on(page).list.row('Alpine Loop').do.click();
+  await expect(photos.thumbnails).toHaveCount(2);
+
+  await on(page).detail.do.openEdit();
+  await on(page).modal.edit.do.setName('Alpine Loop, wet');
+  await on(page).modal.edit.do.submit();
+
+  await expect(name).toHaveText('Alpine Loop, wet');
+  await expect(photos.thumbnails).toHaveCount(2);
+});
+
+staticTest.describe('an edit that is answered late', () => {
+  const answer = { open: () => {} };
+
+  staticTest.beforeEach(async ({ on, page }) => {
+    const { open, opened } = gate();
+    answer.open = open;
+    await acceptEdits(page, opened);
+    await page.goto('/');
+    await on(page).list.row('Alpine Loop').do.click();
+    await on(page).detail.do.openEdit();
+    await on(page).modal.edit.do.setName('Renamed');
+    await on(page).modal.edit.do.submit();
+    await page.keyboard.press('Escape');
+    await expect(on(page).modal.edit()).toBeHidden();
+  });
+
+  staticTest('leaves the tour opened meanwhile on screen', async ({ on, page }) => {
+    await on(page).list.row('Coastal Run').do.click();
+    await on(page).detail.do.openEdit();
+    await on(page).modal.edit.do.setDescription('Typed meanwhile');
+    answer.open();
+
+    await expect(on(page).list.row('Renamed')()).toBeVisible();
+    await expect(on(page).detail.locators.name).toHaveText('Coastal Run');
+    await expect(on(page).modal.edit()).toBeVisible();
+    await expect(on(page).modal.edit.locators.description).toHaveValue('Typed meanwhile');
+  });
+
+  staticTest('leaves a closed panel closed', async ({ on, page }) => {
+    await on(page).detail.do.close();
+    answer.open();
+
+    await expect(on(page).list.row('Renamed')()).toBeVisible();
+    await expect(on(page).detail()).toBeHidden();
+  });
+});
+
+staticTest.describe('an edit that fails late', () => {
+  staticTest.use({ allowedConsoleErrors: { matching: [/net::ERR_FAILED/, /Failed to fetch/] } });
+
+  staticTest('is reported with its name, not in another form', async ({ on, page }) => {
+    const { open, opened } = gate();
+    await page.route(`**/api/v1/tours/${ALPINE.id}`, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      await opened;
+      return route.abort();
+    });
+    await page.goto('/');
+    await on(page).list.row('Alpine Loop').do.click();
+    await on(page).detail.do.openEdit();
+    await on(page).modal.edit.do.setName('Renamed');
+    await on(page).modal.edit.do.submit();
+    await page.keyboard.press('Escape');
+    await on(page).list.row('Coastal Run').do.click();
+    await on(page).detail.do.openEdit();
+    open();
+
+    await expect(on(page).main.locators.alerts).toHaveText(
+      `Alpine Loop: ${english['errors.network']}`,
+    );
+    await expect(on(page).modal.edit.locators.error).toBeHidden();
+  });
+});

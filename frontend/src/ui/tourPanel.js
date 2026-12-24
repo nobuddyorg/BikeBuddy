@@ -135,9 +135,14 @@ export function closeEdit() {
   closeModal(editModal);
 }
 
-function showEditError(message) {
-  editError.textContent = message;
-  showElement(editError);
+// In the form of the tour it is about, or named in a toast once that form is no longer open.
+function reportEditProblem(tour, problem) {
+  if (draftTourId === tour.id && currentOpenModal() === editModal) {
+    editError.textContent = problem;
+    showElement(editError);
+  } else if (state.user) {
+    toast(t('toast.problemWith', { name: tour.name, problem }), { type: 'error' });
+  }
 }
 
 export async function submitEdit(event) {
@@ -169,11 +174,12 @@ async function saveEdit(tour) {
     ),
   });
   if (networkError) {
-    showEditError(t('errors.network'));
+    reportEditProblem(tour, t('errors.network'));
     return;
   }
   if (!response.ok) {
-    showEditError(i18n.tApi(parseErrorMessage(await response.text(), t('errors.saveChanges'))));
+    const problem = parseErrorMessage(await response.text(), t('errors.saveChanges'));
+    reportEditProblem(tour, i18n.tApi(problem));
     return;
   }
   const updated = await response.json();
@@ -182,10 +188,13 @@ async function saveEdit(tour) {
     description: updated.description,
     createdAt: updated.createdAt,
   });
-  draftTourId = null;
-  closeEdit();
+  // While the answer was on its way, the rider may have closed the tour or opened another.
+  if (draftTourId === tour.id) {
+    draftTourId = null;
+    closeEdit();
+  }
   announce(TOURS_CHANGED);
-  renderDetailPanel(tour);
+  if (state.selectedTourId === tour.id) renderDetailMeta(tour);
 }
 
 // A tour from before these stats has none: its row hides rather than showing "—".
