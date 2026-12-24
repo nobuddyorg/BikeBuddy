@@ -4,7 +4,7 @@ import { parseAppUrl, buildAppUrl } from '../lib/url.js';
 // One entry per pushState, so popstate knows how many layers to close to reach its depth.
 const layerStack = [];
 let pendingTourId = '';
-// history.back() calls of our own, whose popstate must close nothing.
+// Steps back of our own, whose popstate must close nothing.
 let ownBacks = 0;
 
 function currentUrl() {
@@ -69,8 +69,14 @@ export function initHistory() {
       return;
     }
     const depth = history.state?.depth ?? 0;
+    // Forward reopens nothing, and staying on a closed layer's entry would cost the next Back.
+    if (depth > layerStack.length) {
+      ownBacks++;
+      history.go(layerStack.length - depth);
+      return;
+    }
     // Also fires for an address changed by hand or by the sign-in, which must stay as it is.
-    if (layerStack.length <= depth) return;
+    if (layerStack.length === depth) return;
     while (layerStack.length > depth) layerStack.pop()();
     // The filters may have changed under the layer.
     syncUrl();

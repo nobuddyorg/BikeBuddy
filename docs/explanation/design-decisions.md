@@ -261,7 +261,8 @@ which the number of tours per rider bounds.
 - Back closes the open panel or modal while the selection stays (#442, #443).
   Closing one with its button or Escape takes its history entry back too, so
   Back never lands on a closed layer, and a reload starts the depth over
-  (#586).
+  (#586). Forward reopens nothing: it steps straight back to the entry of what
+  is open, so the next Back closes that.
 - Open dialogs form a stack: Escape, the focus trap and returning focus act on
   the one on top (profile → delete account, lightbox → confirm). A menu that
   uses Escape to close marks the key handled, so its dialog stays open.

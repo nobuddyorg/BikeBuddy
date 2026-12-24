@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
 
 const ALPINE_LOOP_ID = '11111111-1111-4111-8111-111111111111';
@@ -96,6 +97,64 @@ staticTest.describe('history of closed layers', () => {
 
     await expect(on(page).detail()).toBeHidden();
     await expect(on(page).main.locators.userMenu).toBeVisible();
+  });
+
+  staticTest.describe('after Back and Forward', () => {
+    // Forward finds nothing to reopen, so the app steps back to the entry of what is open.
+    async function goForward(page: Page, { openLayers }: { openLayers: number }) {
+      await page.goForward();
+      await expect
+        .poll(() => page.evaluate(() => (history.state as { depth?: number } | null)?.depth ?? 0))
+        .toBe(openLayers);
+    }
+
+    staticTest('Back closes a tour that was opened again', async ({ on, page }) => {
+      await page.goto('/');
+      await on(page).list.row('Alpine Loop').do.click();
+      await expect(on(page).detail()).toBeVisible();
+      await page.goBack();
+      await expect(on(page).detail()).toBeHidden();
+      await goForward(page, { openLayers: 0 });
+      await expect(page).not.toHaveURL(/\/tour\//);
+      await on(page).list.row('Alpine Loop').do.click();
+      await expect(on(page).detail()).toBeVisible();
+
+      await page.goBack();
+
+      await expect(on(page).detail()).toBeHidden();
+      await page.goBack();
+      await expect(page).toHaveURL('about:blank');
+    });
+
+    staticTest('Back closes the tour left open under a dialog', async ({ on, page }) => {
+      await page.goto('/');
+      await on(page).list.row('Alpine Loop').do.click();
+      await expect(on(page).detail()).toBeVisible();
+      await on(page).main.do.openHelp();
+      await expect(on(page).modal.help()).toBeVisible();
+      await page.goBack();
+      await expect(on(page).modal.help()).toBeHidden();
+      await goForward(page, { openLayers: 1 });
+
+      await page.goBack();
+
+      await expect(on(page).detail()).toBeHidden();
+    });
+
+    staticTest('Back closes the planner left open under a dialog', async ({ on, page }) => {
+      await page.goto('/');
+      await on(page).planner.do.open();
+      await expect(on(page).planner()).toBeVisible();
+      await on(page).main.do.openHelp();
+      await expect(on(page).modal.help()).toBeVisible();
+      await page.goBack();
+      await expect(on(page).modal.help()).toBeHidden();
+      await goForward(page, { openLayers: 1 });
+
+      await page.goBack();
+
+      await expect(on(page).planner()).toBeHidden();
+    });
   });
 });
 
