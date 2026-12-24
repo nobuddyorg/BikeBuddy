@@ -34,7 +34,10 @@ interface MapView {
     };
     lineStyle: {
       button: Locator;
+      /** The popover the button opens. */
+      menu: Locator;
       width: Locator;
+      opacity: Locator;
       reset: Locator;
     };
     pins: {
@@ -59,7 +62,9 @@ export function initMapView(page: Page): MapView {
     },
     lineStyle: {
       button: page.locator('#btn-line-style'),
+      menu: page.locator('#line-style-menu'),
       width: page.locator('#line-style-width'),
+      opacity: page.locator('#line-style-opacity'),
       reset: page.locator('#btn-line-style-reset'),
     },
     pins: {

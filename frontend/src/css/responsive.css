@@ -182,8 +182,11 @@
     height: 200px;
     /* Keeps .map-top-controls clear of .detail-close in the same corner. */
     margin: 32px 0 16px;
+  }
+
+  /* Not the container: it would cut the line style menu off with the map. */
+  .map-container.in-detail #map {
     border-radius: 8px;
-    overflow: hidden;
   }
 
   .detail-panel {
