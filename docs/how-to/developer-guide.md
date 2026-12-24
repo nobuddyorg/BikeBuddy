@@ -135,13 +135,15 @@ Auth is **Microsoft Entra External ID** (OIDC). How tokens flow:
    request at a time. Entra caps a SPA's refresh token at 24 hours; MSAL then
    renews in a hidden iframe, which needs Entra's cookie as a third-party
    cookie (Firefox withholds it). So a load whose session has lapsed, or whose
-   cached account a browser restart dropped, makes one silent `prompt=none`
+   cached account a browser restart dropped (or is one of several), makes one silent `prompt=none`
    redirect per tab when this browser was signed in (`startupStep`); Entra's
    own session signs the user straight back in. A 401 gets one retry with a
    freshly acquired token; a second 401, or a renewal that needs the user,
    ends the session, and a toast offers **Sign In** (#557). Any MSAL error but
    a network failure counts as needing the user (`needsSignIn`). Each
-   photo-upload attempt asks for its own token.
+   photo-upload attempt asks for its own token. A page renews for the account it was
+   loaded with only: if another tab has signed that one out, or someone else in, it
+   asks to sign in again (design-decisions.md, "One rider per browser").
 4. `functions/src/middleware/authMiddleware.js` validates it: it reads the
    issuer + JWKS URI from the tenant's OIDC discovery document, verifies the
    RS256 signature, and checks `aud == ENTRA_CLIENT_ID`, the issuer and that

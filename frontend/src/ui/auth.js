@@ -38,8 +38,12 @@ import {
   AUTH_CONFIG,
   LOGIN_REQUEST,
   apiRequest,
+  bindToAccount,
+  cachedAccount,
   createAuthClient,
+  forgetAccounts,
   isSessionUsable,
+  signOutAtProvider,
 } from './api.js';
 import { toast } from './toast.js';
 import { announce, whenAnnounced, PLANS_CHANGED, SESSION_EXPIRED } from './events.js';
@@ -171,6 +175,7 @@ export async function initAuth() {
     return;
   }
   if (result) {
+    await bindToAccount(result.account);
     state.user = userFromAuthResult(result);
     return startSignedIn();
   }
@@ -178,7 +183,8 @@ export async function initAuth() {
 }
 
 async function restoreSession(silentSignInTried) {
-  const [account] = msalClient.getAllAccounts();
+  const account = cachedAccount();
+  if (account) await bindToAccount(account);
   const step = startupStep({
     hasAccount: Boolean(account),
     sessionUsable: Boolean(account) && (await isSessionUsable()),
@@ -237,7 +243,7 @@ export async function endLocalSession() {
     localStorage.setItem(DEV_SIGNED_OUT_KEY, '1');
   } else {
     forgetSignedIn();
-    await msalClient.clearCache();
+    await forgetAccounts();
   }
   clearSignedInState();
   discardPlan();
@@ -247,8 +253,7 @@ export async function signOut() {
   if (AUTH_CONFIG.useDevAuth) return endLocalSession();
   forgetSignedIn();
   try {
-    // Leaves the page for Entra's sign-out, which returns to it signed out.
-    await msalClient.logoutRedirect({ account: msalClient.getAllAccounts()[0] });
+    await signOutAtProvider();
   } catch (error) {
     // The local session ends regardless; only the provider's cookie may outlive it.
     console.warn(error);

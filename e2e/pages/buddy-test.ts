@@ -110,9 +110,12 @@ export const buddyTest = test.extend<BuddyFixtures>({
   ],
   offlineBasemap: [
     async ({ page }, use) => {
-      await page.route('https://tile.openstreetmap.org/**', (route) =>
-        route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }),
-      );
+      // Of the whole context: a test may open a second tab.
+      await page
+        .context()
+        .route('https://tile.openstreetmap.org/**', (route) =>
+          route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }),
+        );
       await use();
     },
     { auto: true },

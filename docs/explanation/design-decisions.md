@@ -40,6 +40,14 @@ that is why a lapsed session gets one silent `prompt=none` redirect per tab
 runs the vendored MSAL against a fake tenant (`e2e/fixtures/fake-entra.ts`)
 through each of those flows.
 
+**One rider per browser.** A sign-in removes every other account from MSAL's cache,
+and the page keeps its account in memory (`bindToAccount` in `ui/api.js`), because
+`getAllAccounts()` has no fixed order and other tabs share the cache. Once another tab
+has signed that account out, or someone else in, the page renews nothing and asks to
+sign in again; a token that comes back for another account is refused as well
+(`lib/authFlow.js`). Otherwise a tab could show one rider's tours and act as the
+other, or bring an ended session back through the hidden iframe.
+
 ## Node.js Functions on Flex Consumption
 
 Node gives fast cold starts and first-class Azure SDKs for Cosmos + Blob. We run

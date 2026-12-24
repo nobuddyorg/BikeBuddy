@@ -46,6 +46,10 @@ export interface FakeEntra {
   logoutVisits: number;
 }
 
+const REFRESH_TOKEN_PREFIX = 'refresh-token-of-';
+/** The access token of this rider, as a request to the API carries it. */
+export const accessTokenOf = (userId: string) => `access-token-of-${userId}`;
+
 const base64Url = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 const clientInfo = (userId: string) => base64Url({ uid: userId, utid: TENANT_ID });
@@ -135,6 +139,8 @@ export async function fakeEntra(page: Page): Promise<FakeEntra> {
         error_codes: [700084],
       });
     }
+    // A refresh token stays its rider's, whoever has signed in since.
+    const userId = form.get('refresh_token')?.replace(REFRESH_TOKEN_PREFIX, '') ?? entra.userId;
     // A redeemed code comes with a new refresh token, good for another 24 hours.
     if (form.get('grant_type') === 'authorization_code') entra.refreshTokens = 'valid';
     return json(route, 200, {
@@ -143,11 +149,11 @@ export async function fakeEntra(page: Page): Promise<FakeEntra> {
       // Under MSAL's five-minute renewal margin: every load renews, through the refresh token.
       expires_in: 60,
       ext_expires_in: 60,
-      access_token: 'fake-access-token',
-      refresh_token: 'fake-refresh-token',
+      access_token: accessTokenOf(userId),
+      refresh_token: REFRESH_TOKEN_PREFIX + userId,
       refresh_token_expires_in: 86400,
-      id_token: idToken({ nonce: pendingNonce, userId: entra.userId }),
-      client_info: clientInfo(entra.userId),
+      id_token: idToken({ nonce: pendingNonce, userId }),
+      client_info: clientInfo(userId),
     });
   };
 
