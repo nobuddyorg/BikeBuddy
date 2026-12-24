@@ -44,6 +44,8 @@ interface DetailPanel {
     };
     photos: {
       input: Locator;
+      /** Where photos are dropped, and a button to choose them. */
+      dropzone: Locator;
       thumbnails: Locator;
       /** The buttons around the thumbnails, which open the lightbox. */
       openers: Locator;
@@ -81,6 +83,7 @@ export function initDetailPanel(page: Page): DetailPanel {
     },
     photos: {
       input: page.locator('#image-file'),
+      dropzone: page.locator('#image-dropzone'),
       thumbnails: grid.getByTestId('image-thumb'),
       openers: grid.getByTestId('image-open'),
       pendingTiles: grid.getByTestId('image-tile-pending'),

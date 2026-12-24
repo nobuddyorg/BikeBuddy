@@ -1,4 +1,6 @@
-import { expect, staticTest } from '../fixtures/api-mocks';
+import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+
+const ALPINE = mockTour({ id: '11111111-1111-4111-8111-111111111111', name: 'Alpine Loop' });
 
 // The static frontend in devMode against the mocked API of an account with no tours.
 
@@ -23,27 +25,47 @@ staticTest.describe('BikeBuddy static UI', () => {
   });
 
   staticTest.describe('when the tour load fails', () => {
+    const load = { failing: true };
+
     staticTest.use({ allowedConsoleErrors: { matching: [/status of 500/] } });
 
-    staticTest('shows a retry-able error, and recovers', async ({ on, page }) => {
-      let failing = true;
+    staticTest.beforeEach(async ({ page }) => {
+      load.failing = true;
       await page.route('**/api/v1/tours', (route) =>
-        failing
+        load.failing
           ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
           : route.fallback(),
       );
       await page.reload();
+    });
 
+    staticTest('shows a retry-able error, and recovers', async ({ on, page }) => {
       await expect(on(page).list.locators.loadError).toBeVisible();
       await expect(on(page).list.locators.empty).toBeHidden();
       await expect(on(page).map.locators.loadError).toBeVisible();
       await on(page).a11y.check('tour load error');
 
-      failing = false;
+      load.failing = false;
       await on(page).list.do.retryLoad();
 
       await expect(on(page).list.locators.loadError).toBeHidden();
       await expect(on(page).list.locators.empty).toBeVisible();
+    });
+
+    staticTest.describe('of an account with tours', () => {
+      staticTest.use({ mockAccount: { tours: [ALPINE] } });
+
+      staticTest('the keyboard goes on in the list', async ({ on, page }) => {
+        const { retry } = on(page).list.locators.buttons;
+        await retry.press('Enter');
+        await expect(on(page).main.locators.alerts).toHaveCount(2);
+        await expect(retry).toBeFocused();
+
+        load.failing = false;
+        await retry.press('Enter');
+
+        await expect(on(page).list.row(ALPINE.name).locators.content).toBeFocused();
+      });
     });
   });
 

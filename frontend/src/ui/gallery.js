@@ -49,9 +49,11 @@ function handleThumbnailErrors({ thumbnail, tile, image }) {
   });
 }
 
+const photoOpeners = () => [...imageGrid.querySelectorAll('.image-open')];
+
 // Each photo's own name ("Photo 3 of 7"), renumbered whenever tiles come or go.
 export function labelThumbnails() {
-  const openers = imageGrid.querySelectorAll('.image-open');
+  const openers = photoOpeners();
   openers.forEach((opener, index) => {
     opener.setAttribute(
       'aria-label',
@@ -68,6 +70,16 @@ function createOpener(image) {
   opener.dataset.testid = 'image-open';
   opener.addEventListener('click', () => openInLightbox(image));
   return opener;
+}
+
+// The photo that took the deleted one's place, else the last one, else where new ones are added.
+async function deleteTile({ image, tile, opener }) {
+  const index = photoOpeners().indexOf(opener);
+  await deleteGalleryPhoto(image, tile);
+  labelThumbnails();
+  if (tile.isConnected) return;
+  const openers = photoOpeners();
+  (openers[index] ?? openers.at(-1) ?? imageDropzone).focus();
 }
 
 export function createImageTile(image) {
@@ -92,8 +104,7 @@ export function createImageTile(image) {
     glyph: '✕',
     onClick: async (event) => {
       event.stopPropagation();
-      await deleteGalleryPhoto(image, tile);
-      labelThumbnails();
+      await deleteTile({ image, tile, opener });
     },
   });
 

@@ -12,6 +12,7 @@ import { toast } from './toast.js';
 import { pendingKeys } from './undoableAction.js';
 import { tourKey, withKnownTours } from '../lib/tours.js';
 import {
+  focusRowAt,
   setVisible,
   appLayout,
   tourList,
@@ -56,6 +57,14 @@ async function fetchTours() {
   }
 }
 
+async function showFetchedTours() {
+  await fetchTours();
+  const retryHadFocus = tourLoadError.contains(document.activeElement);
+  renderSidebar();
+  // Loaded, the button that had the focus is gone.
+  if (retryHadFocus && !state.toursLoadFailed) focusRowAt(tourList, 0);
+}
+
 /** Reads the list again behind whatever is on screen; if that fails, the tours stay as they were. */
 export async function refreshTours() {
   try {
@@ -83,8 +92,7 @@ async function openDeepLinkedTour() {
 export async function loadTours() {
   // The phone layout shows the list first and the map only from its button, which loads /map (#580).
   if (isMobileLayout()) {
-    await fetchTours();
-    renderSidebar();
+    await showFetchedTours();
     await openDeepLinkedTour();
     return;
   }
@@ -92,8 +100,7 @@ export async function loadTours() {
   const pendingMapResponse = apiFetch('/api/v1/map');
   // Marked handled: ensureMapData awaits it only while a tour still lacks map data.
   pendingMapResponse.catch(() => {});
-  await fetchTours();
-  renderSidebar();
+  await showFetchedTours();
   await renderAllRoutes({ pendingMapResponse });
   await openDeepLinkedTour();
 }

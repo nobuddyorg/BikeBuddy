@@ -176,6 +176,17 @@ staticTest('the last page leaves the focus on the way back', async ({ on, page }
   await expect(pager.next).toBeFocused();
 });
 
+staticTest('a page that turns is announced', async ({ on, page }) => {
+  const { status } = on(page).list.locators;
+  await page.goto('/');
+
+  await on(page).list.do.nextPage();
+  await expect(status).toHaveText('Page 2 of 2');
+  await on(page).list.do.previousPage();
+
+  await expect(status).toHaveText('Page 1 of 2');
+});
+
 staticTest('the map filter counts only where its switch is', async ({ on, page }) => {
   const { count } = on(page).list.locators;
   await page.goto('/');

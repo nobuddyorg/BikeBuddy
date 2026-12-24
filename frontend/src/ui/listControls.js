@@ -63,15 +63,19 @@ function setupSearch() {
   });
 }
 
+function turnPage(step) {
+  state.page += step;
+  renderSidebar();
+  dom.listStatus.textContent = dom.tourPagerLabel.textContent;
+}
+
 function setupPager() {
   dom.tourPagerPreviousButton.addEventListener('click', () => {
-    state.page -= 1;
-    renderSidebar();
+    turnPage(-1);
     if (dom.tourPagerPreviousButton.disabled) dom.tourPagerNextButton.focus();
   });
   dom.tourPagerNextButton.addEventListener('click', () => {
-    state.page += 1;
-    renderSidebar();
+    turnPage(1);
     if (dom.tourPagerNextButton.disabled) dom.tourPagerPreviousButton.focus();
   });
 }
