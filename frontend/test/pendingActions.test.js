@@ -63,6 +63,26 @@ describe('createPendingActions', () => {
     expect(timers.size).toBe(0);
   });
 
+  it('resolves a flush of everything once every commit is done', async () => {
+    const { pendingActions } = setUp();
+    let finish;
+    const slow = new Promise((resolve) => {
+      finish = resolve;
+    });
+    pendingActions.schedule({ commit: vi.fn(), delayMs: 1 });
+    pendingActions.schedule({ commit: () => slow, delayMs: 1 });
+    const done = vi.fn();
+
+    const flushed = pendingActions.flushAll().then(done);
+    // A macrotask later still waiting: Promise.all alone settles in a few microtasks.
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(done).not.toHaveBeenCalled();
+    finish();
+    await flushed;
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
   it('commits only what these keys name, and waits until that is done', async () => {
     const { pendingActions, timers } = setUp();
     const other = vi.fn();

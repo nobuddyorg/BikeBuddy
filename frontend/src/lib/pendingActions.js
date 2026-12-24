@@ -46,7 +46,8 @@ export function createPendingActions(clock) {
 
   return {
     schedule,
-    flushAll: () => [...pending].forEach(commitNow),
+    /** Commits everything at once; resolves when all of it is done. */
+    flushAll: () => Promise.all([...pending].map(commitNow)),
     /** Commits what is about any of these keys, and waits for it. @param {string[]} keys */
     flush: (keys) =>
       Promise.all(

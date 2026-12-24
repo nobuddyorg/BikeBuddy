@@ -25,6 +25,12 @@ export const pendingKeys = () => pendingActions.pendingKeys();
 /** Ends the Undo window of what these keys name; resolves once that is committed. */
 export const commitPending = (keys) => pendingActions.flush(keys);
 
+/** Ends every Undo window; resolves once all of it is committed, or after waitAtMostMs. */
+export function commitAllPending({ waitAtMostMs }) {
+  const waitedLongEnough = new Promise((resolve) => setTimeout(resolve, waitAtMostMs));
+  return Promise.race([pendingActions.flushAll(), waitedLongEnough]);
+}
+
 // The request waits for the Undo window, so Undo needs no server-side restore.
 export function scheduleUndoable({ message, commit, revert, keys = [] }) {
   const action = pendingActions.schedule({ keys, commit, delayMs: UNDO_GRACE_MS });
