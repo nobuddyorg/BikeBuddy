@@ -1,6 +1,7 @@
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
 
 const ALPINE_LOOP_ID = '11111111-1111-4111-8111-111111111111';
+const COASTAL_RUN_ID = '22222222-2222-4222-8222-222222222222';
 
 staticTest.use({
   mockAccount: {
@@ -15,7 +16,7 @@ staticTest.use({
         ],
       }),
       mockTour({
-        id: '22222222-2222-4222-8222-222222222222',
+        id: COASTAL_RUN_ID,
         name: 'Coastal Run',
         distance: 7,
         heatmapData: [
@@ -62,6 +63,30 @@ staticTest.describe('URL state', () => {
       await expect(on(page).detail()).toBeHidden();
     },
   );
+
+  staticTest('switching tours takes the address along', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alpine Loop').do.click();
+    await expect(page).toHaveURL(new RegExp(`/tour/${ALPINE_LOOP_ID}`));
+
+    await on(page).list.row('Coastal Run').do.click();
+
+    await expect(page).toHaveURL(new RegExp(`/tour/${COASTAL_RUN_ID}`));
+    await page.reload();
+    await expect(on(page).detail.locators.name).toHaveText('Coastal Run');
+  });
+
+  staticTest('one Back still closes the panel after a switch', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alpine Loop').do.click();
+    await on(page).list.row('Coastal Run').do.click();
+    await expect(on(page).detail.locators.name).toHaveText('Coastal Run');
+
+    await page.goBack();
+
+    await expect(on(page).detail()).toBeHidden();
+    await expect(page).not.toHaveURL(/\/tour\//);
+  });
 
   staticTest('Back closes an open modal instead of leaving the app', async ({ on, page }) => {
     await page.goto('/');

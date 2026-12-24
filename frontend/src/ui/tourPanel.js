@@ -83,7 +83,8 @@ export async function selectTour(tourId) {
   detailName.focus();
   // Pushed after the URL shows the tour, so Back closes the panel and keeps the selection.
   // Switching tours in an open panel reuses its entry, so one Back always closes it.
-  if (!panelWasOpen) pushLayer(closeDetailPanel);
+  if (panelWasOpen) syncUrl();
+  else pushLayer(closeDetailPanel);
   state.detailLoading = focusTourOnMap(tour).then((stillSelected) => {
     if (!stillSelected) return;
     renderDetailMeta(tour); // these metrics arrive only with the detail
