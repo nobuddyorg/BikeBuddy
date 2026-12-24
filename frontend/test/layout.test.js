@@ -4,6 +4,7 @@ import {
   initialFocusIndex,
   mapExpandControl,
   mapExpandTransition,
+  menuTop,
 } from '../src/lib/layout.js';
 
 describe('centeredLeft', () => {
@@ -17,6 +18,18 @@ describe('centeredLeft', () => {
     expect(
       centeredLeft({ containerLeft: 0, containerWidth: 200, elementWidth: 300, minimumLeft: 16 }),
     ).toBe(16);
+  });
+});
+
+describe('menuTop', () => {
+  const menu = { buttonBottom: 100, offset: 6, menuHeight: 200, edgeMargin: 16 };
+
+  it('places the menu below its button', () => {
+    expect(menuTop({ ...menu, viewportHeight: 800 })).toBe(106);
+  });
+
+  it('moves it up as far as a low window needs, clear of the edge', () => {
+    expect(menuTop({ ...menu, viewportHeight: 300 })).toBe(84);
   });
 });
 

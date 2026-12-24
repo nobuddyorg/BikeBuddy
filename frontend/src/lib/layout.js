@@ -4,6 +4,11 @@ export function centeredLeft({ containerLeft, containerWidth, elementWidth, mini
   return Math.max(minimumLeft, containerLeft + (containerWidth - elementWidth) / 2);
 }
 
+// Below its button, or as far up as a low window needs to show all of it.
+export function menuTop({ buttonBottom, offset, menuHeight, viewportHeight, edgeMargin }) {
+  return Math.min(buttonBottom + offset, viewportHeight - menuHeight - edgeMargin);
+}
+
 // A dialog's first focusable is its close button; focus starts on the control after it.
 export function initialFocusIndex(focusableCount) {
   return focusableCount > 1 ? 1 : 0;
