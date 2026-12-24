@@ -213,10 +213,10 @@ and compute:
 - **100 uploads an hour** per rider, tours and photos together
   (`lib/rateLimit.js`): a token bucket, so a tour with its 20 photos goes up at
   once. It lives in each instance's memory, so with N instances a rider could
-  get up to N times that; `maximum_instance_count` (10) bounds N. A shared
+  get up to N times that; `maximum_instance_count` (2) bounds N. A shared
   store (Cosmos, Redis) would make it exact at a cost per upload that this
   scale does not need.
-- The platform ceiling: at most 10 Flex instances, and a budget that stops the
+- The platform ceiling: at most 2 Flex instances, and a budget that stops the
   Function App once the month's actual spend reaches it
   ([infrastructure.md](../how-to/infrastructure.md#budget-stop)).
 

@@ -57,7 +57,7 @@ variables {
 run "scaling_is_capped" {
   command = plan
   assert {
-    condition     = azurerm_function_app_flex_consumption.main.maximum_instance_count <= 10
+    condition     = azurerm_function_app_flex_consumption.main.maximum_instance_count <= 2
     error_message = "maximum_instance_count is the hard cost ceiling (#549); raising it is a cost decision."
   }
 }

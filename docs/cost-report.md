@@ -50,8 +50,11 @@ The on-demand meters include a monthly free grant of **250,000 executions** and
 **100,000 GB-seconds** per subscription. Each API call is one short execution;
 light use is a few thousand executions a month. Cold starts are acceptable for
 this app. The plan and instance memory are set in `infrastructure/functions.tf`,
-and `maximum_instance_count` caps the scale-out at 10 instances (#549): the hard
-ceiling on what a burst of traffic can cost per hour.
+and `maximum_instance_count` caps the scale-out at 2 instances (#549), about 32
+requests at once: the hard ceiling on what a burst of traffic can cost. Both
+running around the clock would come to roughly €8 a day (calculated, not seen on
+a bill), so the [budget stop](#budget-alert) is still needed; Azure's cost data
+arrives late, so it can act a day or two after the spending.
 
 ### Cosmos DB — ~€0–1 (Serverless)
 
