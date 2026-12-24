@@ -542,12 +542,19 @@ token's `sub`) it belongs to, in a `deletions` container. A **scheduled GitHub
 Action** (`process-deletions.yml`) then purges that app user's data again and
 deletes the user from the External ID tenant via Graph.
 
-Until the job runs, the identity still signs in. So that nothing can be created
+Until the job runs, the identity still signs in, and an access token already
+issued counts for up to about an hour and a half after the identity is gone,
+since the API checks it without asking Entra. So that nothing can be created
 that no process would ever delete (#538), `GetMe`, `UpdateProfile`,
 `UploadTour` and `CreatePlan` answer **410** (`errors.accountDeleted`) to a
 caller whose object id is queued, and the frontend signs that session out. The job's second purge
 (`lib/accountPurge.js`, the same code the API runs) catches what the API's first
 one missed: a partial failure, or a write from another device in between.
+
+The entry therefore stays queued after the identity is deleted, and only a
+later run that finds it gone (Graph answers 404) purges once more and removes
+it, normally a day later. Two real runs within that hour and a half, the second
+started by hand, would remove it too early.
 
 Why out-of-band: deleting a directory user needs a tenant-wide
 `User.ReadWrite.All` Graph credential. Keeping that **only in CI** (never in the
@@ -578,14 +585,15 @@ fakes; a change to it is security-relevant):
   and remove the entry, or ask the user to delete the account again.
 - The `userId` is purged before the Graph call; the identity is deleted and
   the entry removed only when the purge succeeded.
-- A Graph 204 or 404 removes the queue entry, so a re-run is idempotent; a 5xx,
-  429 or network error keeps it for the next run and fails this one. One
-  failing id never stops the others.
+- A Graph 404 removes the queue entry; a 204 keeps it for the next run, which
+  gets the 404, so a re-run is idempotent. A 5xx, 429 or network error keeps it
+  too and fails this run. One failing id never stops the others.
 - Logs carry counts and a hash per id (`id#` and 8 hex digits of its SHA-256),
   never an object id, a part of one or an app user id, not even inside an error
   message (#570). Entra keeps a deleted user in its recycle bin for 30 days;
   the privacy notice says so.
-- `--dry-run` lists what a real run would do without Graph credentials; manual
+- `--dry-run` lists what a real run would do without Graph credentials, so it
+  cannot tell an identity still to delete from one already gone; manual
   runs of `process-deletions.yml` default to it (input `dry_run`), the daily
   cron runs for real, and runs never overlap.
 

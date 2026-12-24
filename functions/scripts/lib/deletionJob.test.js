@@ -182,18 +182,19 @@ describe('createAppUsers', () => {
 });
 
 describe('processDeletions', () => {
-  it('deletes each queued user and removes its entry on 204 and on 404', async () => {
+  // Access tokens outlive the identity: while the entry is there, the API answers them 410.
+  it('deletes each queued user, removing only the entry whose identity was already gone', async () => {
     const { outcome, queue, graph, log } = await runReal({
       entries: [queued(USER_A), queued(USER_B)],
       statusFor: (id) => (id === USER_A ? 204 : 404),
     });
 
     expect(graph.deletedIds()).toEqual([USER_A, USER_B]);
-    expect(queue.documents).toEqual([]);
+    expect(queue.documents.map(({ id }) => id)).toEqual([USER_A]);
     expect(outcome).toEqual({ deleted: 1, alreadyGone: 1, failed: 0, rejected: 0 });
     expect(log.lines).toEqual([
-      `${idHash(USER_A)}: deleted`,
-      `${idHash(USER_B)}: already gone`,
+      `${idHash(USER_A)}: deleted, stays queued until the next run finds it gone`,
+      `${idHash(USER_B)}: already gone, removed from the queue`,
       'Done: 1 deleted, 1 already gone, 0 failed, 0 rejected.',
     ]);
   });
@@ -203,7 +204,7 @@ describe('processDeletions', () => {
     const { outcome, queue, graph } = await runReal({ entries: [...hostile, queued(USER_A)] });
 
     expect(graph.deletedIds()).toEqual([USER_A]);
-    expect(queue.documents.map(({ id }) => id)).toEqual(hostile.map(({ id }) => id));
+    expect(queue.documents.map(({ id }) => id)).toEqual([...hostile.map(({ id }) => id), USER_A]);
     expect(outcome).toEqual({ deleted: 1, alreadyGone: 0, failed: 0, rejected: 4 });
   });
 
@@ -215,7 +216,7 @@ describe('processDeletions', () => {
 
     expect(graph.deletedIds()).toEqual([USER_B]);
     expect(purgeAccount).toHaveBeenCalledTimes(1);
-    expect(queue.documents.map(({ id }) => id)).toEqual([USER_A]);
+    expect(queue.documents.map(({ id }) => id)).toEqual([USER_A, USER_B]);
     expect(outcome).toEqual({ deleted: 1, alreadyGone: 0, failed: 0, rejected: 1 });
     expect(log.lines).toContain(
       `${idHash(USER_A)}: rejected, stays queued ` +
@@ -261,23 +262,23 @@ describe('processDeletions', () => {
     async (status) => {
       const { outcome, queue, graph } = await runReal({
         entries: [queued(USER_A), queued(USER_B)],
-        statusFor: (id) => (id === USER_A ? status : 204),
+        statusFor: (id) => (id === USER_A ? status : 404),
       });
 
       expect(graph.deletedIds()).toEqual([USER_A, USER_B]);
       expect(queue.documents.map(({ id }) => id)).toEqual([USER_A]);
-      expect(outcome).toEqual({ deleted: 1, alreadyGone: 0, failed: 1, rejected: 0 });
+      expect(outcome).toEqual({ deleted: 0, alreadyGone: 1, failed: 1, rejected: 0 });
     },
   );
 
   it('counts a network error as a failure and carries on', async () => {
     const { outcome, queue } = await runReal({
       entries: [queued(USER_A), queued(USER_B)],
-      statusFor: (id) => (id === USER_A ? new TypeError('fetch failed') : 204),
+      statusFor: (id) => (id === USER_A ? new TypeError('fetch failed') : 404),
     });
 
     expect(queue.documents.map(({ id }) => id)).toEqual([USER_A]);
-    expect(outcome).toEqual({ deleted: 1, alreadyGone: 0, failed: 1, rejected: 0 });
+    expect(outcome).toEqual({ deleted: 0, alreadyGone: 1, failed: 1, rejected: 0 });
   });
 
   it('counts a failed check of the app user as a failure, deleting nothing', async () => {
@@ -312,7 +313,7 @@ describe('processDeletions', () => {
       );
       await adapter.remove(id);
     });
-    const graph = fakeGraphFetch();
+    const graph = fakeGraphFetch(() => 404);
 
     const outcome = await processDeletions({
       queue: { listIds: adapter.listIds, appUserOf: adapter.appUserOf, remove },
@@ -323,7 +324,7 @@ describe('processDeletions', () => {
     });
 
     expect(graph.deletedIds()).toEqual([USER_A, USER_B]);
-    expect(outcome).toEqual({ deleted: 2, alreadyGone: 0, failed: 0, rejected: 0 });
+    expect(outcome).toEqual({ deleted: 0, alreadyGone: 2, failed: 0, rejected: 0 });
   });
 
   it('counts a failed queue removal as a failure, logging neither id', async () => {
@@ -339,12 +340,12 @@ describe('processDeletions', () => {
     const outcome = await processDeletions({
       queue: { listIds: adapter.listIds, appUserOf: adapter.appUserOf, remove },
       appUsers: createAppUsers(usersOf().container),
-      graph: createGraphClient({ fetch: fakeGraphFetch().fetch, ...CREDENTIALS }),
+      graph: createGraphClient({ fetch: fakeGraphFetch(() => 404).fetch, ...CREDENTIALS }),
       purgeAccount: vi.fn(),
       log,
     });
 
-    expect(outcome).toEqual({ deleted: 1, alreadyGone: 0, failed: 1, rejected: 0 });
+    expect(outcome).toEqual({ deleted: 0, alreadyGone: 1, failed: 1, rejected: 0 });
     expect(log.lines).toContain(
       `${idHash(USER_A)}: failed, stays queued for the next run ` +
         `(Request to docs/${idHash(USER_A)} for ${idHash(userId)} timed out)`,
@@ -368,7 +369,6 @@ describe('processDeletions', () => {
 
     expect(order).toEqual(['purge sub-a_1', `graph ${USER_A}`]);
     expect(outcome.deleted).toBe(1);
-    expect(queue.documents).toEqual([]);
   });
 
   it('keeps the identity and the entry when the purge fails, for the next run', async () => {
@@ -384,20 +384,26 @@ describe('processDeletions', () => {
     expect(queue.documents.map(({ id }) => id)).toEqual([USER_A]);
   });
 
-  it('is idempotent: a second run finds nothing left to do', async () => {
-    const first = await runReal({ entries: [queued(USER_A)] });
-    const graph = fakeGraphFetch();
+  it('is idempotent: the next run purges what came in late, removes the entry and leaves nothing', async () => {
+    const { queue } = await runReal({ entries: [queued(USER_A)] });
+    const purgeAccount = vi.fn();
+    const runAgain = () => {
+      const graph = fakeGraphFetch(() => 404);
+      return processDeletions({
+        queue: createDeletionQueue(queue.container),
+        appUsers: createAppUsers(usersOf().container),
+        graph: createGraphClient({ fetch: graph.fetch, ...CREDENTIALS }),
+        purgeAccount,
+        log: recordingLog(),
+      });
+    };
 
-    const outcome = await processDeletions({
-      queue: createDeletionQueue(first.queue.container),
-      appUsers: createAppUsers(usersOf().container),
-      graph: createGraphClient({ fetch: graph.fetch, ...CREDENTIALS }),
-      purgeAccount: vi.fn(),
-      log: recordingLog(),
-    });
+    expect(await runAgain()).toEqual({ deleted: 0, alreadyGone: 1, failed: 0, rejected: 0 });
+    expect(purgeAccount.mock.calls).toEqual([[queued(USER_A).userId]]);
+    expect(queue.documents).toEqual([]);
 
-    expect(outcome).toEqual({ deleted: 0, alreadyGone: 0, failed: 0, rejected: 0 });
-    expect(graph.calls).toEqual([]);
+    expect(await runAgain()).toEqual({ deleted: 0, alreadyGone: 0, failed: 0, rejected: 0 });
+    expect(purgeAccount).toHaveBeenCalledTimes(1);
   });
 
   it('logs counts and hashes, never an object id or a part of one', async () => {
@@ -408,8 +414,8 @@ describe('processDeletions', () => {
 
     expect(log.lines).toEqual([
       '1 queued id(s) are not GUIDs: left in the queue, never sent to Graph.',
-      `${idHash(USER_A)}: deleted`,
-      `${idHash(USER_B)}: already gone`,
+      `${idHash(USER_A)}: deleted, stays queued until the next run finds it gone`,
+      `${idHash(USER_B)}: already gone, removed from the queue`,
       `${idHash(USER_C)}: failed, stays queued for the next run (Graph delete failed with status 500)`,
       'Done: 1 deleted, 1 already gone, 1 failed, 1 rejected.',
     ]);
@@ -436,11 +442,11 @@ describe('planDeletions', () => {
     expect(outcome).toEqual({ deleted: 0, alreadyGone: 0, failed: 0, rejected: 3 });
     expect(log.lines).toEqual([
       '1 queued id(s) are not GUIDs: left in the queue, never sent to Graph.',
-      `Would purge the app data of and delete ${idHash(USER_A)}`,
+      `Would purge the app data of ${idHash(USER_A)}, then delete it or, if already gone, clear its entry`,
       `Would reject ${idHash(USER_B)}: it names no app user, so nothing shows the API queued it`,
       `Would reject ${idHash(USER_C)}: ` +
         'its app user still has a document, so the API did not delete it',
-      'Dry run, nothing changed: 1 would be deleted, 3 rejected.',
+      'Dry run, nothing changed: 1 would be deleted or cleared, 3 rejected.',
     ]);
   });
 });
@@ -469,8 +475,11 @@ describe('runDeletionJob', () => {
     return { exitCode, queue, graph, log, openDeletionsContainer };
   }
 
-  it('drains the queue and exits 0', async () => {
-    const { exitCode, queue, graph } = run({ entries: [queued(USER_A), queued(USER_B)] });
+  it('drains the queue of identities already gone and exits 0', async () => {
+    const { exitCode, queue, graph } = run({
+      entries: [queued(USER_A), queued(USER_B)],
+      statusFor: () => 404,
+    });
 
     await expect(exitCode).resolves.toBe(0);
     expect(graph.deletedIds()).toEqual([USER_A, USER_B]);

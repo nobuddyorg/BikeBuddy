@@ -25,6 +25,7 @@ const forActiveUser = randomUUID();
 const OURS = [queuedByApi, withoutAppUser, forActiveUser];
 
 let active;
+let leavingApi;
 
 beforeAll(async () => {
   // db.js reads the emulator the host was started against; the guard refuses anything else.
@@ -35,7 +36,7 @@ beforeAll(async () => {
   const harness = await connectHarness();
 
   const leaving = randomUUID();
-  const leavingApi = harness.withToken(
+  leavingApi = harness.withToken(
     harness.tokens.tokenFor({ userId: leaving, claims: { oid: queuedByApi } }),
   );
   expect((await leavingApi.request('/me')).status).toBe(200);
@@ -63,10 +64,8 @@ function ownQueue() {
   };
 }
 
-test('deletes the identity the API queued and rejects the other two', async () => {
-  const graph = fakeGraphFetch();
-
-  const outcome = await processDeletions({
+const runJob = (graph) =>
+  processDeletions({
     queue: ownQueue(),
     appUsers: createAppUsers(db.usersContainer()),
     graph: createGraphClient({ fetch: graph.fetch, ...CREDENTIALS }),
@@ -83,10 +82,24 @@ test('deletes the identity the API queued and rejects the other two', async () =
     log: quietLog,
   });
 
+test('deletes the identity the API queued and rejects the other two', async () => {
+  const graph = fakeGraphFetch();
+
+  const outcome = await runJob(graph);
+
   expect(outcome).toEqual({ deleted: 1, alreadyGone: 0, failed: 0, rejected: 2 });
   expect(graph.deletedIds()).toEqual([queuedByApi]);
-  const remaining = await ownQueue().listIds();
-  expect(remaining.sort()).toEqual([withoutAppUser, forActiveUser].sort());
   // The rejected entry's app user keeps everything.
   expect((await active.api.request('/me')).status).toBe(200);
+});
+
+test('refuses the deleted rider, whose access token still counts, until a later run finds the identity gone', async () => {
+  expect((await leavingApi.request('/me')).status).toBe(410);
+  expect((await leavingApi.uploadTour({ name: 'From a second device' })).status).toBe(410);
+
+  const outcome = await runJob(fakeGraphFetch(() => 404));
+
+  expect(outcome).toEqual({ deleted: 0, alreadyGone: 1, failed: 0, rejected: 2 });
+  const remaining = await ownQueue().listIds();
+  expect(remaining.sort()).toEqual([withoutAppUser, forActiveUser].sort());
 });
