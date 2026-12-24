@@ -1,9 +1,7 @@
 // @ts-check
 'use strict';
 
-// Required on first call: the worker loads every function, and sharp was 42 of its 434 ms of require (#578).
-/** @type {(...args: Parameters<typeof import('sharp')>) => import('sharp').Sharp} */
-const sharp = (...args) => require('sharp')(...args);
+const { decodeImage } = require('./decodeImage');
 
 const MAX_WIDTH = 2000;
 const FULL_QUALITY = 82;
@@ -12,24 +10,17 @@ const FULL_QUALITY = 82;
 const THUMBNAIL_WIDTH = 320;
 const THUMBNAIL_QUALITY = 70;
 
-// Bounds the decode memory of a crafted upload, far below sharp's ~268 megapixel default.
-const MAX_INPUT_PIXELS = 100_000_000;
+const encodeAs =
+  (/** @type {{ width: number, quality: number }} */ { width, quality }) =>
+  (/** @type {Buffer} */ buffer, /** @type {number | undefined} */ maxInputPixels = undefined) =>
+    decodeImage(buffer, {
+      maxInputPixels,
+      read: (image) =>
+        image.rotate().resize({ width, withoutEnlargement: true }).jpeg({ quality }).toBuffer(),
+    });
 
-async function resizeImage(buffer, maxInputPixels = MAX_INPUT_PIXELS) {
-  return sharp(buffer, { limitInputPixels: maxInputPixels })
-    .rotate()
-    .resize({ width: MAX_WIDTH, withoutEnlargement: true })
-    .jpeg({ quality: FULL_QUALITY })
-    .toBuffer();
-}
-
-async function resizeThumbnail(buffer, maxInputPixels = MAX_INPUT_PIXELS) {
-  return sharp(buffer, { limitInputPixels: maxInputPixels })
-    .rotate()
-    .resize({ width: THUMBNAIL_WIDTH, withoutEnlargement: true })
-    .jpeg({ quality: THUMBNAIL_QUALITY })
-    .toBuffer();
-}
+const resizeImage = encodeAs({ width: MAX_WIDTH, quality: FULL_QUALITY });
+const resizeThumbnail = encodeAs({ width: THUMBNAIL_WIDTH, quality: THUMBNAIL_QUALITY });
 
 // Both from the original, so the thumbnail never compounds a second lossy encode.
 async function resizeVariants(buffer) {

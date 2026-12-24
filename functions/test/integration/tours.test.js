@@ -3,6 +3,7 @@
 const { randomUUID } = require('node:crypto');
 const { UUID_PATTERN, ISO_TIMESTAMP_PATTERN, SAMPLE_GPX } = require('./api');
 const { connectHarness } = require('./harness');
+const sharp = require('sharp');
 const { plainJpeg } = require('../fixtures/jpegs');
 
 let rider;
@@ -134,6 +135,20 @@ describe('tours HTTP lifecycle', () => {
     expect(refusals).toEqual(Array(3).fill({ error: 'errors.tourImageLimit' }));
     expect((await rider.api.readJson(`/tours/${tourId}`)).images).toHaveLength(20);
   }, 60_000);
+
+  it('refuses a photo that was cut off on the way with its own text, and keeps the tour as it was', async () => {
+    const tourId = await rider.api.createTour({ name: `Cut off ${randomUUID()}` });
+    const background = { r: 1, g: 2, b: 3 };
+    const whole = await sharp({ create: { width: 400, height: 400, channels: 3, background } })
+      .jpeg()
+      .toBuffer();
+
+    const response = await rider.api.uploadImage({ tourId, jpeg: whole.subarray(0, 700) });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'errors.imageUnreadable' });
+    expect((await rider.api.readJson(`/tours/${tourId}`)).images).toEqual([]);
+  });
 
   it('rejects an edit with a body that is not JSON with 400', async () => {
     const tourId = await rider.api.createTour({ name: `Edit ${randomUUID()}` });

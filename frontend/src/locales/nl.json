@@ -227,6 +227,7 @@
   "errors.gpxSize": "Bestand overschrijdt de limiet van {maxMegabytes} MB.",
   "errors.gpxNoTrack": "Dit GPX-bestand bevat geen track- of routepunten.",
   "errors.imageType": "Alleen JPEG- of PNG-afbeeldingen worden geaccepteerd.",
+  "errors.imageUnreadable": "Deze foto is beschadigd of te groot.",
   "errors.imageSize": "Afbeelding overschrijdt de limiet van {maxMegabytes} MB.",
   "errors.tooManyImages": "Selecteer maximaal {max} foto's tegelijk.",
   "errors.tourImageLimit": "Deze rit heeft al het maximum van {max} foto's.",

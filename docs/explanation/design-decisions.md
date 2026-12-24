@@ -102,6 +102,10 @@ short-lived **SAS URLs** rather than public containers.
   #466 fall back to the full image.
 - The 100-megapixel input limit sits far below `sharp`'s ~268 MP default, so a
   decompression bomb is refused before it allocates.
+- A photo `sharp` cannot decode, damaged or over that limit, answers
+  `400 errors.imageUnreadable`, and its tile offers no retry. A decode that ran
+  out of memory stays a 500: it is no fault of the photo, and the failure alert
+  should count it.
 - Multipart bodies are streamed with a byte limit instead of read with
   `arrayBuffer()`: `Content-Length` can be absent or attacker-controlled. HTTP
   streaming is on (`app.setup({ enableHttpStream: true })` in

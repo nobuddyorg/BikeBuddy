@@ -14,6 +14,7 @@ const ERROR_KEYS = Object.freeze({
   noFile: 'errors.noFile',
   fileSize: 'errors.fileSize',
   imageType: 'errors.imageType',
+  imageUnreadable: 'errors.imageUnreadable',
   tourImageLimit: 'errors.tourImageLimit',
   gpxInvalid: 'errors.gpxInvalid',
   gpxNoTrack: 'errors.gpxNoTrack',

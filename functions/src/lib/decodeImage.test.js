@@ -1,0 +1,44 @@
+'use strict';
+
+const { UnreadableImageError, decodeImage } = require('./decodeImage');
+const { plainJpeg } = require('../../test/fixtures/jpegs');
+
+const readMetadata = (image) => image.metadata();
+
+describe('decodeImage', () => {
+  it('answers with what is read from the image', async () => {
+    expect(await decodeImage(await plainJpeg(), { read: readMetadata })).toMatchObject({
+      format: 'jpeg',
+      width: 8,
+    });
+  });
+
+  it('calls bytes sharp cannot read an unreadable image, and keeps the reason', async () => {
+    const decoding = decodeImage(Buffer.from('not an image'), { read: readMetadata });
+
+    await expect(decoding).rejects.toBeInstanceOf(UnreadableImageError);
+    await expect(decoding).rejects.toMatchObject({
+      name: 'UnreadableImageError',
+      message: expect.stringContaining('unsupported image format'),
+      cause: expect.any(Error),
+    });
+  });
+
+  it('calls an image of more pixels than allowed unreadable', async () => {
+    const buffer = await plainJpeg();
+
+    await expect(
+      decodeImage(buffer, { read: readMetadata, maxInputPixels: 63 }),
+    ).rejects.toBeInstanceOf(UnreadableImageError);
+    expect(await decodeImage(buffer, { read: readMetadata, maxInputPixels: 64 })).toBeDefined();
+  });
+
+  it('passes on that the server ran out of memory, which is no fault of the image', async () => {
+    const outOfMemory = new Error('VipsJpeg: Insufficient Memory (case 4)');
+    const read = async () => {
+      throw outOfMemory;
+    };
+
+    await expect(decodeImage(await plainJpeg(), { read })).rejects.toBe(outOfMemory);
+  });
+});

@@ -7,6 +7,7 @@ const blobStorage = require('../lib/blobStorage');
 const system = require('../lib/system');
 const { loadOwnedTour } = require('../lib/ownedTour');
 const { parseMultipart } = require('../lib/parseMultipart');
+const { UnreadableImageError } = require('../lib/decodeImage');
 const { resizeVariants } = require('../lib/resizeImage');
 const { extractGps } = require('../lib/extractGps');
 const { imageBlobName, thumbnailBlobName } = require('../lib/blobNames');
@@ -33,6 +34,18 @@ async function readImageUpload(request, parseFile) {
     return { response: error(400, ERROR_KEYS.imageType) };
   }
   return { file };
+}
+
+// Only the original still has EXIF; nothing mutates the buffer, so both read it at once.
+async function decodePhoto(buffer, { readGps, resize }) {
+  try {
+    const [gps, variants] = await Promise.all([readGps(buffer), resize(buffer)]);
+    return { gps, variants };
+  } catch (decodeError) {
+    if (!(decodeError instanceof UnreadableImageError)) throw decodeError;
+    console.warn(`upload: unreadable photo (${decodeError.message})`);
+    return { response: error(400, ERROR_KEYS.imageUnreadable) };
+  }
 }
 
 const deleteVariants = (container, blobName) =>
@@ -150,11 +163,9 @@ async function uploadImage(
   const upload = await readImageUpload(request, parseFile);
   if (upload.response) return upload.response;
 
-  // Only the original still has EXIF; nothing mutates the buffer, so both read it at once.
-  const [gps, variants] = await Promise.all([
-    readGps(upload.file.buffer),
-    resize(upload.file.buffer),
-  ]);
+  const photo = await decodePhoto(upload.file.buffer, { readGps, resize });
+  if (photo.response) return photo.response;
+  const { gps, variants } = photo;
   // What is stored, not what was sent: the original is never kept.
   const bytes = variants.full.length + variants.thumbnail.length;
   const overQuota = await refuseOverQuota({ userId, toursContainer, adding: { tours: 0, bytes } });

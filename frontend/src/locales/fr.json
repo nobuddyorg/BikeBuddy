@@ -227,6 +227,7 @@
   "errors.gpxSize": "Le fichier dépasse la limite de {maxMegabytes} Mo.",
   "errors.gpxNoTrack": "Ce fichier GPX ne contient aucun point de trace ni d'itinéraire.",
   "errors.imageType": "Seules les images JPEG ou PNG sont acceptées.",
+  "errors.imageUnreadable": "Cette photo est endommagée ou trop grande.",
   "errors.imageSize": "L'image dépasse la limite de {maxMegabytes} Mo.",
   "errors.tooManyImages": "Sélectionne au maximum {max} photos à la fois.",
   "errors.tourImageLimit": "Cette sortie a déjà atteint le maximum de {max} photos.",

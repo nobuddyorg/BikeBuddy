@@ -2,6 +2,7 @@
 
 const sharp = require('sharp');
 const { uploadImage } = require('./index');
+const { UnreadableImageError } = require('../lib/decodeImage');
 const { createRateLimiter } = require('../lib/rateLimit');
 const { fakeToursContainer, cosmosError } = require('../../test/fakes/cosmosContainer');
 const { fakeImagesContainer } = require('../../test/fakes/blobContainer');
@@ -101,6 +102,52 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
       expiresOn: SAS_EXPIRES_AT,
     });
     expect(signedUrlParts(thumbUrl).path).toBe(`/tour-images/${THUMBNAIL_BLOB}`);
+  });
+
+  describe('a photo that cannot be read', () => {
+    /** A photo without its last bytes, as after an upload cut off on the way. */
+    const cutOff = async () =>
+      (
+        await sharp({ create: { width: 50, height: 50, channels: 3, background: '#123' } })
+          .jpeg()
+          .toBuffer()
+      ).subarray(0, -12);
+    beforeEach(() => vi.spyOn(console, 'warn').mockImplementation(() => {}));
+    afterEach(() => vi.restoreAllMocks());
+
+    it('answers 400 with its own text, stores nothing and logs why', async () => {
+      const { images, run, storedImages } = setUp();
+
+      const response = await run(TOUR_ID, {
+        parseFile: fileOf(await cutOff()),
+        resize: undefined,
+        readGps: undefined,
+      });
+
+      expect(response).toEqual({ status: 400, jsonBody: { error: 'errors.imageUnreadable' } });
+      expect(images.calls).toEqual([]);
+      expect(storedImages()).toEqual([]);
+      expect(console.warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringMatching(/^upload: unreadable photo \(VipsJpeg: premature end/),
+      );
+    });
+
+    it('answers the same when only its position could not be read', async () => {
+      const readGps = async () => {
+        throw new UnreadableImageError('bad header');
+      };
+
+      expect((await setUp({ readGps }).run()).jsonBody.error).toBe('errors.imageUnreadable');
+    });
+
+    it('passes on any other failure of the resize', async () => {
+      const failure = new Error('out of memory');
+      const resize = async () => {
+        throw failure;
+      };
+
+      await expect(setUp({ resize }).run()).rejects.toBe(failure);
+    });
   });
 
   it('resizes and reads GPS for real when no overrides are given', async () => {

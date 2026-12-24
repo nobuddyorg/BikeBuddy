@@ -227,6 +227,7 @@
   "errors.gpxSize": "Datei überschreitet das {maxMegabytes}-MB-Limit.",
   "errors.gpxNoTrack": "Diese GPX-Datei enthält keine Track- oder Routenpunkte.",
   "errors.imageType": "Nur JPEG- oder PNG-Bilder werden akzeptiert.",
+  "errors.imageUnreadable": "Dieses Foto ist beschädigt oder zu groß.",
   "errors.imageSize": "Bild überschreitet das {maxMegabytes}-MB-Limit.",
   "errors.tooManyImages": "Wähle maximal {max} Fotos gleichzeitig aus.",
   "errors.tourImageLimit": "Diese Tour hat bereits die maximale Anzahl von {max} Fotos.",

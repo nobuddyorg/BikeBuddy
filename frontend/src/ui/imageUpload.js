@@ -16,7 +16,8 @@ import {
 const t = i18n.t;
 
 const UPLOAD_CONCURRENCY = 3;
-const UNREADABLE_RESPONSE = 'errors.uploadUnreadable';
+// The first was stored, so a retry would upload it twice; the second fails the same way every time.
+const FINAL_FAILURES = ['errors.uploadUnreadable', 'errors.imageUnreadable'];
 
 function createPendingImageTile({ file, onRetry }) {
   const tile = document.createElement('figure');
@@ -68,8 +69,7 @@ async function uploadOne({ job, tour }) {
     job.tile.setDone(image);
     renderPins(); // a geotagged photo adds a marker
   } catch (error) {
-    // The photo was stored; a retry would upload it a second time.
-    if (error.message === UNREADABLE_RESPONSE) job.tile.setError(t(UNREADABLE_RESPONSE));
+    if (FINAL_FAILURES.includes(error.message)) job.tile.setError(t(error.message));
     else job.tile.setRetryableError(i18n.tApi(error.message));
   }
 }
