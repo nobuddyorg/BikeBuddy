@@ -1,0 +1,59 @@
+/* What stays in view while planning: the phone's map and what the route search has to say. */
+
+/* The phone shows map and stops together: the map stays put while the stops scroll below it. */
+@media (max-width: 768px) {
+  /* Keeps a focused control out from under the map. */
+  html:has(.app-layout.planning) {
+    scroll-padding-top: calc(var(--navbar-height) + 45vh);
+  }
+
+  .app-layout.planning .map-container {
+    display: block;
+    flex: none;
+    order: -1;
+    position: sticky;
+    top: var(--navbar-height);
+    height: 45vh;
+    z-index: 1;
+  }
+
+  .planner-panel {
+    width: 100%;
+    border-right: none;
+    overflow: visible;
+  }
+}
+
+/*
+ * Both follow the settings, out of sight below the stops while a phone's map is tapped. Until
+ * scrolled to they stand at the lower edge.
+ */
+.planner-busy:has(> :not(.hidden)),
+.planner-group:has(> #planner-error:not(.hidden)) {
+  position: sticky;
+  /* Over the panel's own padding, which would show a strip of what scrolls. */
+  bottom: -20px;
+  z-index: 1;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  /* Fades what scrolls beneath, and does not show in place. */
+  background: linear-gradient(transparent, var(--color-surface) 12px);
+}
+
+.planner-group:has(> #planner-error:not(.hidden)) {
+  margin-block: 0 -12px;
+  padding-block: 24px 12px;
+}
+
+/* Keeps a focused control out from under the error; the search is over before that matters. */
+:is(html, .planner-panel):has(#planner-error:not(.hidden)) {
+  scroll-padding-bottom: 140px;
+}
+
+/* There the page scrolls, not the panel. */
+@media (max-width: 768px) {
+  .planner-busy:has(> :not(.hidden)),
+  .planner-group:has(> #planner-error:not(.hidden)) {
+    bottom: 0;
+  }
+}

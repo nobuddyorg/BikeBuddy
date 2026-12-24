@@ -89,9 +89,8 @@
   display: none;
 }
 
-/* The credit and the busy line hold text alone, which :has() cannot see. */
-.planner-group.planner-hint,
-.planner-group.planner-busy {
+/* The credit holds text alone, which :has() cannot see. */
+.planner-group.planner-hint {
   display: block;
 }
 
@@ -292,16 +291,6 @@
   accent-color: var(--color-primary);
 }
 
-/* Busy line and figures share one place. */
-.planner-answer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.planner-answer > * {
-  grid-area: 1 / 1;
-}
-
 .planner-answer > .pending {
   visibility: hidden;
 }
@@ -319,6 +308,13 @@
 .planner-busy {
   color: var(--color-text-muted);
   font-size: 13px;
+}
+
+/* Lies over the figures' place, which is kept free for them. */
+.planner-busy:has(> :not(.hidden)) {
+  height: calc(32px + 1.5em);
+  margin-bottom: calc(-32px - 1.5em);
+  padding-top: 24px;
 }
 
 .planner-busy .spinner {
@@ -344,28 +340,4 @@
   font-size: 13px;
   font-weight: 700;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
-}
-
-/* The phone shows map and stops together: the map stays put while the stops scroll below it. */
-@media (max-width: 768px) {
-  /* Keeps a focused control out from under the map. */
-  html:has(.app-layout.planning) {
-    scroll-padding-top: calc(var(--navbar-height) + 45vh);
-  }
-
-  .app-layout.planning .map-container {
-    display: block;
-    flex: none;
-    order: -1;
-    position: sticky;
-    top: var(--navbar-height);
-    height: 45vh;
-    z-index: 1;
-  }
-
-  .planner-panel {
-    width: 100%;
-    border-right: none;
-    overflow: visible;
-  }
 }

@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="css/tours-and-map.css" />
     <link rel="stylesheet" href="css/panels.css" />
     <link rel="stylesheet" href="css/planner.css" />
+    <link rel="stylesheet" href="css/planner-view.css" />
     <link rel="stylesheet" href="css/plans.css" />
     <link rel="stylesheet" href="css/profile.css" />
     <link rel="stylesheet" href="css/photos.css" />
@@ -452,12 +453,14 @@
             ></p>
           </div>
         </div>
-        <!-- Not a group: a live region stays in place while it is empty. -->
-        <div class="planner-answer" role="status">
-          <p id="planner-busy" class="planner-group planner-busy hidden">
+        <!-- Not groups: a live region stays in place while it is empty. -->
+        <div class="planner-busy" role="status">
+          <p id="planner-busy" class="hidden">
             <span class="spinner" aria-hidden="true"></span>
             <span data-i18n="planner.busy"></span>
           </p>
+        </div>
+        <div class="planner-answer" role="status">
           <div id="planner-result" class="planner-group hidden">
             <dl class="detail-meta">
               <div>

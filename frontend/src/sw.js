@@ -13,6 +13,7 @@ const PRECACHE_URLS = [
   'css/tours-and-map.css',
   'css/panels.css',
   'css/planner.css',
+  'css/planner-view.css',
   'css/plans.css',
   'css/profile.css',
   'css/photos.css',
