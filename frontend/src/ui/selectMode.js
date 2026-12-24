@@ -21,7 +21,7 @@ function toggle(ids, id) {
 }
 
 // Fitting the map to a selection would change which tours a list that follows the map shows.
-const showCheckedTours = () =>
+export const showCheckedTours = () =>
   listFollowsMap() ? redrawSelectedToursInPlace() : renderSelectedToursRoutes();
 const showEveryTour = () => (listFollowsMap() ? redrawAllRoutesInPlace() : renderAllRoutes());
 

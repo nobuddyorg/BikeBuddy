@@ -65,3 +65,12 @@ staticTest('leaving select mode lists no tour from out of view', async ({ on, pa
 
   await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
 });
+
+staticTest('closing the planner keeps the others in view listed', async ({ on, page }) => {
+  await on(page).planner.do.open();
+  await on(page).planner.do.close();
+  await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+  await page.clock.runFor(PAST_MAP_MOVE_MS);
+
+  await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
+});

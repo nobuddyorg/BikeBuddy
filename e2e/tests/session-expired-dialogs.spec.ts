@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { expect, json, mockPhoto, mockTour, staticTest } from '../fixtures/api-mocks';
+import { fakeEntra } from '../fixtures/fake-entra';
 import { gate, type On } from '../fixtures/planner-journeys';
 
 // A session that ends under an open dialog leaves a signed-out page that works.
@@ -126,4 +127,23 @@ staticTest('a photo and the question about it both close', async ({ on, page }) 
   await expectSignedOut(page, on);
   await expect(on(page).modal.confirm()).toBeHidden();
   await expect(on(page).modal.lightbox()).toBeHidden();
+});
+
+staticTest('the tour under the edit dialog opens again after signing in', async ({ on, page }) => {
+  await fakeEntra(page);
+  await page.route('**/api/v1/health', (route) => json(route, { body: { status: 'ok' } }));
+  await page.goto('/');
+  await on(page).main.locators.buttons.login.click();
+  await on(page).list.row('Alpine Loop').do.click();
+  await on(page).detail.do.openEdit();
+  const refused = `**/api/v1/tours/${ALPINE_LOOP.id}`;
+  await page.route(refused, refuse);
+  await on(page).modal.edit.do.submit();
+  await expectSignedOut(page, on);
+  await page.unroute(refused, refuse);
+
+  await on(page).main.locators.buttons.login.click();
+
+  await expect(on(page).detail.locators.name).toHaveText('Alpine Loop');
+  await expect(page).toHaveURL(/#\/tour\/11111111/);
 });

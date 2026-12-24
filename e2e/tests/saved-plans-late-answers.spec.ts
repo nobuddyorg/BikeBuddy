@@ -7,6 +7,7 @@ import {
   PLACES_URL,
   START,
   gate,
+  failReads,
   loseAnswersToChanges,
   loseAnswersToNewPlans,
   messagesIn,
@@ -218,6 +219,21 @@ staticTest.describe('a save', () => {
       await expect(locators.save.error).toBeHidden();
       await expect(locators.save.savedActions).toBeVisible();
       expect(planApi.stored().map(({ id, name }) => [id, name])).toEqual([[ALB.id, 'Alb by day']]);
+    });
+
+    staticTest('is none while the stored plan cannot be read', async ({ on, page, planApi }) => {
+      const { locators } = on(page).planner;
+      await renameUnanswered(page, on, planApi);
+      await on(page).planner.do.setName('Alb by day');
+      const readAgain = await failReads(page);
+      await on(page).planner.do.save();
+      await expect(locators.save.error).toHaveText(english['errors.network']);
+      await readAgain();
+
+      await on(page).planner.do.save();
+
+      await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+      expect(planApi.stored().map(({ name }) => name)).toEqual(['Alb by day']);
     });
 
     staticTest('hides no change of another device', async ({ on, page, planApi }) => {

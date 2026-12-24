@@ -121,6 +121,37 @@ describe('createPendingActions', () => {
     expect(commit).toHaveBeenCalledTimes(1);
   });
 
+  it('waits on a flush for a commit that runs already, and no longer once it has ended', async () => {
+    const { pendingActions, fire } = setUp();
+    let finish;
+    const commit = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    pendingActions.schedule({ commit, delayMs: 6000 });
+    fire();
+    const ended = vi.fn();
+
+    const flushed = pendingActions.flushAll().then(ended);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(ended).not.toHaveBeenCalled();
+    finish('deleted');
+    await flushed;
+
+    expect(ended).toHaveBeenCalledWith([{ status: 'fulfilled', value: 'deleted' }]);
+    expect(await pendingActions.flushAll()).toEqual([]);
+  });
+
+  it('ends a flush although a commit failed', async () => {
+    const { pendingActions } = setUp();
+    pendingActions.schedule({ commit: () => Promise.reject(new Error('offline')), delayMs: 6000 });
+
+    const [outcome] = await pendingActions.flushAll();
+
+    expect(outcome.status).toBe('rejected');
+  });
+
   it('names the keys of the actions still pending', () => {
     const { pendingActions } = setUp();
     const kept = pendingActions.schedule({ keys: ['a', 'b'], commit: vi.fn(), delayMs: 1 });

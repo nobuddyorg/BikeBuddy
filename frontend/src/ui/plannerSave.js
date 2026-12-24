@@ -127,8 +127,9 @@ async function changePlan({ id, updatedAt }, { body, sent }) {
   const change = await updatePlan(id, { plan: body, updatedAt });
   if (change.status !== CONFLICT) return change;
   // The newer version may be the rider's own, from a save whose answer got lost.
-  const { answer: stored } = await fetchPlan(id);
-  if (!stored || !sent.includes(planContent(stored))) return change;
+  const { answer: stored, ...failure } = await fetchPlan(id);
+  if (!stored) return failure;
+  if (!sent.includes(planContent(stored))) return change;
   return updatePlan(id, { plan: body, updatedAt: stored.updatedAt });
 }
 

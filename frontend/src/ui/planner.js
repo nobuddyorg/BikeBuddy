@@ -14,7 +14,8 @@ import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
 import { map, isMobileLayout, refreshMapSize } from './map.js';
-import { clearRouteLayer, renderSelectedToursRoutes } from './routes.js';
+import { clearRouteLayer } from './routes.js';
+import { showCheckedTours } from './selectMode.js';
 import { clearPins } from './pins.js';
 import { selectTour } from './tourPanel.js';
 import { openLayers, pushLayer, releaseLayer } from './router.js';
@@ -324,7 +325,7 @@ function closePlanner() {
   }
   dom.planRouteButton.focus();
   // The phone's map is off-screen again and loads its routes when it opens (#580).
-  if (!isMobileLayout()) renderSelectedToursRoutes();
+  if (!isMobileLayout()) showCheckedTours();
 }
 
 // Escape empties the search first.

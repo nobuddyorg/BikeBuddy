@@ -279,11 +279,11 @@ which the number of tours per rider bounds.
   closed within that window sends every pending delete at once, with
   `keepalive` requests, instead of losing it with the timer; an Undo after
   that says it is too late. Signing out sends them too, before the token goes,
-  and waits at most three seconds for the answers. If the session expires
-  instead, an Undo still stops the delete, but shows nothing until the rider
-  signs in again. A 404 counts as deleted (another tab was first),
-  and a tour list reloaded within the window leaves the pending tours out
-  (#559). Still best-effort: a browser killed outright sends nothing, and the
+  and waits at most ten seconds for the answers: of a delete too large for
+  that, the tours not sent yet stay. If the session expires instead, an Undo
+  still stops the delete, but shows nothing until the rider signs in again. A
+  404 counts as deleted (another tab was first), and a tour list reloaded
+  within the window leaves the pending tours out (#559). Still best-effort: a browser killed outright sends nothing, and the
   server has no soft delete.
 - Map tiles come from `tile.openstreetmap.org`: keyless, and within the OSMF
   tile usage policy for interactive viewing (attribution shown, a Referer

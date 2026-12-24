@@ -7,6 +7,7 @@ import {
   userMenu,
   uploadButton,
   profileButton,
+  signOutButton,
   pinToggle,
   detailPanel,
 } from './dom.js';
@@ -44,8 +45,8 @@ import { commitAllPending } from './undoableAction.js';
 import { announce, whenAnnounced, PLANS_CHANGED, SESSION_EXPIRED } from './events.js';
 
 const ACCOUNT_DELETED = 410;
-// Longer than a delete takes, short enough that a hanging server never keeps a rider signed in.
-const SIGN_OUT_COMMIT_WAIT_MS = 3000;
+// Enough for dozens of deletes, sent three at a time, and still an end if the server hangs.
+const SIGN_OUT_COMMIT_WAIT_MS = 10_000;
 
 const t = i18n.t;
 
@@ -247,6 +248,16 @@ export async function endLocalSession() {
 }
 
 export async function signOut() {
+  // It may wait a while, and a second click would not.
+  signOutButton.disabled = true;
+  try {
+    await leaveSession();
+  } finally {
+    signOutButton.disabled = false;
+  }
+}
+
+async function leaveSession() {
   forgetSignedIn();
   // Now, as an answer still on its way could end the session first and keep it for a next sign-in.
   discardPlan();

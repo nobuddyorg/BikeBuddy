@@ -11,12 +11,16 @@ import { createPausableTimer } from './pausableTimer.js';
 export function createPendingActions(clock) {
   /** @type {Map<{ keys: string[], commit: () => unknown }, ReturnType<typeof createPausableTimer>>} */
   const pending = new Map();
+  /** @type {Set<Promise<unknown>>} */
+  const running = new Set();
 
   // Its timer is cancelled here and on undo, so an entry commits at most once.
   function commitNow([entry, timer]) {
     timer.cancel();
     pending.delete(entry);
-    return entry.commit();
+    const run = Promise.resolve(entry.commit()).finally(() => running.delete(run));
+    running.add(run);
+    return run;
   }
 
   /**
@@ -46,8 +50,11 @@ export function createPendingActions(clock) {
 
   return {
     schedule,
-    /** Commits everything at once; resolves when all of it is done. */
-    flushAll: () => Promise.all([...pending].map(commitNow)),
+    /** Commits everything at once; resolves when all of it, and what ran before, has ended. */
+    flushAll: () => {
+      [...pending].forEach(commitNow);
+      return Promise.allSettled(running);
+    },
     /** Commits what is about any of these keys, and waits for it. @param {string[]} keys */
     flush: (keys) =>
       Promise.all(

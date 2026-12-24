@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 import { expect, json, mockTour, staticTest } from '../fixtures/api-mocks';
 import { accessTokenOf, fakeEntra } from '../fixtures/fake-entra';
+import { gate } from '../fixtures/planner-journeys';
 
 // The session ends while a delete still waits out its Undo window: signing out sends the delete,
 // and nothing of the rider comes back on the signed-out page.
@@ -92,6 +93,32 @@ staticTest('signing out at Entra sends a pending delete as the rider', async ({ 
   ]);
 });
 
+staticTest(
+  'signing out waits for a delete already on its way, and only once',
+  async ({ on, page }) => {
+    const answer = gate();
+    const entra = await fakeEntra(page);
+    await page.route('**/api/v1/health', (route) => json(route, { body: { status: 'ok' } }));
+    await page.route(`**/api/v1/tours/${ALPS.id}`, async (route) => {
+      if (route.request().method() === 'DELETE') await answer.opened;
+      return route.fallback();
+    });
+    await page.goto('/');
+    await on(page).main.locators.buttons.login.click();
+    await deleteAlps({ on, page });
+    const sent = page.waitForRequest((request) => request.method() === 'DELETE');
+    await on(page).main.do.hidePage();
+    await sent;
+
+    await on(page).main.do.logout();
+
+    await expect(on(page).modal.profile.locators.buttons.logout).toBeDisabled();
+    expect(entra.logoutVisits).toBe(0);
+    answer.open();
+    await expect.poll(() => entra.logoutVisits).toBe(1);
+  },
+);
+
 staticTest.describe('the server hangs on the delete', () => {
   staticTest('signing out does not wait for it', async ({ on, page }) => {
     await page.clock.install();
@@ -104,7 +131,7 @@ staticTest.describe('the server hangs on the delete', () => {
     const deleteRequest = page.waitForRequest((request) => request.method() === 'DELETE');
     await on(page).main.do.logout();
     await deleteRequest;
-    await page.clock.runFor(5000);
+    await page.clock.runFor(11_000);
 
     await expect(on(page).main.locators.userMenu).toBeHidden();
     await expectNothingOfTheRider({ on, page });
