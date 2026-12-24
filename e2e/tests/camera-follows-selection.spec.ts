@@ -56,29 +56,35 @@ staticTest(
 );
 
 staticTest.describe('while the routes of every tour are still loading', () => {
-  const routes = { arrive: () => {} };
+  const routes = { arrive: () => {}, requested: 0 };
 
   staticTest.beforeEach(async ({ page }) => {
     const { open, opened } = gate();
     routes.arrive = open;
+    routes.requested = 0;
     await page.route('**/api/v1/map', async (route) => {
+      routes.requested++;
       await opened;
       return route.fallback();
     });
   });
 
+  async function zoomOnOneTour(page: Page, on: On) {
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+    return on(page).map.do.settle();
+  }
+
   async function expectAloneAfterArrival(page: Page, on: On) {
-    const map = on(page).map();
-    await expect(map).toHaveAttribute('data-route-lines', '1');
-    await expect(map).not.toHaveAttribute('data-zooming');
-    const zoom = await map.getAttribute('data-zoom');
+    const zoom = await zoomOnOneTour(page, on);
 
+    const arrival = page.waitForEvent('requestfinished', {
+      predicate: (request) => request.url().endsWith('/api/v1/map'),
+    });
     routes.arrive();
+    await arrival;
 
-    await expect(on(page).map.locators.loading).toBeHidden();
-    await expect(map).toHaveAttribute('data-route-lines', '1');
-    await expect(map).not.toHaveAttribute('data-zooming');
-    await expect(map).toHaveAttribute('data-zoom', zoom ?? '');
+    expect(await on(page).map.do.settle()).toBe(zoom);
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
   }
 
   staticTest('a tour picked from the list keeps the map', async ({ on, page }) => {
@@ -92,16 +98,32 @@ staticTest.describe('while the routes of every tour are still loading', () => {
   staticTest('so does one picked after closing another', async ({ on, page }) => {
     await page.goto('/');
     await on(page).list.row('Camera Tour A').do.click();
+    const zoomOnA = await zoomOnOneTour(page, on);
     await on(page).detail.do.close();
     await on(page).list.row('Camera Tour Tiny').do.click();
+    await expect(on(page).map()).not.toHaveAttribute('data-zoom', zoomOnA);
 
     await expectAloneAfterArrival(page, on);
     await expect(on(page).detail.locators.name).toHaveText('Camera Tour Tiny');
   });
 
+  staticTest('the tour in the address is on the map at once', async ({ on, page }) => {
+    await page.goto(`/#/tour/${TOUR_A_ID}`);
+
+    await expect(on(page).detail.locators.name).toHaveText('Camera Tour A');
+    await expect(on(page).map.locators.loading).toBeHidden();
+    await expectAloneAfterArrival(page, on);
+
+    await on(page).detail.do.close();
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '2');
+    expect(routes.requested).toBe(1);
+  });
+
   staticTest('the tour in the address does not replace the one picked', async ({ on, page }) => {
     await page.goto(`/#/tour/${TOUR_A_ID}`);
+    const zoomOnA = await zoomOnOneTour(page, on);
     await on(page).list.row('Camera Tour Tiny').do.click();
+    await expect(on(page).map()).not.toHaveAttribute('data-zoom', zoomOnA);
 
     await expectAloneAfterArrival(page, on);
 

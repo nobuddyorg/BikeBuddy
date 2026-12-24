@@ -83,7 +83,7 @@ export async function refreshTours() {
 async function openDeepLinkedTour() {
   const deepLinkId = consumeDeepLinkTourId();
   // Opened behind the planner, it would take the phone's map and the next Back step; after a tour
-  // picked while the map loaded, that tour's place.
+  // uploaded while the list loaded, that tour's place.
   if (!deepLinkId || state.planning || state.selectedTourId) return;
   if (state.tours.some((tour) => tour.id === deepLinkId)) await selectTour(deepLinkId);
   else syncUrl(); // an unknown or deleted tour leaves the URL
@@ -101,8 +101,8 @@ export async function loadTours() {
   // Marked handled: ensureMapData awaits it only while a tour still lacks map data.
   pendingMapResponse.catch(() => {});
   await showFetchedTours();
-  await renderAllRoutes({ pendingMapResponse });
-  await openDeepLinkedTour();
+  // In this order, so the tour counts as opened while the routes load and keeps the map.
+  await Promise.all([renderAllRoutes({ pendingMapResponse }), openDeepLinkedTour()]);
 }
 
 const viewState = () =>

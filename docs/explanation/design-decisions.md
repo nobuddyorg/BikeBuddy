@@ -303,8 +303,9 @@ which the number of tours per rider bounds.
 - Leaflet ignores a new view while a zoom animation runs, so a tour picked
   then would leave the camera on the previous one: the latest fit waits for the
   animation's end and then jumps there unanimated (`whenCameraFree` in
-  `ui/map.js`). A tour opened before `/api/v1/map` has answered keeps the map as
-  well: the other routes are drawn once it is closed.
+  `ui/map.js`). A tour opened before `/api/v1/map` has answered, like the one
+  in the address, keeps the map as well: the other routes are drawn once it is
+  closed.
 - An upload whose answer never arrives may still have been stored. A new plan has
   an id the app picked, which makes a second try harmless; a tour has none. So the
   app says that the tour may be saved and reads the list again to show it, for an
