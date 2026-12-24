@@ -69,6 +69,8 @@ export function initHistory() {
       return;
     }
     const depth = history.state?.depth ?? 0;
+    // Also fires for an address changed by hand or by the sign-in, which must stay as it is.
+    if (layerStack.length <= depth) return;
     while (layerStack.length > depth) layerStack.pop()();
     // The filters may have changed under the layer.
     syncUrl();
