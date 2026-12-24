@@ -267,7 +267,8 @@ which the number of tours per rider bounds.
   once that is done.
 - Open dialogs form a stack: Escape, the focus trap and returning focus act on
   the one on top (profile → delete account, lightbox → confirm). A menu that
-  uses Escape to close marks the key handled, so its dialog stays open.
+  uses Escape to close marks the key handled, so its dialog stays open. When
+  the session ends, the whole stack closes the same way.
 - A malformed `#/tour/` link opens no tour, and blocked storage costs only the
   saved line style and language, never startup.
 - Deletes are undoable: the DELETE is deferred behind an undo toast for six

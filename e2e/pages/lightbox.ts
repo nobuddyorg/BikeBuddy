@@ -5,6 +5,8 @@ interface Lightbox {
   (): Locator;
   /** High-level interactions. */
   do: {
+    /** Asks to delete the photo shown, which opens the question about it. */
+    askToDelete(): Promise<void>;
     close(): Promise<void>;
   };
   /** Raw locators. */
@@ -12,6 +14,7 @@ interface Lightbox {
     image: Locator;
     counter: Locator;
     buttons: {
+      delete: Locator;
       close: Locator;
     };
   };
@@ -23,10 +26,12 @@ export function initLightbox(page: Page): Lightbox {
     image: page.locator('#lightbox-img'),
     counter: page.locator('#lightbox-counter'),
     buttons: {
+      delete: page.locator('#btn-lightbox-delete'),
       close: page.locator('#btn-close-lightbox'),
     },
   };
   const interactions = {
+    askToDelete: async () => locators.buttons.delete.click(),
     close: async () => locators.buttons.close.click(),
   };
   return Object.assign(() => root, { locators, do: interactions });

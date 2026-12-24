@@ -9,12 +9,6 @@ import {
   profileButton,
   pinToggle,
   detailPanel,
-  editModal,
-  uploadModal,
-  profileModal,
-  helpModal,
-  deleteAccountModal,
-  statsModal,
 } from './dom.js';
 import { initials } from '../lib/format.js';
 import { clearRouteLayer } from './routes.js';
@@ -28,7 +22,7 @@ import {
 } from './planner.js';
 import { renderSidebar, loadTours } from './sidebar.js';
 import { clearSelection } from './selectMode.js';
-import { cancelConfirm } from './confirm.js';
+import { closeAllModals } from './modal.js';
 import { loadPlans } from './planData.js';
 import { userFromAccount, userFromAuthResult } from '../lib/authConfig.js';
 import { startupStep } from '../lib/authFlow.js';
@@ -272,15 +266,12 @@ function clearSignedInState() {
   state.sidebarTab = DEFAULT_TAB;
   state.selectedTourId = null;
   clearSelection();
-  cancelConfirm();
+  closeAllModals();
   announce(PLANS_CHANGED);
   clearRouteLayer();
   clearPins();
   hideElement(pinToggle);
   hideElement(detailPanel);
-  [editModal, uploadModal, profileModal, helpModal, deleteAccountModal, statsModal].forEach(
-    hideElement,
-  );
   renderSidebar();
   renderNavAuth();
 }
