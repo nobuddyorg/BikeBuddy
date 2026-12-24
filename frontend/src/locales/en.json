@@ -44,6 +44,7 @@
   "sort.lengthDesc": "Longest first",
   "sort.lengthAsc": "Shortest first",
 
+  "map.aria": "Map",
   "map.expandAria": "Expand map",
   "map.expandTitle": "Expand map",
   "map.restoreTitle": "Restore panels",

@@ -68,7 +68,8 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 2. Set your start, stops and destination (2 to 10 in all): type a place or
    address and press **Search**, then pick a result; tap the map; or use **Add
    map centre**. Drag a stop to move it; ↑ and ✕ in the list reorder and remove
-   stops.
+   stops. By keyboard, tab to the map and move it with the arrow keys: a cross
+   marks its centre.
 3. Turn on **Round trip, back to the start** to add the way home from your last
    stop. It takes other roads than the way out where it can; for some
    destinations it still repeats most of them.
