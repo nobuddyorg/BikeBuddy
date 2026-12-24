@@ -54,8 +54,9 @@ async function fetchTours() {
 // Only the first load has a deep link; consuming it keeps a retry from reopening it.
 async function openDeepLinkedTour() {
   const deepLinkId = consumeDeepLinkTourId();
-  // Opened behind the planner, it would take the phone's map and the next Back step.
-  if (!deepLinkId || state.planning) return;
+  // Opened behind the planner, it would take the phone's map and the next Back step; after a tour
+  // picked while the map loaded, that tour's place.
+  if (!deepLinkId || state.planning || state.selectedTourId) return;
   if (state.tours.some((tour) => tour.id === deepLinkId)) await selectTour(deepLinkId);
   else syncUrl(); // an unknown or deleted tour leaves the URL
 }

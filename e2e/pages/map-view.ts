@@ -22,6 +22,8 @@ interface MapView {
     /** Leaflet's own +/- control, top left. */
     zoomControl: Locator;
     empty: Locator;
+    /** Shown until the routes of every tour have arrived. */
+    loading: Locator;
     loadError: Locator;
     buttons: {
       retry: Locator;
@@ -46,6 +48,7 @@ export function initMapView(page: Page): MapView {
     toolbar: page.locator('#map-toolbar'),
     zoomControl: root.locator('.leaflet-control-zoom'),
     empty: page.locator('#map-empty'),
+    loading: page.locator('#map-loading'),
     loadError: page.locator('#map-load-error'),
     buttons: {
       retry: page.locator('#btn-retry-map'),

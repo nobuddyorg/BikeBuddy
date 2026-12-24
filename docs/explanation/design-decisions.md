@@ -301,7 +301,8 @@ which the number of tours per rider bounds.
 - Leaflet ignores a new view while a zoom animation runs, so a tour picked
   then would leave the camera on the previous one: the latest fit waits for the
   animation's end and then jumps there unanimated (`whenCameraFree` in
-  `ui/map.js`).
+  `ui/map.js`). A tour opened before `/api/v1/map` has answered keeps the map as
+  well: the other routes are drawn once it is closed.
 - iOS page zoom is handled by a gesture handler instead of a `maximum-scale`
   viewport meta.
 - The line style is saved on change, not on every input event.
