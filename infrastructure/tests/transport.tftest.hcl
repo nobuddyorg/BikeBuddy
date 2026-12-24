@@ -94,6 +94,11 @@ run "places_are_searched_over_https_under_the_name_of_the_site" {
     condition     = azurerm_function_app_flex_consumption.main.app_settings["GEOCODING_USER_AGENT"] == "BikeBuddy (+https://nobuddy.org/BikeBuddy/)"
     error_message = "GEOCODING_USER_AGENT must name the app and its site, or the API keeps place search off."
   }
+
+  assert {
+    condition     = azurerm_function_app_flex_consumption.main.app_settings["ROUTING_CLIENT_ID"] == "nobuddy.org/BikeBuddy"
+    error_message = "ROUTING_CLIENT_ID must name the app's site, as the public routing server asks published apps to."
+  }
 }
 
 run "the_host_refuses_a_body_longer_than_any_upload" {

@@ -313,7 +313,8 @@ downloads as GPX and can be saved as a plan.
   under a fair-use policy enforced by rate limits. Running our own would need
   an always-on machine with the map data. Valhalla's README asks apps
   published to end users to announce themselves in its GitHub Discussions and
-  to send `X-Client-Id`; `ROUTING_CLIENT_ID` is there for that and still unset.
+  to send `X-Client-Id`; `ROUTING_CLIENT_ID` in `infrastructure/functions.tf`
+  does the latter, and a fork must put its own site there.
 - **Why our API calls it, not the browser.** FOSSGIS sees neither the rider's
   IP address nor their account, only signed-in riders can use it, and the pace
   and the per-rider limit below can be enforced. The CSP needs no new host

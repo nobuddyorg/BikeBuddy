@@ -35,9 +35,9 @@ The account-deletion job (`functions/scripts/process-deletions.js`) also reads
 does.
 
 Unset, `ROUTING_URL` means FOSSGIS's public Valhalla server, on a local stack
-too; the integration suite sets it to its own stub. Neither
-`ROUTING_*` setting is set in production today (design-decisions.md, "Route
-planner").
+too; the integration suite sets it to its own stub. Production leaves it unset
+and names itself in `ROUTING_CLIENT_ID` (`infrastructure/functions.tf`); a fork
+must put its own site there (design-decisions.md, "Route planner").
 
 The `GEOCODING_*` settings work the other way round: only a deployment that sets
 both has a place search. They are in `infrastructure/functions.tf`, not
