@@ -53,6 +53,12 @@ export function defaultTourName(fileName) {
   return fileName.replace(/\.gpx$/i, '');
 }
 
+/** As the API names the file of a tour (tourResponse.js). @param {string} name */
+export function gpxFileName(name) {
+  const base = name.replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '_');
+  return /[\p{L}\p{N}]/u.test(base) ? `${base}.gpx` : 'bikebuddy-route.gpx';
+}
+
 // The tour's photo cap counts only the files accepted before this one.
 export function planImageUploads({ files, existingCount }) {
   let acceptedCount = existingCount;

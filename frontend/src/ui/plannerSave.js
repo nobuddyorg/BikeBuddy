@@ -1,3 +1,4 @@
+import { gpxFileName } from '../lib/files.js';
 import { routeToGpx } from '../lib/planner.js';
 import {
   hasUnsavedChanges,
@@ -24,7 +25,6 @@ import { selectNewTour } from './tourPanel.js';
 
 const t = i18n.t;
 
-const GPX_FILE_NAME = 'bikebuddy-route.gpx';
 const CONFLICT = 409;
 // Changed or deleted on another device: what is on screen is now a plan of its own.
 const DETACHING_STATUSES = [404, CONFLICT];
@@ -256,7 +256,7 @@ function uploadRide() {
 }
 
 const gpxFile = ({ name, route }) =>
-  new File([routeToGpx({ name, points: route.points })], GPX_FILE_NAME, {
+  new File([routeToGpx({ name, points: route.points })], gpxFileName(name), {
     type: 'application/gpx+xml',
   });
 
@@ -286,10 +286,11 @@ async function markDone() {
 }
 
 function downloadGpx() {
-  const url = URL.createObjectURL(gpxFile(currentPlan()));
+  const file = gpxFile(currentPlan());
+  const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
-  link.download = GPX_FILE_NAME;
+  link.download = file.name;
   link.click();
   URL.revokeObjectURL(url);
 }

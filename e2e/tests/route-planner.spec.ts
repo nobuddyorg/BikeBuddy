@@ -112,7 +112,7 @@ staticTest.describe('planning a route', () => {
     await on(page).planner.do.downloadGpx();
 
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe('bikebuddy-route.gpx');
+    expect(download.suggestedFilename()).toBe('Planned_route.gpx');
     expect(readFileSync(await download.path(), 'utf8')).toBe(
       [
         '<?xml version="1.0" encoding="UTF-8"?>',

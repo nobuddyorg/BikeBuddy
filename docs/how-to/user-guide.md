@@ -81,7 +81,8 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
    It applies to the way out, and only without stops in between; with them, you
    choose the curves by where you place them.
 6. Click **Save plan** to keep it in your account; without a name of your own it
-   gets the suggested one. **Download GPX** gives you the file for your satnav.
+   gets the suggested one. **Download GPX** gives you the file for your satnav,
+   named after the plan.
 
 ![Route planner with four stops, the motorway limit, and the planned route on the map](../assets/screenshots/plan-route.png)
 
