@@ -51,6 +51,15 @@ describe('API error bodies', () => {
   });
 });
 
+describe('the privacy notice', () => {
+  test.each(localeCodes())('names how long the logs are kept in %s.json', (code) => {
+    const monitoring = readText(path.join(__dirname, '../../../infrastructure/monitoring.tf'));
+    const [, days] = monitoring.match(/retention_in_days\s*=\s*(\d+)/);
+
+    expect(locale(code)['privacy.retentionLogs']).toMatch(new RegExp(`\\b${days}\\b`));
+  });
+});
+
 describe('supported languages', () => {
   const sorted = (codes) => [...codes].sort();
 

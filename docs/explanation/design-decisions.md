@@ -540,8 +540,12 @@ downloads as GPX and can be saved as a plan.
   planner's routes, which receives the stops but not whose they are, the
   OpenStreetMap Foundation again for the place search, which receives the search
   texts, the rough map area and the positions of stops, also without whose they
-  are, and GitHub Pages
-- retention, including Entra's 30-day recycle bin and the 7- and 14-day backups
+  are, and GitHub, for Pages and for the daily deletion job, which reads the
+  account ID
+- retention, including Entra's 30-day recycle bin, the 7- and 14-day backups,
+  the 30 days of the technical logs, which can hold the account ID (a unit test
+  holds the number to `infrastructure/monitoring.tf`), and the two days or so a
+  deletion stays queued
 - what the browser stores
 - the rider's rights
 
