@@ -11,6 +11,8 @@ interface MainPage {
     openUpload(): Promise<void>;
     openProfile(): Promise<void>;
     openHelp(): Promise<void>;
+    /** Clicks the logo, which loads the app anew. */
+    reloadByLogo(): Promise<void>;
     /** Through whichever stats button the layout shows (header or tour list). */
     openStats(): Promise<void>;
     logout(): Promise<void>;
@@ -105,6 +107,7 @@ export function initMainPage(page: Page): MainPage {
     openUpload: async () => locators.buttons.upload.click(),
     openProfile: async () => locators.buttons.profile.click(),
     openHelp: async () => locators.buttons.help.click(),
+    reloadByLogo: async () => page.locator('#btn-brand-reload').click(),
     openStats: async () => locators.buttons.stats.click(),
     // Sign Out lives inside the profile modal.
     logout: async () => {

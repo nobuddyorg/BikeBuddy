@@ -4,6 +4,7 @@ const { planRide } = require('./index');
 const { createRateLimiter } = require('../lib/rateLimit');
 const { NoRouteError, RoutingUnavailableError } = require('../lib/valhalla');
 const { signedInAs, signedOut, fixedClock } = require('../../test/fakes/collaborators');
+const { jsonRequest } = require('../../test/fakes/jsonRequest');
 const { stretchBetween } = require('../../test/fixtures/stretches');
 
 const STOPS = [
@@ -23,18 +24,15 @@ function setUp({
   const findRoutes = vi.fn(answer);
   const warn = vi.fn();
   const ridersPlanning = new Set();
-  const run = (json, { as = authenticate } = {}) =>
-    planRide(
-      { json },
-      {
-        authenticate: as,
-        rateLimiter,
-        ridersPlanning,
-        routing: { findRoutes },
-        now: fixedClock,
-        warn,
-      },
-    );
+  const run = (readBody, { as = authenticate } = {}) =>
+    planRide(jsonRequest(readBody), {
+      authenticate: as,
+      rateLimiter,
+      ridersPlanning,
+      routing: { findRoutes },
+      now: fixedClock,
+      warn,
+    });
   const withBody = (body) => vi.fn(async () => body);
   return { findRoutes, warn, run, withBody };
 }
@@ -83,12 +81,12 @@ describe('POST /api/routes/plan', () => {
 
   it('returns 401 without reading the body or planning when the caller is not signed in', async () => {
     const { findRoutes, run, withBody } = setUp({ authenticate: signedOut });
-    const json = withBody(WISH);
+    const readBody = withBody(WISH);
 
-    const response = await run(json);
+    const response = await run(readBody);
 
     expect(response).toEqual({ status: 401, jsonBody: { error: 'errors.unauthorized' } });
-    expect(json).not.toHaveBeenCalled();
+    expect(readBody).not.toHaveBeenCalled();
     expect(findRoutes).not.toHaveBeenCalled();
   });
 
@@ -97,16 +95,16 @@ describe('POST /api/routes/plan', () => {
       rateLimiter: createRateLimiter({ capacity: 1, refillIntervalMs: 30_000 }),
     });
     await run(withBody(WISH));
-    const json = withBody(WISH);
+    const readBody = withBody(WISH);
 
-    const response = await run(json);
+    const response = await run(readBody);
 
     expect(response).toEqual({
       status: 429,
       headers: { 'Retry-After': '30' },
       jsonBody: { error: 'errors.routeRateLimited' },
     });
-    expect(json).not.toHaveBeenCalled();
+    expect(readBody).not.toHaveBeenCalled();
     expect(findRoutes).toHaveBeenCalledTimes(1);
   });
 
@@ -136,7 +134,7 @@ describe('POST /api/routes/plan', () => {
   it('returns 400 for a body that is not JSON', async () => {
     const { findRoutes, run } = setUp();
 
-    const response = await run(async () => JSON.parse('{"stops": '));
+    const response = await run(async () => undefined);
 
     expect(response).toEqual({ status: 400, jsonBody: { error: 'errors.routeInvalid' } });
     expect(findRoutes).not.toHaveBeenCalled();
@@ -187,16 +185,16 @@ describe('POST /api/routes/plan', () => {
 
     it('refuses a second one with 429, before the body is read', async () => {
       const { findRoutes, run, withBody, finish } = await setUpRunningPlan();
-      const json = withBody(WISH);
+      const readBody = withBody(WISH);
 
-      const response = await run(json);
+      const response = await run(readBody);
 
       expect(response).toEqual({
         status: 429,
         headers: { 'Retry-After': '5' },
         jsonBody: { error: 'errors.routeRateLimited' },
       });
-      expect(json).not.toHaveBeenCalled();
+      expect(readBody).not.toHaveBeenCalled();
       expect(findRoutes).toHaveBeenCalledTimes(1);
       expect((await finish()).status).toBe(200);
     });

@@ -2,7 +2,14 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
-const { createRateLimiter, uploadRateLimits, ROUTE_PLAN_LIMITS } = require('./rateLimit');
+const { geocodingSettings } = require('./geocodingSettings');
+const { createNominatimClient, placesSwitchedOff } = require('./nominatim');
+const {
+  createRateLimiter,
+  uploadRateLimits,
+  ROUTE_PLAN_LIMITS,
+  PLACE_LOOKUP_LIMITS,
+} = require('./rateLimit');
 const { routingUrl } = require('./routingUrl');
 const { createValhallaClient } = require('./valhalla');
 
@@ -21,6 +28,12 @@ const routing = createValhallaClient({
   clientId: process.env.ROUTING_CLIENT_ID,
 });
 
+const placeLookupRateLimiter = createRateLimiter(PLACE_LOOKUP_LIMITS);
+
+// One client per instance here too, for its pace and its kept answers.
+const geocoding = geocodingSettings(process.env);
+const places = geocoding.enabled ? createNominatimClient(geocoding) : placesSwitchedOff;
+
 // The riders this instance is planning a route for.
 const ridersPlanning = new Set();
 
@@ -30,5 +43,7 @@ module.exports = {
   uploadRateLimiter,
   routePlanRateLimiter,
   routing,
+  placeLookupRateLimiter,
+  places,
   ridersPlanning,
 };

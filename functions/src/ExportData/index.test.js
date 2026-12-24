@@ -5,10 +5,12 @@ const { MAX_ITEMS_PER_REQUEST } = require('../lib/db');
 const {
   fakeToursContainer,
   fakeTracksContainer,
+  fakePlansContainer,
   fakeUsersContainer,
 } = require('../../test/fakes/cosmosContainer');
 const { fakeImagesContainer, fakeGpxContainer } = require('../../test/fakes/blobContainer');
 const { signedInAs, signedOut, fixedClock, NOW } = require('../../test/fakes/collaborators');
+const { planDocument } = require('../../test/fixtures/plans');
 
 const PROFILE = {
   id: 'u1',
@@ -39,6 +41,8 @@ const TRACK = {
   segmentStarts: [],
 };
 const OTHER_USERS_TOUR = { id: 't9', userId: 'u2', name: 'Not yours' };
+const PLAN = planDocument({ id: 'p1' });
+const OTHER_USERS_PLAN = planDocument({ id: 'p9', userId: 'u2', name: 'Not yours' });
 
 function setUp({
   profiles = [PROFILE, { id: 'u2', name: 'Grace' }],
@@ -47,6 +51,7 @@ function setUp({
   const users = fakeUsersContainer(profiles);
   const tours = fakeToursContainer([TOUR, OTHER_USERS_TOUR]);
   const tracks = fakeTracksContainer([TRACK, { id: 't9', userId: 'u2', heatmapData: [[1, 1]] }]);
+  const plans = fakePlansContainer([PLAN, OTHER_USERS_PLAN]);
   const gpx = fakeGpxContainer();
   const images = fakeImagesContainer();
   const run = () =>
@@ -57,16 +62,17 @@ function setUp({
         usersContainer: () => users,
         toursContainer: () => tours,
         tracksContainer: () => tracks,
+        plansContainer: () => plans,
         gpxContainer: async () => gpx,
         imagesContainer: async () => images,
         now: fixedClock,
       },
     );
-  return { users, tours, tracks, gpx, images, run };
+  return { users, tours, tracks, plans, gpx, images, run };
 }
 
 describe('GET /api/me/export', () => {
-  it("exports the caller's profile and every tour with links to its files, as a JSON download", async () => {
+  it("exports the caller's profile, plans and every tour with links to its files, as a JSON download", async () => {
     const { run } = setUp();
 
     const response = await run();
@@ -91,6 +97,7 @@ describe('GET /api/me/export', () => {
           images: [{ id: 'i1', lat: 48.1, lon: 11.5, url: expect.any(String) }],
         },
       ],
+      plans: [PLAN],
     });
   });
 
@@ -131,6 +138,7 @@ describe('GET /api/me/export', () => {
         usersContainer: () => fakeUsersContainer([]),
         toursContainer: () => tours,
         tracksContainer: () => fakeTracksContainer([TRACK]),
+        plansContainer: () => fakePlansContainer(),
         gpxContainer: async () => gpx,
         imagesContainer: async () => images,
         now: fixedClock,
@@ -156,6 +164,7 @@ describe('GET /api/me/export', () => {
         usersContainer: () => fakeUsersContainer([]),
         toursContainer: () => tours,
         tracksContainer: () => fakeTracksContainer(),
+        plansContainer: () => fakePlansContainer(),
         gpxContainer: async () => gpx,
         imagesContainer: async () => images,
         now: fixedClock,
@@ -180,9 +189,9 @@ describe('GET /api/me/export', () => {
   it('leaves out the system properties Cosmos adds to every document', async () => {
     const { run } = setUp();
 
-    const { user, tours } = (await run()).jsonBody;
+    const { user, tours, plans } = (await run()).jsonBody;
 
-    for (const document of [user, ...tours]) {
+    for (const document of [user, ...tours, ...plans]) {
       for (const key of ['_rid', '_self', '_etag', '_attachments', '_ts']) {
         expect(document).not.toHaveProperty(key);
       }
@@ -190,12 +199,12 @@ describe('GET /api/me/export', () => {
   });
 
   it("reads only the token user's profile and partition", async () => {
-    const { users, tours, tracks, run } = setUp();
+    const { users, tours, tracks, plans, run } = setUp();
 
     await run();
 
     expect(users.calls).toEqual([{ operation: 'read', id: 'u1', partitionKey: 'u1' }]);
-    for (const { options } of [...tours.calls, ...tracks.calls]) {
+    for (const { options } of [...tours.calls, ...tracks.calls, ...plans.calls]) {
       expect(options).toEqual({ partitionKey: 'u1', maxItemCount: MAX_ITEMS_PER_REQUEST });
     }
   });
@@ -203,10 +212,11 @@ describe('GET /api/me/export', () => {
   it("never includes another user's data", async () => {
     const { run } = setUp({ authenticate: signedInAs('u2') });
 
-    const { user, tours } = (await run()).jsonBody;
+    const { user, tours, plans } = (await run()).jsonBody;
 
     expect(user).toEqual({ id: 'u2', name: 'Grace' });
     expect(tours.map((tour) => tour.id)).toEqual(['t9']);
+    expect(plans.map((plan) => plan.id)).toEqual(['p9']);
   });
 
   it('exports user: null when the profile does not exist yet', async () => {
@@ -219,7 +229,9 @@ describe('GET /api/me/export', () => {
   });
 
   it('returns 401 without reading anything when the caller is not signed in', async () => {
-    const { users, tours, tracks, gpx, images, run } = setUp({ authenticate: signedOut });
+    const { users, tours, tracks, plans, gpx, images, run } = setUp({
+      authenticate: signedOut,
+    });
 
     const response = await run();
 
@@ -228,6 +240,7 @@ describe('GET /api/me/export', () => {
       ...users.calls,
       ...tours.calls,
       ...tracks.calls,
+      ...plans.calls,
       ...gpx.calls,
       ...images.calls,
     ]).toEqual([]);

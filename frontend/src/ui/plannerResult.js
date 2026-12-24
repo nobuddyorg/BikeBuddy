@@ -1,0 +1,23 @@
+import { formatDistance, formatDuration } from '../lib/format.js';
+import * as i18n from './i18n.js';
+import * as dom from './dom.js';
+
+const inKilometres = (kilometres) => formatDistance(kilometres, i18n.intlLocale());
+
+export function showProblem(message) {
+  dom.plannerError.textContent = message;
+  dom.setVisible(dom.plannerError, message !== '');
+  dom.setVisible(dom.plannerRetryButton, message !== '');
+}
+
+/** The route's figures; while it is calculated their room stays, so nothing below them jumps. */
+export function showFigures({ route, calculating }) {
+  dom.setVisible(dom.plannerBusy, calculating);
+  dom.setVisible(dom.plannerResult, calculating || route !== null);
+  dom.plannerResult.classList.toggle('pending', calculating);
+  if (!route) return;
+  dom.plannerDistance.textContent = inKilometres(route.distanceKm);
+  dom.plannerDuration.textContent = formatDuration(route.durationSeconds, i18n.intlLocale());
+  dom.plannerMotorway.textContent = inKilometres(route.motorwayKm);
+  dom.setVisible(dom.plannerOverLimit, !route.withinMotorwayLimit);
+}

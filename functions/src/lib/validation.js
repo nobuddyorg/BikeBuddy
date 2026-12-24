@@ -74,5 +74,6 @@ module.exports = {
   MAX_ROUTE_STOPS,
   MAX_MOTORWAY_KM,
   routeWishSchema,
+  stopSchema,
   SUPPORTED_LANGUAGE_CODES,
 };

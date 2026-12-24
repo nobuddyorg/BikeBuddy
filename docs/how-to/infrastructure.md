@@ -37,8 +37,8 @@ A new scanner exception goes in `.trivyignore.yaml` with its reason and in
 
 ## Destroy guards
 
-The resource group, the Cosmos account, its database and its `users`, `tours`
-and `deletions` containers, the storage account and its `gpx-files` and
+The resource group, the Cosmos account, its database and its `users`, `tours`,
+`tracks`, `plans` and `deletions` containers, the storage account and its `gpx-files` and
 `tour-images` containers carry `lifecycle { prevent_destroy = true }` (#543).
 The app created `tour-images` before OpenTofu managed it, so
 `./buddy.sh infrastructure provision` imports it into state once, before its
@@ -112,6 +112,24 @@ deploy rather than shipping an API without auth, and `SKIP_AUTH` is never part
 of the deployed app settings (#545). No-auth mode exists only locally
 (`SKIP_AUTH=true` in `functions/local.settings.json`).
 
+## Switch off place search
+
+The OpenStreetMap Foundation can ask an application to stop using its Nominatim
+server. Two app settings in `functions.tf` control the search; without
+`GEOCODING_URL` the API answers "not available" and the rest of the planner
+keeps working.
+
+1. At once, in Azure; changing an app setting restarts the app:
+
+   ```bash
+   az functionapp config appsettings delete -g bikebuddy-rg \
+     -n "$(cd infrastructure && tofu output -raw functions_app_name)" \
+     --setting-names GEOCODING_URL
+   ```
+
+2. Remove `GEOCODING_URL` from `infrastructure/functions.tf` through a pull
+   request, before anything else merges: every deploy puts back what is there.
+
 ## Restore user data
 
 What stays recoverable, and for how long (#541; pinned by
@@ -119,7 +137,7 @@ What stays recoverable, and for how long (#541; pinned by
 
 | Data                                    | Mechanism                                   | Window  |
 | --------------------------------------- | ------------------------------------------- | ------- |
-| Cosmos: `users`, `tours`, `deletions`   | Continuous backup, point-in-time restore    | 7 days  |
+| Cosmos: all five containers             | Continuous backup, point-in-time restore    | 7 days  |
 | Blobs: GPX files, photos, thumbnails    | Soft delete, versioning (previous versions) | 14 days |
 | Blob containers                         | Container soft delete                       | 14 days |
 | OpenTofu state (`bikebuddy-tfstate-rg`) | Versioning, soft delete (`setup-state`)     | 30 days |
@@ -168,7 +186,8 @@ these mails `budget_contact_email` through the `bikebuddy-ops` action group:
 
 - `/api/v1/health` fails its availability test;
 - more than 5 requests fail in 15 minutes, which includes the 503s the route
-  planner answers while FOSSGIS's routing server is down;
+  planner answers while FOSSGIS's routing server is down, and those of the place
+  search while Nominatim is down or the search is switched off;
 - a token cannot be verified at all (the OIDC metadata or keys are
   unreachable), or more than 50 are rejected in 15 minutes.
 

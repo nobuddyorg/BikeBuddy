@@ -6,17 +6,18 @@ const { randomUUID } = require('node:crypto');
 const db = require('../../src/lib/db');
 const { connectHarness } = require('./harness');
 const { assertEmulatorTargets } = require('./emulatorGuard');
-const { SAMPLE_GPX } = require('./api');
+const { SAMPLE_GPX, SAMPLE_PLAN } = require('./api');
 const { ownerView, signedUrlsOf, statusOf } = require('./views');
 const { geotaggedJpeg } = require('../fixtures/jpegs');
 
 let alice;
 let bob;
 
-async function seedTourWithPhoto(user, jpeg) {
+async function seedTourAndPlan(user, jpeg) {
   const tourId = await user.api.createTour({ name: `Account deletion ${randomUUID()}` });
   await user.api.addPhoto({ tourId, jpeg });
-  return { tourId };
+  const plan = await user.api.createPlan();
+  return { tourId, planId: plan.id };
 }
 
 beforeAll(async () => {
@@ -24,8 +25,8 @@ beforeAll(async () => {
   alice = harness.newUser();
   bob = harness.newUser();
   const jpeg = await geotaggedJpeg();
-  alice.target = await seedTourWithPhoto(alice, jpeg);
-  bob.target = await seedTourWithPhoto(bob, jpeg);
+  alice.target = await seedTourAndPlan(alice, jpeg);
+  bob.target = await seedTourAndPlan(bob, jpeg);
   alice.urls = signedUrlsOf(await alice.api.readJson(`/tours/${alice.target.tourId}`));
   alice.before = await ownerView(alice.api, alice.target);
   bob.before = await ownerView(bob.api, bob.target);
@@ -37,9 +38,10 @@ afterAll(async () => {
 });
 
 describe('DELETE /api/account', () => {
-  test("removes alice's tours, profile and blobs, and leaves bob's untouched", async () => {
+  test("removes alice's tours, plans, profile and blobs, and leaves bob's untouched", async () => {
     expect(alice.before.profile.id).toBe(alice.userId);
     expect(alice.before.exportedTours).toHaveLength(1);
+    expect(alice.before.exportedPlans).toHaveLength(1);
     expect(alice.urls).toHaveLength(3);
     for (const url of alice.urls) expect(await statusOf(url)).toBe(200);
     expect(bob.before.blobStatuses).toEqual([200, 200, 200]);
@@ -48,7 +50,12 @@ describe('DELETE /api/account', () => {
 
     expect(response.status).toBe(204);
     expect(await alice.api.readJson('/tours')).toEqual([]);
-    expect(await alice.api.readJson('/me/export')).toMatchObject({ user: null, tours: [] });
+    expect(await alice.api.readJson('/plans')).toEqual([]);
+    expect(await alice.api.readJson('/me/export')).toMatchObject({
+      user: null,
+      tours: [],
+      plans: [],
+    });
     // Her URLs are still signed and unexpired: a 404 means the blob itself is gone.
     for (const url of alice.urls) expect(await statusOf(url)).toBe(404);
     expect(await ownerView(bob.api, bob.target)).toEqual(bob.before);
@@ -100,12 +107,17 @@ describe('a sign-in while the account deletion is queued', () => {
       () => carol.api.sendJson('/me', { method: 'PATCH', body: { name: 'Carol again' } }),
     ],
     ['POST /tours', () => carol.api.uploadTour({ name: 'After deletion', gpx: SAMPLE_GPX })],
+    ['POST /plans', () => carol.api.sendJson('/plans', { method: 'POST', body: SAMPLE_PLAN })],
   ])('%s answers 410 and creates nothing', async (_name, send) => {
     const response = await send();
 
     expect(response.status).toBe(410);
     expect(await response.json()).toEqual({ error: 'errors.accountDeleted' });
     expect(await carol.api.readJson('/tours')).toEqual([]);
-    expect(await carol.api.readJson('/me/export')).toMatchObject({ user: null, tours: [] });
+    expect(await carol.api.readJson('/me/export')).toMatchObject({
+      user: null,
+      tours: [],
+      plans: [],
+    });
   });
 });

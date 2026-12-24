@@ -62,8 +62,9 @@ A failed refresh keeps serving the last good copy for up to a day (#571). See th
 
 ## Cosmos partitioning & payload hygiene
 
-`users` is partitioned by `/id`, `tours` and `tracks` by `/userId`, so a user's
-tours and their tracks live in one partition each (no cross-partition queries).
+`users` is partitioned by `/id`, `tours`, `tracks` and `plans` by `/userId`, so
+a user's tours, their tracks and their plans live in one partition each (no
+cross-partition queries).
 A tour's points (`heatmapData`) are the large part, so they live apart from the
 tour, in the `tracks` container under the tour's id (#615): every query over the
 tours reads small documents, and only the detail view (one point read) and the
@@ -97,10 +98,14 @@ short-lived **SAS URLs** rather than public containers.
   `arrayBuffer()`: `Content-Length` can be absent or attacker-controlled. HTTP
   streaming is on (`app.setup({ enableHttpStream: true })` in
   `functions/src/lib/functionsApp.js`, which every handler takes `app` from, a
-  dependency-cruiser rule), so the host hands the body over as it arrives and
-  the 10 MB limit bounds memory rather than applying after the host has
-  buffered the whole request (#550). Streaming needs Functions host 4.28 or
-  later.
+  dependency-cruiser rule), so the worker gets the body as it arrives and
+  the 10 MB limit bounds its memory rather than applying after the whole
+  request was buffered (#550). The host itself still reads a body that declares
+  its length whole, which only `FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` bounds
+  (security.md, "Posture"). Streaming needs Functions host 4.28 or later.
+- A JSON body over its limit is read to its end and dropped, not left unread:
+  measured, the host then answered 500 after 8 to 13 seconds, and an unrelated
+  request waited 6 seconds.
 - Blob names are built from the token's user id and the ids in the route, never
   read back from a stored `blobName`, so a document can never point a request at
   another user's blob.
@@ -167,7 +172,8 @@ fetching it again (#580).
   as they are: the saving would be a few kilobytes.
 - **The export stays one response.** It is built in memory, not streamed. The upload limits
   bound it: at most 1,000 tours of at most 5,000 stored points each. That worst case measured
-  about 410 MB of heap and 107 MB of JSON, inside the Function App's 2,048 MB. It runs once per
+  about 410 MB of heap and 107 MB of JSON, inside the Function App's 2,048 MB; 100 saved plans of
+  the same size, not in that measurement, add about a tenth. It runs once per
   request for one's own data, so streaming it would add moving parts to a GDPR endpoint for no
   everyday gain.
 - **Ownership reads stay.** `EditTour`, `DeleteTour` and `DeleteImage` read the tour before they
@@ -290,8 +296,9 @@ which the number of tours per rider bounds.
 
 ## Route planner
 
-A rider taps 2 to 10 stops, sets a motorway limit, and may prefer curvy roads
-or ask for a round trip; the route draws on the map and downloads as GPX.
+A rider taps or searches for 2 to 10 stops, sets a motorway limit, and may
+prefer curvy roads or ask for a round trip; the route draws on the map,
+downloads as GPX and can be saved as a plan.
 
 - **Why Valhalla's public server.** It is free, which the €5 budget demands,
   and has a motorcycle profile. FOSSGIS e.V. hosts it, open to the public,
@@ -351,9 +358,89 @@ or ask for a round trip; the route draws on the map and downloads as GPX.
   so. There is no retry and no second provider; the rest of the app does not
   depend on it. Only Valhalla's error codes for "no such route" are the rider's
   to fix (`400 errors.routeNotFound`); any other refusal is logged as an outage.
-- **Plans are not saved.** A stored tour counts as ridden, in the list, the map
-  and the statistics, and a plan is not. The GPX holds a track, not a `<rte>`,
-  so a satnav follows the line instead of calculating a route of its own.
+- **The GPX** holds a track, not a `<rte>`, so a satnav follows the line instead
+  of calculating a route of its own.
+
+### Saved plans
+
+- **A container of their own, not a status on a tour.** A stored tour counts as
+  ridden in the list, the map, the statistics and the quota, and a plan is not.
+  With a status field each of those readers would need a filter, and one
+  forgotten, or a page or API from before it, would count a plan as a ride. The
+  price is that account deletion and the export name `plans` explicitly
+  (`lib/accountPurge.js`, `ExportData`).
+- **What a plan holds** (`lib/plan.js`): the name, the stops with the names found
+  for them, the settings, and the last calculated route, so opening a plan asks
+  the routing server nothing. The points sit beside `route`, so the list selects
+  the figures without them. A plan saved while no route was found has neither.
+  A save replaces the whole document, so a route calculated for the old stops
+  cannot survive one without a route.
+- **Two tabs in the sidebar, planned and done**, by the WAI-ARIA tabs pattern; an
+  arrow key shows its tab at once, since both lists are already loaded. Done is
+  the default, and the tab is view state only: neither in the URL nor stored.
+  Search, sort, statistics, selection and the in-view filter work on tours, so
+  they show with the done tab alone. A failed plan load marks the planned tab,
+  as riders on the other one would not see it. The done tab is named after the
+  rides where "done" alone would mislead: "Ridden" in English, where "Done"
+  reads as a button; "Completati" and "Concluídos", as "Fatti" and "Feitos" also
+  mean facts and deeds; "Erledigt" in German, as "Gefahren" also means dangers.
+- **No backfill.** Plans are a new document type with a version of their own
+  (`PLAN_SCHEMA_VERSION`); no existing document changes.
+- **100 plans per rider**, about 10 MB at the most points a route can have.
+  Saves share the uploads' rate limit. Saves at the same moment can pass the
+  100 by a few, as uploads can pass their cap.
+- **Two devices.** A save sends back the `updatedAt` its plan was opened with.
+  If the stored one is newer, or changes before the write (`IfMatch`), the API
+  answers `409 errors.planChanged` instead of overwriting it, and the next save
+  keeps the rider's version as a new plan. The planner first reads what is
+  stored: if that is the plan being saved, an earlier answer was lost, and it
+  saves over it. `updatedAt` travels in the body
+  because `_etag` stays server-side and the platform's CORS settings do not
+  expose an ETag header.
+- **From plan to tour.** The API has no operation for it. The browser uploads the
+  recorded GPX, or for **Mark as ridden** the plan's own, through the unchanged
+  `POST /tours`, and deletes the plan after that succeeded. A failure in between
+  leaves a plan too many, never a lost ride.
+
+### Place search
+
+- **Why Nominatim's public server.** It is free, and it is OpenStreetMap's own
+  search, over the same data as the map and the routes. The OpenStreetMap
+  Foundation runs it under a usage policy: at most one request a second for the
+  whole application, a User-Agent that names it, cached answers, attribution,
+  and no search-as-you-type. So only submitting the search sends a request, and
+  the planner shows the credit.
+- **Why our API calls it, not the browser**: for the same reasons as Valhalla.
+  The Foundation sees neither the rider's IP address nor their account.
+- **POST, not GET** (`POST /places/lookup`): Application Insights records request
+  URLs, and a search text or a position does not belong there. For the same
+  reason a failure is logged without its cause, which can quote either.
+- **Off unless configured.** Without `GEOCODING_URL` there is no place search,
+  so no local stack or test calls the public server by accident, unlike
+  `ROUTING_URL`. Both settings sit in `infrastructure/functions.tf`, where a
+  fork that deploys must put its own name. A URL without `GEOCODING_USER_AGENT` is off too: a request is
+  never sent under a library's default name. A wrong value logs an error and
+  switches only the search off, where a wrong `ROUTING_URL` stops the API: the
+  setting may have to change in a hurry (infrastructure.md, "Switch off place
+  search").
+- **Pace** (`lib/nominatim.js`): one request a second per instance, searches,
+  town halls and names of tapped stops together; one that would wait more than
+  five seconds is refused. The last 500 answers are kept in the instance's memory, without a
+  rider id, and answer a repeat without a request. As with Valhalla, several
+  instances together can exceed the pace; at this scale one is the rule.
+- **Per rider**: 60 lookups in a burst, then one every 30 seconds.
+- **One entry per place** (`lib/nominatimPlaces.js`). Nominatim often returns a
+  town twice, as an area and as its settlement: a point, or a boundary linked to
+  one (`extratags.linked_place`). The settlement's position wins, because an
+  area's centre can lie in the woods. If the best hit is a town with no such
+  position (Rüdesheim am Rhein), a second request asks for its town hall and
+  takes that position if it lies in the area; without one, the centre stays.
+  Nominatim implements that query's `[amenity=townhall]`, but documents only
+  keywords such as `[pub]`. Places that only share a name all stay, told apart by
+  their county.
+- **In an outage**, or switched off, the API answers
+  `503 errors.placesUnavailable`, and tapping the map still works. A stop whose
+  name was not found shows its coordinates.
 
 ## Privacy notice (#542)
 
@@ -361,12 +448,14 @@ or ask for a round trip; the route draws on the map and downloads as GPX.
 
 - the controller
 - the data processed, including the GPS position read from a photo's EXIF data
-  and the stops of a planned route
+  and the stops, the searched places and the saved plans of the route planner
 - the purposes and their legal bases
 - the recipients: Microsoft for Azure and Entra, the OpenStreetMap Foundation's
   map tiles, which show it the areas a rider looks at, FOSSGIS e.V. for the
-  planner's routes, which receives the stops but not whose they are, and GitHub
-  Pages
+  planner's routes, which receives the stops but not whose they are, the
+  OpenStreetMap Foundation again for the place search, which receives the search
+  texts, the rough map area and the positions of stops, also without whose they
+  are, and GitHub Pages
 - retention, including Entra's 30-day recycle bin and the 7- and 14-day backups
 - what the browser stores
 - the rider's rights
@@ -381,16 +470,16 @@ it sends data to, or how long it keeps it updates the notice in the same change.
 
 ## Account deletion (GDPR), out-of-band
 
-`DELETE /api/v1/account` purges all app data immediately (tours, blobs, user doc)
+`DELETE /api/v1/account` purges all app data immediately (tours, plans, blobs, user doc)
 and **queues** the user's Entra directory object id, with the app user id (the
 token's `sub`) it belongs to, in a `deletions` container. A **scheduled GitHub
 Action** (`process-deletions.yml`) then purges that app user's data again and
 deletes the user from the External ID tenant via Graph.
 
 Until the job runs, the identity still signs in. So that nothing can be created
-that no process would ever delete (#538), `GetMe`, `UpdateProfile` and
-`UploadTour` answer **410** (`errors.accountDeleted`) to a caller whose object
-id is queued, and the frontend signs that session out. The job's second purge
+that no process would ever delete (#538), `GetMe`, `UpdateProfile`,
+`UploadTour` and `CreatePlan` answer **410** (`errors.accountDeleted`) to a
+caller whose object id is queued, and the frontend signs that session out. The job's second purge
 (`lib/accountPurge.js`, the same code the API runs) catches what the API's first
 one missed: a partial failure, or a write from another device in between.
 

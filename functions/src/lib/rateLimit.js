@@ -7,6 +7,8 @@ const { ERROR_KEYS } = require('./http');
 const UPLOADS_PER_HOUR = 100;
 // Every moved stop plans again: a burst of 60, then one every 30 seconds.
 const ROUTE_PLAN_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
+// Every search and every named stop asks once: a burst of 60, then one every 30 seconds.
+const PLACE_LOOKUP_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const HOUR_MS = 60 * 60 * 1000;
 // Past this many riders in one instance, the least recently seen is forgotten (a full bucket).
@@ -81,6 +83,7 @@ function refuseOverRate(limiter, { userId, now, errorKey = ERROR_KEYS.rateLimite
 module.exports = {
   UPLOADS_PER_HOUR,
   ROUTE_PLAN_LIMITS,
+  PLACE_LOOKUP_LIMITS,
   createRateLimiter,
   uploadRateLimits,
   refuseOverRate,

@@ -17,13 +17,10 @@ describe('routingUrl', () => {
     ['a remote host', 'https://routing.example.com'],
     ['a host that only starts with localhost', 'http://localhost.example.com'],
     ['credentials in front of a remote host', 'http://localhost@example.com'],
+    ['a value that is not a URL', 'localhost'],
   ])('refuses %s', (_label, override) => {
     expect(() => routingUrl({ ROUTING_URL: override })).toThrow(
       'ROUTING_URL must name a loopback host',
     );
-  });
-
-  it('refuses a value that is not a URL', () => {
-    expect(() => routingUrl({ ROUTING_URL: 'localhost' })).toThrow('Invalid URL');
   });
 });

@@ -3,6 +3,7 @@
 const {
   UPLOADS_PER_HOUR,
   ROUTE_PLAN_LIMITS,
+  PLACE_LOOKUP_LIMITS,
   createRateLimiter,
   uploadRateLimits,
   refuseOverRate,
@@ -102,6 +103,17 @@ describe('ROUTE_PLAN_LIMITS', () => {
   it('allows 60 plans at once, then one every 30 seconds', () => {
     const limiter = createRateLimiter(ROUTE_PLAN_LIMITS);
     for (let plan = 0; plan < 60; plan++) expect(limiter.take('rider', T0).allowed).toBe(true);
+
+    expect(limiter.take('rider', T0)).toEqual({ allowed: false, retryAfterSeconds: 30 });
+    expect(limiter.take('rider', T0 + 30_000)).toEqual({ allowed: true });
+  });
+});
+
+describe('PLACE_LOOKUP_LIMITS', () => {
+  it('allows 60 lookups at once, then one every 30 seconds', () => {
+    const limiter = createRateLimiter(PLACE_LOOKUP_LIMITS);
+    for (let lookup = 0; lookup < 60; lookup++)
+      expect(limiter.take('rider', T0).allowed).toBe(true);
 
     expect(limiter.take('rider', T0)).toEqual({ allowed: false, retryAfterSeconds: 30 });
     expect(limiter.take('rider', T0 + 30_000)).toEqual({ allowed: true });

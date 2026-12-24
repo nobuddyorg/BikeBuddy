@@ -1,0 +1,155 @@
+import { expect, json, mockPlan, mockTour, staticTest } from '../fixtures/api-mocks';
+import { listItem, placesAnswer } from '../fixtures/api-responses';
+import { PLACES_URL, VIA, openPlanner, planRoute, sentWishes } from '../fixtures/planner-journeys';
+import { boxOf } from '../geometry';
+
+// The phone shows map and stops together: the map stays put while the panel scrolls below it.
+
+const TOUR_ID = '11111111-1111-4111-8111-111111111111';
+
+staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+staticTest('shows the map and the stops together', async ({ on, page }) => {
+  const { locators } = on(page).planner;
+  await planRoute(page, on);
+  await on(page).a11y.check('route planner on a phone');
+
+  await expect(on(page).map()).toBeInViewport({ ratio: 1 });
+  await expect(locators.stops.last()).toBeInViewport({ ratio: 1 });
+  const map = await boxOf(on(page).map());
+  const firstStop = await boxOf(locators.stops.first());
+  expect(firstStop.y).toBeGreaterThanOrEqual(map.y + map.height);
+  for (const button of await locators.stopButtons.all()) {
+    const { width, height } = await boxOf(button);
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+  }
+
+  // The map stays while the stops scroll beneath it.
+  await locators.buttons.downloadGpx.scrollIntoViewIfNeeded();
+  await expect(locators.buttons.downloadGpx).toBeInViewport({ ratio: 1 });
+  await expect(on(page).map()).toBeInViewport({ ratio: 1 });
+
+  await page.goBack();
+  await expect(on(page).list()).toBeVisible();
+  await expect(on(page).map()).toBeHidden();
+});
+
+staticTest('a tap on the map never hits the close button beneath it', async ({ on, page }) => {
+  const { locators } = on(page).planner;
+  await planRoute(page, on);
+  const map = await boxOf(on(page).map());
+  const closeTop = async () => (await boxOf(locators.buttons.close)).y;
+  const intoTheMap = (await closeTop()) - map.y - map.height / 2;
+
+  await on(page).planner.do.scrollWithWheel(intoTheMap);
+  await expect.poll(closeTop).toBeLessThan(map.y + map.height * 0.75);
+
+  // The raw mouse: locator.click() would scroll the page until nothing covers the map.
+  const close = await boxOf(locators.buttons.close);
+  await page.mouse.click(close.x + close.width / 2, close.y + close.height / 2);
+  await expect(locators.stops).toHaveCount(3);
+  await expect(on(page).planner()).toBeVisible();
+});
+
+staticTest('a ride uploaded while planning waits in the list', async ({ on, page }) => {
+  const uploaded = mockTour({ id: TOUR_ID, name: 'Evening Ride' });
+  await page.route('**/api/v1/tours', (route) =>
+    route.request().method() === 'POST'
+      ? json(route, { status: 201, body: listItem(uploaded) })
+      : json(route, { body: [listItem(uploaded)] }),
+  );
+  await planRoute(page, on);
+
+  await on(page).main.do.openUpload();
+  await on(page).modal.upload.do.pickFile({
+    name: 'ride.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from('<?xml version="1.0"?><gpx></gpx>'),
+  });
+  const listed = page.waitForResponse(
+    (response) => response.url().endsWith('/api/v1/tours') && response.request().method() === 'GET',
+  );
+  await on(page).modal.upload.do.submit();
+  await expect(on(page).main.locators.toasts).toHaveCount(1);
+  await (await listed).finished();
+
+  // Planning another stop takes longer than opening a tour whose list entry is here.
+  await on(page).planner.do.tapMap(VIA);
+  await expect(on(page).planner.locators.result.root).toBeVisible();
+  await expect(on(page).planner.locators.stops).toHaveCount(3);
+  await expect(on(page).map()).toBeInViewport({ ratio: 1 });
+
+  await on(page).planner.do.close();
+  await expect(on(page).detail()).toBeHidden();
+  await expect(on(page).list.row('Evening Ride')()).toBeVisible();
+});
+
+staticTest('a found place is picked with the map in view all along', async ({ on, page }) => {
+  const { locators } = on(page).planner;
+  await openPlanner(page, on);
+
+  await on(page).planner.do.searchPlace('Rüdesheim');
+
+  await expect(locators.search.places.last()).toBeInViewport({ ratio: 1 });
+  // Off the field, which closes the keyboard, and on to what was found.
+  await expect(locators.search.places.first()).toBeFocused();
+  const map = await boxOf(on(page).map());
+  const firstPlace = await boxOf(locators.search.places.first());
+  expect(firstPlace.y).toBeGreaterThanOrEqual(map.y + map.height);
+
+  await on(page).planner.do.pickPlace(0);
+  await expect(locators.stopPlaces).toHaveText(['Rüdesheim']);
+  await expect(on(page).map()).toBeInViewport({ ratio: 1 });
+  // In the search field, the focus would bring the keyboard up over the map.
+  await expect(locators.title).toBeFocused();
+  // Searched with Enter, which counts as a keyboard: still no frame around the heading.
+  await expect(locators.title).toHaveCSS('outline-style', 'none');
+});
+
+staticTest('a search without a result keeps the focus beside it', async ({ on, page }) => {
+  await page.route(PLACES_URL, (route) => json(route, { body: placesAnswer([]) }));
+  const { search } = on(page).planner.locators;
+  await openPlanner(page, on);
+
+  await on(page).planner.do.searchPlace('Rüdeshiem');
+
+  await expect(search.status).not.toBeEmpty();
+  await expect(search.submit).toBeFocused();
+});
+
+staticTest.describe('with a saved plan', () => {
+  staticTest.use({
+    mockAccount: {
+      tours: [],
+      plans: [mockPlan({ id: '33333333-3333-4333-8333-333333333333', name: 'Swabian Alb' })],
+    },
+  });
+
+  staticTest('opens it on the map without planning it again', async ({ on, page }) => {
+    const wishes = sentWishes(page);
+    const { locators } = on(page).planner;
+    await page.goto('/');
+
+    await on(page).plans.do.open('Swabian Alb');
+
+    await expect(locators.result.root).toBeVisible();
+    await expect(on(page).map()).toBeInViewport({ ratio: 1 });
+    await expect(locators.pins).toHaveCount(2);
+    for (const pin of await locators.pins.all()) await expect(pin).toBeInViewport({ ratio: 1 });
+    await on(page).a11y.check('saved plan on a phone');
+
+    await locators.buttons.deletePlan.scrollIntoViewIfNeeded();
+    await expect(locators.buttons.deletePlan).toBeInViewport({ ratio: 1 });
+    await expect(on(page).map()).toBeInViewport({ ratio: 1 });
+    expect(wishes).toEqual([]);
+
+    // Nothing covers the next steps once it is saved.
+    await on(page).planner.do.save();
+    await expect(locators.save.status).toBeVisible();
+    await expect(on(page).main.locators.toasts).toHaveCount(0);
+
+    await page.goBack();
+    await expect(on(page).planner()).toBeHidden();
+    await expect(on(page).plans.row('Swabian Alb')).toBeVisible();
+  });
+});

@@ -3,7 +3,7 @@
 // The API refuses more (functions/src/lib/validation.js).
 export const MAX_STOPS = 10;
 
-/** @typedef {{ lat: number, lon: number }} Stop */
+/** @typedef {{ lat: number, lon: number, name?: string }} Stop */
 
 /** @param {Stop[]} stops @param {Stop} stop */
 export const addStop = (stops, stop) => (stops.length < MAX_STOPS ? [...stops, stop] : stops);
@@ -17,6 +17,21 @@ export const replaceStop = (stops, { index, stop }) => stops.with(index, stop);
 /** Swaps a stop with the one before it. @param {Stop[]} stops @param {number} index */
 export const moveStopUp = (stops, index) =>
   index === 0 ? stops : stops.with(index, stops[index - 1]).with(index - 1, stops[index]);
+
+/** @param {Stop[]} stops */
+export const unnamedStops = (stops) => stops.filter(({ name }) => !name);
+
+/** @param {Stop} stop */
+export const positionKey = ({ lat, lon }) => `${lat}/${lon}`;
+
+/**
+ * A stop moved or removed since its position was looked up takes no name.
+ *
+ * @param {Stop[]} stops
+ * @param {Stop} named
+ */
+export const nameStop = (stops, named) =>
+  stops.map((stop) => (!stop.name && positionKey(stop) === positionKey(named) ? named : stop));
 
 // The API weighs curves only between two stops, and never on the way home of a round trip.
 export const canPreferCurves = (/** @type {number} */ stopCount) => stopCount <= 2;
@@ -40,9 +55,14 @@ export function formatCoordinates({ lat, lon }, locale) {
   return `${format.format(lat)} / ${format.format(lon)}`;
 }
 
+/** @param {Stop} stop @param {string} locale */
+export const stopPlace = (stop, locale) => stop.name ?? formatCoordinates(stop, locale);
+
 const XML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+// XML has no way to write these, and a pasted name can hold them.
+const NOT_IN_XML = /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu;
 const escapeXml = (/** @type {string} */ text) =>
-  text.replace(/[&<>]/g, (character) => XML_ENTITIES[character]);
+  text.replace(NOT_IN_XML, '').replace(/[&<>]/g, (character) => XML_ENTITIES[character]);
 
 /**
  * A track, not a <rte>: a satnav follows its line, where it would calculate a route of its own.

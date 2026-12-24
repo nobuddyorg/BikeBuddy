@@ -18,6 +18,11 @@ export const userMenu = byId('user-menu');
 export const profileButton = byId('btn-profile');
 
 // Sidebar
+export const sidebarTabs = byId('sidebar-tabs');
+export const plannedTab = byId('tab-planned');
+export const doneTab = byId('tab-done');
+export const plannedPanel = byId('planned-panel');
+export const donePanel = byId('done-panel');
 export const statsHeaderButton = byId('btn-stats-header');
 export const tourCountBadge = byId('tour-count');
 export const selectModeButton = byId('btn-select-mode');
@@ -161,10 +166,17 @@ export const planRouteButton = byId('btn-plan-route');
 export const plannerPanel = byId('planner-panel');
 export const closePlannerButton = byId('btn-close-planner');
 export const plannerTitle = byId('planner-title');
+export const newPlanButton = byId('btn-planner-new');
+export const plannerHint = byId('planner-hint');
+export const plannerSearchForm = byId('planner-search');
+export const plannerSearchInput = byId('planner-search-input');
+export const plannerSearchButton = byId('btn-planner-search');
+export const plannerSearchStatus = byId('planner-search-status');
+export const plannerPlaces = byId('planner-places');
 export const plannerStops = byId('planner-stops');
 export const plannerFull = byId('planner-full');
+export const plannerStopStatus = byId('planner-stop-status');
 export const plannerAddCentreButton = byId('btn-planner-add-centre');
-export const plannerClearButton = byId('btn-planner-clear');
 export const plannerMotorwayInput = byId('planner-motorway');
 export const plannerMotorwayValue = byId('planner-motorway-value');
 export const plannerRoundTripInput = byId('planner-round-trip');
@@ -178,7 +190,25 @@ export const plannerMotorway = byId('planner-motorway-used');
 export const plannerOverLimit = byId('planner-over-limit');
 export const plannerRetryButton = byId('btn-planner-retry');
 export const plannerError = byId('planner-error');
+export const plannerSaveForm = byId('planner-save');
+export const plannerNameInput = byId('planner-name');
+export const plannerSaveButton = byId('btn-planner-save');
 export const plannerDownloadButton = byId('btn-planner-download');
+export const plannerSaveStatus = byId('planner-save-status');
+export const plannerSaveError = byId('planner-save-error');
+export const plannerSavedActions = byId('planner-saved-actions');
+export const plannerUploadRideButton = byId('btn-planner-upload-ride');
+export const plannerMarkDoneButton = byId('btn-planner-mark-done');
+export const deletePlanButton = byId('btn-planner-delete');
+
+// Saved plans, in the sidebar's planned tab
+export const planCountBadge = byId('plan-count');
+export const plansFailedMark = byId('plans-failed');
+export const plansLoading = byId('plans-loading');
+export const noPlansState = byId('no-plans');
+export const planList = byId('plan-list');
+export const plansLoadError = byId('plans-load-error');
+export const retryPlansButton = byId('btn-retry-plans');
 
 // Confirm modal
 export const confirmModal = byId('confirm-modal');
@@ -208,12 +238,24 @@ export const statsLongestDetail = byId('stats-longest-detail');
 export const statsEmpty = byId('stats-empty');
 export const statsPerYear = byId('stats-per-year');
 
+// textContent only: names are user-supplied or come from OpenStreetMap.
+export function createTextSpan(className, text) {
+  const span = document.createElement('span');
+  span.className = className;
+  span.textContent = text;
+  return span;
+}
+
 // Focus targets in the tour list, for the moments a re-render or a closing panel would drop focus.
 const isRendered = (element) => element.offsetParent !== null;
 const tourRowContents = () => [...tourList.querySelectorAll('.tour-item-content')];
 
+// Where the focus goes when its row is not in sight: behind the planned tab, or filtered out.
+const selectedTab = () => sidebarTabs.querySelector('[aria-selected="true"]');
+
 export function focusTourRow(tourId) {
-  byId(`tour-item-${tourId}`)?.querySelector('.tour-item-content')?.focus();
+  const row = byId(`tour-item-${tourId}`)?.querySelector('.tour-item-content');
+  (row && isRendered(row) ? row : selectedTab()).focus();
 }
 
 /** Where the first of these tours sits in the rendered list, or -1. */
@@ -223,9 +265,16 @@ export function tourRowIndex(tourIds) {
   );
 }
 
-// The row that took that place, else the last row, else search, else the empty list's upload.
+// The row that took that place, else the last row, else search, else the empty list's upload, else
+// the tab in front of them.
 export function focusTourRowAt(index) {
   const rows = tourRowContents();
-  const candidates = [rows[index], rows.at(-1), tourSearchInput, sidebarUploadButton];
+  const candidates = [
+    rows[index],
+    rows.at(-1),
+    tourSearchInput,
+    sidebarUploadButton,
+    selectedTab(),
+  ];
   candidates.find((candidate) => candidate && isRendered(candidate))?.focus();
 }

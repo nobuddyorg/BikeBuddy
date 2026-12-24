@@ -42,6 +42,26 @@ interface PlannedRoute {
   withinMotorwayLimit: boolean;
 }
 
+interface FoundPlace {
+  name: string;
+  detail: string;
+  lat: number;
+  lon: number;
+}
+
+export interface MockPlan {
+  id: string;
+  name: string;
+  stops: { lat: number; lon: number; name?: string }[];
+  motorwayKm: number;
+  curvy: boolean;
+  roundTrip: boolean;
+  /** Absent when no route was found by the time the plan was saved. */
+  route?: PlannedRoute;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // A 1x1 transparent PNG: a pin or thumbnail only needs a loadable src.
 const PIXEL_PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
@@ -113,3 +133,53 @@ export const PLANNED_ROUTE: PlannedRoute = {
 };
 
 export const ROUTE_NOT_FOUND = { error: 'errors.routeNotFound' };
+
+const SAVED_AT = '2026-07-01T00:00:00.000Z';
+
+export const mockPlan = (plan: Pick<MockPlan, 'id' | 'name'> & Partial<MockPlan>): MockPlan => ({
+  stops: [
+    { lat: 48.9, lon: 9.8, name: 'Schwäbisch Gmünd' },
+    { lat: 48.5, lon: 10.9, name: 'Augsburg' },
+  ],
+  motorwayKm: 20,
+  curvy: true,
+  roundTrip: false,
+  route: PLANNED_ROUTE,
+  createdAt: SAVED_AT,
+  updatedAt: SAVED_AT,
+  ...plan,
+});
+
+export const planSummary = ({ id, name, updatedAt, route }: MockPlan) => ({
+  id,
+  name,
+  updatedAt,
+  ...(route && { distanceKm: route.distanceKm, durationSeconds: route.durationSeconds }),
+});
+
+export const planDetail = (plan: MockPlan) => ({ ...plan });
+
+export const PLAN_NOT_FOUND = { error: 'errors.planNotFound' };
+export const PLAN_CHANGED = { error: 'errors.planChanged' };
+/** Any request the API failed at. */
+export const FAILED = { error: 'errors.unexpected' };
+
+export const FOUND_PLACES: FoundPlace[] = [
+  {
+    name: 'Rüdesheim',
+    detail: 'Landkreis Bad Kreuznach, Rheinland-Pfalz, Deutschland',
+    lat: 49.8453,
+    lon: 7.8152,
+  },
+  {
+    name: 'Rüdesheim am Rhein',
+    detail: 'Rheingau-Taunus-Kreis, Hessen, Deutschland',
+    lat: 49.9791,
+    lon: 7.9221,
+  },
+];
+
+export const placesAnswer = (places: FoundPlace[]) => ({ places });
+
+export const PLACES_UNAVAILABLE = { error: 'errors.placesUnavailable' };
+export const PLACES_RATE_LIMITED = { error: 'errors.placeRateLimited' };

@@ -3,6 +3,7 @@
 const { editTour } = require('./index');
 const { fakeToursContainer } = require('../../test/fakes/cosmosContainer');
 const { signedInAs, signedOut } = require('../../test/fakes/collaborators');
+const { jsonRequest } = require('../../test/fakes/jsonRequest');
 
 const TOUR_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_TOUR_ID = '99999999-9999-4999-8999-999999999999';
@@ -21,8 +22,11 @@ const OTHER_USERS_TOUR = { ...TOUR, id: OTHER_TOUR_ID, userId: 'u2', name: 'Not 
 
 function setUp({ authenticate = signedInAs('u1') } = {}) {
   const tours = fakeToursContainer([TOUR, OTHER_USERS_TOUR]);
-  const run = (tourId, json) =>
-    editTour({ params: { tourId }, json }, { authenticate, toursContainer: () => tours });
+  const run = (tourId, readBody) =>
+    editTour(jsonRequest(readBody, { params: { tourId } }), {
+      authenticate,
+      toursContainer: () => tours,
+    });
   const withBody = (body) => async () => body;
   return { tours, run, withBody };
 }
@@ -134,9 +138,9 @@ describe('PATCH /api/tours/{tourId}', () => {
 
   it('returns 400 for a body that is not JSON, writing nothing', async () => {
     const { tours, run } = setUp();
-    const malformed = async () => JSON.parse('{"name": ');
+    const notJson = async () => undefined;
 
-    const response = await run(TOUR_ID, malformed);
+    const response = await run(TOUR_ID, notJson);
 
     expect(response.status).toBe(400);
     expect(response.jsonBody.error).toBe('errors.tourInvalid');

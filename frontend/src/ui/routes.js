@@ -15,7 +15,7 @@ import { renderPins } from './pins.js';
 
 const L = window.L;
 
-const ALL_TOURS_PADDING_PX = 40;
+export const ALL_TOURS_PADDING_PX = 40;
 export const SINGLE_TOUR_PADDING_PX = 60;
 
 const ensureMapData = queueMapDataLoads();
@@ -55,7 +55,7 @@ export function redrawRoutes() {
   state.routeLayer?.eachLayer((layer) => layer.setStyle(state.lineStyle));
 }
 
-function fitToPoints(pointSets, paddingPx) {
+export function fitToPoints(pointSets, paddingPx) {
   const allPoints = pointSets.flat();
   if (allPoints.length === 0) return;
   whenCameraFree((moveOptions) => {

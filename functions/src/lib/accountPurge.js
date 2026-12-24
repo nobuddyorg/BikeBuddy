@@ -9,20 +9,26 @@ const { settleAll, settleAllLimited } = require('./settle');
 const OWN_IDS_QUERY = 'SELECT c.id FROM c WHERE c.userId = @userId';
 const DELETE_CONCURRENCY = 10;
 
-// Tracks are listed on their own: one left behind by a failed delete has no tour to find it by.
-async function deleteDocuments({ userId, toursContainer, tracksContainer, usersContainer }) {
-  const [tours, tracks] = [toursContainer(), tracksContainer()];
-  const [ownTours, ownTracks] = await Promise.all(
-    [tours, tracks].map((container) =>
-      db.queryUserItems(container, { userId, query: OWN_IDS_QUERY }),
-    ),
+/**
+ * Tracks are listed on their own: one left behind by a failed delete has no tour to find it by.
+ *
+ * @param {{ userId: string, containers: any[], usersContainer: () => any }} account `containers`
+ *   hold the user's items in the partition of the user id
+ */
+async function deleteDocuments({ userId, containers, usersContainer }) {
+  const deletionsByContainer = await Promise.all(
+    containers.map(async (container) => {
+      const items = await db.queryUserItems(container, { userId, query: OWN_IDS_QUERY });
+      return items.map(
+        ({ id }) =>
+          () =>
+            db.deleteItemIfExists(container, { id, partitionKey: userId }),
+      );
+    }),
   );
-  const deleteFrom = (container) => (item) => () =>
-    db.deleteItemIfExists(container, { id: item.id, partitionKey: userId });
   await settleAllLimited(
     [
-      ...ownTours.map(deleteFrom(tours)),
-      ...ownTracks.map(deleteFrom(tracks)),
+      ...deletionsByContainer.flat(),
       () => db.deleteItemIfExists(usersContainer(), { id: userId, partitionKey: userId }),
     ],
     { limit: DELETE_CONCURRENCY, failureMessage: 'Some documents of the account were not deleted' },
@@ -43,18 +49,23 @@ async function deleteBlobs({ userId, gpxContainer, imagesContainer }) {
  * from DeleteAccount or the deletion job, finishes whatever a failure left.
  *
  * @param {{ userId: string, toursContainer: () => any, tracksContainer: () => any,
- *   usersContainer: () => any,
+ *   plansContainer: () => any, usersContainer: () => any,
  *   gpxContainer: () => Promise<any>, imagesContainer: () => Promise<any> }} account
  */
 async function purgeAccountData({
   userId,
   toursContainer,
   tracksContainer,
+  plansContainer,
   usersContainer,
   gpxContainer,
   imagesContainer,
 }) {
-  await deleteDocuments({ userId, toursContainer, tracksContainer, usersContainer });
+  await deleteDocuments({
+    userId,
+    containers: [toursContainer(), tracksContainer(), plansContainer()],
+    usersContainer,
+  });
   await deleteBlobs({ userId, gpxContainer, imagesContainer });
 }
 

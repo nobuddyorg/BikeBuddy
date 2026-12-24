@@ -5,6 +5,7 @@ const {
   newId,
   uploadRateLimiter,
   routePlanRateLimiter,
+  placeLookupRateLimiter,
   ridersPlanning,
 } = require('./system');
 
@@ -33,6 +34,16 @@ describe('system', () => {
     const rider = `rider-${newId()}`;
     const now = Date.now();
     const outcomes = Array.from({ length: 61 }, () => routePlanRateLimiter.take(rider, now));
+
+    expect(outcomes.filter(({ allowed }) => allowed)).toHaveLength(60);
+    expect(outcomes.at(-1).allowed).toBe(false);
+  });
+
+  it('holds a budget of 60 place lookups per rider, apart from the planned routes', () => {
+    const rider = `rider-${newId()}`;
+    const now = Date.now();
+    routePlanRateLimiter.take(rider, now);
+    const outcomes = Array.from({ length: 61 }, () => placeLookupRateLimiter.take(rider, now));
 
     expect(outcomes.filter(({ allowed }) => allowed)).toHaveLength(60);
     expect(outcomes.at(-1).allowed).toBe(false);
@@ -76,6 +87,43 @@ describe('system', () => {
         url: 'http://127.0.0.1:43123/route',
         clientId: 'bikebuddy-test',
       });
+    });
+  });
+
+  describe('places', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+
+    // Built at load like the routing client; fetch never leaves here.
+    function loadWith(environment) {
+      for (const [name, value] of Object.entries(environment)) vi.stubEnv(name, value);
+      const fetchPlaces = vi.fn(async () => Response.json([]));
+      vi.stubGlobal('fetch', fetchPlaces);
+      delete require.cache[require.resolve('./system')];
+      return { places: require('./system').places, fetchPlaces };
+    }
+    const SEARCH = { text: 'Miltenberg', language: 'de' };
+
+    it('asks no server unless one is configured', async () => {
+      const { places, fetchPlaces } = loadWith({ GEOCODING_URL: '', GEOCODING_USER_AGENT: '' });
+
+      await expect(places.findPlaces(SEARCH)).rejects.toThrow('place search is switched off');
+      expect(fetchPlaces).not.toHaveBeenCalled();
+    });
+
+    it('asks the server in GEOCODING_URL as the app in GEOCODING_USER_AGENT', async () => {
+      const { places, fetchPlaces } = loadWith({
+        GEOCODING_URL: 'http://127.0.0.1:43124',
+        GEOCODING_USER_AGENT: 'BikeBuddy test',
+      });
+
+      expect(await places.findPlaces(SEARCH)).toEqual([]);
+
+      const [url, { headers }] = fetchPlaces.mock.lastCall;
+      expect(url).toMatch(/^http:\/\/127\.0\.0\.1:43124\/search\?/);
+      expect(headers).toEqual({ 'User-Agent': 'BikeBuddy test' });
     });
   });
 });

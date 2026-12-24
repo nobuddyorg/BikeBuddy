@@ -2,22 +2,33 @@
 
 ## Backend — `functions/local.settings.json` (or Function App settings)
 
-| Setting                      | Purpose                                                               |
-| ---------------------------- | --------------------------------------------------------------------- |
-| `COSMOS_CONNECTION_STRING`   | Cosmos DB account connection string                                   |
-| `COSMOS_DATABASE`            | Database name (`bikebuddy`)                                           |
-| `BLOB_CONNECTION_STRING`     | Blob Storage connection string (`UseDevelopmentStorage=true` locally) |
-| `ENTRA_TENANT_SUBDOMAIN`     | External ID subdomain, e.g. `bikebuddy` for `bikebuddy.ciamlogin.com` |
-| `ENTRA_TENANT_ID`            | Directory (tenant) GUID                                               |
-| `ENTRA_CLIENT_ID`            | App registration client id (also the token audience)                  |
-| `SKIP_AUTH`                  | `"true"` skips JWT verification (local dev only)                      |
-| `ENTRA_OIDC_METADATA_URL`    | Test issuer's metadata URL; loopback only, refused inside Azure       |
-| `LOAD_PROFILING`             | `"true"` logs per-request timings and RU for the load-test report     |
-| `UPLOAD_RATE_LIMIT_PER_HOUR` | Uploads per rider per hour (default 100, #549); local stacks raise it |
-| `ROUTING_URL`                | Stand-in routing server for tests; loopback only, else startup fails  |
-| `ROUTING_CLIENT_ID`          | Optional app name for the public routing server (`X-Client-Id`)       |
-| `AzureWebJobsStorage`        | Functions host storage (`UseDevelopmentStorage=true` locally)         |
-| `FUNCTIONS_WORKER_RUNTIME`   | `node`                                                                |
+| Setting                             | Purpose                                                               |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| `COSMOS_CONNECTION_STRING`          | Cosmos DB account connection string                                   |
+| `COSMOS_DATABASE`                   | Database name (`bikebuddy`)                                           |
+| `BLOB_CONNECTION_STRING`            | Blob Storage connection string (`UseDevelopmentStorage=true` locally) |
+| `ENTRA_TENANT_SUBDOMAIN`            | External ID subdomain, e.g. `bikebuddy` for `bikebuddy.ciamlogin.com` |
+| `ENTRA_TENANT_ID`                   | Directory (tenant) GUID                                               |
+| `ENTRA_CLIENT_ID`                   | App registration client id (also the token audience)                  |
+| `SKIP_AUTH`                         | `"true"` skips JWT verification (local dev only)                      |
+| `ENTRA_OIDC_METADATA_URL`           | Test issuer's metadata URL; loopback only, refused inside Azure       |
+| `LOAD_PROFILING`                    | `"true"` logs per-request timings and RU for the load-test report     |
+| `UPLOAD_RATE_LIMIT_PER_HOUR`        | Uploads per rider per hour (default 100, #549); local stacks raise it |
+| `ROUTING_URL`                       | Stand-in routing server for tests; loopback only, else startup fails  |
+| `ROUTING_CLIENT_ID`                 | Optional app name for the public routing server (`X-Client-Id`)       |
+| `GEOCODING_URL`                     | Nominatim server for the place search; unset, the search is off       |
+| `GEOCODING_USER_AGENT`              | Names this deployment to that server; unset, the search is off        |
+| `AzureWebJobsStorage`               | Functions host storage (`UseDevelopmentStorage=true` locally)         |
+| `FUNCTIONS_WORKER_RUNTIME`          | `node`                                                                |
+| `FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` | Longest request body in bytes the host accepts (12 MiB); see below    |
+
+`FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` is a setting of the Functions host, whose own
+default is 210 MB. It must leave room for a 10 MB upload with its multipart
+framing, and no more, since the host parses a JSON body before any handler runs
+(security.md, "Posture"). Production sets it in `infrastructure/functions.tf`,
+a local stack and the integration suite in `local.settings.json.example`: change
+both together. A longer body gets a bare `500` from the host, without an error
+key.
 
 The account-deletion job (`functions/scripts/process-deletions.js`) also reads
 `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID` and `GRAPH_CLIENT_SECRET`; the API never
@@ -27,6 +38,15 @@ Unset, `ROUTING_URL` means FOSSGIS's public Valhalla server, on a local stack
 too; the integration suite sets it to its own stub. Neither
 `ROUTING_*` setting is set in production today (design-decisions.md, "Route
 planner").
+
+The `GEOCODING_*` settings work the other way round: only a deployment that sets
+both has a place search. They are in `infrastructure/functions.tf`, not
+variables, since both are public; a fork must put its own name in
+`GEOCODING_USER_AGENT`. The URL must be `https:`, or `http:` on a loopback host;
+any other value, or a URL without a User-Agent, is logged as an error at start
+and leaves the search off. Both are empty in `local.settings.json.example`, so a
+local stack answers a search with "not available"; the integration suite sets
+them to its own stub.
 
 Set by the deploy via `infrastructure/` Tofu variables. The deployed app never
 gets `SKIP_AUTH`, and the plan fails while any of the three `ENTRA_*` values

@@ -19,10 +19,12 @@ import {
 import { initials } from '../lib/format.js';
 import { clearRouteLayer } from './routes.js';
 import { clearPins } from './pins.js';
-import { discardPlan } from './planner.js';
+import { discardPlan, discardSavedPlan } from './planner.js';
 import { renderSidebar, loadTours } from './sidebar.js';
+import { loadPlans } from './planData.js';
 import { userFromAccount, userFromAuthResult } from '../lib/authConfig.js';
 import { startupStep } from '../lib/authFlow.js';
+import { DEFAULT_TAB } from '../lib/sidebarView.js';
 import {
   API_BASE,
   AUTH_CONFIG,
@@ -32,7 +34,7 @@ import {
   isSessionUsable,
 } from './api.js';
 import { toast } from './toast.js';
-import { whenAnnounced, SESSION_EXPIRED } from './events.js';
+import { announce, whenAnnounced, PLANS_CHANGED, SESSION_EXPIRED } from './events.js';
 
 const ACCOUNT_DELETED = 410;
 
@@ -73,7 +75,7 @@ async function devSignIn() {
   }
   renderNavAuth();
   renderSidebar();
-  const loading = loadTours();
+  const loading = Promise.all([loadTours(), loadPlans()]);
   syncLanguageFromUser(state.user);
   await loading;
 }
@@ -223,6 +225,7 @@ export async function endLocalSession() {
     await msalClient.clearCache();
   }
   clearSignedInState();
+  discardPlan();
 }
 
 export async function signOut() {
@@ -241,8 +244,12 @@ export async function signOut() {
 function clearSignedInState() {
   state.user = null;
   state.tours = [];
+  state.plans = [];
+  state.plansLoaded = false;
+  state.plansLoadFailed = false;
+  state.sidebarTab = DEFAULT_TAB;
   state.selectedTourId = null;
-  discardPlan();
+  announce(PLANS_CHANGED);
   clearRouteLayer();
   clearPins();
   hideElement(pinToggle);
@@ -265,6 +272,7 @@ function offerSignIn() {
 function askToSignInAgain() {
   if (!state.user) return;
   clearSignedInState();
+  discardSavedPlan();
   offerSignIn();
 }
 
@@ -275,7 +283,7 @@ async function renderSignedIn() {
   state.loadingTours = true;
   renderNavAuth();
   renderSidebar();
-  await Promise.all([loadTours(), refreshUser()]);
+  await Promise.all([loadTours(), loadPlans(), refreshUser()]);
 }
 
 // Token claims can lack the name right after sign-up; a failure keeps the token's values.

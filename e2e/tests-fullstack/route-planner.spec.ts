@@ -2,11 +2,6 @@ import { readFileSync } from 'node:fs';
 import { PLANNED_ROUTE } from '../fixtures/api-responses';
 import { expect, fullstackTest } from './fullstack-test';
 
-fullstackTest.beforeEach(async ({ page }) => {
-  // The host would ask the public routing server; the integration suite covers the handler.
-  await page.route('**/api/v1/routes/plan', (route) => route.fulfill({ json: PLANNED_ROUTE }));
-});
-
 fullstackTest(
   'plan a round trip, download it and return to the open tour',
   async ({ on, page, seed }) => {

@@ -8,8 +8,8 @@ import { state } from './state.js';
 import { getAccessToken, API_BASE } from './api.js';
 import { toast } from './toast.js';
 import { loadTours } from './sidebar.js';
-import { selectTour } from './tourPanel.js';
-import { openModal, closeModal } from './modal.js';
+import { selectNewTour } from './tourPanel.js';
+import { openModal, closeModal, currentOpenModal } from './modal.js';
 import {
   showElement,
   hideElement,
@@ -33,6 +33,10 @@ const t = i18n.t;
 let selectedFiles = [];
 // Several files at once: each becomes a tour named from its file (#782). Empty for one file.
 let batchEntries = [];
+// The saved plan whose ride is being uploaded; none for an upload of its own.
+const NO_PLAN = { planId: '', onUploaded: async () => {} };
+let ridePlan = NO_PLAN;
+let prefilledName = '';
 
 function showBatchMode(isBatch) {
   setVisible(uploadSingleFields, !isBatch);
@@ -42,6 +46,7 @@ function showBatchMode(isBatch) {
 function resetUploadForm() {
   selectedFiles = [];
   batchEntries = [];
+  ridePlan = NO_PLAN;
   uploadForm.reset();
   showBatchMode(false);
   hideElement(gpxDropzoneFilename);
@@ -52,11 +57,26 @@ function resetUploadForm() {
   submitUploadButton.disabled = true;
 }
 
-// The form keeps what was typed and chosen until an upload succeeds (#778).
-export function openUpload() {
-  if (!state.user) return;
+// The form keeps what was typed and chosen until an upload succeeds (#778), for one plan or none.
+function openUploadFor(plan, name) {
+  if (ridePlan.planId !== plan.planId) resetUploadForm();
+  if (ridePlan.planId !== plan.planId || uploadNameInput.value === prefilledName) {
+    uploadNameInput.value = name;
+    prefilledName = name;
+  }
+  ridePlan = plan;
   hideElement(uploadError);
   openModal(uploadModal);
+}
+
+export function openUpload() {
+  if (!state.user) return;
+  openUploadFor(NO_PLAN, '');
+}
+
+/** `onUploaded` runs once the ride is stored, for a batch once all of it is. */
+export function openUploadForPlan({ planId, name, onUploaded }) {
+  openUploadFor({ planId, onUploaded }, name);
 }
 
 export function closeUpload() {
@@ -106,22 +126,34 @@ function showUploadFailure(message) {
   submitUploadButton.disabled = false;
 }
 
-async function uploadGpx({ file, fields = {}, onProgress }) {
+export async function uploadGpx({ file, fields = {}, onProgress = () => {} }) {
   const token = await getAccessToken();
   return xhrUpload({ url: `${API_BASE}/api/v1/tours`, file, fields, token, onProgress });
 }
 
+// While an upload runs the dialog can be opened for something else, so both kinds keep what they
+// were started with and leave a form alone that is no longer theirs.
+
 // One list reload and one toast for the whole batch, and no detail panel.
 async function submitBatch() {
+  const entries = batchEntries;
+  const { onUploaded } = ridePlan;
   submitUploadButton.disabled = true;
   hideElement(uploadError);
   // Named from its file, as one file is by default; the backend would use the GPX's own name.
   const { stoppedBy } = await sendBatch({
-    entries: batchEntries,
+    entries,
     uploadFile: ({ file, onProgress }) =>
       uploadGpx({ file, fields: { name: defaultTourName(file.name) }, onProgress }),
   });
-  const summary = batchSummary(batchEntries);
+  const summary = batchSummary(entries);
+  if (entries === batchEntries) showBatchOutcome({ summary, stoppedBy });
+  toast(t(summary.key, summary.params), { type: summary.type });
+  if (summary.type === 'success') await onUploaded();
+  await loadTours();
+}
+
+function showBatchOutcome({ summary, stoppedBy }) {
   if (stoppedBy) {
     const reason = i18n.tApi(stoppedBy);
     showUploadError(t('upload.batchStopped', { reason, count: skippedCount(batchEntries) }));
@@ -129,12 +161,10 @@ async function submitBatch() {
   if (summary.type === 'success') {
     resetUploadForm();
     closeUpload();
-  } else {
-    // Pressing Upload again sends only what failed or was skipped.
-    submitUploadButton.disabled = !hasSendable(batchEntries);
+    return;
   }
-  toast(t(summary.key, summary.params), { type: summary.type });
-  await loadTours();
+  // Pressing Upload again sends only what failed or was skipped.
+  submitUploadButton.disabled = !hasSendable(batchEntries);
 }
 
 export async function submitUpload(event) {
@@ -143,13 +173,16 @@ export async function submitUpload(event) {
     await submitBatch();
     return;
   }
-  const [file] = selectedFiles;
+  const files = selectedFiles;
+  const { onUploaded } = ridePlan;
+  const [file] = files;
   if (!file) return;
 
   const fields = uploadFields({
     name: uploadNameInput.value,
     description: uploadDescriptionInput.value,
   });
+  const ownsForm = () => files === selectedFiles;
   submitUploadButton.disabled = true;
   hideElement(uploadError);
   showElement(uploadProgress);
@@ -161,17 +194,24 @@ export async function submitUpload(event) {
       file,
       fields,
       onProgress: (percent) => {
-        uploadProgressBar.style.width = `${percent}%`;
+        if (ownsForm()) uploadProgressBar.style.width = `${percent}%`;
       },
     });
   } catch (error) {
-    showUploadFailure(i18n.tApi(error.message));
+    const problem = i18n.tApi(error.message);
+    if (ownsForm()) showUploadFailure(problem);
+    if (!ownsForm() || currentOpenModal() !== uploadModal) {
+      toast(t('toast.problemWith', { name: file.name, problem }), { type: 'error' });
+    }
     return;
   }
   // The tour exists now: nothing below may offer the upload again.
-  resetUploadForm();
-  closeUpload();
+  if (ownsForm()) {
+    resetUploadForm();
+    closeUpload();
+  }
   toast(t('toast.tourUploaded'), { type: 'success' });
+  await onUploaded();
   await loadTours();
-  if (!state.planning) await selectTour(created.id);
+  await selectNewTour(created.id);
 }

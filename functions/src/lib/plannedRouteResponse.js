@@ -30,4 +30,4 @@ function toPlannedRouteResponse({
   };
 }
 
-module.exports = { toPlannedRouteResponse };
+module.exports = { MAX_ROUTE_POINTS, toPlannedRouteResponse };

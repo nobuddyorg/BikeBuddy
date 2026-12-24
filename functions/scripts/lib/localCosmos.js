@@ -34,6 +34,16 @@ const CONTAINERS = [
       excludedPaths: [{ path: '/heatmapData/*' }],
     },
   },
+  {
+    id: 'plans',
+    partitionKey: '/userId',
+    indexingPolicy: {
+      indexingMode: 'consistent',
+      automatic: true,
+      includedPaths: [{ path: '/*' }],
+      excludedPaths: [{ path: '/points/*' }, { path: '/stops/*' }],
+    },
+  },
 ];
 
 // The client is built from these parts, so the endpoint checked is the one it connects to.

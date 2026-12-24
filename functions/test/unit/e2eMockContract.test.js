@@ -7,16 +7,26 @@ const { getTours } = require('../../src/GetTours');
 const { getTour } = require('../../src/GetTour');
 const { getMapData } = require('../../src/GetMapData');
 const { planRide } = require('../../src/PlanRoute');
+const { getPlans } = require('../../src/GetPlans');
+const { getPlan } = require('../../src/GetPlan');
+const { createPlan } = require('../../src/CreatePlan');
+const { updatePlan } = require('../../src/UpdatePlan');
+const { deletePlan } = require('../../src/DeletePlan');
+const { lookUpPlaces } = require('../../src/LookUpPlaces');
+const { withFailureResponse } = require('../../src/lib/failureResponse');
 const { createHeatmapCache } = require('../../src/lib/heatmapCache');
 const { STORED_STAT_FIELDS } = require('../../src/lib/tourStats');
 const { NoRouteError } = require('../../src/lib/valhalla');
+const { PlacesUnavailableError } = require('../../src/lib/nominatim');
 const {
   fakeToursContainer,
   fakeTracksContainer,
   fakeUsersContainer,
+  fakePlansContainer,
 } = require('../fakes/cosmosContainer');
 const { fakeImagesContainer, fakeGpxContainer } = require('../fakes/blobContainer');
-const { signedInAs, fixedClock } = require('../fakes/collaborators');
+const { signedInAs, fixedClock, idsInOrder } = require('../fakes/collaborators');
+const { jsonRequest } = require('../fakes/jsonRequest');
 
 const USER_ID = 'local-dev-user';
 // Tour ids are UUIDs: the API refuses anything else before it looks the tour up.
@@ -31,8 +41,10 @@ const TRACK = [
 ];
 
 let mocks;
+let createPlanApi;
 beforeAll(async () => {
   mocks = await import('../../../e2e/fixtures/api-responses.ts');
+  ({ createPlanApi } = await import('../../../e2e/fixtures/plan-api.ts'));
 });
 
 // What a static spec might hold: a track with a segment break, a pinned and an unpinned photo.
@@ -166,7 +178,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
     };
     const planWith = (findRoutes) =>
       planRide(
-        { json: async () => wish },
+        jsonRequest(async () => wish),
         {
           authenticate: signedInAs(USER_ID),
           rateLimiter: { take: () => ({ allowed: true }) },
@@ -199,6 +211,168 @@ describe('the static e2e mocks answer as the handlers do', () => {
       });
 
       expect(asSent(response)).toStrictEqual(mocked(mocks.ROUTE_NOT_FOUND, 400));
+    });
+  });
+
+  describe('/api/v1/plans', () => {
+    const WITH_ROUTE = '33333333-3333-4333-8333-333333333333';
+    const WITHOUT_ROUTE = '44444444-4444-4444-8444-444444444444';
+    const NEW = '55555555-5555-4555-8555-555555555555';
+    const plans = () => [
+      mocks.mockPlan({ id: WITH_ROUTE, name: 'Alb', updatedAt: '2026-01-01T00:00:00.000Z' }),
+      mocks.mockPlan({
+        id: WITHOUT_ROUTE,
+        name: 'Lake',
+        route: undefined,
+        updatedAt: '2026-01-02T00:00:00.000Z',
+      }),
+    ];
+    // The points lie beside the route's figures.
+    const stored = ({ route, ...plan }) => {
+      const document = { ...plan, userId: USER_ID, schemaVersion: 1 };
+      if (!route) return document;
+      const { points, ...figures } = route;
+      return { ...document, route: figures, points };
+    };
+
+    // One account, held once by the handlers and once by the mock, with the same clock and ids.
+    function bothSides() {
+      const container = fakePlansContainer(plans().map(stored));
+      const shared = {
+        authenticate: signedInAs(USER_ID),
+        plansContainer: () => container,
+        deletionsContainer: () => fakeUsersContainer(),
+        rateLimiter: { take: () => ({ allowed: true }) },
+        newId: idsInOrder(NEW),
+        now: fixedClock,
+      };
+      const send = (handler) => (planId, body) =>
+        handler(
+          jsonRequest(async () => body, { params: { planId } }),
+          shared,
+        );
+      return {
+        handlers: {
+          list: () => getPlans({}, shared),
+          read: send(getPlan),
+          create: (body) => send(createPlan)(undefined, body),
+          change: send(updatePlan),
+          remove: send(deletePlan),
+        },
+        mock: createPlanApi({ plans: plans(), newId: idsInOrder(NEW), now: fixedClock }),
+      };
+    }
+
+    // What the browser receives of either: a 204 has no body.
+    const received = ({ status, jsonBody, body = jsonBody }) =>
+      JSON.parse(JSON.stringify({ status, body }));
+
+    const withoutRoute = {
+      name: 'Night ride',
+      stops: [
+        { lat: 48.9, lon: 9.8, name: 'Aalen' },
+        { lat: 48.5, lon: 10.9 },
+      ],
+      motorwayKm: 5,
+      curvy: false,
+      roundTrip: true,
+    };
+    const withRoute = () => ({ ...withoutRoute, route: mocks.PLANNED_ROUTE });
+    const opened = (index) => plans()[index].updatedAt;
+
+    it.each([
+      ['GET of the list', 200, (api) => api.list()],
+      ['GET of a plan', 200, (api) => api.read(WITH_ROUTE)],
+      ['GET of a plan without a route', 200, (api) => api.read(WITHOUT_ROUTE)],
+      ['GET of a missing plan', 404, (api) => api.read(MISSING)],
+      ['POST', 201, (api) => api.create(withRoute())],
+      ['POST without a route', 201, (api) => api.create(withoutRoute)],
+      ['PUT', 200, (api) => api.change(WITH_ROUTE, { ...withRoute(), updatedAt: opened(0) })],
+      [
+        'PUT that drops the route',
+        200,
+        (api) => api.change(WITH_ROUTE, { ...withoutRoute, updatedAt: opened(0) }),
+      ],
+      [
+        'PUT over a newer version',
+        409,
+        (api) => api.change(WITH_ROUTE, { ...withRoute(), updatedAt: opened(1) }),
+      ],
+      [
+        'PUT of a missing plan',
+        404,
+        (api) => api.change(MISSING, { ...withRoute(), updatedAt: opened(0) }),
+      ],
+      ['DELETE', 204, (api) => api.remove(WITH_ROUTE)],
+      ['DELETE of a missing plan', 404, (api) => api.remove(MISSING)],
+    ])('%s, and what is stored after it', async (_request, status, send) => {
+      const { handlers, mock } = bothSides();
+
+      const answer = received(await send(handlers));
+
+      expect(answer.status).toBe(status);
+      expect(received(send(mock))).toStrictEqual(answer);
+      expect(received(mock.list())).toStrictEqual(received(await handlers.list()));
+      for (const planId of [WITH_ROUTE, WITHOUT_ROUTE, NEW])
+        expect(received(mock.read(planId))).toStrictEqual(received(await handlers.read(planId)));
+    });
+
+    // The invocation id is for the log; the page reads only the key.
+    it('of a request the API fails at', async () => {
+      const failing = withFailureResponse(async () => {
+        throw new Error('Cosmos is down');
+      });
+
+      const { status, jsonBody } = await failing({}, { error: () => {} });
+
+      expect({ status, error: jsonBody.error }).toStrictEqual({ status: 500, ...mocks.FAILED });
+    });
+  });
+
+  describe('POST /api/v1/places/lookup', () => {
+    const search = { text: 'Rüdesheim', language: 'en' };
+    const lookUp = (lookup, { findPlaces, rateLimiter = { take: () => ({ allowed: true }) } }) =>
+      lookUpPlaces(
+        jsonRequest(async () => lookup),
+        {
+          authenticate: signedInAs(USER_ID),
+          rateLimiter,
+          places: { findPlaces },
+          now: fixedClock,
+          warn: () => {},
+        },
+      );
+
+    it.each([
+      ['a text with hits', search, () => mocks.FOUND_PLACES],
+      ['a text without', search, () => []],
+      [
+        'a position',
+        { at: { lat: 49.8453, lon: 7.8152 }, language: 'en' },
+        () => [mocks.FOUND_PLACES[0]],
+      ],
+    ])('of %s', async (_lookup, lookup, places) => {
+      const response = await lookUp(lookup, { findPlaces: async () => places() });
+
+      expect(asSent(response)).toStrictEqual(mocked(mocks.placesAnswer(places())));
+    });
+
+    it('while the place service is down', async () => {
+      const response = await lookUp(search, {
+        findPlaces: async () => {
+          throw new PlacesUnavailableError('place service answered 502');
+        },
+      });
+
+      expect(asSent(response)).toStrictEqual(mocked(mocks.PLACES_UNAVAILABLE, 503));
+    });
+
+    it('after too many searches', async () => {
+      const response = await lookUp(search, {
+        rateLimiter: { take: () => ({ allowed: false, retryAfterSeconds: 30 }) },
+      });
+
+      expect(asSent(response)).toStrictEqual(mocked(mocks.PLACES_RATE_LIMITED, 429));
     });
   });
 });

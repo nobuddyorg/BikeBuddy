@@ -6,6 +6,7 @@ import { renderAllRoutes } from './routes.js';
 import { isMobileLayout } from './map.js';
 import { selectTour } from './tourPanel.js';
 import { renderTourList } from './tourList.js';
+import { renderSidebarTabs } from './sidebarTabs.js';
 import { consumeDeepLinkTourId, syncUrl } from './router.js';
 import { toast } from './toast.js';
 import { pendingKeys } from './undoableAction.js';
@@ -27,7 +28,6 @@ import {
   selectionCount,
   deleteSelectedButton,
   authPrompt,
-  tourCountBadge,
   statsHeaderButton,
   planRouteButton,
 } from './dom.js';
@@ -100,22 +100,22 @@ export function renderSidebar() {
     tourCount: state.tours.length,
   });
 
+  // Outside its panel, but the done tab's too: statistics, selection and the in-view filter.
+  const showsDone = state.sidebarTab === 'done';
+
+  renderSidebarTabs();
   setVisible(authPrompt, !signedIn);
-  // Signed out, a 0 would read as "no tours" and the stats would open on nothing.
-  setVisible(tourCountBadge, signedIn);
-  setVisible(statsHeaderButton, signedIn);
+  // Signed out, the stats would open on nothing.
+  setVisible(statsHeaderButton, signedIn && showsDone);
   setVisible(planRouteButton, signedIn);
   setVisible(tourLoading, loading);
   setVisible(tourLoadError, failed);
   setVisible(noToursState, empty);
-  for (const control of [
-    inViewToggle,
-    tourControls,
-    lineStyleControl,
-    tourList,
-    selectModeButton,
-  ]) {
+  for (const control of [tourControls, lineStyleControl, tourList]) {
     setVisible(control, hasTours);
+  }
+  for (const control of [inViewToggle, selectModeButton]) {
+    setVisible(control, hasTours && showsDone);
   }
   // The expanded map owns this button while it is open.
   setVisible(mobileMapButton, hasTours && !appLayout.classList.contains('map-expanded'));

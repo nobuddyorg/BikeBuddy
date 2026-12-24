@@ -2,80 +2,44 @@ import { readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
 import {
   expect,
+  json,
   mockPhoto,
   mockTour,
   PLANNED_ROUTE,
   ROUTE_NOT_FOUND,
   staticTest,
 } from '../fixtures/api-mocks';
-import { listItem } from '../fixtures/api-responses';
+import {
+  DESTINATION,
+  PLAN_URL,
+  START,
+  VIA,
+  gate,
+  messagesIn,
+  openPlanner,
+  planRoute,
+  sentWishes,
+  type On,
+  type Wish,
+} from '../fixtures/planner-journeys';
 import { boxOf } from '../geometry';
 
-const PLAN_URL = '**/api/v1/routes/plan';
 // Beyond the 600 ms the planner waits for further changes.
 const PAST_PLAN_DELAY_MS = 1000;
 const TOUR_ID = '11111111-1111-4111-8111-111111111111';
 
-// Clear of Leaflet's zoom control and far enough apart that no tap lands on another stop's pin.
-const START = { x: 0.3, y: 0.3 };
-const VIA = { x: 0.5, y: 0.7 };
-const DESTINATION = { x: 0.7, y: 0.4 };
-
-interface Wish {
-  stops: { lat: number; lon: number }[];
-  motorwayKm: number;
-  curvy: boolean;
-  roundTrip: boolean;
-}
-
-const messagesIn = (language: string) =>
-  JSON.parse(
-    readFileSync(new URL(`../../frontend/src/locales/${language}.json`, import.meta.url), 'utf8'),
-  ) as Record<string, string>;
 const german = messagesIn('de');
 const english = messagesIn('en');
-
-const answer = (route: Route, { status = 200, body }: { status?: number; body: unknown }) =>
-  route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-
-/** Every wish the page sends to the API, in order. */
-function sentWishes(page: Page): Wish[] {
-  const wishes: Wish[] = [];
-  page.on('request', (request) => {
-    if (request.url().endsWith('/api/v1/routes/plan')) wishes.push(request.postDataJSON() as Wish);
-  });
-  return wishes;
-}
-
-/** Holds back whatever awaits `opened` until `open` is called. */
-function gate() {
-  let open = () => {};
-  const opened = new Promise<void>((resolve) => {
-    open = resolve;
-  });
-  return { open, opened };
-}
-
-type On = Parameters<Parameters<typeof staticTest>[2]>[0]['on'];
-
-async function openPlanner(page: Page, on: On) {
-  await page.goto('/');
-  await on(page).planner.do.open();
-}
-
-async function planRoute(page: Page, on: On) {
-  await openPlanner(page, on);
-  await on(page).planner.do.tapMap(START);
-  await on(page).planner.do.tapMap(DESTINATION);
-  await expect(on(page).planner.locators.result.root).toBeVisible();
-}
 
 staticTest.describe('planning a route', () => {
   staticTest('two taps on the map show the route and what it takes', async ({ on, page }) => {
     const { locators } = on(page).planner;
     await openPlanner(page, on);
     await expect(locators.title).toBeFocused();
-    await expect(locators.buttons.downloadGpx).toBeDisabled();
+    await expect(locators.hint).toBeVisible();
+    // One stop is nothing to save yet, and no stop nothing to replace by a new plan.
+    await expect(locators.save.form).toBeHidden();
+    await expect(locators.buttons.newPlan).toBeHidden();
     await on(page).a11y.check('empty route planner');
 
     await on(page).planner.do.tapMap(START);
@@ -85,12 +49,16 @@ staticTest.describe('planning a route', () => {
     await on(page).planner.do.tapMap(DESTINATION);
     await expect(locators.stops).toContainText(['Start', 'Destination']);
     await expect(locators.busy).toBeVisible();
+    await expect(locators.hint).toBeHidden();
+    await expect(locators.buttons.save).toBeDisabled();
+    await expect(locators.buttons.downloadGpx).toBeDisabled();
 
     await expect(locators.result.distance).toHaveText('86 km');
     await expect(locators.result.duration).toHaveText('1 hr 35 mins');
     await expect(locators.result.motorway).toHaveText('8.2 km');
     await expect(locators.result.overLimit).toBeHidden();
     await expect(locators.busy).toBeHidden();
+    await expect(locators.buttons.save).toBeEnabled();
     await expect(on(page).map()).toHaveAttribute(
       'data-planned-points',
       String(PLANNED_ROUTE.points.length),
@@ -124,7 +92,7 @@ staticTest.describe('planning a route', () => {
 
   staticTest('says when no route has as little motorway as asked for', async ({ on, page }) => {
     await page.route(PLAN_URL, (route) =>
-      answer(route, { body: { ...PLANNED_ROUTE, withinMotorwayLimit: false } }),
+      json(route, { body: { ...PLANNED_ROUTE, withinMotorwayLimit: false } }),
     );
 
     await planRoute(page, on);
@@ -167,7 +135,7 @@ staticTest.describe('planning a route', () => {
       const { stops } = route.request().postDataJSON() as Wish;
       if (stops.length === 2) await firstAnswer.opened;
       unanswered -= 1;
-      await answer(route, { body: { ...PLANNED_ROUTE, distanceKm: stops.length * 100 } });
+      await json(route, { body: { ...PLANNED_ROUTE, distanceKm: stops.length * 100 } });
     });
     const { locators } = on(page).planner;
     await openPlanner(page, on);
@@ -209,7 +177,7 @@ staticTest.describe('the stops', () => {
 
     await on(page).planner.do.moveStopUp(2);
     await expect.poll(() => wishes.at(-1)?.stops).toEqual([start, destination, via]);
-    await expect(locators.title).toBeFocused();
+    await expect(locators.stops.nth(1).getByRole('button').first()).toBeFocused();
 
     await on(page).planner.do.dragPin({ index: 0, dx: 80, dy: 60 });
     // Up on the map is north: dragged down and to the right, the start moves south-east.
@@ -244,7 +212,7 @@ staticTest.describe('the stops', () => {
     expect(wishes.at(-1)?.curvy).toBe(true);
   });
 
-  staticTest('are added at the map centre and cleared', async ({ on, page }) => {
+  staticTest('are added at the map centre', async ({ on, page }) => {
     const { locators } = on(page).planner;
     await planRoute(page, on);
 
@@ -254,14 +222,6 @@ staticTest.describe('the stops', () => {
     const pin = await boxOf(locators.pins.nth(2));
     expect(Math.abs(pin.x + pin.width / 2 - (map.x + map.width / 2))).toBeLessThanOrEqual(1);
     expect(Math.abs(pin.y + pin.height / 2 - (map.y + map.height / 2))).toBeLessThanOrEqual(1);
-
-    await on(page).planner.do.clearStops();
-    await expect(locators.stops).toHaveCount(0);
-    await expect(locators.pins).toHaveCount(0);
-    await expect(locators.result.root).toBeHidden();
-    await expect(locators.busy).toBeHidden();
-    await expect(locators.buttons.clearStops).toBeDisabled();
-    await expect(on(page).map()).toHaveAttribute('data-planned-points', '0');
   });
 
   staticTest('end at ten', async ({ on, page }) => {
@@ -276,6 +236,8 @@ staticTest.describe('the stops', () => {
     await expect(locators.stops).toHaveCount(10);
     await expect(locators.fullNotice).toBeVisible();
     await expect(locators.buttons.addMapCentre).toBeDisabled();
+    await expect(locators.search.input).toBeDisabled();
+    await expect(locators.search.submit).toBeDisabled();
 
     await on(page).planner.do.tapMap({ x: 0.5, y: 0.5 });
 
@@ -286,6 +248,7 @@ staticTest.describe('the stops', () => {
     await on(page).planner.do.removeStop(0);
     await expect(locators.fullNotice).toBeHidden();
     await expect(locators.buttons.addMapCentre).toBeEnabled();
+    await expect(locators.search.input).toBeEnabled();
   });
 });
 
@@ -338,7 +301,7 @@ staticTest.describe('an API error', () => {
     { key: 'errors.routingUnavailable', status: 503 },
   ]) {
     staticTest(`shows ${key} translated`, async ({ on, page }) => {
-      await page.route(PLAN_URL, (route) => answer(route, { status, body: { error: key } }));
+      await page.route(PLAN_URL, (route) => json(route, { status, body: { error: key } }));
       const { locators } = on(page).planner;
       await openPlanner(page, on);
 
@@ -353,7 +316,7 @@ staticTest.describe('an API error', () => {
   }
 
   staticTest('is gone once a changed wish finds a route', async ({ on, page }) => {
-    const refuse = (route: Route) => answer(route, { status: 400, body: ROUTE_NOT_FOUND });
+    const refuse = (route: Route) => json(route, { status: 400, body: ROUTE_NOT_FOUND });
     await page.route(PLAN_URL, refuse);
     const { locators } = on(page).planner;
     await openPlanner(page, on);
@@ -373,7 +336,7 @@ staticTest.describe('an API error', () => {
   staticTest('offers to try the same wish again', async ({ on, page }) => {
     const wishes = sentWishes(page);
     const refuse = (route: Route) =>
-      answer(route, { status: 503, body: { error: 'errors.routingUnavailable' } });
+      json(route, { status: 503, body: { error: 'errors.routingUnavailable' } });
     await page.route(PLAN_URL, refuse);
     const { locators } = on(page).planner;
     await openPlanner(page, on);
@@ -574,85 +537,5 @@ staticTest.describe('with recorded tours', () => {
       await expect(on(page).detail()).toBeHidden();
       await expect(on(page).list.row('Alpine Loop')()).toBeVisible();
     });
-  });
-});
-
-staticTest.describe('on a phone', () => {
-  staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
-
-  staticTest('shows the map and the stops together', async ({ on, page }) => {
-    const { locators } = on(page).planner;
-    await planRoute(page, on);
-    await on(page).a11y.check('route planner on a phone');
-
-    await expect(on(page).map()).toBeInViewport({ ratio: 1 });
-    await expect(locators.stops.last()).toBeInViewport({ ratio: 1 });
-    const map = await boxOf(on(page).map());
-    const firstStop = await boxOf(locators.stops.first());
-    expect(firstStop.y).toBeGreaterThanOrEqual(map.y + map.height);
-    for (const button of await locators.stopButtons.all()) {
-      const { width, height } = await boxOf(button);
-      expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
-    }
-
-    // The map stays while the stops scroll beneath it.
-    await locators.buttons.downloadGpx.scrollIntoViewIfNeeded();
-    await expect(locators.buttons.downloadGpx).toBeInViewport({ ratio: 1 });
-    await expect(on(page).map()).toBeInViewport({ ratio: 1 });
-
-    await page.goBack();
-    await expect(on(page).list()).toBeVisible();
-    await expect(on(page).map()).toBeHidden();
-  });
-
-  staticTest('a tap on the map never hits the close button beneath it', async ({ on, page }) => {
-    const { locators } = on(page).planner;
-    await planRoute(page, on);
-    const map = await boxOf(on(page).map());
-    const closeTop = async () => (await boxOf(locators.buttons.close)).y;
-    const intoTheMap = (await closeTop()) - map.y - map.height / 2;
-
-    await on(page).planner.do.scrollWithWheel(intoTheMap);
-    await expect.poll(closeTop).toBeLessThan(map.y + map.height * 0.75);
-
-    // The raw mouse: locator.click() would scroll the page until nothing covers the map.
-    const close = await boxOf(locators.buttons.close);
-    await page.mouse.click(close.x + close.width / 2, close.y + close.height / 2);
-    await expect(locators.stops).toHaveCount(3);
-    await expect(on(page).planner()).toBeVisible();
-  });
-
-  staticTest('a ride uploaded while planning waits in the list', async ({ on, page }) => {
-    const uploaded = mockTour({ id: TOUR_ID, name: 'Evening Ride' });
-    await page.route('**/api/v1/tours', (route) =>
-      route.request().method() === 'POST'
-        ? answer(route, { status: 201, body: listItem(uploaded) })
-        : answer(route, { body: [listItem(uploaded)] }),
-    );
-    await planRoute(page, on);
-
-    await on(page).main.do.openUpload();
-    await on(page).modal.upload.do.pickFile({
-      name: 'ride.gpx',
-      mimeType: 'application/gpx+xml',
-      buffer: Buffer.from('<?xml version="1.0"?><gpx></gpx>'),
-    });
-    const listed = page.waitForResponse(
-      (response) =>
-        response.url().endsWith('/api/v1/tours') && response.request().method() === 'GET',
-    );
-    await on(page).modal.upload.do.submit();
-    await expect(on(page).main.locators.toasts).toHaveCount(1);
-    await (await listed).finished();
-
-    // Planning another stop takes longer than opening a tour whose list entry is here.
-    await on(page).planner.do.tapMap(VIA);
-    await expect(on(page).planner.locators.result.root).toBeVisible();
-    await expect(on(page).planner.locators.stops).toHaveCount(3);
-    await expect(on(page).map()).toBeInViewport({ ratio: 1 });
-
-    await on(page).planner.do.close();
-    await expect(on(page).detail()).toBeHidden();
-    await expect(on(page).list.row('Evening Ride')()).toBeVisible();
   });
 });

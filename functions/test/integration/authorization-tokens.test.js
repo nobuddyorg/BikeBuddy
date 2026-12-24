@@ -39,7 +39,14 @@ beforeAll(async () => {
   const jpeg = await geotaggedJpeg();
   const tourId = await owner.api.createTour({ name: `Token matrix ${randomUUID()}` });
   const image = await owner.api.addPhoto({ tourId, jpeg });
-  target = { tourId, imageId: image.id, jpeg };
+  const plan = await owner.api.createPlan();
+  target = {
+    tourId,
+    imageId: image.id,
+    jpeg,
+    planId: plan.id,
+    planVersion: plan.updatedAt,
+  };
   before = await ownerView(owner.api, target);
 }, 60_000);
 
@@ -56,6 +63,12 @@ function callerWith(credential) {
 test("the owner's own token reads the seeded tour, its photo and all three blobs", () => {
   expect(before.tour.images).toHaveLength(1);
   expect(before.blobStatuses).toEqual([200, 200, 200]);
+});
+
+test("the owner's own token reads the seeded plan, alone, listed and exported", () => {
+  expect(before.plan.id).toBe(target.planId);
+  expect(before.plans.map(({ id }) => id)).toEqual([target.planId]);
+  expect(before.exportedPlans.map(({ id }) => id)).toEqual([target.planId]);
 });
 
 test('the flawed tokens are the ones the harness mints', () => {

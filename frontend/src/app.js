@@ -47,12 +47,15 @@ import { enterSelectMode, exitSelectMode } from './ui/selectMode.js';
 import {
   whenAnnounced,
   TOURS_CHANGED,
+  PLANS_CHANGED,
   PHOTO_LOCATIONS_CHANGED,
   GALLERY_CHANGED,
 } from './ui/events.js';
 import { renderAllRoutes, renderSelectedToursRoutes } from './ui/routes.js';
 import { renderPins } from './ui/pins.js';
-import { closePlanner, setupPlanner } from './ui/planner.js';
+import { renderPlans, setupPlanList } from './ui/planList.js';
+import { setupSidebarTabs } from './ui/sidebarTabs.js';
+import { escapePlanner, mayDropPlan, setupPlanner } from './ui/planner.js';
 import { debounce } from './lib/debounce.js';
 import { mapExpandControl, mapExpandTransition } from './lib/layout.js';
 import {
@@ -80,6 +83,7 @@ const DEBOUNCE_MS = 200;
 
 function subscribeRenderers() {
   whenAnnounced(TOURS_CHANGED, renderSidebar);
+  whenAnnounced(PLANS_CHANGED, renderPlans);
   whenAnnounced(PHOTO_LOCATIONS_CHANGED, renderPins);
   whenAnnounced(GALLERY_CHANGED, () => {
     const tour = state.tours.find((candidate) => candidate.id === state.selectedTourId);
@@ -234,7 +238,9 @@ function wireMapExpand() {
 
 function wireModals() {
   dom.helpButton.addEventListener('click', () => openModal(dom.helpModal));
-  dom.brandReloadButton.addEventListener('click', () => window.location.reload());
+  dom.brandReloadButton.addEventListener('click', async () => {
+    if (await mayDropPlan()) window.location.reload();
+  });
   wireModalClose({
     modal: dom.helpModal,
     closeButton: dom.closeHelpButton,
@@ -275,7 +281,7 @@ function wireModals() {
 }
 
 function handleEscape(openModalElement) {
-  if (!openModalElement) return closePlanner();
+  if (!openModalElement) return escapePlanner();
   if (openModalElement === dom.lightboxModal) return closeLightbox();
   if (openModalElement === dom.confirmModal) return cancelConfirm();
   return closeModal(openModalElement);
@@ -323,6 +329,8 @@ async function start() {
   setupSortMenu();
   setupLineStyleMenu();
   setupPlanner();
+  setupPlanList();
+  setupSidebarTabs();
   await initAuth();
 }
 

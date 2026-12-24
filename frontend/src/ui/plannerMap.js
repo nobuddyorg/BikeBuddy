@@ -1,11 +1,14 @@
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { map } from './map.js';
+import { map, whenCameraFree } from './map.js';
+import { ALL_TOURS_PADDING_PX, fitToPoints } from './routes.js';
 
 const t = i18n.t;
 const L = window.L;
 
 const STOP_SIZE_PX = 28;
+// A town with the roads around it.
+const SINGLE_STOP_ZOOM = 12;
 
 let stopLayer = null;
 let routeLine = null;
@@ -50,6 +53,15 @@ export function drawStops(stops, onMoved) {
   stopLayer = L.layerGroup(
     stops.map(({ stop, label }, index) => createStopMarker({ stop, index, label, onMoved })),
   ).addTo(map);
+}
+
+/** Moves the map to a lone point, or so that all are in view. */
+export function showPoints(points) {
+  if (points.length > 1) {
+    fitToPoints([points], ALL_TOURS_PADDING_PX);
+    return;
+  }
+  whenCameraFree((moveOptions) => map.setView(points[0], SINGLE_STOP_ZOOM, moveOptions));
 }
 
 export function drawPlannedRoute(points) {

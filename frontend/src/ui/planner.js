@@ -6,22 +6,46 @@ import {
   moveStopUp,
   canPreferCurves,
   stopLabel,
-  formatCoordinates,
-  routeToGpx,
+  stopPlace,
+  nameStop,
 } from '../lib/planner.js';
 import { debounce } from '../lib/debounce.js';
-import { formatDistance, formatDuration } from '../lib/format.js';
-import { parseErrorMessage } from '../lib/upload.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
-import { apiRequest } from './api.js';
 import { map, isMobileLayout, refreshMapSize } from './map.js';
 import { clearRouteLayer, renderSelectedToursRoutes } from './routes.js';
 import { clearPins } from './pins.js';
 import { selectTour } from './tourPanel.js';
-import { pushLayer, releaseLayer } from './router.js';
-import { drawStops, drawPlannedRoute, clearPlannerMap, toStop } from './plannerMap.js';
+import { openLayers, pushLayer, releaseLayer } from './router.js';
+import { currentOpenModal } from './modal.js';
+import { drawStops, showPoints, drawPlannedRoute, clearPlannerMap, toStop } from './plannerMap.js';
+import { focusStop, renderStopRows, showStopPlaces } from './plannerStops.js';
+import { showFigures, showProblem } from './plannerResult.js';
+import { fetchPlan, requestRoute } from './plannerRequests.js';
+import {
+  setupPlannerSearch,
+  setSearchEnabled,
+  clearSearch,
+  focusAfterPick,
+} from './plannerSearch.js';
+import {
+  setupPlannerSave,
+  renderSaveControls,
+  showSavedPlan,
+  isSaved,
+  isUnsaved,
+} from './plannerSave.js';
+import { loadPlans } from './planData.js';
+import { confirmDialog } from './confirm.js';
+import { toast } from './toast.js';
+import {
+  plannerSettings,
+  showSettings,
+  resetSettings,
+  setupPlannerSettings,
+} from './plannerSettings.js';
+import { createStopNaming } from './stopNames.js';
 
 const t = i18n.t;
 
@@ -33,168 +57,145 @@ let route = null;
 // Counts every change to the wish: an answer to an older one is dropped.
 let revision = 0;
 let awaitingAnswer = false;
+let calculating = false;
+// The saved plan being fetched: the latest one tapped wins, until the rider goes on to something else.
+let openingPlanId = '';
 
-const inKilometres = (kilometres) => formatDistance(kilometres, i18n.intlLocale());
-const motorwayLimitKm = () => Number(dom.plannerMotorwayInput.value);
-const isRoundTrip = () => dom.plannerRoundTripInput.checked;
+const isFull = () => stops.length === MAX_STOPS;
 const curvesOffered = () => canPreferCurves(stops.length);
-const labelOf = (index) => stopLabel({ index, count: stops.length, roundTrip: isRoundTrip() });
+const draft = () => ({ stops, route, ...plannerSettings() });
+const stopPoints = () => stops.map(({ lat, lon }) => [lat, lon]);
+const labelOf = (index) =>
+  stopLabel({ index, count: stops.length, roundTrip: plannerSettings().roundTrip });
 
-function showProblem(message) {
-  dom.plannerError.textContent = message;
-  dom.setVisible(dom.plannerError, message !== '');
-  dom.setVisible(dom.plannerRetryButton, message !== '');
+function labelText(index) {
+  const { key, params } = labelOf(index);
+  return t(key, params);
 }
 
 function showRoute(planned) {
   route = planned;
-  const points = planned?.points ?? [];
-  drawPlannedRoute(points);
-  dom.setVisible(dom.plannerResult, planned !== null);
-  dom.plannerDownloadButton.disabled = planned === null;
-  if (!planned) return;
-  dom.plannerDistance.textContent = inKilometres(planned.distanceKm);
-  dom.plannerDuration.textContent = formatDuration(planned.durationSeconds, i18n.intlLocale());
-  dom.plannerMotorway.textContent = inKilometres(planned.motorwayKm);
-  dom.setVisible(dom.plannerOverLimit, !planned.withinMotorwayLimit);
-}
-
-async function requestRoute() {
-  const { response, networkError } = await apiRequest('/api/v1/routes/plan', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      stops,
-      motorwayKm: motorwayLimitKm(),
-      curvy: curvesOffered() && dom.plannerCurvyInput.checked,
-      roundTrip: isRoundTrip(),
-    }),
-  });
-  if (networkError) return { problem: t('errors.network') };
-  if (response.ok) return { planned: await response.json() };
-  return {
-    problem: i18n.tApi(parseErrorMessage(await response.text(), t('errors.unexpected'))),
-  };
-}
-
-function unreadableAnswer(error) {
-  console.error(error);
-  return { problem: t('errors.network') };
+  drawPlannedRoute(planned?.points ?? []);
+  showFigures({ route, calculating });
+  renderSaveControls();
 }
 
 // One request at a time: each costs the shared routing server several of its own.
 const plan = debounce(async () => {
-  if (awaitingAnswer || !state.planning || stops.length < 2) return;
+  if (awaitingAnswer || !calculating || !state.planning) return;
   const requested = revision;
   awaitingAnswer = true;
-  const { planned = null, problem = '' } = await requestRoute().catch(unreadableAnswer);
+  const { curvy, motorwayKm, roundTrip } = plannerSettings();
+  const { answer: planned = null, problem = '' } = await requestRoute({
+    stops: stops.map(({ lat, lon }) => ({ lat, lon })),
+    motorwayKm,
+    curvy: curvesOffered() && curvy,
+    roundTrip,
+  });
   awaitingAnswer = false;
   if (revision !== requested) {
     plan();
     return;
   }
-  dom.hideElement(dom.plannerBusy);
+  calculating = false;
   showProblem(problem);
   showRoute(planned);
 }, PLAN_DELAY_MS);
 
 function wishChanged() {
   revision += 1;
+  calculating = stops.length >= 2;
   showProblem('');
   showRoute(null);
-  dom.setVisible(dom.plannerBusy, stops.length >= 2);
   plan();
 }
 
-function stopButton({ testId, labelKey, label, icon, onClick }) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'btn btn-ghost planner-stop-button';
-  button.dataset.testid = testId;
-  button.setAttribute('aria-label', t(labelKey, { stop: label }));
-  button.textContent = icon;
-  button.addEventListener('click', onClick);
-  return button;
-}
-
-function stopRow(stop, index) {
-  const { key, params } = labelOf(index);
-  const label = t(key, params);
-  const row = document.createElement('li');
-  row.className = 'planner-stop';
-  row.dataset.testid = 'planner-stop';
-  const name = document.createElement('span');
-  name.className = 'planner-stop-name';
-  name.textContent = label;
-  const place = document.createElement('span');
-  place.className = 'planner-stop-place';
-  place.textContent = formatCoordinates(stop, i18n.intlLocale());
-  row.append(name, place);
-  if (index > 0) {
-    row.append(
-      stopButton({
-        testId: 'planner-stop-up',
-        labelKey: 'planner.moveUpAria',
-        label,
-        icon: '↑',
-        onClick: () => changeStops(moveStopUp(stops, index)),
-      }),
-    );
-  }
-  row.append(
-    stopButton({
-      testId: 'planner-stop-remove',
-      labelKey: 'planner.removeAria',
-      label,
-      icon: '✕',
-      onClick: () => changeStops(removeStop(stops, index)),
-    }),
-  );
-  return row;
-}
-
 function renderStops() {
-  // Re-rendering takes the focused row button with it; the heading keeps a keyboard user in place.
-  const focusWasInList = dom.plannerStops.contains(document.activeElement);
-  dom.plannerStops.replaceChildren(...stops.map(stopRow));
-  if (focusWasInList) dom.plannerTitle.focus();
+  renderStopRows({
+    stops: stops.map((stop, index) => ({ stop, label: labelText(index) })),
+    onMoveUp: (index) => changeStops(moveStopUp(stops, index)),
+    onRemove: (index) => changeStops(removeStop(stops, index)),
+  });
   drawStops(
     stops.map((stop, index) => ({ stop, label: labelOf(index) })),
     (index, stop) => changeStops(replaceStop(stops, { index, stop })),
   );
-  dom.setVisible(dom.plannerFull, stops.length === MAX_STOPS);
-  dom.plannerAddCentreButton.disabled = stops.length === MAX_STOPS;
-  dom.plannerClearButton.disabled = stops.length === 0;
+  dom.setVisible(dom.plannerFull, isFull());
+  dom.plannerAddCentreButton.disabled = isFull();
+  setSearchEnabled(!isFull());
+  dom.setVisible(dom.plannerHint, stops.length < 2);
   dom.plannerCurvyInput.disabled = !curvesOffered();
   dom.setVisible(dom.plannerCurvyHint, !curvesOffered());
+  dom.plannerCurvyInput.setAttribute(
+    'aria-describedby',
+    curvesOffered() ? '' : dom.plannerCurvyHint.id,
+  );
 }
 
 function changeStops(changed) {
   if (changed === stops) return;
   stops = changed;
+  dom.plannerStopStatus.textContent = '';
   renderStops();
   wishChanged();
+  stopNaming.nameNext();
 }
 
-const addStopAt = (position) => changeStops(addStop(stops, toStop(position)));
+const stopNaming = createStopNaming({
+  currentStops: () => (state.planning ? stops : []),
+  onNamed: (named) => {
+    stops = nameStop(stops, named);
+    if (!state.planning) return;
+    showStopPlaces(stops);
+    renderSaveControls();
+  },
+});
+
+// Only for a screen reader: the new row is out of its sight.
+function announceStop(index) {
+  const place = stopPlace(stops[index], i18n.intlLocale());
+  const added = t('planner.stopAdded', { place, stop: labelText(index) });
+  dom.plannerStopStatus.textContent = isFull() ? `${added} ${t('planner.full')}` : added;
+}
+
+function appendStop(stop) {
+  if (isFull()) return;
+  changeStops(addStop(stops, stop));
+  announceStop(stops.length - 1);
+}
+
+const addStopAt = (position) => appendStop(toStop(position));
 const addClickedStop = (event) => addStopAt(event.latlng);
 
-function renderMotorwayLimit() {
-  dom.plannerMotorwayValue.textContent = inKilometres(motorwayLimitKm());
+function addMapCentre() {
+  addStopAt(map.getCenter());
+  // The tenth stop disables the button that had the focus.
+  if (isFull()) focusStop(stops.length - 1);
 }
 
-function downloadGpx() {
-  const gpx = routeToGpx({ name: t('planner.gpxName'), points: route.points });
-  const url = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'bikebuddy-route.gpx';
-  link.click();
-  URL.revokeObjectURL(url);
+function addPlace({ lat, lon, name }) {
+  appendStop({ lat, lon, name });
+  clearSearch();
+  focusAfterPick();
+  showPoints(stopPoints());
+}
+
+// A route from before is drawn as it was; only a missing one costs a request.
+function renderPlan() {
+  renderStops();
+  stopNaming.nameNext();
+  if (!route) {
+    wishChanged();
+    return;
+  }
+  calculating = false;
+  showProblem('');
+  showRoute(route);
 }
 
 function openPlanner() {
   if (state.planning) return;
+  openingPlanId = '';
   state.planning = true;
   clearRouteLayer();
   clearPins();
@@ -204,11 +205,65 @@ function openPlanner() {
   map.doubleClickZoom.disable();
   map.on('click', addClickedStop);
   refreshMapSize();
-  renderMotorwayLimit();
-  renderStops();
-  wishChanged();
+  renderPlan();
   pushLayer(closePlanner);
   dom.plannerTitle.focus();
+}
+
+function dropPlan() {
+  revision += 1;
+  stops = [];
+  route = null;
+  resetSettings();
+  showSavedPlan(null);
+}
+
+function takePlan(plan) {
+  revision += 1;
+  stops = plan.stops;
+  route = plan.route ?? null;
+  showSettings(plan);
+  showSavedPlan(plan);
+}
+
+/** Asks first if there are changes to lose. */
+export async function mayDropPlan() {
+  if (!isUnsaved()) return true;
+  return confirmDialog({
+    title: t('planner.discardTitle'),
+    message: t('planner.discardMessage'),
+    confirmLabel: t('planner.discard'),
+  });
+}
+
+async function startNewPlan() {
+  if (!(await mayDropPlan())) return;
+  dropPlan();
+  renderPlan();
+  dom.plannerTitle.focus();
+}
+
+/** Opens a saved plan with its stored route, so it costs no route request. */
+export async function openPlan(planId) {
+  if (!(await mayDropPlan())) return;
+  openingPlanId = planId;
+  const layersBefore = openLayers();
+  const { answer, status, problem } = await fetchPlan(planId);
+  // A tour or a dialog opened while waiting is where the rider is now.
+  const wentElsewhere = openLayers().some((layer) => !layersBefore.includes(layer));
+  if (openingPlanId !== planId || wentElsewhere) return;
+  if (status === 404) {
+    toast(problem, { type: 'error' });
+    await loadPlans();
+    return;
+  }
+  if (!answer) {
+    toast(t('toast.planOpenError'), { type: 'error' });
+    return;
+  }
+  takePlan(answer);
+  openPlanner();
+  showPoints([...stopPoints(), ...(route?.points ?? [])]);
 }
 
 function stopPlanning() {
@@ -217,16 +272,26 @@ function stopPlanning() {
   map.off('click', addClickedStop);
   map.doubleClickZoom.enable();
   clearPlannerMap();
+  clearSearch();
   dom.hideElement(dom.plannerPanel);
   dom.appLayout.classList.remove('planning');
   refreshMapSize();
   releaseLayer(closePlanner);
 }
 
-// The stops stay for the next time the planner opens; Back closes it through here too.
-export function closePlanner() {
+// Closed, a plan that is stored as it is makes way for a new one, and so do a name and settings
+// left without stops; any other plan stays for its rider to go on with.
+function keepOnlyUnsaved() {
+  if (state.planning) return;
+  if (!state.user || stops.length === 0 || (isSaved() && !isUnsaved())) dropPlan();
+  dom.planRouteButton.textContent = t(stops.length > 0 ? 'planner.resume' : 'planner.open');
+}
+
+// Back closes it through here too.
+function closePlanner() {
   if (!state.planning) return;
   stopPlanning();
+  keepOnlyUnsaved();
   if (state.selectedTourId) {
     selectTour(state.selectedTourId);
     return;
@@ -236,37 +301,55 @@ export function closePlanner() {
   if (!isMobileLayout()) renderSelectedToursRoutes();
 }
 
+// Escape empties the search first.
+export function escapePlanner() {
+  if (!clearSearch()) closePlanner();
+}
+
 // For the next person at this browser, nothing of the plan stays.
 export function discardPlan() {
-  stops = [];
-  for (const input of [
-    dom.plannerRoundTripInput,
-    dom.plannerCurvyInput,
-    dom.plannerMotorwayInput,
-  ]) {
-    input.checked = input.defaultChecked;
-    input.value = input.defaultValue;
-  }
+  openingPlanId = '';
+  dropPlan();
+  stopNaming.forget();
   if (state.planning) stopPlanning();
+  keepOnlyUnsaved();
+}
+
+// Signing in again loads the page anew, so unsaved work stays on screen until the rider does.
+export function discardSavedPlan() {
+  if (!state.planning || !isUnsaved()) discardPlan();
+}
+
+function leavePlan() {
+  const focused = document.activeElement;
+  dropPlan();
+  closePlanner();
+  keepOnlyUnsaved();
+  if (currentOpenModal()) focused.focus();
 }
 
 export function setupPlanner() {
+  setupPlannerSettings({
+    // A round trip has no destination, so the stops are labelled anew too.
+    onChange: () => {
+      renderStops();
+      wishChanged();
+    },
+  });
+  setupPlannerSave({
+    draft,
+    isCalculating: () => calculating,
+    onSaved: keepOnlyUnsaved,
+    mayDropPlan,
+    leavePlan,
+  });
+  setupPlannerSearch({ onPick: addPlace });
   dom.planRouteButton.addEventListener('click', openPlanner);
   dom.closePlannerButton.addEventListener('click', closePlanner);
-  dom.plannerAddCentreButton.addEventListener('click', () => addStopAt(map.getCenter()));
-  dom.plannerClearButton.addEventListener('click', () => changeStops([]));
-  dom.plannerDownloadButton.addEventListener('click', downloadGpx);
+  dom.plannerAddCentreButton.addEventListener('click', addMapCentre);
+  dom.newPlanButton.addEventListener('click', startNewPlan);
   dom.plannerRetryButton.addEventListener('click', () => {
     dom.plannerTitle.focus();
-    wishChanged();
-  });
-  dom.plannerRoundTripInput.addEventListener('change', () => {
-    renderStops();
-    wishChanged();
-  });
-  dom.plannerCurvyInput.addEventListener('change', wishChanged);
-  dom.plannerMotorwayInput.addEventListener('input', () => {
-    renderMotorwayLimit();
     wishChanged();
   });
 }

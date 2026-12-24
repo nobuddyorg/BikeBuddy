@@ -8,6 +8,10 @@ import {
   canPreferCurves,
   stopLabel,
   formatCoordinates,
+  stopPlace,
+  unnamedStops,
+  nameStop,
+  positionKey,
   routeToGpx,
 } from '../src/lib/planner.js';
 
@@ -129,6 +133,42 @@ describe('formatCoordinates', () => {
   });
 });
 
+describe('stopPlace', () => {
+  it('is the name, or the coordinates while there is none', () => {
+    expect(stopPlace({ ...FRANKFURT, name: 'Frankfurt am Main' }, 'de-DE')).toBe(
+      'Frankfurt am Main',
+    );
+    expect(stopPlace(FRANKFURT, 'de-DE')).toBe('50,1109 / 8,6821');
+  });
+});
+
+describe('the names of stops', () => {
+  const NAMED = { ...FRANKFURT, name: 'Frankfurt am Main' };
+
+  it('are missing for the stops without one', () => {
+    expect(unnamedStops([NAMED, FELDBERG, LIMBURG])).toEqual([FELDBERG, LIMBURG]);
+  });
+
+  it('are asked for once per position, whatever the name', () => {
+    expect(positionKey(NAMED)).toBe(positionKey(FRANKFURT));
+    expect(positionKey({ lat: 1, lon: 23 })).not.toBe(positionKey({ lat: 12, lon: 3 }));
+  });
+
+  it('go to the stop at the position, wherever it was moved in the list', () => {
+    expect(nameStop([FELDBERG, FRANKFURT], NAMED)).toEqual([FELDBERG, NAMED]);
+  });
+
+  it('go to no stop once it is dragged elsewhere or removed', () => {
+    const dragged = { ...FRANKFURT, lon: 8.7 };
+    expect(nameStop([dragged, FELDBERG], NAMED)).toEqual([dragged, FELDBERG]);
+  });
+
+  it('do not replace the name of a place that was searched for', () => {
+    const searched = { ...FRANKFURT, name: 'Römerberg' };
+    expect(nameStop([searched], NAMED)).toEqual([searched]);
+  });
+});
+
 describe('routeToGpx', () => {
   const points = [
     [50.1109, 8.6821],
@@ -151,5 +191,24 @@ describe('routeToGpx', () => {
     expect(routeToGpx({ name: '<Taunus> & <Lahn>', points })).toContain(
       '<name>&lt;Taunus&gt; &amp; &lt;Lahn&gt;</name>',
     );
+  });
+
+  it.each([
+    ['a vertical tab', 'Tour\u{B}Rhein', 'TourRhein'],
+    ['a null character', '\u{0}Rhein', 'Rhein'],
+    ['half a surrogate pair', 'Rhein\u{D83C}', 'Rhein'],
+    ['a noncharacter', 'Rhein\u{FFFE}\u{FFFF}', 'Rhein'],
+  ])('leaves out %s, which XML cannot hold', (_, name, written) => {
+    expect(routeToGpx({ name, points })).toContain(`<name>${written}</name>`);
+  });
+
+  it.each([
+    'Tour\tRhein',
+    'Tour\nRhein',
+    'Tour\rRhein',
+    'Rüdesheim 🏍',
+    '\u{D7FF}\u{E000}\u{FFFD}\u{10FFFF}',
+  ])('keeps %j as it is', (name) => {
+    expect(routeToGpx({ name, points })).toContain(`<name>${name}</name>`);
   });
 });

@@ -11,7 +11,7 @@ const { gpxDownloadDisposition } = require('../lib/tourResponse');
 const { unauthorized } = require('../lib/http');
 const { readTracksByTour } = require('../lib/tourTrack');
 
-const ALL_OWN_TOURS_QUERY = 'SELECT * FROM c WHERE c.userId = @userId';
+const ALL_OWN_DOCUMENTS_QUERY = 'SELECT * FROM c WHERE c.userId = @userId';
 
 // Blob names from the token's user id, never a stored one; tours seeded without an upload have no GPX.
 async function withSignedLinks(tour, { userId, signGpx, signImage }) {
@@ -39,6 +39,7 @@ async function exportData(
     usersContainer = db.usersContainer,
     toursContainer = db.toursContainer,
     tracksContainer = db.tracksContainer,
+    plansContainer = db.plansContainer,
     gpxContainer = blobStorage.gpxContainer,
     imagesContainer = blobStorage.imagesContainer,
     now = system.currentTime,
@@ -49,10 +50,11 @@ async function exportData(
   const { userId } = user;
   const requestTime = now();
 
-  const [profile, storedTours, tracksByTour] = await Promise.all([
+  const [profile, storedTours, tracksByTour, plans] = await Promise.all([
     db.readItem(usersContainer(), { id: userId, partitionKey: userId }),
-    db.queryUserItems(toursContainer(), { userId, query: ALL_OWN_TOURS_QUERY }),
+    db.queryUserItems(toursContainer(), { userId, query: ALL_OWN_DOCUMENTS_QUERY }),
     readTracksByTour({ userId, toursContainer, tracksContainer }),
+    db.queryUserItems(plansContainer(), { userId, query: ALL_OWN_DOCUMENTS_QUERY }),
   ]);
   // The export keeps one document per tour: its track goes back in, wherever it is stored.
   const tours = storedTours.map((tour) => ({
@@ -73,6 +75,7 @@ async function exportData(
       linksExpireAt: blobStorage.sasExpiresOn(requestTime).toISOString(),
       user: profile ? toExportDocument(profile) : null,
       tours: await Promise.all(tours.map((tour) => withSignedLinks(tour, signers))),
+      plans: plans.map(toExportDocument),
     },
   };
 }

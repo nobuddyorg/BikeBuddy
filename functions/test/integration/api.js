@@ -13,6 +13,29 @@ const SAMPLE_GPX = `<?xml version="1.0"?>
   </trkseg></trk>
 </gpx>`;
 
+// A plan as the planner sends it, with the route it calculated.
+const SAMPLE_PLAN = Object.freeze({
+  name: 'Integration Plan',
+  stops: [
+    { lat: 48.1351, lon: 11.582, name: 'Marienplatz' },
+    { lat: 47.7, lon: 11.75 },
+  ],
+  motorwayKm: 10,
+  curvy: false,
+  roundTrip: false,
+  route: {
+    points: [
+      [48.1351, 11.582],
+      [47.9, 11.7],
+      [47.7, 11.75],
+    ],
+    distanceKm: 58.3,
+    durationSeconds: 3600,
+    motorwayKm: 4.2,
+    withinMotorwayLimit: true,
+  },
+});
+
 function fileForm({ content, type, filename, fields = {} }) {
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) form.append(name, value);
@@ -85,6 +108,13 @@ function apiClient({ baseUrl, headers }) {
       call: `POST /tours/${tourId}/images`,
     });
 
+  /** Seeds a plan through the API; its summary, whose `updatedAt` is the version to change it by. */
+  const createPlan = async (plan = SAMPLE_PLAN) =>
+    expectJson(await sendJson('/plans', { method: 'POST', body: plan }), {
+      status: 201,
+      call: 'POST /plans',
+    });
+
   // Cleanup that fails loudly: the account and everything under it, documents and blobs.
   async function deleteAccount() {
     const response = await request('/account', { method: 'DELETE' });
@@ -101,8 +131,9 @@ function apiClient({ baseUrl, headers }) {
     readJson,
     createTour,
     addPhoto,
+    createPlan,
     deleteAccount,
   };
 }
 
-module.exports = { UUID_PATTERN, ISO_TIMESTAMP_PATTERN, SAMPLE_GPX, apiClient };
+module.exports = { UUID_PATTERN, ISO_TIMESTAMP_PATTERN, SAMPLE_GPX, SAMPLE_PLAN, apiClient };
