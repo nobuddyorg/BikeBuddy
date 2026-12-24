@@ -76,6 +76,27 @@ staticTest.describe('an upload that finishes while the dialog shows another ride
   });
 });
 
+staticTest('a ride that arrives before the answer is there once', async ({ on, page, planApi }) => {
+  const stored = gate();
+  const uploads = await acceptRide(page, { ride: RIDE, before: stored.opened });
+  const { confirm, upload } = on(page).modal;
+  await openAlb(page, on);
+  await on(page).planner.do.uploadRide();
+  await upload.do.pickFile(RECORDING);
+  await upload.do.submit();
+  await upload.do.close();
+  await on(page).planner.do.askToMarkAsRidden();
+  await expect(confirm()).toBeVisible();
+
+  stored.open();
+  await expect(on(page).list.row(RIDE.name)()).toHaveCount(1);
+  await confirm.do.confirm();
+
+  await expect(confirm()).toBeHidden();
+  expect(uploads).toHaveLength(1);
+  expect(planApi.stored()).toEqual([LAKE]);
+});
+
 staticTest('a plan changed while its ride uploads stays as new', async ({ on, page, planApi }) => {
   const stored = gate();
   await acceptRide(page, { ride: RIDE, before: stored.opened });

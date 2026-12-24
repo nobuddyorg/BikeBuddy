@@ -90,6 +90,8 @@
   "planner.save": "Plan opslaan",
   "planner.uploadRide": "Rit uploaden",
   "planner.markDone": "Markeren als gereden",
+  "planner.markDoneTitle": "Markeren als gereden?",
+  "planner.markDoneMessage": "“{name}” wordt een rit met de datum van vandaag en het plan wordt verwijderd. Dit kan niet ongedaan worden gemaakt.",
   "planner.delete": "Plan verwijderen",
   "planner.suggestedName": "{start} – {destination}",
   "planner.suggestedRoundTrip": "Rondrit {place}",

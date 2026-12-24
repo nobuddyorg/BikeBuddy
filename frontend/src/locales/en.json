@@ -90,6 +90,8 @@
   "planner.save": "Save plan",
   "planner.uploadRide": "Upload the ride",
   "planner.markDone": "Mark as ridden",
+  "planner.markDoneTitle": "Mark as ridden?",
+  "planner.markDoneMessage": "“{name}” becomes a ride with today's date, and the plan is deleted. This cannot be undone.",
   "planner.delete": "Delete plan",
   "planner.suggestedName": "{start} – {destination}",
   "planner.suggestedRoundTrip": "Round trip {place}",

@@ -51,6 +51,23 @@ staticTest(
   },
 );
 
+staticTest('a mis-tap on the ridden button changes nothing', async ({ on, page, planApi }) => {
+  const uploads = await acceptRide(page, { ride: RIDE });
+  const { confirm } = on(page).modal;
+  await openPlan(page, on);
+
+  await on(page).planner.do.askToMarkAsRidden();
+  await expect(confirm.locators.message).toContainText(PLAN.name);
+  await on(page).a11y.check('question before a plan becomes a ride');
+  await confirm.do.dismiss();
+
+  await expect(confirm()).toBeHidden();
+  await expect(on(page).planner.locators.buttons.markAsRidden).toBeFocused();
+  await expect(on(page).planner.locators.stops).toHaveCount(2);
+  expect(uploads).toEqual([]);
+  expect(planApi.stored()).toEqual([PLAN]);
+});
+
 staticTest(
   'the recording of the ride takes the place of its plan',
   async ({ on, page, planApi }) => {

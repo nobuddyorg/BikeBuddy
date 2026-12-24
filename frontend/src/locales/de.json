@@ -90,6 +90,8 @@
   "planner.save": "Plan speichern",
   "planner.uploadRide": "Tour hochladen",
   "planner.markDone": "Als erledigt markieren",
+  "planner.markDoneTitle": "Als erledigt markieren?",
+  "planner.markDoneMessage": "Aus „{name}“ wird eine Tour mit dem heutigen Datum, und der Plan wird gelöscht. Das lässt sich nicht rückgängig machen.",
   "planner.delete": "Plan löschen",
   "planner.suggestedName": "{start} – {destination}",
   "planner.suggestedRoundTrip": "Rundtour {place}",

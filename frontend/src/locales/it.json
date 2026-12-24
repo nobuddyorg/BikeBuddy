@@ -90,6 +90,8 @@
   "planner.save": "Salva percorso",
   "planner.uploadRide": "Carica il giro",
   "planner.markDone": "Segna come fatto",
+  "planner.markDoneTitle": "Segnare come fatto?",
+  "planner.markDoneMessage": "“{name}” diventerà un giro con la data di oggi e il percorso pianificato verrà eliminato. L'operazione non si può annullare.",
   "planner.delete": "Elimina percorso",
   "planner.suggestedName": "{start} – {destination}",
   "planner.suggestedRoundTrip": "Andata e ritorno {place}",

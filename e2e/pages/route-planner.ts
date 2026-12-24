@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { boxOf } from '../geometry';
+import { initConfirmModal } from './confirm-modal';
 
 /** A place on the map, as fractions of its width and height: 0/0 is the top left corner. */
 interface MapSpot {
@@ -38,6 +39,8 @@ interface RoutePlanner {
     setName(name: string): Promise<void>;
     save(): Promise<void>;
     uploadRide(): Promise<void>;
+    /** Up to the question that comes first. */
+    askToMarkAsRidden(): Promise<void>;
     markAsRidden(): Promise<void>;
     deletePlan(): Promise<void>;
   };
@@ -221,7 +224,11 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     setName: async (name: string) => locators.save.name.fill(name),
     save: async () => locators.buttons.save.click(),
     uploadRide: async () => locators.buttons.uploadRide.click(),
-    markAsRidden: async () => locators.buttons.markAsRidden.click(),
+    askToMarkAsRidden: async () => locators.buttons.markAsRidden.click(),
+    markAsRidden: async () => {
+      await locators.buttons.markAsRidden.click();
+      await initConfirmModal(page).do.confirm();
+    },
     deletePlan: async () => locators.buttons.deletePlan.click(),
   };
   return Object.assign(() => root, { locators, do: interactions });

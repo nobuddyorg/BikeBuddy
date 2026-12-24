@@ -90,6 +90,8 @@
   "planner.save": "Enregistrer l'itinéraire",
   "planner.uploadRide": "Importer la sortie",
   "planner.markDone": "Marquer comme parcouru",
+  "planner.markDoneTitle": "Marquer comme parcouru ?",
+  "planner.markDoneMessage": "« {name} » devient une sortie à la date d'aujourd'hui et l'itinéraire planifié est supprimé. Cette action est irréversible.",
   "planner.delete": "Supprimer l'itinéraire",
   "planner.suggestedName": "{start} – {destination}",
   "planner.suggestedRoundTrip": "Boucle {place}",

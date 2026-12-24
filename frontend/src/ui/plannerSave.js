@@ -13,6 +13,7 @@ import {
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
+import { confirmDialog } from './confirm.js';
 import { toast } from './toast.js';
 import { loadPlans, showPlans } from './planData.js';
 import { announce, NEW_PLAN_SAVING } from './events.js';
@@ -285,6 +286,17 @@ async function markDone() {
   await selectNewTour(tour.id);
 }
 
+// A question, no Undo: that would have to delete the new tour, and leave both if it failed.
+async function askToMarkDone() {
+  const confirmed = await confirmDialog({
+    title: t('planner.markDoneTitle'),
+    message: t('planner.markDoneMessage', { name: currentPlan().name }),
+    confirmLabel: t('planner.markDone'),
+  });
+  // Meanwhile the recording of the ride may have taken the plan's place.
+  if (confirmed && isSaved()) await markDone();
+}
+
 function downloadGpx() {
   const file = gpxFile(currentPlan());
   const url = URL.createObjectURL(file);
@@ -309,6 +321,6 @@ export function setupPlannerSave(plannerSide) {
   dom.plannerNameInput.addEventListener('input', renderSaveControls);
   dom.plannerDownloadButton.addEventListener('click', downloadGpx);
   dom.plannerUploadRideButton.addEventListener('click', whenIdle(uploadRide));
-  dom.plannerMarkDoneButton.addEventListener('click', whenIdle(markDone));
+  dom.plannerMarkDoneButton.addEventListener('click', whenIdle(askToMarkDone));
   dom.deletePlanButton.addEventListener('click', whenIdle(removeShownPlan));
 }

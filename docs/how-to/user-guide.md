@@ -102,8 +102,9 @@ up to 100.
   saving once more keeps your version as a new plan.
 - **After the ride**: open the plan and click **Upload the ride** to add the
   recording from your satnav as a tour. Without a recording, **Mark as ridden**
-  adds the planned route itself, with today's date and no riding time. Either
-  way the plan leaves **Planned** and the tour is under **Ridden**. If you change the plan while the ride is still
+  adds the planned route itself, with today's date and no riding time; it asks
+  first, as this cannot be undone. Either way the plan leaves **Planned** and
+  the tour is under **Ridden**. If you change the plan while the ride is still
   being added, your changes stay open as a new plan; if you save them, the plan
   stays in **Planned**.
 - **Delete**: open the plan and click **Delete plan**; you can undo it for a few

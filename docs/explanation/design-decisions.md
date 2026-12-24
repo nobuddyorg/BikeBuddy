@@ -459,6 +459,8 @@ downloads as GPX and can be saved as a plan.
   recorded GPX, or for **Mark as ridden** the plan's own, through the unchanged
   `POST /tours`, and deletes the plan after that succeeded. A failure in between
   leaves a plan too many, never a lost ride.
+  **Mark as ridden** asks first instead of offering Undo: undoing would have to
+  delete the new tour, and a failure there would leave a ride that never was.
 
 ### Place search
 

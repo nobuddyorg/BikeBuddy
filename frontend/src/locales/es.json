@@ -90,6 +90,8 @@
   "planner.save": "Guardar plan",
   "planner.uploadRide": "Subir la ruta hecha",
   "planner.markDone": "Marcar como hecho",
+  "planner.markDoneTitle": "¿Marcar como hecho?",
+  "planner.markDoneMessage": "«{name}» se convertirá en una ruta con la fecha de hoy y el plan se eliminará. Esto no se puede deshacer.",
   "planner.delete": "Eliminar plan",
   "planner.suggestedName": "{start} – {destination}",
   "planner.suggestedRoundTrip": "Ida y vuelta {place}",

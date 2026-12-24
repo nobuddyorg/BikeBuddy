@@ -90,6 +90,8 @@
   "planner.save": "Guardar plano",
   "planner.uploadRide": "Carregar o percurso",
   "planner.markDone": "Marcar como feito",
+  "planner.markDoneTitle": "Marcar como feito?",
+  "planner.markDoneMessage": "“{name}” passa a ser um percurso com a data de hoje e o plano é eliminado. Não é possível anular esta ação.",
   "planner.delete": "Eliminar plano",
   "planner.suggestedName": "{start} – {destination}",
   "planner.suggestedRoundTrip": "Ida e volta {place}",
