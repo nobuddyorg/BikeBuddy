@@ -77,6 +77,8 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 6. Click **Save plan** to keep it in your account; without a name of your own it
    gets the suggested one. **Download GPX** gives you the file for your satnav.
 
+![Route planner with four stops, the motorway limit, and the planned route on the map](../assets/screenshots/plan-route.png)
+
 The route follows every change; a round trip takes a few seconds longer to
 find. Riding times do not include traffic. If a place is not found, add its town
 or county, or tap the map instead.

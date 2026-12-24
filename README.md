@@ -78,4 +78,4 @@ something? Fork it: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Screenshot
 
-![BikeBuddy map view with ride routes and tour sidebar](docs/assets/screenshots/map-overview.png)
+![BikeBuddy map view with ride routes and the Planned and Ridden tabs](docs/assets/screenshots/map-overview.png)
