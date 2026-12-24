@@ -26,6 +26,8 @@ import { boxOf } from '../geometry';
 
 // Beyond the 600 ms the planner waits for further changes.
 const PAST_PLAN_DELAY_MS = 1000;
+// How long the planner waits for a route.
+const ROUTE_LIMIT_MS = 60_000;
 const TOUR_ID = '11111111-1111-4111-8111-111111111111';
 
 const german = messagesIn('de');
@@ -374,6 +376,32 @@ staticTest.describe('an answer that is not JSON', () => {
     await expect(locators.error).toHaveText(english['errors.network']);
     await expect(locators.busy).toBeHidden();
     await expect(locators.buttons.retry).toBeVisible();
+  });
+});
+
+staticTest.describe('a route request that hangs', () => {
+  staticTest.use({ allowedConsoleErrors: { matching: [/AbortError/] } });
+
+  staticTest('ends, so the plan can be saved and retried', async ({ on, page }) => {
+    await page.clock.install();
+    const wishes = sentWishes(page);
+    const hangOnce = () => {};
+    await page.route(PLAN_URL, hangOnce, { times: 1 });
+    const { locators } = on(page).planner;
+    await openPlanner(page, on);
+    await on(page).planner.do.tapMap(START);
+    await on(page).planner.do.tapMap(DESTINATION);
+    await expect.poll(() => wishes).toHaveLength(1);
+    await expect(locators.buttons.save).toBeDisabled();
+
+    await page.clock.runFor(ROUTE_LIMIT_MS);
+
+    await expect(locators.error).toHaveText(english['errors.network']);
+    await expect(locators.busy).toBeHidden();
+    await expect(locators.buttons.save).toBeEnabled();
+    await on(page).planner.do.retry();
+    await expect(locators.result.root).toBeVisible();
+    expect(wishes).toHaveLength(2);
   });
 });
 

@@ -400,6 +400,8 @@ downloads as GPX and can be saved as a plan.
   so. There is no retry and no second provider; the rest of the app does not
   depend on it. Only Valhalla's error codes for "no such route" are the rider's
   to fix (`400 errors.routeNotFound`); any other refusal is logged as an outage.
+  A request without any answer is given up in the browser after a minute, as the
+  plan can neither be saved nor be calculated anew until it ends.
 - **The GPX** holds a track, not a `<rte>`, so a satnav follows the line instead
   of calculating a route of its own.
 
