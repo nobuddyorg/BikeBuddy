@@ -7,9 +7,9 @@ import {
   START,
   gate,
   messagesIn,
-  openPlanner,
   planRoute,
   sentLookups,
+  type On,
   type Lookup,
 } from '../fixtures/planner-journeys';
 
@@ -70,6 +70,31 @@ staticTest.describe('a saved plan that arrives late', () => {
     await expect(on(page).planner()).toBeHidden();
     await expect(on(page).modal.help()).toBeVisible();
   });
+
+  for (const { name, turnAway } of [
+    {
+      name: 'stays closed when the rider has turned to the done tours',
+      turnAway: (page: Page, on: On) => on(page).tabs.do.showDone(),
+    },
+    {
+      name: 'stays closed behind a selection begun meanwhile',
+      turnAway: (page: Page, on: On) => on(page).list.do.enterSelectMode(),
+    },
+  ]) {
+    staticTest(name, async ({ on, page }) => {
+      const answer = gate();
+      await page.goto('/');
+      const arrived = openSlowly(page, answer.opened);
+      await on(page).plans.do.pick(ALB.name);
+      await turnAway(page, on);
+
+      answer.open();
+      await (await arrived).finished();
+
+      await expect(on(page).plans.row(ALB.name)).not.toHaveAttribute('aria-busy');
+      await expect(on(page).planner()).toBeHidden();
+    });
+  }
 
   staticTest.describe('on a phone', () => {
     staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -257,14 +282,17 @@ staticTest.describe('unsaved stops', () => {
       await expect(locators.stops).toHaveCount(2);
       await expect(locators.buttons.downloadGpx).toBeEnabled();
       await on(page).a11y.check('unsaved plan after the session ended');
-      // Closed, nothing stays for the next person at this browser.
+      await on(page).planner.do.setName('Alps');
+      // Closed, nothing of it shows for the next person at this browser.
       await on(page).planner.do.close();
       await expect(on(page).main.locators.authPrompt).toBeVisible();
       await on(page).main.locators.buttons.login.click();
-      await expect(locators.buttons.open).toHaveText(english['planner.open']);
+      await expect(on(page).planner()).toBeVisible();
+      await expect(locators.save.name).toHaveValue('Alps');
+      await expect(locators.stops).toHaveCount(2);
     });
 
-    staticTest('while closed go with it', async ({ on, page }) => {
+    staticTest('while closed come back too', async ({ on, page }) => {
       const { locators } = on(page).planner;
       await planRoute(page, on);
       await on(page).planner.do.close();
@@ -277,9 +305,8 @@ staticTest.describe('unsaved stops', () => {
       await expect(on(page).main.locators.buttons.login).toBeVisible();
       await on(page).main.locators.buttons.login.click();
 
-      await expect(locators.buttons.open).toHaveText(english['planner.open']);
-      await openPlanner(page, on);
-      await expect(locators.stops).toHaveCount(0);
+      await expect(on(page).planner()).toBeVisible();
+      await expect(locators.stops).toHaveCount(2);
     });
   });
 });

@@ -40,6 +40,16 @@ async function signIn(page: Page, on: Parameters<Parameters<typeof test>[2]>[0][
   await expect(on(page).list.row('Alpine Loop')()).toBeVisible();
 }
 
+test('signs in on the address of a tour, and opens it', async ({ on, page, entra }) => {
+  await page.goto('/#/tour/11111111-1111-4111-8111-111111111111');
+
+  await on(page).main.locators.buttons.login.click();
+
+  await expect(on(page).detail.locators.name).toHaveText('Alpine Loop');
+  await expect(page).toHaveURL(/#\/tour\/11111111/);
+  expect(topLevel(entra)).toHaveLength(1);
+});
+
 test('signs in through a redirect, without a popup, and wakes the API on load', async ({
   on,
   page,

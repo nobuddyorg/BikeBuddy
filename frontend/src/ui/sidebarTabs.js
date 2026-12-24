@@ -25,11 +25,11 @@ export function renderSidebarTabs() {
   if (hidesFocus) TAB_ELEMENTS[state.sidebarTab].button.focus();
 }
 
-/** Shows a tab; the selection belongs to the done tab and ends with it. */
-export async function showTab(tab) {
+/** Shows a tab; a selection ends with the tab it was made in. */
+export function showTab(tab) {
+  if (state.selectMode && tab !== state.sidebarTab) exitSelectMode();
   state.sidebarTab = tab;
-  if (tab !== 'done' && state.selectMode) await exitSelectMode();
-  else announce(TOURS_CHANGED);
+  announce(TOURS_CHANGED);
 }
 
 function moveByKey(event) {

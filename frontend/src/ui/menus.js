@@ -159,10 +159,12 @@ export function populateSortSelect() {
 // Fixed position escapes the sidebar's clipping, so it is placed from the button's rect.
 function positionSortMenu() {
   sortMenuList.querySelectorAll('.sort-menu-option').forEach((option) => {
-    option.setAttribute('aria-selected', String(option.dataset.value === state.sort));
+    option.setAttribute('aria-current', String(option.dataset.value === state.sort));
   });
   const rect = sortMenuButton.getBoundingClientRect();
-  sortMenuList.style.top = `${rect.bottom + MENU_OFFSET_PX}px`;
+  // A low window has no room for it below the button.
+  const lowestTop = window.innerHeight - sortMenuList.offsetHeight - MENU_EDGE_MARGIN_PX;
+  sortMenuList.style.top = `${Math.min(rect.bottom + MENU_OFFSET_PX, lowestTop)}px`;
   sortMenuList.style.right = `${window.innerWidth - rect.right}px`;
 }
 
@@ -179,7 +181,6 @@ export function setupSortMenu() {
     const option = document.createElement('button');
     option.type = 'button';
     option.className = 'sort-menu-option';
-    option.setAttribute('role', 'option');
     option.dataset.value = key;
     option.textContent = t(labelKey);
     option.addEventListener('click', () => {

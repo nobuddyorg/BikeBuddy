@@ -19,16 +19,16 @@ import {
   tourLoadError,
   tourLoading,
   tourControls,
+  selectModeButton,
   inViewToggle,
   lineStyleControl,
   showAllButton,
-  selectModeButton,
   mobileMapButton,
   selectionBar,
   selectionCount,
+  listStatus,
   deleteSelectedButton,
   authPrompt,
-  statsHeaderButton,
   planRouteButton,
 } from './dom.js';
 
@@ -78,10 +78,28 @@ export async function loadTours() {
   await openDeepLinkedTour();
 }
 
-function renderSelectionControls(hasTours) {
-  setVisible(selectionBar, hasTours && state.selectMode);
-  selectionCount.textContent = t('sidebar.selectedCount', { count: state.selectedIds.size });
-  deleteSelectedButton.disabled = state.selectedIds.size === 0;
+const viewState = () =>
+  sidebarViewState({
+    signedIn: Boolean(state.user),
+    loadingTours: state.loadingTours,
+    toursLoadFailed: state.toursLoadFailed,
+    tourCount: state.tours.length,
+  });
+
+/** Search and sort apply to both lists, the selection to the one that is shown. */
+export function renderListControls() {
+  const isPlanned = state.sidebarTab === 'planned';
+  const hasPlans = state.plans.length > 0;
+  const { hasTours, loading } = viewState();
+  const hasRows = isPlanned ? hasPlans : hasTours;
+  const { size } = isPlanned ? state.selectedPlanIds : state.selectedIds;
+  setVisible(tourControls, loading || hasPlans || hasTours);
+  selectModeButton.disabled = !hasRows;
+  selectModeButton.setAttribute('aria-pressed', String(state.selectMode));
+  setVisible(selectionBar, hasRows && state.selectMode);
+  selectionCount.textContent = t('sidebar.selectedCount', { count: size });
+  if (state.selectMode) listStatus.textContent = selectionCount.textContent;
+  deleteSelectedButton.disabled = size === 0;
 }
 
 function renderShowAllButton(hasTours) {
@@ -93,33 +111,21 @@ function renderShowAllButton(hasTours) {
 }
 
 export function renderSidebar() {
-  const { signedIn, loading, failed, empty, hasTours } = sidebarViewState({
-    signedIn: Boolean(state.user),
-    loadingTours: state.loadingTours,
-    toursLoadFailed: state.toursLoadFailed,
-    tourCount: state.tours.length,
-  });
-
-  // Outside its panel, but the done tab's too: statistics, selection and the in-view filter.
-  const showsDone = state.sidebarTab === 'done';
+  const { signedIn, loading, failed, empty, hasTours } = viewState();
 
   renderSidebarTabs();
   setVisible(authPrompt, !signedIn);
-  // Signed out, the stats would open on nothing.
-  setVisible(statsHeaderButton, signedIn && showsDone);
   setVisible(planRouteButton, signedIn);
   setVisible(tourLoading, loading);
   setVisible(tourLoadError, failed);
   setVisible(noToursState, empty);
-  for (const control of [tourControls, lineStyleControl, tourList]) {
-    setVisible(control, hasTours);
-  }
-  for (const control of [inViewToggle, selectModeButton]) {
-    setVisible(control, hasTours && showsDone);
-  }
+  setVisible(lineStyleControl, hasTours);
+  setVisible(tourList, hasTours);
+  // Outside its panel, but the done tab's: plans are not on the map.
+  setVisible(inViewToggle, hasTours && state.sidebarTab === 'done');
   // The expanded map owns this button while it is open.
   setVisible(mobileMapButton, hasTours && !appLayout.classList.contains('map-expanded'));
   renderShowAllButton(hasTours);
-  renderSelectionControls(hasTours);
+  renderListControls();
   renderTourList({ signedIn, loading, hasTours });
 }

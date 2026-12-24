@@ -35,8 +35,10 @@ import {
   showSavedPlan,
   isSaved,
   isUnsaved,
+  saveState,
 } from './plannerSave.js';
 import { loadPlans } from './planData.js';
+import { keepDraft, takeDraft } from './keptDraft.js';
 import { confirmDialog } from './confirm.js';
 import { toast } from './toast.js';
 import {
@@ -218,12 +220,12 @@ function dropPlan() {
   showSavedPlan(null);
 }
 
-function takePlan(plan) {
+function takePlan(plan, stored = plan) {
   revision += 1;
   stops = plan.stops;
   route = plan.route ?? null;
   showSettings(plan);
-  showSavedPlan(plan);
+  showSavedPlan(plan, stored);
 }
 
 /** Asks first if there are changes to lose. */
@@ -248,9 +250,13 @@ export async function openPlan(planId) {
   if (!(await mayDropPlan())) return;
   openingPlanId = planId;
   const layersBefore = openLayers();
+  const tabBefore = state.sidebarTab;
   const { answer, status, problem } = await fetchPlan(planId);
-  // A tour or a dialog opened while waiting is where the rider is now.
-  const wentElsewhere = openLayers().some((layer) => !layersBefore.includes(layer));
+  // The other tab, a selection, a tour or a dialog begun while waiting is where the rider is now.
+  const wentElsewhere =
+    state.selectMode ||
+    state.sidebarTab !== tabBefore ||
+    openLayers().some((layer) => !layersBefore.includes(layer));
   if (openingPlanId !== planId || wentElsewhere) return;
   if (status === 404) {
     toast(problem, { type: 'error' });
@@ -263,6 +269,25 @@ export async function openPlan(planId) {
   }
   takePlan(answer);
   openPlanner();
+  showPoints([...stopPoints(), ...(route?.points ?? [])]);
+}
+
+/** Keeps the plan, on screen or closed, for its rider's next sign-in. */
+export const keepUnsavedDraft = () =>
+  keepDraft(isUnsaved() ? { ...draft(), ...saveState() } : null);
+
+/** Signed out, the page is left for the sign-in or loaded anew: keeps the plan as it is now. */
+export function keepDraftSignedOut() {
+  if (!state.user && state.planning) keepUnsavedDraft();
+}
+
+/** Opens the plan that was unsaved when its rider's session ended. */
+export function resumeKeptDraft() {
+  const kept = takeDraft();
+  if (!kept || isUnsaved()) return;
+  takePlan(kept, kept.saved);
+  if (state.planning) renderPlan();
+  else openPlanner();
   showPoints([...stopPoints(), ...(route?.points ?? [])]);
 }
 
@@ -290,6 +315,7 @@ function keepOnlyUnsaved() {
 // Back closes it through here too.
 function closePlanner() {
   if (!state.planning) return;
+  if (!state.user) keepUnsavedDraft();
   stopPlanning();
   keepOnlyUnsaved();
   if (state.selectedTourId) {
@@ -315,7 +341,7 @@ export function discardPlan() {
   keepOnlyUnsaved();
 }
 
-// Signing in again loads the page anew, so unsaved work stays on screen until the rider does.
+// Unsaved work stays on screen until the rider signs in again.
 export function discardSavedPlan() {
   if (!state.planning || !isUnsaved()) discardPlan();
 }
@@ -344,6 +370,7 @@ export function setupPlanner() {
     leavePlan,
   });
   setupPlannerSearch({ onPick: addPlace });
+  window.addEventListener('pagehide', keepDraftSignedOut);
   dom.planRouteButton.addEventListener('click', openPlanner);
   dom.closePlannerButton.addEventListener('click', closePlanner);
   dom.plannerAddCentreButton.addEventListener('click', addMapCentre);

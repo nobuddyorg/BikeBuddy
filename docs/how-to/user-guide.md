@@ -34,12 +34,15 @@ uploaded; press **Upload** again later to send only those.
 ## Find a tour
 
 The sidebar has two tabs: **Planned** holds your [saved plans](#open-change-or-finish-a-saved-plan),
-**Ridden** your tours, each with its number. Search, sort, statistics and
-selection belong to **Ridden**, which is shown first.
+**Ridden** your tours, which is shown first. Search, sort and **Select**
+above the tabs work on both lists, and each tab shows how many entries it has, or how many a search leaves.
 
 - **Search**: type in the sidebar search box — fuzzy matching on the tour name, and exact
   substrings of the description (the matching part is shown under the row).
-- **Sort**: use the dropdown — by date, name, or length, ascending or descending.
+- **Sort**: use the dropdown — by date, name, or length, ascending or descending. A
+  plan's date is the day you last changed it.
+- **Delete several**: click **Select**, tick what should go and click **Delete**. On a
+  phone, you can also hold an entry to start selecting, or swipe a single one to the right.
 
 ## Read the map
 
@@ -83,8 +86,7 @@ or county, or tap the map instead.
 Your plans are listed in the sidebar's **Planned** tab, the last changed first; it
 opens when you close the planner after saving. A red **!** on the tab means they
 could not be loaded: open it and click **Try again**. Plans do not count as tours, neither on the map nor in your stats. You can keep
-up to 100; a full list has a ✕ beside each plan, so you can make room without
-opening one.
+up to 100.
 
 - **Change**: open the plan, change it and click **Save plan** again. If you
   changed or deleted it on another device in the meantime, BikeBuddy tells you;
@@ -100,8 +102,8 @@ opening one.
 
 **New plan** starts an empty one. If you close the planner without saving, your
 draft stays until you reload the page: **Continue planning** brings it back. If
-your session ends while you plan, the route stays on screen, but signing in again
-reloads the page: download the route as GPX first.
+your session ends while you plan, the route stays on screen, and it is back after
+you sign in again in the same browser tab.
 
 ## Read a tour's stats
 
@@ -131,9 +133,9 @@ so each is clickable. Default off.
 Open a tour, then use **Edit** (name/description) or **Delete Tour** in the
 detail panel.
 
-## Select and delete multiple tours
+## Select and delete several at once
 
-Click **Select** in the sidebar's **Ridden** tab to enter selection mode, check off the tours you
-want to remove, then click **Delete** in the selection bar to remove them all at
-once. **Cancel** exits selection mode without deleting anything, and so does switching
-to **Planned**.
+Click **Select** in the sidebar (the checklist icon on a phone) to enter selection mode, check
+off the tours or plans you want to remove, then click **Delete** in the selection bar to remove
+them all at once; the question before it names them. **Cancel**, a second click on **Select** or
+switching to the other tab ends the selection without deleting anything.

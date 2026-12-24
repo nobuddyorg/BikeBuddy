@@ -1,6 +1,7 @@
 // @ts-check
 
 import { positionKey } from './planner.js';
+import { visibleTours } from './tours.js';
 
 /** @typedef {import('./planner.js').Stop} Stop */
 /** @typedef {{ name: string, stops: Stop[], motorwayKm: number, curvy: boolean, roundTrip: boolean }} Plan */
@@ -79,3 +80,20 @@ export const withoutPlan = (plans, planId) => plans.filter(({ id }) => id !== pl
 /** Adds or replaces it, newest first as the API lists them. @param {PlanSummary[]} plans @param {PlanSummary} plan */
 export const withPlan = (plans, plan) =>
   [...withoutPlan(plans, plan.id), plan].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+/**
+ * The plans a search leaves, in the chosen order, as with tours; a plan's date is its last change.
+ *
+ * @param {{ plans: PlanSummary[], sort: string, search: string, locale: string }} view
+ * @returns {PlanSummary[]}
+ */
+export const visiblePlans = ({ plans, ...view }) =>
+  visibleTours({
+    ...view,
+    tours: plans.map((plan) => ({
+      plan,
+      name: plan.name,
+      createdAt: plan.updatedAt,
+      distance: plan.distanceKm,
+    })),
+  }).map(({ plan }) => plan);

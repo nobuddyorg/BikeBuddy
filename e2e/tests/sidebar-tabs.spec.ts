@@ -90,7 +90,7 @@ staticTest.describe('the tabs', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(planned).toBeFocused();
     await page.keyboard.press('Shift+Tab');
-    await expect(on(page).planner.locators.buttons.open).toBeFocused();
+    await expect(on(page).list.locators.buttons.selectMode).toBeFocused();
   });
 
   staticTest('are equally wide and stay in place', async ({ on, page }) => {
@@ -130,41 +130,55 @@ staticTest.describe('the tabs', () => {
   });
 });
 
-staticTest.describe('the planned tab', () => {
-  staticTest('has none of the controls of the done tours', async ({ on, page }) => {
+staticTest.describe('the controls above both tabs', () => {
+  staticTest('stay where they are; only the map filter goes', async ({ on, page }) => {
     const { locators } = on(page).list;
     const controls = [
       locators.search,
       locators.sort,
-      locators.filterInView.toggle,
       locators.buttons.selectMode,
-      on(page).main.locators.buttons.statsHeader,
+      on(page).main.locators.buttons.stats,
     ];
+    const boxes = () => Promise.all(controls.map(boxOf));
     await page.goto('/');
-    for (const control of controls) await expect(control).toBeVisible();
+    await expect(locators.rows).toHaveCount(2);
+    await expect(locators.filterInView.toggle).toBeVisible();
+    const before = await boxes();
 
     await on(page).tabs.do.showPlanned();
-    for (const control of controls) await expect(control).toBeHidden();
 
-    await on(page).tabs.do.showDone();
-    for (const control of controls) await expect(control).toBeVisible();
+    expect(await boxes()).toEqual(before);
+    await expect(locators.filterInView.toggle).toBeHidden();
+    expect((await boxOf(locators.search)).y).toBeLessThan((await boxOf(on(page).tabs())).y);
   });
 
-  staticTest('ends a selection begun among the tours', async ({ on, page }) => {
+  staticTest('end a selection with the tab it was made in', async ({ on, page }) => {
     const { selection } = on(page).list.locators;
     await page.goto('/');
-    await on(page).list.do.enterSelectMode();
-    await on(page).list.row(ALPINE.name).do.click();
-    await expect(selection.count).toHaveText('1 selected');
+    const { planned, done } = on(page).tabs.locators;
+    for (const { tab, otherTab, row } of [
+      { tab: done, otherTab: planned, row: on(page).list.row(ALPINE.name).locators.content },
+      { tab: planned, otherTab: done, row: on(page).plans.row(PLAN.name) },
+    ]) {
+      await tab.click();
+      await on(page).list.do.enterSelectMode();
+      await row.click();
+      await expect(selection.count).toHaveText('1 selected');
 
-    await on(page).tabs.do.showPlanned();
-    await on(page).tabs.do.showDone();
+      await otherTab.click();
+      await expect(selection.bar).toBeHidden();
+      await tab.click();
 
-    await expect(selection.bar).toBeHidden();
-    await on(page).list.do.enterSelectMode();
-    await expect(selection.count).toHaveText('0 selected');
+      await expect(selection.bar).toBeHidden();
+      await expect(row).toHaveRole('button');
+      await on(page).list.do.enterSelectMode();
+      await expect(selection.count).toHaveText('0 selected');
+      await on(page).list.do.cancelSelect();
+    }
   });
+});
 
+staticTest.describe('the planned tab', () => {
   staticTest('says that the plans are on their way', async ({ on, page }) => {
     const answer = gate();
     await page.route('**/api/v1/plans', async (route) => {

@@ -19,8 +19,16 @@ import {
 import { initials } from '../lib/format.js';
 import { clearRouteLayer } from './routes.js';
 import { clearPins } from './pins.js';
-import { discardPlan, discardSavedPlan } from './planner.js';
+import {
+  discardPlan,
+  discardSavedPlan,
+  keepDraftSignedOut,
+  keepUnsavedDraft,
+  resumeKeptDraft,
+} from './planner.js';
 import { renderSidebar, loadTours } from './sidebar.js';
+import { clearSelection } from './selectMode.js';
+import { cancelConfirm } from './confirm.js';
 import { loadPlans } from './planData.js';
 import { userFromAccount, userFromAuthResult } from '../lib/authConfig.js';
 import { startupStep } from '../lib/authFlow.js';
@@ -58,8 +66,10 @@ const SYNTHETIC_USER = {
 };
 
 // One-way: a user without a saved language keeps the active one until choosing in settings.
-function syncLanguageFromUser(user) {
+function applyProfile(user) {
   if (user.language && user.language !== i18n.getLocale()) {
+    // Loads the page anew, which brings an unsaved plan back.
+    keepUnsavedDraft();
     i18n.setLanguage(user.language);
   }
 }
@@ -73,10 +83,12 @@ async function devSignIn() {
     // Dev mode only: no backend to reach (the frontend alone, or opened from file://).
     state.user = SYNTHETIC_USER;
   }
+  state.loadingTours = true;
   renderNavAuth();
   renderSidebar();
+  resumeKeptDraft();
   const loading = Promise.all([loadTours(), loadPlans()]);
-  syncLanguageFromUser(state.user);
+  applyProfile(state.user);
   await loading;
 }
 
@@ -131,6 +143,8 @@ async function signInSilently() {
 
 // The page as the bridge (app.js): hands the identity provider's answer to the window that asked.
 export async function relayAuthResponse() {
+  // The way back to a tour's address (#/tour/…) changes only the hash, which loads no page.
+  window.addEventListener('hashchange', () => window.location.reload());
   await window.msalRedirectBridge.broadcastResponseToMainFrame();
 }
 
@@ -193,6 +207,7 @@ function endLapsedSession() {
 }
 
 export async function signIn() {
+  keepDraftSignedOut();
   if (AUTH_CONFIG.useDevAuth) {
     localStorage.removeItem(DEV_SIGNED_OUT_KEY);
     await devSignIn();
@@ -249,6 +264,8 @@ function clearSignedInState() {
   state.plansLoadFailed = false;
   state.sidebarTab = DEFAULT_TAB;
   state.selectedTourId = null;
+  clearSelection();
+  cancelConfirm();
   announce(PLANS_CHANGED);
   clearRouteLayer();
   clearPins();
@@ -271,6 +288,7 @@ function offerSignIn() {
 // Mid-session the sign-in waits for the toast's button: a redirect would drop unsaved work.
 function askToSignInAgain() {
   if (!state.user) return;
+  keepUnsavedDraft();
   clearSignedInState();
   discardSavedPlan();
   offerSignIn();
@@ -283,6 +301,8 @@ async function renderSignedIn() {
   state.loadingTours = true;
   renderNavAuth();
   renderSidebar();
+  // Before anything loads, so its rider cannot have begun another plan.
+  resumeKeptDraft();
   await Promise.all([loadTours(), loadPlans(), refreshUser()]);
 }
 
@@ -297,7 +317,7 @@ export async function refreshUser() {
   }
   state.user = { ...state.user, ...(await response.json()) };
   renderNavAuth();
-  syncLanguageFromUser(state.user);
+  applyProfile(state.user);
 }
 
 export function renderNavAuth() {

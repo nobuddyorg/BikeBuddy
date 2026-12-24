@@ -70,5 +70,7 @@ export function initHistory() {
     }
     const depth = history.state?.depth ?? 0;
     while (layerStack.length > depth) layerStack.pop()();
+    // The filters may have changed under the layer.
+    syncUrl();
   });
 }

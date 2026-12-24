@@ -115,7 +115,7 @@ fullstackTest('a deleted plan is gone after the Undo window', async ({ on, page,
 
   await on(page).planner.do.deletePlan();
 
-  await expect(on(page).main.locators.toasts).toContainText(english['toast.planDeleted']);
+  await expect(on(page).main.locators.toasts).toContainText(english['toast.plansDeleted.one']);
   await expect(on(page).plans.row('Taunus Loop')).toHaveCount(0);
   await expect.poll(storedPlanNames, AFTER_UNDO_WINDOW).toEqual(['Odenwald Loop']);
   await page.reload();

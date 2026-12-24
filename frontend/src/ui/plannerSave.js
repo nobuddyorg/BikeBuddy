@@ -13,7 +13,8 @@ import * as dom from './dom.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
 import { loadPlans, showPlans } from './planData.js';
-import { makeRoomForPlan, removePlan } from './planRemoval.js';
+import { announce, NEW_PLAN_SAVING } from './events.js';
+import { makeRoomForPlan, removePlans } from './planRemoval.js';
 import { createPlan, fetchPlan, updatePlan, deletePlan } from './plannerRequests.js';
 import { openUploadForPlan, uploadGpx } from './uploadModal.js';
 import { loadTours } from './sidebar.js';
@@ -92,10 +93,13 @@ function reportProblem({ shown, name, problem }) {
   }
 }
 
-/** Puts a stored plan on screen, or null for a new one. */
-export function showSavedPlan(plan) {
+/** What of an unsaved plan the planner itself does not hold: the name as typed and the stored version. */
+export const saveState = () => ({ name: dom.plannerNameInput.value, saved });
+
+/** Puts a plan on screen, with its stored version if that differs, or null for a new one. */
+export function showSavedPlan(plan, stored = plan) {
   shownCount += 1;
-  saved = plan;
+  saved = stored;
   dom.plannerNameInput.value = plan?.name ?? '';
   showSaveProblem('');
 }
@@ -120,6 +124,12 @@ async function addPlan(plan) {
   return createPlan(planBody(plan));
 }
 
+function reportSaved({ shown, answer }) {
+  showPlans(withPlan(state.plans, answer));
+  if (isShown(shown)) dom.plannerSaveStatus.textContent = t('toast.planSaved');
+  else toast(t('toast.planSaved'), { type: 'success' });
+}
+
 async function save() {
   const plan = currentPlan();
   const shown = shownCount;
@@ -127,17 +137,15 @@ async function save() {
   setSending(true);
   // Behind the planner: closed even before the answer, it leaves the rider beside the plans.
   showTab('planned');
+  if (!isSaved()) announce(NEW_PLAN_SAVING);
   const { answer, status, problem } = await (saved ? changePlan(saved, plan) : addPlan(plan));
   if (!answer) {
     reportProblem({ shown, name: plan.name, problem });
     if (shown === shownCount) detachIfGone(status);
-  } else if (state.user) {
-    showPlans(withPlan(state.plans, answer));
-    if (isShown(shown)) dom.plannerSaveStatus.textContent = t('toast.planSaved');
-    else toast(t('toast.planSaved'), { type: 'success' });
-    if (shown === shownCount) {
-      adoptSaved({ ...plan, id: answer.id, updatedAt: answer.updatedAt });
-    }
+  } else {
+    if (state.user) reportSaved({ shown, answer });
+    // Signed out meanwhile too: kept as unsaved, the plan would be stored twice.
+    if (shown === shownCount) adoptSaved({ ...plan, id: answer.id, updatedAt: answer.updatedAt });
   }
   setSending(false);
 }
@@ -167,7 +175,7 @@ async function removeShownPlan() {
   if (!(await planner.mayDropPlan())) return;
   const summary = planSummary(saved);
   planner.leavePlan();
-  removePlan(summary);
+  removePlans([summary]);
 }
 
 /**

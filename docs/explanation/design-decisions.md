@@ -378,8 +378,11 @@ downloads as GPX and can be saved as a plan.
 - **Two tabs in the sidebar, planned and done**, by the WAI-ARIA tabs pattern; an
   arrow key shows its tab at once, since both lists are already loaded. Done is
   the default, and the tab is view state only: neither in the URL nor stored.
-  Search, sort, statistics, selection and the in-view filter work on tours, so
-  they show with the done tab alone. A failed plan load marks the planned tab,
+  Search, sort and selection sit above the tabs, as both lists have them
+  (`ui/listRow.js` builds the rows of both), and each tab's number shows how many
+  of its rows a search leaves. A selection belongs to the tab it was made in and
+  ends with it. The in-view filter shows with the done tab alone, as plans are not
+  on the map. A failed plan load marks the planned tab,
   as riders on the other one would not see it. The done tab is named after the
   rides where "done" alone would mislead: "Ridden" in English, where "Done"
   reads as a button; "Completati" and "Concluídos", as "Fatti" and "Feitos" also
@@ -397,6 +400,11 @@ downloads as GPX and can be saved as a plan.
   saves over it. `updatedAt` travels in the body
   because `_etag` stays server-side and the platform's CORS settings do not
   expose an ETag header.
+- **An unsaved plan outlives an expired session** (`ui/keptDraft.js`). Signing in
+  again loads the page anew, so the plan waits in `sessionStorage` with its
+  Entra account id: it is gone with the tab, taken out as soon as someone signs in,
+  before anything loads, and shown only to the same rider. A reload while signed in
+  keeps nothing.
 - **From plan to tour.** The API has no operation for it. The browser uploads the
   recorded GPX, or for **Mark as ridden** the plan's own, through the unchanged
   `POST /tours`, and deletes the plan after that succeeded. A failure in between

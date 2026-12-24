@@ -23,8 +23,8 @@ export const plannedTab = byId('tab-planned');
 export const doneTab = byId('tab-done');
 export const plannedPanel = byId('planned-panel');
 export const donePanel = byId('done-panel');
-export const statsHeaderButton = byId('btn-stats-header');
 export const tourCountBadge = byId('tour-count');
+export const listStatus = byId('list-status');
 export const selectModeButton = byId('btn-select-mode');
 export const authPrompt = byId('auth-prompt');
 export const sidebarSignInButton = byId('btn-login-sidebar');
@@ -246,9 +246,9 @@ export function createTextSpan(className, text) {
   return span;
 }
 
-// Focus targets in the tour list, for the moments a re-render or a closing panel would drop focus.
+// Focus targets in the sidebar's lists, for the moments a re-render or a closing panel would drop focus.
 const isRendered = (element) => element.offsetParent !== null;
-const tourRowContents = () => [...tourList.querySelectorAll('.tour-item-content')];
+const rowContents = (list) => [...list.querySelectorAll('.tour-item-content')];
 
 // Where the focus goes when its row is not in sight: behind the planned tab, or filtered out.
 const selectedTab = () => sidebarTabs.querySelector('[aria-selected="true"]');
@@ -258,21 +258,21 @@ export function focusTourRow(tourId) {
   (row && isRendered(row) ? row : selectedTab()).focus();
 }
 
-/** Where the first of these tours sits in the rendered list, or -1. */
-export function tourRowIndex(tourIds) {
-  return tourRowContents().findIndex((row) =>
-    tourIds.some((tourId) => row.parentElement.id === `tour-item-${tourId}`),
+/** Where the first of these tours or plans sits in its rendered list, or -1. */
+export function rowIndex(list, ids) {
+  return rowContents(list).findIndex((row) =>
+    ids.some((id) => row.parentElement.id === `tour-item-${id}`),
   );
 }
 
-// The row that took that place, else the last row, else search, else the empty list's upload, else
-// the tab in front of them.
-export function focusTourRowAt(index) {
-  const rows = tourRowContents();
+// The row that took that place, else the last row, else the search that left none, else the empty
+// list's upload, else the tab in front of them.
+export function focusRowAt(list, index) {
+  const rows = rowContents(list);
   const candidates = [
     rows[index],
     rows.at(-1),
-    tourSearchInput,
+    tourSearchInput.value && tourSearchInput,
     sidebarUploadButton,
     selectedTab(),
   ];

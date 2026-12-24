@@ -6,6 +6,7 @@ import {
   planName,
   planSummary,
   suggestPlanName,
+  visiblePlans,
   withoutPlan,
   withPlan,
 } from '../src/lib/plans.js';
@@ -192,5 +193,38 @@ describe('withoutPlan and withPlan', () => {
   it('replaces the entry of a plan saved again and moves it to the top', () => {
     const saved = { ...OLDEST, name: 'renamed', updatedAt: '2026-12-21T10:00:00.000Z' };
     expect(withPlan([NEWEST, MIDDLE, OLDEST], saved)).toEqual([saved, NEWEST, MIDDLE]);
+  });
+});
+
+describe('visiblePlans', () => {
+  const HARZ = { ...summary('harz', '2026-12-20T10:00:00.000Z'), name: 'Harz', distanceKm: 210 };
+  const TAUNUS = { ...summary('taunus', '2026-12-19T10:00:00.000Z'), name: 'Taunus' };
+  const ALB = {
+    ...summary('alb', '2026-12-18T10:00:00.000Z'),
+    name: 'Schwäbische Alb',
+    distanceKm: 90,
+  };
+  const show = (view) =>
+    visiblePlans({
+      plans: [TAUNUS, ALB, HARZ],
+      sort: 'date-desc',
+      search: '',
+      locale: 'de',
+      ...view,
+    });
+
+  it('lists the plans themselves, the last changed first', () => {
+    expect(show({})).toEqual([HARZ, TAUNUS, ALB]);
+  });
+
+  it('orders them by name and by length; one without a route has none', () => {
+    expect(show({ sort: 'name-desc' })).toEqual([TAUNUS, ALB, HARZ]);
+    expect(show({ sort: 'length-asc' })).toEqual([TAUNUS, ALB, HARZ]);
+    expect(show({ sort: 'length-desc' })).toEqual([HARZ, ALB, TAUNUS]);
+  });
+
+  it('leaves only the plans whose name a search matches', () => {
+    expect(show({ search: 'alb' })).toEqual([ALB]);
+    expect(show({ search: 'xyz' })).toEqual([]);
   });
 });

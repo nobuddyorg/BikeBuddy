@@ -27,5 +27,7 @@ export const state = {
   // The planner owns the map: tours and pins that finish loading meanwhile are not drawn.
   planning: false,
   selectMode: false,
+  // Checked in the done tab, drawn on the map; the planned tab's are not.
   selectedIds: new Set(),
+  selectedPlanIds: new Set(),
 };

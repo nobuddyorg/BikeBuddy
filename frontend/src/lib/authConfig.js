@@ -20,14 +20,16 @@ export function resolveAuthConfig(config) {
   };
 }
 
-export function userFromAccount(account) {
-  return { id: account.homeAccountId, email: account.username || '' };
+// `id` is replaced by the API's own once the profile is loaded; `accountId` stays.
+export function userFromAccount({ homeAccountId, username }) {
+  return { id: homeAccountId, accountId: homeAccountId, email: username || '' };
 }
 
 // Right after sign-up the ID token may lack the email claim.
 export function userFromAuthResult(result) {
   return {
     id: result.account.homeAccountId,
+    accountId: result.account.homeAccountId,
     email:
       result.idTokenClaims?.email ||
       result.idTokenClaims?.preferred_username ||

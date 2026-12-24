@@ -1,15 +1,15 @@
 import { clampSwipe, exceedsTolerance, isVerticalIntent } from '../lib/gestures.js';
 import { state } from './state.js';
-import { sidebar, tourList } from './dom.js';
+import { sidebar } from './dom.js';
 import { createClickGuard } from './clickGuard.js';
 
-// Long-press is mobile's only way into select mode; Pointer Events cover mouse holds too.
+// Pointer Events, so a mouse hold enters select mode too.
 const LONG_PRESS_MS = 500;
-const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
+const LONG_PRESS_MOVE_TOLERANCE_PX = 24;
 const SWIPE_ACTION_THRESHOLD_PX = 72;
 
 // The selection bar shifts every row, so the ghost click can land anywhere in the sidebar.
-const guardAgainstGhostClick = createClickGuard({ scope: sidebar, indicator: tourList });
+const guardAgainstGhostClick = createClickGuard({ scope: sidebar });
 
 // Fires on pointerup: re-rendering mid-press retargets the pending click to the new row.
 export function bindLongPress(element, onLongPress) {
@@ -49,7 +49,7 @@ export function bindLongPress(element, onLongPress) {
 }
 
 // Release only reads the final dx, so dragging back below the threshold just snaps back.
-export function bindTourSwipe(content, onSwipeRight) {
+export function bindRowSwipe(content, onSwipeRight) {
   let start;
   let dragging = false;
 

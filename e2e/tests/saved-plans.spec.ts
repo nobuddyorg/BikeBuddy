@@ -67,7 +67,7 @@ staticTest.describe('saving a new plan', () => {
     await on(page).planner.do.close();
     await expect(on(page).plans()).toBeVisible();
     await expect(on(page).plans.locators.rows).toHaveText([
-      'Rüdesheim – Rüdesheim am Rhein86 km · 1 hr 35 mins',
+      /^Rüdesheim – Rüdesheim am Rhein86 km · 1 hr 35 mins · changed \d/,
     ]);
     await expect(locators.buttons.open).toHaveText(english['planner.open']);
     await on(page).planner.do.open();

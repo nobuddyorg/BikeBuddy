@@ -3,6 +3,8 @@ const bus = new EventTarget();
 
 export const TOURS_CHANGED = 'tours-changed';
 export const PLANS_CHANGED = 'plans-changed';
+// Before the answer: an older search must not hide the new plan, a newer one stays.
+export const NEW_PLAN_SAVING = 'new-plan-saving';
 export const PHOTO_LOCATIONS_CHANGED = 'photo-locations-changed';
 export const GALLERY_CHANGED = 'gallery-changed';
 // The API refused the token and no silent renewal helps: the user has to sign in again.

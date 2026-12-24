@@ -59,8 +59,6 @@ interface MainPage {
       profile: Locator;
       help: Locator;
       stats: Locator;
-      /** The sidebar header's stats button (desktop). */
-      statsHeader: Locator;
       mapExpand: Locator;
       mobileMapFab: Locator;
     };
@@ -96,8 +94,7 @@ export function initMainPage(page: Page): MainPage {
       upload: page.locator('#btn-upload'),
       profile: page.locator('#btn-profile'),
       help: page.locator('#btn-help'),
-      stats: page.locator('#btn-stats-header, #btn-stats').filter({ visible: true }).first(),
-      statsHeader: page.locator('#btn-stats-header'),
+      stats: page.locator('#btn-stats'),
       mapExpand: page.locator('#btn-map-expand'),
       mobileMapFab: page.locator('#btn-mobile-map-fab'),
     },

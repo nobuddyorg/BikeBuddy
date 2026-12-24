@@ -17,6 +17,7 @@ import { renderPins } from './pins.js';
 import { ensureDetail } from './tourData.js';
 import { resetImageSection, renderGallery } from './gallery.js';
 import { announce, TOURS_CHANGED } from './events.js';
+import { showTab } from './sidebarTabs.js';
 import {
   refreshMapSize,
   isMobileLayout,
@@ -74,7 +75,7 @@ export async function selectTour(tourId) {
 
   const panelWasOpen = !isHidden(detailPanel);
   // The planner's close shows the tour from before it again, which is no reason to switch tabs.
-  if (tourId !== state.selectedTourId) state.sidebarTab = 'done';
+  if (tourId !== state.selectedTourId) showTab('done');
   state.selectedTourId = tourId;
   announce(TOURS_CHANGED);
   renderDetailPanel(tour);

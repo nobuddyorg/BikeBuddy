@@ -41,7 +41,7 @@ fullstackTest.describe('swipe to delete a tour', () => {
       await page.goto('/');
       await expect(on(page).main.locators.userMenu).toBeVisible();
 
-      // Under ui/tourGestures.js's 72 px threshold.
+      // Under ui/rowGestures.js's 72 px threshold.
       await on(page).list.row('Swipe Tour A').do.swipe(30);
 
       await expect(on(page).list.locators.names).toHaveCount(2);

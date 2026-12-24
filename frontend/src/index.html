@@ -110,25 +110,7 @@
     <!-- One main for the whole app: on mobile the map is off-screen, so it cannot be the main. -->
     <main id="app-layout" class="app-layout">
       <section id="sidebar" class="sidebar" aria-labelledby="sidebar-title">
-        <div class="sidebar-header">
-          <div class="sidebar-header-title">
-            <h2 id="sidebar-title" data-i18n="sidebar.myTours"></h2>
-            <button
-              id="btn-stats-header"
-              type="button"
-              class="btn btn-ghost stats-header-btn hidden"
-              data-i18n-aria-label="stats.openAria"
-              data-i18n-title="stats.openAria"
-            >
-              <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#stats" /></svg>
-            </button>
-          </div>
-          <button
-            id="btn-select-mode"
-            class="btn btn-ghost hidden"
-            data-i18n="sidebar.select"
-          ></button>
-        </div>
+        <h2 id="sidebar-title" class="visually-hidden" data-i18n="sidebar.myTours"></h2>
 
         <button
           id="btn-plan-route"
@@ -136,6 +118,66 @@
           class="btn btn-secondary plan-route-btn hidden"
           data-i18n="planner.open"
         ></button>
+
+        <!-- Above the tabs: search and sort apply to both lists. -->
+        <div id="tour-controls" class="tour-controls hidden">
+          <div class="tour-search-wrap">
+            <input
+              id="tour-search"
+              type="search"
+              class="tour-search"
+              data-i18n-placeholder="sidebar.searchPlaceholder"
+              data-i18n-aria-label="sidebar.searchAria"
+              autocomplete="off"
+            />
+            <button
+              id="tour-search-clear"
+              type="button"
+              class="tour-search-clear hidden"
+              data-i18n-aria-label="sidebar.searchClearAria"
+              data-i18n-title="sidebar.searchClearAria"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+            </button>
+          </div>
+          <select id="tour-sort" class="tour-sort" data-i18n-aria-label="sidebar.sortAria"></select>
+          <div id="sort-menu" class="sort-menu">
+            <button
+              id="btn-sort-menu"
+              type="button"
+              class="btn btn-ghost sort-menu-btn"
+              aria-expanded="false"
+              data-i18n-aria-label="sidebar.sortAria"
+              data-i18n-title="sidebar.sortAria"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#sort" /></svg>
+            </button>
+            <ul
+              id="sort-menu-list"
+              class="sort-menu-list hidden"
+              data-i18n-aria-label="sidebar.sortAria"
+            ></ul>
+          </div>
+          <button
+            id="btn-stats"
+            type="button"
+            class="btn btn-ghost tour-stats-btn"
+            data-i18n-aria-label="stats.openAria"
+            data-i18n-title="stats.openAria"
+          >
+            <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#stats" /></svg>
+          </button>
+          <button
+            id="btn-select-mode"
+            type="button"
+            class="btn btn-ghost tour-select-btn"
+            data-i18n-aria-label="sidebar.select"
+            data-i18n-title="sidebar.select"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#select" /></svg>
+            <span data-i18n="sidebar.select"></span>
+          </button>
+        </div>
 
         <div
           id="sidebar-tabs"
@@ -204,6 +246,32 @@
           </label>
         </div>
 
+        <p id="list-status" class="visually-hidden" role="status"></p>
+
+        <div id="selection-bar" class="selection-bar hidden">
+          <span id="selection-count" class="selection-count"></span>
+          <div class="selection-bar-actions">
+            <button
+              id="btn-delete-selected"
+              class="btn btn-danger"
+              data-i18n-aria-label="sidebar.deleteSelected"
+            >
+              <span class="btn-icon" aria-hidden="true">
+                <svg fill="currentColor"><use href="icons.svg#trash" /></svg>
+              </span>
+              <span class="btn-label" data-i18n="sidebar.deleteSelected"></span>
+            </button>
+            <button
+              id="btn-cancel-select"
+              class="btn btn-ghost"
+              data-i18n-aria-label="sidebar.cancelSelect"
+            >
+              <span class="btn-icon" aria-hidden="true">✕</span>
+              <span class="btn-label" data-i18n="sidebar.cancelSelect"></span>
+            </button>
+          </div>
+        </div>
+
         <div
           id="planned-panel"
           class="sidebar-panel hidden"
@@ -228,7 +296,7 @@
             <p data-i18n="plans.empty"></p>
             <p data-i18n="plans.emptyHint"></p>
           </div>
-          <ul id="plan-list" class="plan-list"></ul>
+          <ul id="plan-list" class="tour-list"></ul>
         </div>
 
         <div
@@ -241,85 +309,6 @@
           <div id="tour-loading" class="tour-loading hidden">
             <span class="spinner" aria-hidden="true"></span>
             <span data-i18n="sidebar.loading"></span>
-          </div>
-
-          <div id="tour-controls" class="tour-controls hidden">
-            <div class="tour-search-wrap">
-              <input
-                id="tour-search"
-                type="search"
-                class="tour-search"
-                data-i18n-placeholder="sidebar.searchPlaceholder"
-                data-i18n-aria-label="sidebar.searchAria"
-                autocomplete="off"
-              />
-              <button
-                id="tour-search-clear"
-                type="button"
-                class="tour-search-clear hidden"
-                data-i18n-aria-label="sidebar.searchClearAria"
-                data-i18n-title="sidebar.searchClearAria"
-              >
-                <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
-              </button>
-            </div>
-            <select
-              id="tour-sort"
-              class="tour-sort"
-              data-i18n-aria-label="sidebar.sortAria"
-            ></select>
-            <div id="sort-menu" class="sort-menu">
-              <button
-                id="btn-sort-menu"
-                type="button"
-                class="btn btn-ghost sort-menu-btn"
-                aria-haspopup="listbox"
-                aria-expanded="false"
-                data-i18n-aria-label="sidebar.sortAria"
-                data-i18n-title="sidebar.sortAria"
-              >
-                <svg aria-hidden="true"><use href="icons.svg#sort" /></svg>
-              </button>
-              <ul
-                id="sort-menu-list"
-                class="sort-menu-list hidden"
-                role="listbox"
-                data-i18n-aria-label="sidebar.sortAria"
-              ></ul>
-            </div>
-            <button
-              id="btn-stats"
-              type="button"
-              class="btn btn-ghost tour-stats-btn"
-              data-i18n-aria-label="stats.openAria"
-              data-i18n-title="stats.openAria"
-            >
-              <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#stats" /></svg>
-            </button>
-          </div>
-
-          <div id="selection-bar" class="selection-bar hidden">
-            <span id="selection-count" class="selection-count"></span>
-            <div class="selection-bar-actions">
-              <button
-                id="btn-delete-selected"
-                class="btn btn-danger"
-                data-i18n-aria-label="sidebar.deleteSelected"
-              >
-                <span class="btn-icon" aria-hidden="true">
-                  <svg fill="currentColor"><use href="icons.svg#trash" /></svg>
-                </span>
-                <span class="btn-label" data-i18n="sidebar.deleteSelected"></span>
-              </button>
-              <button
-                id="btn-cancel-select"
-                class="btn btn-ghost"
-                data-i18n-aria-label="sidebar.cancelSelect"
-              >
-                <span class="btn-icon" aria-hidden="true">✕</span>
-                <span class="btn-label" data-i18n="sidebar.cancelSelect"></span>
-              </button>
-            </div>
           </div>
 
           <ul id="tour-list" class="tour-list hidden"></ul>

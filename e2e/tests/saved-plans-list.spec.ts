@@ -166,7 +166,7 @@ staticTest.describe('deleting a plan', () => {
       await expect(on(page).plans.locators.rows).toHaveCount(1);
       await page.clock.runFor(PAST_UNDO_MS);
 
-      await expect(on(page).main.locators.alerts).toHaveText(english['toast.planDeleteError']);
+      await expect(on(page).main.locators.alerts).toHaveText(english['toast.plansDeleteError.one']);
       await expect(on(page).plans.locators.rows).toContainText([HARZ.name, ALB.name]);
     });
   });
@@ -185,39 +185,41 @@ staticTest.describe('a full list', () => {
     allowedConsoleErrors: { matching: [/status of 400 .*\/api\/v1\/plans/] },
   });
 
-  staticTest('makes room for a new plan without losing it', async ({ on, page, planApi }) => {
-    await page.route('**/api/v1/plans', (route) =>
-      route.request().method() === 'POST' && planApi.stored().length >= PLANS.length
-        ? json(route, { status: 400, body: { error: 'errors.planLimit' } })
-        : route.fallback(),
-    );
-    const { locators } = on(page).planner;
-    const { rows, deleteButtons } = on(page).plans.locators;
-    await planRoute(page, on);
-    await on(page).planner.do.setName('Harz');
-    await on(page).planner.do.save();
-    await expect(locators.save.error).toHaveText(english['errors.planLimit']);
-    await on(page).planner.do.close();
-    await expect(on(page).plans()).toBeVisible();
-    await expect(deleteButtons).toHaveCount(100);
-    await expect(deleteButtons.first()).toHaveAccessibleName('Delete plan Ride 99');
-    await on(page).a11y.check('full list of plans');
+  staticTest(
+    'makes room for a new plan without losing the draft',
+    async ({ on, page, planApi }) => {
+      await page.route('**/api/v1/plans', (route) =>
+        route.request().method() === 'POST' && planApi.stored().length >= PLANS.length
+          ? json(route, { status: 400, body: { error: 'errors.planLimit' } })
+          : route.fallback(),
+      );
+      const { locators } = on(page).planner;
+      const { rows } = on(page).plans.locators;
+      await planRoute(page, on);
+      await on(page).planner.do.setName('Harz');
+      await on(page).planner.do.save();
+      await expect(locators.save.error).toHaveText(english['errors.planLimit']);
+      await on(page).planner.do.close();
+      await expect(on(page).plans()).toBeVisible();
+      await on(page).a11y.check('full list of plans');
 
-    await on(page).plans.do.deleteInRow(1);
+      await on(page).list.do.enterSelectMode();
+      await rows.nth(1).click();
+      await on(page).list.do.deleteSelected();
 
-    await expect(rows).toHaveCount(99);
-    await expect(rows.nth(1)).toContainText('Ride 97');
-    await expect(rows.nth(1)).toBeFocused();
-    await expect(deleteButtons).toHaveCount(0);
-    await on(page).planner.do.open();
-    await expect(locators.stops).toHaveCount(2);
-    // Within the Undo window: the plan just deleted goes first.
-    await on(page).planner.do.save();
-    await expect(locators.save.status).toHaveText(english['toast.planSaved']);
-    expect(planApi.stored()).toHaveLength(100);
-    expect(planApi.stored().map(({ name }) => name)).not.toContain('Ride 98');
-    expect(planApi.stored().at(-1)?.name).toBe('Harz');
-  });
+      await expect(rows).toHaveCount(99);
+      await expect(rows.nth(1)).toContainText('Ride 97');
+      await expect(rows.nth(1)).toBeFocused();
+      await on(page).planner.do.open();
+      await expect(locators.stops).toHaveCount(2);
+      // Within the Undo window: the plan just deleted goes first.
+      await on(page).planner.do.save();
+      await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+      expect(planApi.stored()).toHaveLength(100);
+      expect(planApi.stored().map(({ name }) => name)).not.toContain('Ride 98');
+      expect(planApi.stored().at(-1)?.name).toBe('Harz');
+    },
+  );
 
   staticTest(
     'saves the draft of a plan just deleted as a new one',
@@ -229,7 +231,9 @@ staticTest.describe('a full list', () => {
       await on(page).planner.do.setName('Ride 99, longer');
       await on(page).planner.do.close();
 
-      await on(page).plans.do.deleteInRow(0);
+      await on(page).list.do.enterSelectMode();
+      await on(page).plans.row('Ride 99').click();
+      await on(page).list.do.deleteSelected();
       await on(page).planner.do.open();
       await expect(locators.save.savedActions).toBeHidden();
       await on(page).planner.do.save();

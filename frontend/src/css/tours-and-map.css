@@ -29,7 +29,7 @@
 /* Revealed by swiping the row right; .tour-item's overflow clips it to the row. */
 .tour-item-delete-bg {
   position: absolute;
-  inset: 0 50% 0 0;
+  inset: 1px 50% 1px 0;
   display: flex;
   align-items: center;
   padding-left: 20px;
@@ -69,8 +69,18 @@
   flex: 1;
 }
 
-.tour-item-content:hover {
-  background: var(--color-surface-2);
+@media (hover: hover) {
+  .tour-item-content:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+.tour-item-content[aria-busy='true'] {
+  cursor: progress;
+}
+
+.tour-item-content[aria-busy='true'] .tour-item-details {
+  opacity: 0.6;
 }
 
 /* The default outline reads poorly on this row's hover and active backgrounds. */
@@ -83,6 +93,10 @@
   background: var(--color-surface-2);
   border-left: 3px solid var(--color-primary);
   padding-left: 13px;
+}
+
+.tour-item .tour-item-content[aria-checked='true'] {
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
 }
 
 .tour-item-name {
@@ -126,6 +140,7 @@
   border-top: 1px solid var(--color-border);
   color: var(--color-primary-text);
   cursor: pointer;
+  font-family: inherit;
   font-size: 13px;
   font-weight: 500;
   text-align: center;
@@ -147,7 +162,11 @@
 }
 
 .selection-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -164,8 +183,12 @@
 
 .selection-bar-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  flex-shrink: 0;
+}
+
+.selection-bar-actions .btn-ghost {
+  margin-right: -14px;
 }
 
 .empty-state {

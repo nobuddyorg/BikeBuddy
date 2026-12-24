@@ -32,7 +32,7 @@ import {
   submitEdit,
   downloadSelectedGpx,
 } from './ui/tourPanel.js';
-import { deleteSelectedTour, deleteSelectedTours } from './ui/tourRemoval.js';
+import { deleteSelectedTour } from './ui/tourRemoval.js';
 import { openUpload, closeUpload, submitUpload, selectFiles } from './ui/uploadModal.js';
 import { uploadImages } from './ui/imageUpload.js';
 import {
@@ -42,8 +42,7 @@ import {
   retryLightboxImage,
 } from './ui/lightbox.js';
 import { renderGallery } from './ui/gallery.js';
-import { renderSidebar, loadTours } from './ui/sidebar.js';
-import { enterSelectMode, exitSelectMode } from './ui/selectMode.js';
+import { renderSidebar, renderListControls, loadTours } from './ui/sidebar.js';
 import {
   whenAnnounced,
   TOURS_CHANGED,
@@ -54,6 +53,7 @@ import {
 import { renderAllRoutes, renderSelectedToursRoutes } from './ui/routes.js';
 import { renderPins } from './ui/pins.js';
 import { renderPlans, setupPlanList } from './ui/planList.js';
+import { setupListControls } from './ui/listControls.js';
 import { setupSidebarTabs } from './ui/sidebarTabs.js';
 import { escapePlanner, mayDropPlan, setupPlanner } from './ui/planner.js';
 import { debounce } from './lib/debounce.js';
@@ -75,7 +75,7 @@ import {
 } from './ui/modal.js';
 import { cancelConfirm } from './ui/confirm.js';
 import { toast } from './ui/toast.js';
-import { readInitialUrl, initHistory, syncUrl, pushLayer } from './ui/router.js';
+import { readInitialUrl, initHistory, pushLayer } from './ui/router.js';
 
 const t = i18n.t;
 
@@ -83,7 +83,10 @@ const DEBOUNCE_MS = 200;
 
 function subscribeRenderers() {
   whenAnnounced(TOURS_CHANGED, renderSidebar);
-  whenAnnounced(PLANS_CHANGED, renderPlans);
+  whenAnnounced(PLANS_CHANGED, () => {
+    renderPlans();
+    renderListControls();
+  });
   whenAnnounced(PHOTO_LOCATIONS_CHANGED, renderPins);
   whenAnnounced(GALLERY_CHANGED, () => {
     const tour = state.tours.find((candidate) => candidate.id === state.selectedTourId);
@@ -131,7 +134,6 @@ function wireAccount() {
 
 function wireStats() {
   dom.statsButton.addEventListener('click', openStatsModal);
-  dom.statsHeaderButton.addEventListener('click', openStatsModal);
   dom.statsLongestButton.addEventListener('click', () => {
     const tourId = dom.statsLongestButton.dataset.tourId;
     if (!tourId) return;
@@ -155,48 +157,6 @@ function wireTourActions() {
   });
   dom.retryToursButton.addEventListener('click', loadTours);
   dom.retryMapButton.addEventListener('click', loadTours);
-  dom.selectModeButton.addEventListener('click', enterSelectMode);
-  dom.cancelSelectButton.addEventListener('click', exitSelectMode);
-  dom.deleteSelectedButton.addEventListener('click', deleteSelectedTours);
-}
-
-function applyListFilter(patch) {
-  Object.assign(state, patch, { page: 1 });
-  renderSidebar();
-  syncUrl();
-}
-
-function wireListControls() {
-  // Only the list re-render waits for typing to pause; the input and clear button follow at once.
-  const renderSearchResults = debounce(() => {
-    renderSidebar();
-    syncUrl();
-  }, DEBOUNCE_MS);
-  dom.tourSearchInput.addEventListener('input', () => {
-    Object.assign(state, { search: dom.tourSearchInput.value, page: 1 });
-    dom.setVisible(dom.tourSearchClearButton, state.search.length > 0);
-    renderSearchResults();
-  });
-  dom.tourSearchClearButton.addEventListener('click', () => {
-    dom.tourSearchInput.value = '';
-    dom.hideElement(dom.tourSearchClearButton);
-    applyListFilter({ search: '' });
-    dom.tourSearchInput.focus();
-  });
-  dom.tourSortSelect.addEventListener('change', () =>
-    applyListFilter({ sort: dom.tourSortSelect.value }),
-  );
-  dom.inViewCheckbox.addEventListener('change', () =>
-    applyListFilter({ filterInView: dom.inViewCheckbox.checked }),
-  );
-  dom.tourPagerPreviousButton.addEventListener('click', () => {
-    state.page -= 1;
-    renderSidebar();
-  });
-  dom.tourPagerNextButton.addEventListener('click', () => {
-    state.page += 1;
-    renderSidebar();
-  });
   dom.pinToggleCheckbox.addEventListener('change', () => {
     state.showPins = dom.pinToggleCheckbox.checked;
     renderPins();
@@ -304,7 +264,6 @@ wireMapEvents();
 wireAccount();
 wireStats();
 wireTourActions();
-wireListControls();
 wireMapExpand();
 wireModals();
 document.addEventListener('keydown', handleModalKey);
@@ -330,6 +289,7 @@ async function start() {
   setupLineStyleMenu();
   setupPlanner();
   setupPlanList();
+  setupListControls();
   setupSidebarTabs();
   await initAuth();
 }
