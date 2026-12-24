@@ -143,6 +143,19 @@ describe('createPendingActions', () => {
     expect(await pendingActions.flushAll()).toEqual([]);
   });
 
+  it('discards what is pending without a commit, and an undo is too late then', () => {
+    const { pendingActions, timers } = setUp();
+    const commit = vi.fn();
+    const action = pendingActions.schedule({ commit, delayMs: 6000 });
+
+    pendingActions.discardAll();
+
+    expect(timers.size).toBe(0);
+    expect(action.undo()).toBe(false);
+    pendingActions.flushAll();
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it('knows whether anything still waits', () => {
     const { pendingActions } = setUp();
     expect(pendingActions.hasPending()).toBe(false);

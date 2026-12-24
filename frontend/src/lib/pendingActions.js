@@ -62,6 +62,11 @@ export function createPendingActions(clock) {
           .filter(([entry]) => entry.keys.some((key) => keys.includes(key)))
           .map(commitNow),
       ),
+    /** Forgets what is pending; an undo then comes too late. */
+    discardAll: () => {
+      pending.forEach((timer) => timer.cancel());
+      pending.clear();
+    },
     hasPending: () => pending.size > 0,
     pendingKeys: () => new Set([...pending.keys()].flatMap((entry) => entry.keys)),
   };

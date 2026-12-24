@@ -41,7 +41,7 @@ import {
   signOutAtProvider,
 } from './api.js';
 import { toast } from './toast.js';
-import { commitAllPending } from './undoableAction.js';
+import { commitAllPending, discardAllPending } from './undoableAction.js';
 import { announce, whenAnnounced, PLANS_CHANGED, SESSION_EXPIRED } from './events.js';
 
 const ACCOUNT_DELETED = 410;
@@ -243,6 +243,8 @@ export async function endLocalSession() {
     forgetSignedIn();
     await forgetAccounts();
   }
+  // With the account or the token gone, a delete could only fail later on.
+  discardAllPending();
   clearSignedInState();
   discardPlan();
 }

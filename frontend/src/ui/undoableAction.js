@@ -25,6 +25,9 @@ export const pendingKeys = () => pendingActions.pendingKeys();
 /** Ends the Undo window of what these keys name; resolves once that is committed. */
 export const commitPending = (keys) => pendingActions.flush(keys);
 
+/** Drops every pending action, for a session that ends with nothing left to change. */
+export const discardAllPending = () => pendingActions.discardAll();
+
 /** Ends every Undo window; resolves once all of it is committed, or after waitAtMostMs. */
 export async function commitAllPending({ waitAtMostMs }) {
   let timeIsUp = false;

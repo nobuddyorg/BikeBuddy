@@ -159,6 +159,25 @@ staticTest('a logout page that never comes leaves the button usable', async ({ o
   await expect(on(page).modal.profile.locators.buttons.logout).toBeEnabled();
 });
 
+staticTest('a deleted account leaves no delete to fail later', async ({ on, page }) => {
+  await page.clock.install();
+  await page.route('**/api/v1/account', (route) => route.fulfill({ status: 204 }));
+  const deleted: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'DELETE') deleted.push(new URL(request.url()).pathname);
+  });
+  await page.goto('/');
+  await deleteAlps({ on, page });
+  await on(page).main.do.openProfile();
+  await on(page).modal.profile.do.deleteAccount();
+  await expectNothingOfTheRider({ on, page });
+
+  await page.clock.runFor(7000);
+
+  await expect(on(page).main.locators.alerts.filter({ hasText: 'Could not' })).toHaveCount(0);
+  expect(deleted).toEqual(['/api/v1/account']);
+});
+
 staticTest.describe('the server hangs on the delete', () => {
   staticTest('signing out does not wait for it', async ({ on, page }) => {
     await page.clock.install();
