@@ -14,6 +14,8 @@ interface UploadModal {
     pickFile(file: FileInput): Promise<void>;
     /** Several files at once: a batch, one tour per file. */
     pickFiles(files: Exclude<FileInput, string>[]): Promise<void>;
+    /** Drops one GPX file onto the dialog's drop area. */
+    dropGpx(name: string): Promise<void>;
     submit(): Promise<void>;
     close(): Promise<void>;
   };
@@ -22,6 +24,7 @@ interface UploadModal {
     name: Locator;
     description: Locator;
     file: Locator;
+    dropzone: Locator;
     dropzoneFilename: Locator;
     /** One row per file of a batch, each with its own status. */
     batchRows: Locator;
@@ -39,6 +42,7 @@ export function initUploadModal(page: Page): UploadModal {
     name: page.locator('#upload-name'),
     description: page.locator('#upload-description'),
     file: page.locator('#upload-file'),
+    dropzone: page.locator('#dropzone'),
     dropzoneFilename: page.locator('#dropzone-filename'),
     batchRows: page.locator('#upload-batch').getByTestId('upload-batch-row'),
     error: page.locator('#upload-error'),
@@ -53,6 +57,14 @@ export function initUploadModal(page: Page): UploadModal {
     setDescription: async (description: string) => locators.description.fill(description),
     pickFile: async (file: FileInput) => locators.file.setInputFiles(file),
     pickFiles: async (files: Exclude<FileInput, string>[]) => locators.file.setInputFiles(files),
+    dropGpx: async (name: string) => {
+      const dataTransfer = await page.evaluateHandle((fileName) => {
+        const dropped = new DataTransfer();
+        dropped.items.add(new File(['<gpx></gpx>'], fileName));
+        return dropped;
+      }, name);
+      await locators.dropzone.dispatchEvent('drop', { dataTransfer });
+    },
     submit: async () => locators.buttons.submit.click(),
     close: async () => locators.buttons.close.click(),
   };

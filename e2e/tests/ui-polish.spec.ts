@@ -80,6 +80,21 @@ staticTest('the line style can be reset to its default', async ({ on, page }) =>
   await expect(lineStyle.width).toHaveValue(defaultWidth);
 });
 
+staticTest('a wider line repaints the routes on the map', async ({ on, page }) => {
+  await page.goto('/');
+  await on(page).list.row('Alps crossing').do.click();
+  await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+  await on(page).map.do.settle();
+  const { lineStyle } = on(page).map.locators;
+  await lineStyle.button.click();
+  const paintedBefore = await on(page).map.do.paintedPixels();
+  expect(paintedBefore).toBeGreaterThan(0);
+
+  await lineStyle.width.fill('12');
+
+  await expect.poll(() => on(page).map.do.paintedPixels()).toBeGreaterThan(2 * paintedBefore);
+});
+
 staticTest.describe('on a phone', () => {
   staticTest.use({ viewport: { width: 390, height: 844 } });
 

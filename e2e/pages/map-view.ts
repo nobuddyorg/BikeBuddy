@@ -14,6 +14,8 @@ interface MapView {
     retryLoad(): Promise<void>;
     /** Waits until a camera move that has just begun is over; returns the zoom it ended at. */
     settle(): Promise<string>;
+    /** How many pixels the route lines cover: they are drawn on a canvas, with no element each. */
+    paintedPixels(): Promise<number>;
   };
   /** Raw locators. */
   locators: {
@@ -99,6 +101,11 @@ export function initMapView(page: Page): MapView {
       await expect(root).not.toHaveAttribute('data-zooming');
       return (await root.getAttribute('data-zoom')) ?? '';
     },
+    paintedPixels: async () =>
+      root.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+        const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+        return data.filter((channel, index) => index % 4 === 3 && channel > 0).length;
+      }),
   };
   return Object.assign(() => root, { locators, do: interactions });
 }

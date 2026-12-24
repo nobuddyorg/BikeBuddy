@@ -124,6 +124,15 @@ staticTest.describe('BikeBuddy static UI', () => {
     await expect(on(page).modal.upload.locators.error).toBeHidden();
   });
 
+  staticTest('upload modal takes a dropped .gpx file', async ({ on, page }) => {
+    await on(page).main.do.openUpload();
+
+    await on(page).modal.upload.do.dropGpx('ride.gpx');
+
+    await expect(on(page).modal.upload.locators.dropzoneFilename).toHaveText('ride.gpx');
+    await expect(on(page).modal.upload.locators.buttons.submit).toBeEnabled();
+  });
+
   staticTest('profile modal shows the signed-in user and closes', async ({ on, page }) => {
     await on(page).main.do.openProfile();
     await expect(on(page).modal.profile()).toBeVisible();
