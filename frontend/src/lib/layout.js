@@ -9,13 +9,11 @@ export function initialFocusIndex(focusableCount) {
   return focusableCount > 1 ? 1 : 0;
 }
 
-// A map expanded from the mobile tour preview collapses back into it, not to the list.
-export function mapExpandTransition({ expanded, wasInDetail, expandedFromDetail }) {
-  if (expanded) return { expandedFromDetail: wasInDetail, returnToDetail: false, showFab: false };
+// Beside an open tour, a phone's map collapses into that tour's preview, not to the list.
+export function mapExpandTransition({ expanded, tourOpen, mobile }) {
   return {
-    expandedFromDetail: false,
-    returnToDetail: expandedFromDetail,
-    showFab: !expandedFromDetail,
+    intoDetail: !expanded && tourOpen && mobile,
+    showFab: !expanded && !tourOpen,
   };
 }
 

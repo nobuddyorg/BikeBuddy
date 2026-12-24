@@ -259,7 +259,9 @@ which the number of tours per rider bounds.
   and just around the view, re-placed on a debounced `moveend` (#580).
 - The phone layout opens on the list with the map hidden, so it loads
   `/api/v1/map` only when the map is opened, or when the page grows into the
-  desktop layout (#580).
+  desktop layout (#580). Turning a phone can cross between the two layouts: an
+  open tour then takes the map along, in or out of its panel, and is fitted
+  again. While planning, the map stays with the planner.
 - The language is saved in the browser and applied before anything loads. A
   saved account language that differs reloads the page once on a new device;
   checking it before `/api/v1/tours` would delay every sign-in for that one

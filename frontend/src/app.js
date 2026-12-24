@@ -6,7 +6,7 @@ import {
   refreshMapSize,
   moveMapIntoDetailPanel,
   restoreMapToAppLayout,
-  whenLeavingMobileLayout,
+  whenLayoutChanges,
 } from './ui/map.js';
 import * as dom from './ui/dom.js';
 import { signIn, signOut, initAuth, relayAuthResponse } from './ui/auth.js';
@@ -26,6 +26,7 @@ import {
 import { openStatsModal, closeStatsModal } from './ui/statsModal.js';
 import {
   closeDetailPanel,
+  moveMapToLayout,
   selectTour,
   openEdit,
   closeEdit,
@@ -115,8 +116,7 @@ function wireMapEvents() {
   map.on('moveend', renderInViewList);
   // Pins are placed for the view alone (#580), so a pan needs them as much as a zoom.
   map.on('moveend', debounce(renderPins, DEBOUNCE_MS));
-  // The phone layout left the routes unloaded until its map opened.
-  whenLeavingMobileLayout(renderSelectedToursRoutes);
+  whenLayoutChanges(moveMapToLayout);
 }
 
 function wireAccount() {
@@ -172,16 +172,17 @@ function describeMapExpandButton(expanded) {
 
 // The expanded map hides .detail-panel, so a map previewed inside it moves out and back.
 function wireMapExpand() {
-  let expandedFromDetail = false;
   dom.mapExpandButton.addEventListener('click', () => {
-    const wasInDetail = dom.mapContainer.classList.contains('in-detail');
-    if (wasInDetail) restoreMapToAppLayout();
+    restoreMapToAppLayout();
     const expanded = dom.appLayout.classList.toggle('map-expanded');
     describeMapExpandButton(expanded);
-    const transition = mapExpandTransition({ expanded, wasInDetail, expandedFromDetail });
-    expandedFromDetail = transition.expandedFromDetail;
-    if (transition.returnToDetail) moveMapIntoDetailPanel();
-    dom.setVisible(dom.mobileMapButton, transition.showFab);
+    const { intoDetail, showFab } = mapExpandTransition({
+      expanded,
+      tourOpen: !dom.isHidden(dom.detailPanel),
+      mobile: isMobileLayout(),
+    });
+    if (intoDetail) moveMapIntoDetailPanel();
+    dom.setVisible(dom.mobileMapButton, showFab);
     refreshMapSize();
     if (!expanded) releaseLayer(closeMobileMap);
     else if (isMobileLayout()) pushLayer(closeMobileMap);

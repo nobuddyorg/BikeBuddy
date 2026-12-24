@@ -11,7 +11,12 @@ import { parseErrorMessage } from '../lib/upload.js';
 import { state } from './state.js';
 import { apiRequest } from './api.js';
 import { toast } from './toast.js';
-import { redrawAllRoutesInPlace, renderRoutes, SINGLE_TOUR_PADDING_PX } from './routes.js';
+import {
+  redrawAllRoutesInPlace,
+  renderRoutes,
+  renderSelectedToursRoutes,
+  SINGLE_TOUR_PADDING_PX,
+} from './routes.js';
 import { routePointSets } from '../lib/routes.js';
 import { renderPins } from './pins.js';
 import { ensureDetail } from './tourData.js';
@@ -30,6 +35,7 @@ import {
   setVisible,
   isHidden,
   focusTourRow,
+  appLayout,
   mapEmptyOverlay,
   mobileMapButton,
   detailPanel,
@@ -96,6 +102,20 @@ export async function selectTour(tourId) {
 /** Opens a tour that was just stored, unless the rider has gone on to the planner or a dialog. */
 export async function selectNewTour(tourId) {
   if (!state.planning && !currentOpenModal()) await selectTour(tourId);
+}
+
+/** Puts the map where the layout the page just changed to shows it, with the open tour in view. */
+export async function moveMapToLayout() {
+  const onPhone = isMobileLayout();
+  if (!onPhone) restoreMapToAppLayout();
+  const tour = selectedTour();
+  if (tour && !state.planning) {
+    if (onPhone && !appLayout.classList.contains('map-expanded')) moveMapIntoDetailPanel();
+    await focusTourOnMap(tour);
+  } else if (!onPhone) {
+    // The phone layout left the routes unloaded until its map opened.
+    await renderSelectedToursRoutes();
+  }
 }
 
 // Only "Show all tours" (desktop) or reopening the map (mobile) singles out a tour again.

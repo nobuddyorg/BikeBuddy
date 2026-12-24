@@ -33,25 +33,33 @@ describe('initialFocusIndex', () => {
 });
 
 describe('mapExpandTransition', () => {
-  it('remembers whether the map came from the tour preview, and hides the map button', () => {
-    expect(
-      mapExpandTransition({ expanded: true, wasInDetail: true, expandedFromDetail: false }),
-    ).toEqual({ expandedFromDetail: true, returnToDetail: false, showFab: false });
-    expect(
-      mapExpandTransition({ expanded: true, wasInDetail: false, expandedFromDetail: true }),
-    ).toEqual({ expandedFromDetail: false, returnToDetail: false, showFab: false });
+  it('leaves the panels and the map button hidden while expanded', () => {
+    expect(mapExpandTransition({ expanded: true, tourOpen: true, mobile: true })).toEqual({
+      intoDetail: false,
+      showFab: false,
+    });
+    expect(mapExpandTransition({ expanded: true, tourOpen: false, mobile: true })).toEqual({
+      intoDetail: false,
+      showFab: false,
+    });
   });
 
-  it('collapses back into the tour preview it came from', () => {
-    expect(
-      mapExpandTransition({ expanded: false, wasInDetail: false, expandedFromDetail: true }),
-    ).toEqual({ expandedFromDetail: false, returnToDetail: true, showFab: false });
+  it('collapses into the preview of the open tour on a phone alone', () => {
+    expect(mapExpandTransition({ expanded: false, tourOpen: true, mobile: true })).toEqual({
+      intoDetail: true,
+      showFab: false,
+    });
+    expect(mapExpandTransition({ expanded: false, tourOpen: true, mobile: false })).toEqual({
+      intoDetail: false,
+      showFab: false,
+    });
   });
 
   it('collapses back to the list, showing the map button', () => {
-    expect(
-      mapExpandTransition({ expanded: false, wasInDetail: false, expandedFromDetail: false }),
-    ).toEqual({ expandedFromDetail: false, returnToDetail: false, showFab: true });
+    expect(mapExpandTransition({ expanded: false, tourOpen: false, mobile: true })).toEqual({
+      intoDetail: false,
+      showFab: true,
+    });
   });
 });
 

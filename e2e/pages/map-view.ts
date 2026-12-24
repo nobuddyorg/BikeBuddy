@@ -12,6 +12,8 @@ interface MapView {
     /** Up to `steps` levels, fewer at Leaflet's maximum zoom. */
     zoomIn(steps: number): Promise<void>;
     retryLoad(): Promise<void>;
+    /** Waits until a camera move that has just begun is over; returns the zoom it ended at. */
+    settle(): Promise<string>;
   };
   /** Raw locators. */
   locators: {
@@ -89,6 +91,14 @@ export function initMapView(page: Page): MapView {
     zoomOut: async (steps: number) => zoom({ button: zoomButtons.out, steps }),
     zoomIn: async (steps: number) => zoom({ button: zoomButtons.in, steps }),
     retryLoad: async () => locators.buttons.retry.click(),
+    settle: async () => {
+      // Leaflet begins a zoom animation, and with it data-zooming, only in the next frame.
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      await expect(root).not.toHaveAttribute('data-zooming');
+      return (await root.getAttribute('data-zoom')) ?? '';
+    },
   };
   return Object.assign(() => root, { locators, do: interactions });
 }
