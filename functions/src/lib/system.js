@@ -11,6 +11,7 @@ const {
   ROUTE_PLAN_LIMITS,
   PLACE_LOOKUP_LIMITS,
 } = require('./rateLimit');
+const { createRiderSlots } = require('./riderSlots');
 const { routingUrl } = require('./routingUrl');
 const { createValhallaClient } = require('./valhalla');
 
@@ -36,8 +37,10 @@ const placeLookupRateLimiter = createRateLimiter(PLACE_LOOKUP_LIMITS);
 const geocoding = geocodingSettings(process.env);
 const places = geocoding.enabled ? createNominatimClient(geocoding) : placesSwitchedOff;
 
-// The riders this instance is planning a route for.
-const ridersPlanning = new Set();
+// One plan is several requests to the shared server, so one rider must not fill its queue.
+const planSlots = createRiderSlots(1);
+// The planner needs two: a search while the name of a tapped stop is looked up.
+const lookupSlots = createRiderSlots(2);
 
 module.exports = {
   currentTime,
@@ -48,5 +51,6 @@ module.exports = {
   routing,
   placeLookupRateLimiter,
   places,
-  ridersPlanning,
+  planSlots,
+  lookupSlots,
 };

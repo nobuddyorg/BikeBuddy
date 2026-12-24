@@ -500,7 +500,10 @@ downloads as GPX and can be saved as a plan.
   five seconds is refused. The last 500 answers are kept in the instance's memory, without a
   rider id, and answer a repeat without a request. As with Valhalla, several
   instances together can exceed the pace; at this scale one is the rule.
-- **Per rider**: 60 lookups in a burst, then one every 30 seconds.
+- **Per rider**: two lookups at a time, since the pace is shared and one rider
+  could otherwise keep the queue full for all, and 60 in a burst, then one every
+  30 seconds. The planner itself never has more than a search and one stop's
+  name on the way, unless the rider changes a search that is still running.
 - **One entry per place** (`lib/nominatimPlaces.js`). Nominatim often returns a
   town twice, as an area and as its settlement: a point, or a boundary linked to
   one (`extratags.linked_place`). The settlement's position wins, because an

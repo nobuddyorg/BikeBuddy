@@ -7,7 +7,8 @@ const {
   uploadByteLimiter,
   routePlanRateLimiter,
   placeLookupRateLimiter,
-  ridersPlanning,
+  planSlots,
+  lookupSlots,
 } = require('./system');
 
 describe('system', () => {
@@ -64,8 +65,19 @@ describe('system', () => {
     expect(outcomes.at(-1).allowed).toBe(false);
   });
 
-  it('starts with no rider planning a route', () => {
-    expect([...ridersPlanning]).toEqual([]);
+  it.each([
+    ['planned route', planSlots, 1],
+    ['place lookups', lookupSlots, 2],
+  ])('runs %s of one rider only so many at a time', async (_label, slots, limit) => {
+    const rider = `rider-${newId()}`;
+    const { promise, resolve } = Promise.withResolvers();
+    const work = vi.fn(() => promise);
+    const running = Array.from({ length: limit }, () => slots.run(rider, { work, refusal: '' }));
+
+    expect(await slots.run(rider, { work, refusal: 'refused' })).toBe('refused');
+    expect(work).toHaveBeenCalledTimes(limit);
+    resolve();
+    await Promise.all(running);
   });
 
   describe('routing', () => {

@@ -2,6 +2,7 @@
 
 const { lookUpPlaces } = require('./index');
 const { createRateLimiter } = require('../lib/rateLimit');
+const { createRiderSlots } = require('../lib/riderSlots');
 const { PlacesUnavailableError } = require('../lib/nominatim');
 const { signedInAs, signedOut, fixedClock } = require('../../test/fakes/collaborators');
 const { jsonRequest } = require('../../test/fakes/jsonRequest');
@@ -19,10 +20,12 @@ function setUp({
 } = {}) {
   const findPlaces = vi.fn(answer);
   const warn = vi.fn();
+  const lookupSlots = createRiderSlots(2);
   const run = (readBody, { as = authenticate } = {}) =>
     lookUpPlaces(jsonRequest(readBody), {
       authenticate: as,
       rateLimiter,
+      lookupSlots,
       places: { findPlaces },
       now: fixedClock,
       warn,
@@ -93,6 +96,55 @@ describe('POST /api/places/lookup', () => {
     await run(withBody(SEARCH));
 
     expect((await run(withBody(SEARCH), { as: signedInAs('u2') })).status).toBe(200);
+  });
+
+  describe('while two lookups of the same rider are waiting', () => {
+    /** Starts two lookups the place service answers only once `finish` is called. */
+    async function setUpWaitingLookups(options) {
+      const answered = Promise.withResolvers();
+      const lookups = setUp({ answer: () => answered.promise, ...options });
+      const waiting = [SEARCH, SEARCH].map((search) => lookups.run(lookups.withBody(search)));
+      await vi.waitFor(() => expect(lookups.findPlaces).toHaveBeenCalledTimes(2));
+      const finish = () => {
+        answered.resolve([PLACE]);
+        return Promise.all(waiting);
+      };
+      return { ...lookups, finish };
+    }
+
+    it('refuses a third one with 429, before the body is read', async () => {
+      const { findPlaces, run, withBody, finish } = await setUpWaitingLookups();
+      const readBody = withBody(SEARCH);
+
+      const response = await run(readBody);
+
+      expect(response).toEqual({
+        status: 429,
+        headers: { 'Retry-After': '5' },
+        jsonBody: { error: 'errors.placeRateLimited' },
+      });
+      expect(readBody).not.toHaveBeenCalled();
+      expect(findPlaces).toHaveBeenCalledTimes(2);
+      expect((await finish()).map(({ status }) => status)).toEqual([200, 200]);
+    });
+
+    it('takes nothing off the rate limit for the refused one', async () => {
+      const { run, withBody, finish } = await setUpWaitingLookups({ rateLimiter: limiterOf(3) });
+      await run(withBody(SEARCH));
+      await finish();
+
+      expect((await run(withBody(SEARCH))).status).toBe(200);
+    });
+
+    it('does not hold up another rider', async () => {
+      const { findPlaces, run, withBody, finish } = await setUpWaitingLookups();
+
+      const other = run(withBody(SEARCH), { as: signedInAs('u2') });
+
+      await vi.waitFor(() => expect(findPlaces).toHaveBeenCalledTimes(3));
+      await finish();
+      expect((await other).status).toBe(200);
+    });
   });
 
   it.each([

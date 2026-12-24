@@ -6,14 +6,18 @@ const { readJsonBody } = require('../lib/jsonBody');
 const system = require('../lib/system');
 const { placeLookupSchema } = require('../lib/placeLookupSchema');
 const { PlacesUnavailableError } = require('../lib/nominatim');
-const { refuseOverRate } = require('../lib/rateLimit');
+const { refuseOverRate, tooManyRequests } = require('../lib/rateLimit');
 const { ERROR_KEYS, unauthorized, error } = require('../lib/http');
 
 const RETRY_AFTER_OUTAGE_SECONDS = '30';
+// The longest a lookup waits for its turn (lib/nominatim.js).
+const RETRY_AFTER_WAITING_LOOKUPS_SECONDS = 5;
 
-async function answerLookup(lookup, { places, warn }) {
+async function answerLookup(request, { places, warn }) {
+  const lookup = placeLookupSchema.safeParse(await readJsonBody(request));
+  if (!lookup.success) return error(400, ERROR_KEYS.placeInvalid);
   try {
-    return { status: 200, jsonBody: { places: await places.findPlaces(lookup) } };
+    return { status: 200, jsonBody: { places: await places.findPlaces(lookup.data) } };
   } catch (failure) {
     if (!(failure instanceof PlacesUnavailableError)) throw failure;
     warn(failure.message);
@@ -30,6 +34,7 @@ async function lookUpPlaces(
   {
     authenticate = authMiddleware.authenticate,
     rateLimiter = system.placeLookupRateLimiter,
+    lookupSlots = system.lookupSlots,
     places = system.places,
     now = system.currentTime,
     warn = console.warn,
@@ -37,16 +42,14 @@ async function lookUpPlaces(
 ) {
   const user = await authenticate(request);
   if (!user) return unauthorized();
-  const throttled = refuseOverRate(rateLimiter, {
-    userId: user.userId,
-    now: now(),
-    errorKey: ERROR_KEYS.placeRateLimited,
+  const { userId } = user;
+  const errorKey = ERROR_KEYS.placeRateLimited;
+  return lookupSlots.run(userId, {
+    refusal: tooManyRequests(errorKey, RETRY_AFTER_WAITING_LOOKUPS_SECONDS),
+    work: async () =>
+      refuseOverRate(rateLimiter, { userId, now: now(), errorKey }) ??
+      answerLookup(request, { places, warn }),
   });
-  if (throttled) return throttled;
-
-  const lookup = placeLookupSchema.safeParse(await readJsonBody(request));
-  if (!lookup.success) return error(400, ERROR_KEYS.placeInvalid);
-  return answerLookup(lookup.data, { places, warn });
 }
 
 apiRoute('LookUpPlaces', {

@@ -118,7 +118,7 @@ plan through `loadOwnedPlan`, in the caller's partition.
   the documents: `gpxBytes` on a tour, `bytes` (full size plus thumbnail) on
   each photo entry.
 - Route plans are limited per rider: one at a time, and 60 in a burst, then one
-  every 30 seconds. Place lookups have the same burst and pace.
+  every 30 seconds. Place lookups have the same burst and pace, two at a time.
 - A rider can keep 100 saved plans. Saving one counts towards the 100 uploads
   an hour. Plans live in their own container and never count as tours.
 - `heatmapData` (the downsampled track points the map draws as routes) is

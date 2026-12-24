@@ -1,7 +1,7 @@
 // @ts-check
 'use strict';
 
-const { ERROR_KEYS } = require('./http');
+const { ERROR_KEYS, error } = require('./http');
 
 // A tour with its 20 photos is 21 uploads: five of those an hour, then one every 36 seconds.
 const UPLOADS_PER_HOUR = 100;
@@ -86,18 +86,22 @@ function uploadByteLimits(environment) {
 }
 
 /**
+ * @param {string} errorKey
+ * @param {number} retryAfterSeconds
+ */
+const tooManyRequests = (errorKey, retryAfterSeconds) => ({
+  ...error(429, errorKey),
+  headers: { 'Retry-After': String(retryAfterSeconds) },
+});
+
+/**
  * @param {{ take: ReturnType<typeof createRateLimiter>['take'] }} limiter
  * @param {{ userId: string, now: Date, cost?: number, errorKey?: string }} request
  * @returns {object | null} the 429 to send, or null to carry on
  */
 function refuseOverRate(limiter, { userId, now, cost = 1, errorKey = ERROR_KEYS.rateLimited }) {
   const outcome = limiter.take(userId, { nowMs: now.getTime(), cost });
-  if (outcome.allowed) return null;
-  return {
-    status: 429,
-    headers: { 'Retry-After': String(outcome.retryAfterSeconds) },
-    jsonBody: { error: errorKey },
-  };
+  return outcome.allowed ? null : tooManyRequests(errorKey, outcome.retryAfterSeconds);
 }
 
 module.exports = {
@@ -107,5 +111,6 @@ module.exports = {
   createRateLimiter,
   uploadRateLimits,
   uploadByteLimits,
+  tooManyRequests,
   refuseOverRate,
 };

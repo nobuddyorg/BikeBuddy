@@ -53,6 +53,7 @@ export const FUNCTIONS_TARGETS = [
   'src/lib/plannedRouteResponse.js',
   'src/lib/rateLimit.js',
   'src/lib/resizeImage.js',
+  'src/lib/riderSlots.js',
   'src/lib/routeGeometry.js',
   'src/lib/routingUrl.js',
   'src/lib/schemaVersion.js',
