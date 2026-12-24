@@ -242,6 +242,9 @@ which the number of tours per rider bounds.
 - One Leaflet map: on mobile it moves into the detail panel instead of a second
   instance being created. Closing the panel keeps the map where it is; only
   "Show all" refits. Photo pin markers persist across renders to avoid flicker.
+- Ticking tours in select mode fits the map to them, except while the in-view
+  filter is on: its list follows the map, so a refit would change the list the
+  rider is ticking in.
 - Routes draw on one canvas (`preferCanvas`), not an SVG path per tour that is
   re-projected on every zoom. Pin thumbnails load lazily, and pins are grouped
   on a grid, so a zoom compares each pin only with its neighbours (#580).

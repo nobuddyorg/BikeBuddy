@@ -2,7 +2,7 @@ import * as i18n from './i18n.js';
 import { formatCount, formatDate, formatDistance } from '../lib/format.js';
 import { tourListView } from '../lib/tours.js';
 import { state } from './state.js';
-import { mapBoundsPlain, isMobileLayout } from './map.js';
+import { listFollowsMap, mapBoundsPlain } from './map.js';
 import { selectTour, closeDetailPanel } from './tourPanel.js';
 import { deleteTourById } from './tourRemoval.js';
 import { enterSelectMode, isSelecting, toggleTourSelection } from './selectMode.js';
@@ -66,15 +66,13 @@ export function renderTourList({ signedIn, loading, hasTours }) {
     return;
   }
 
-  // Only where its switch is: not on the phone, and not behind the planned tab.
-  const inViewActive = state.filterInView && !isMobileLayout() && state.sidebarTab === 'done';
   const view = tourListView({
     tours: state.tours,
     sort: state.sort,
     search: state.search,
     locale: i18n.intlLocale(),
     page: state.page,
-    inViewBounds: inViewActive ? mapBoundsPlain() : undefined,
+    inViewBounds: listFollowsMap() ? mapBoundsPlain() : undefined,
   });
   tourCountBadge.textContent = view.filtered
     ? t('sidebar.filteredCount', { count: view.visibleCount, total: view.totalCount })

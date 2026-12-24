@@ -1,4 +1,5 @@
 import { mapContainer, appLayout, detailPanel } from './dom.js';
+import { state } from './state.js';
 
 const L = window.L;
 
@@ -82,6 +83,11 @@ const MOBILE_LAYOUT_QUERY = '(max-width: 768px)';
 
 export function isMobileLayout() {
   return window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
+}
+
+// Only where the in-view switch is: not on the phone, and not behind the planned tab.
+export function listFollowsMap() {
+  return state.filterInView && !isMobileLayout() && state.sidebarTab === 'done';
 }
 
 // A phone turned to landscape can cross into the desktop layout, whose map is always shown.

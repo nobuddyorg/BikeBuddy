@@ -101,9 +101,11 @@ function showOverlays({ pointSets, loaded }) {
   renderPins();
 }
 
+const fitAllRoutes = (pointSets) => renderRoutes(pointSets, ALL_TOURS_PADDING_PX);
+
 export async function renderAllRoutes({ pendingMapResponse } = {}) {
   const { pointSets, loaded } = await loadAllPointSets(pendingMapResponse);
-  renderRoutes(pointSets, ALL_TOURS_PADDING_PX);
+  fitAllRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }
 
@@ -116,17 +118,23 @@ export async function redrawAllRoutesInPlace() {
 }
 
 // Falls back to every tour when nothing is checked, so the map never goes blank.
-export async function renderSelectedToursRoutes() {
+async function showSelectedTours({ showAll, showPointSets }) {
   if (state.selectedIds.size === 0) {
-    await renderAllRoutes();
+    await showAll();
     // A tour was checked while every route was loading.
-    if (state.selectedIds.size !== 0) await renderSelectedToursRoutes();
+    if (state.selectedIds.size !== 0) await showSelectedTours({ showAll, showPointSets });
     return;
   }
   const requested = selectionKey(state.selectedIds);
   const loaded = await loadMapData();
-  if (selectionKey(state.selectedIds) !== requested) return;
+  if (state.planning || selectionKey(state.selectedIds) !== requested) return;
   const pointSets = routePointSets(state.tours.filter((tour) => state.selectedIds.has(tour.id)));
-  renderRoutes(pointSets, ALL_TOURS_PADDING_PX);
+  showPointSets(pointSets);
   showOverlays({ pointSets, loaded });
 }
+
+export const renderSelectedToursRoutes = () =>
+  showSelectedTours({ showAll: renderAllRoutes, showPointSets: fitAllRoutes });
+
+export const redrawSelectedToursInPlace = () =>
+  showSelectedTours({ showAll: redrawAllRoutesInPlace, showPointSets: drawRoutes });
