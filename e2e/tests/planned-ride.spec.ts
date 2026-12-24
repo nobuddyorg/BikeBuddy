@@ -51,7 +51,7 @@ staticTest(
   },
 );
 
-staticTest('a mis-tap on the ridden button changes nothing', async ({ on, page, planApi }) => {
+staticTest('a slip onto the ridden button changes nothing', async ({ on, page, planApi }) => {
   const uploads = await acceptRide(page, { ride: RIDE });
   const { confirm } = on(page).modal;
   await openPlan(page, on);

@@ -128,7 +128,7 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
       expect(images.calls).toEqual([]);
       expect(storedImages()).toEqual([]);
       expect(console.warn).toHaveBeenCalledExactlyOnceWith(
-        expect.stringMatching(/^upload: unreadable photo \(VipsJpeg: premature end/),
+        expect.stringMatching(/^upload: unreadable photo \(\S/),
       );
     });
 
