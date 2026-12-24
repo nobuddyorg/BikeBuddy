@@ -115,17 +115,31 @@ export function closeDetailPanel() {
   if (focusWasInPanel) focusTourRow(closedTourId);
 }
 
-// The tour whose unsaved edits the form still holds: closing keeps them until a save succeeds.
-let draftTourId = null;
+// What the form was filled with, and for which tour: closing it keeps unsaved edits until a save
+// succeeds.
+const NO_DRAFT = { tourId: '' };
+let draft = NO_DRAFT;
+
+// Read from the inputs, as a text area turns the line breaks of a stored text into its own.
+const typedEdit = () => ({
+  name: editNameInput.value,
+  description: editDescriptionInput.value,
+  date: editDateInput.value,
+});
+
+const editPatch = () =>
+  buildTourPatch({ filled: draft.filled, typed: typedEdit(), createdAt: draft.createdAt });
+
+const hasUnsavedEdits = (tour) => draft.tourId === tour.id && Object.keys(editPatch()).length > 0;
 
 export function openEdit() {
   const tour = selectedTour();
   if (!tour) return;
-  if (draftTourId !== tour.id) {
+  if (!hasUnsavedEdits(tour)) {
     editNameInput.value = tour.name || '';
     editDateInput.value = toDateInputValue(tour.createdAt);
     editDescriptionInput.value = tour.description || '';
-    draftTourId = tour.id;
+    draft = { tourId: tour.id, filled: typedEdit(), createdAt: tour.createdAt };
   }
   hideElement(editError);
   openModal(editModal);
@@ -137,7 +151,7 @@ export function closeEdit() {
 
 // In the form of the tour it is about, or named in a toast once that form is no longer open.
 function reportEditProblem(tour, problem) {
-  if (draftTourId === tour.id && currentOpenModal() === editModal) {
+  if (draft.tourId === tour.id && currentOpenModal() === editModal) {
     editError.textContent = problem;
     showElement(editError);
   } else if (state.user) {
@@ -164,14 +178,7 @@ async function saveEdit(tour) {
   const { response, networkError } = await apiRequest(`/api/v1/tours/${tour.id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(
-      buildTourPatch({
-        name: editNameInput.value,
-        description: editDescriptionInput.value,
-        date: editDateInput.value,
-        createdAt: tour.createdAt,
-      }),
-    ),
+    body: JSON.stringify(editPatch()),
   });
   if (networkError) {
     reportEditProblem(tour, t('errors.network'));
@@ -189,8 +196,8 @@ async function saveEdit(tour) {
     createdAt: updated.createdAt,
   });
   // While the answer was on its way, the rider may have closed the tour or opened another.
-  if (draftTourId === tour.id) {
-    draftTourId = null;
+  if (draft.tourId === tour.id) {
+    draft = NO_DRAFT;
     closeEdit();
   }
   announce(TOURS_CHANGED);

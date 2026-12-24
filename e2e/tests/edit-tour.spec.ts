@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, json, mockPhoto, mockTour, staticTest } from '../fixtures/api-mocks';
-import { listItem } from '../fixtures/api-responses';
+import { listItem, tourDetail } from '../fixtures/api-responses';
 import { gate, messagesIn } from '../fixtures/planner-journeys';
 
 // What a saved edit changes, on screen and on the server, and what it leaves alone.
@@ -19,14 +19,14 @@ const COASTAL = mockTour({ id: '22222222-2222-4222-8222-222222222222', name: 'Co
 staticTest.use({ mockAccount: { tours: [ALPINE, COASTAL] } });
 
 /** Stores edits of the Alpine Loop as the API does, once `before` is over; returns them as sent. */
-async function acceptEdits(page: Page, before = Promise.resolve()) {
+async function acceptEdits(page: Page, { stored = ALPINE, before = Promise.resolve() } = {}) {
   const edits: object[] = [];
   await page.route(`**/api/v1/tours/${ALPINE.id}`, async (route) => {
     if (route.request().method() !== 'PATCH') return route.fallback();
     const edit = route.request().postDataJSON() as object;
     edits.push(edit);
     await before;
-    return json(route, { body: listItem({ ...ALPINE, ...edit }) });
+    return json(route, { body: listItem({ ...stored, ...edit }) });
   });
   return edits;
 }
@@ -46,13 +46,53 @@ staticTest('an edited tour keeps its photos on screen', async ({ on, page }) => 
   await expect(photos.thumbnails).toHaveCount(2);
 });
 
+staticTest('a change made on another device survives an edit here', async ({ on, page }) => {
+  const stored = { ...ALPINE, name: 'Grossglockner', description: 'With Anna' };
+  const detail = gate();
+  const edits = await acceptEdits(page, { stored });
+  await page.route(`**/api/v1/tours/${ALPINE.id}`, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    await detail.opened;
+    return json(route, { body: tourDetail(stored) });
+  });
+  await page.goto('/');
+  await on(page).list.row('Alpine Loop').do.click();
+  await on(page).detail.do.openEdit();
+  await on(page).modal.edit.do.close();
+  detail.open();
+
+  await expect(on(page).detail.locators.name).toHaveText('Grossglockner');
+  await expect(on(page).detail.locators.description).toHaveText('With Anna');
+  await expect(on(page).list.row('Grossglockner')()).toBeVisible();
+  await on(page).detail.do.openEdit();
+  await expect(on(page).modal.edit.locators.name).toHaveValue('Grossglockner');
+  await on(page).modal.edit.do.setDate('2026-07-04');
+  await on(page).modal.edit.do.submit();
+
+  await expect(on(page).modal.edit()).toBeHidden();
+  await expect(on(page).detail.locators.date).toHaveText('4 Jul 2026');
+  expect(edits).toEqual([{ createdAt: '2026-07-04T08:00:00.000Z' }]);
+});
+
+staticTest('a description in several lines is sent only once changed', async ({ on, page }) => {
+  const edits = await acceptEdits(page);
+  await page.goto('/');
+  await on(page).list.row('Alpine Loop').do.click();
+  await on(page).detail.do.openEdit();
+  await on(page).modal.edit.do.setName('Renamed');
+  await on(page).modal.edit.do.submit();
+
+  await expect(on(page).detail.locators.name).toHaveText('Renamed');
+  expect(edits).toEqual([{ name: 'Renamed' }]);
+});
+
 staticTest.describe('an edit that is answered late', () => {
   const answer = { open: () => {} };
 
   staticTest.beforeEach(async ({ on, page }) => {
     const { open, opened } = gate();
     answer.open = open;
-    await acceptEdits(page, opened);
+    await acceptEdits(page, { before: opened });
     await page.goto('/');
     await on(page).list.row('Alpine Loop').do.click();
     await on(page).detail.do.openEdit();

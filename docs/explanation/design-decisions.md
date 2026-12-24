@@ -138,7 +138,10 @@ The order is chosen so a failure leaves something harmless:
   never a document pointing at nothing. `DeleteAccount` queues the Entra object
   id first, so the intent survives a failure halfway through.
 - **Concurrent edits:** `EditTour` patches per field, because the realistic race
-  is an edit overlapping a photo upload; `UploadImage` appends to `/images/-`
+  is an edit overlapping a photo upload. The app sends only the fields the rider
+  changed, and opening a tour takes its name, description and date from the
+  detail, so an app left open does not put an old text over one written on
+  another device; of two edits to one field the later wins. `UploadImage` appends to `/images/-`
   atomically so concurrent uploads each keep their entry, with `IfMatch` on the
   tour it counted, so the 20-photo cap holds under concurrency: on a 412 it
   reads the tour again and counts again (the vnext emulator cannot evaluate an

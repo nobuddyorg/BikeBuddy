@@ -133,8 +133,9 @@ so each is clickable. Default off.
 
 ## Edit or delete a tour
 
-Open a tour, then use **Edit** (name/description) or **Delete Tour** in the
-detail panel.
+Open a tour, then use **Edit** (name, date and description) or **Delete Tour** in
+the detail panel. An edit changes only what you changed in the form, so a name or
+description you wrote on another device in the meantime stays.
 
 ## Select and delete several at once
 

@@ -766,19 +766,20 @@ describe('toDateInputValue', () => {
 });
 
 describe('buildTourPatch', () => {
-  it('trims the text fields and moves the date, keeping the time of day', () => {
-    expect(
-      buildTourPatch({
-        name: '  Alps  ',
-        description: ' A loop ',
-        date: '2026-06-15',
-        createdAt: '2026-05-01T14:32:07.123Z',
-      }),
-    ).toEqual({
-      name: 'Alps',
-      description: 'A loop',
-      createdAt: '2026-06-15T14:32:07.123Z',
-    });
+  const createdAt = '2026-05-01T14:32:07.123Z';
+  const filled = { name: 'Alps', description: 'A loop', date: '2026-05-01' };
+
+  it('sends nothing for a form left as it was filled', () => {
+    expect(buildTourPatch({ filled, typed: { ...filled }, createdAt })).toEqual({});
+  });
+
+  it.each([
+    [{ name: '  Dolomites ' }, { name: 'Dolomites' }],
+    [{ description: ' Wet ' }, { description: 'Wet' }],
+    [{ description: '' }, { description: '' }],
+    [{ date: '2026-06-15' }, { createdAt: '2026-06-15T14:32:07.123Z' }],
+  ])('sends %j alone, trimmed and with the time of day kept', (change, patch) => {
+    expect(buildTourPatch({ filled, typed: { ...filled, ...change }, createdAt })).toEqual(patch);
   });
 });
 
