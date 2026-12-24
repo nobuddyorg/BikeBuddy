@@ -24,6 +24,7 @@ interface UploadModal {
     name: Locator;
     description: Locator;
     file: Locator;
+    /** The area that opens the file picker or takes a dropped file. */
     dropzone: Locator;
     dropzoneFilename: Locator;
     /** One row per file of a batch, each with its own status. */

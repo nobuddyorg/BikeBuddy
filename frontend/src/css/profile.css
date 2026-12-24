@@ -208,8 +208,8 @@
 
 .field input:focus,
 .field textarea:focus {
-  outline: none;
-  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
 }
 
 /* As far apart as the fields of .upload-form, which the button must not touch. */
@@ -281,7 +281,12 @@
 .dropzone.dragover {
   border-color: var(--color-primary);
   background: var(--color-surface-2);
-  outline: none;
+}
+
+/* An outline, as high contrast replaces border and background colours. */
+.dropzone:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .dropzone-text {
