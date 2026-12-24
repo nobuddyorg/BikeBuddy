@@ -242,6 +242,7 @@
   "errors.uploadFailed": "Hochladen fehlgeschlagen.",
   "errors.uploadUnreadable": "Hochladen abgeschlossen, aber die Antwort konnte nicht gelesen werden.",
   "errors.uploadNetwork": "Netzwerkfehler beim Hochladen.",
+  "errors.tourUploadNetwork": "Netzwerkfehler beim Hochladen. Vielleicht wurde die Tour trotzdem gespeichert: Sieh in deinen Touren nach, bevor du es erneut versuchst.",
   "errors.uploadCancelled": "Hochladen wurde abgebrochen.",
   "errors.uploadTimeout": "Zeitüberschreitung beim Hochladen.",
   "errors.unauthorized": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",

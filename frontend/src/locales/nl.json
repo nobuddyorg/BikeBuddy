@@ -242,6 +242,7 @@
   "errors.uploadFailed": "Uploaden mislukt.",
   "errors.uploadUnreadable": "Uploaden voltooid, maar het antwoord kon niet worden gelezen.",
   "errors.uploadNetwork": "Netwerkfout tijdens het uploaden.",
+  "errors.tourUploadNetwork": "Netwerkfout tijdens het uploaden. Misschien is de rit toch opgeslagen: kijk bij je ritten voordat je het opnieuw probeert.",
   "errors.uploadCancelled": "Uploaden is geannuleerd.",
   "errors.uploadTimeout": "Time-out tijdens het uploaden.",
   "errors.unauthorized": "Je sessie is verlopen. Meld je opnieuw aan.",

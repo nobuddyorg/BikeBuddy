@@ -2,7 +2,7 @@ import * as i18n from './i18n.js';
 import { sidebarViewState } from '../lib/sidebarView.js';
 import { state } from './state.js';
 import { apiFetch } from './api.js';
-import { renderAllRoutes } from './routes.js';
+import { redrawSelectedToursInPlace, renderAllRoutes } from './routes.js';
 import { isMobileLayout } from './map.js';
 import { selectTour } from './tourPanel.js';
 import { renderTourList } from './tourList.js';
@@ -10,7 +10,7 @@ import { renderSidebarTabs } from './sidebarTabs.js';
 import { consumeDeepLinkTourId, syncUrl } from './router.js';
 import { toast } from './toast.js';
 import { pendingKeys } from './undoableAction.js';
-import { tourKey } from '../lib/tours.js';
+import { tourKey, withKnownTours } from '../lib/tours.js';
 import {
   setVisible,
   appLayout,
@@ -34,14 +34,19 @@ import {
 
 const t = i18n.t;
 
+async function readTours() {
+  const response = await apiFetch('/api/v1/tours');
+  if (!response.ok) throw new Error('load failed');
+  // A tour deleted within the Undo window is gone for the rider, whatever the server still says.
+  const pending = pendingKeys();
+  const listed = (await response.json()).filter((tour) => !pending.has(tourKey(tour.id)));
+  return withKnownTours(listed, state.tours);
+}
+
 async function fetchTours() {
   state.toursLoadFailed = false;
   try {
-    const response = await apiFetch('/api/v1/tours');
-    if (!response.ok) throw new Error('load failed');
-    // A tour deleted within the Undo window is gone for the rider, whatever the server still says.
-    const pending = pendingKeys();
-    state.tours = (await response.json()).filter((tour) => !pending.has(tourKey(tour.id)));
+    state.tours = await readTours();
   } catch {
     state.tours = [];
     state.toursLoadFailed = true;
@@ -49,6 +54,20 @@ async function fetchTours() {
   } finally {
     state.loadingTours = false;
   }
+}
+
+/** Reads the list again behind whatever is on screen; if that fails, the tours stay as they were. */
+export async function refreshTours() {
+  try {
+    state.tours = await readTours();
+  } catch {
+    toast(t('toast.toursLoadError'), { type: 'error' });
+    return;
+  }
+  state.toursLoadFailed = false;
+  renderSidebar();
+  const mapShowsTours = !isMobileLayout() && !state.planning && !state.selectedTourId;
+  if (mapShowsTours) await redrawSelectedToursInPlace();
 }
 
 // Only the first load has a deep link; consuming it keeps a retry from reopening it.

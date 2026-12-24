@@ -242,6 +242,7 @@
   "errors.uploadFailed": "Falha no carregamento.",
   "errors.uploadUnreadable": "O carregamento terminou, mas não foi possível ler a resposta.",
   "errors.uploadNetwork": "Erro de rede durante o carregamento.",
+  "errors.tourUploadNetwork": "Erro de rede durante o carregamento. O percurso pode ter sido guardado na mesma: verifica os teus percursos antes de tentares novamente.",
   "errors.uploadCancelled": "O carregamento foi cancelado.",
   "errors.uploadTimeout": "O carregamento excedeu o tempo limite.",
   "errors.unauthorized": "A tua sessão terminou. Inicia sessão novamente.",

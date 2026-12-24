@@ -303,6 +303,10 @@ which the number of tours per rider bounds.
   animation's end and then jumps there unanimated (`whenCameraFree` in
   `ui/map.js`). A tour opened before `/api/v1/map` has answered keeps the map as
   well: the other routes are drawn once it is closed.
+- An upload whose answer never arrives may still have been stored. A new plan has
+  an id the app picked, which makes a second try harmless; a tour has none. So the
+  app says that the tour may be saved and reads the list again to show it, for an
+  upload and for **Mark as ridden**.
 - iOS page zoom is handled by a gesture handler instead of a `maximum-scale`
   viewport meta.
 - The line style is saved on change, not on every input event.

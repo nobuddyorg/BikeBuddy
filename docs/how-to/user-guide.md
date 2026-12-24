@@ -24,6 +24,9 @@ and all its data.
 
 The tour appears in the sidebar and on the map; the view jumps to its route.
 
+If the connection drops during the upload, the tour may have been saved all the
+same. BikeBuddy reads your list again; look there before you upload it a second time.
+
 To bring in a ride history, drop or choose several `.gpx` files at once. Each
 becomes its own tour, named from its file (rename it afterwards), and the
 dialog lists every file with its own progress or error. Files that are not GPX

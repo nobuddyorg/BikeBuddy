@@ -242,6 +242,7 @@
   "errors.uploadFailed": "Error al subir.",
   "errors.uploadUnreadable": "La subida ha terminado, pero no se pudo leer la respuesta.",
   "errors.uploadNetwork": "Error de red durante la subida.",
+  "errors.tourUploadNetwork": "Error de red durante la subida. Puede que la ruta se haya guardado de todos modos: revisa tus rutas antes de volver a intentarlo.",
   "errors.uploadCancelled": "Se canceló la subida.",
   "errors.uploadTimeout": "Se agotó el tiempo de la subida.",
   "errors.unauthorized": "Tu sesión ha terminado. Vuelve a iniciar sesión.",

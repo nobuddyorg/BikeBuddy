@@ -7,7 +7,7 @@ import { renderBatch, sendBatch } from './uploadBatch.js';
 import { state } from './state.js';
 import { getAccessToken, API_BASE } from './api.js';
 import { toast } from './toast.js';
-import { loadTours } from './sidebar.js';
+import { loadTours, refreshTours } from './sidebar.js';
 import { selectNewTour } from './tourPanel.js';
 import { openModal, closeModal, currentOpenModal } from './modal.js';
 import {
@@ -29,6 +29,9 @@ import {
 } from './dom.js';
 
 const t = i18n.t;
+
+const NO_ANSWER = 'errors.uploadNetwork';
+const TOUR_MAY_BE_STORED = 'errors.tourUploadNetwork';
 
 let selectedFiles = [];
 // Several files at once: each becomes a tour named from its file (#782). Empty for one file.
@@ -126,9 +129,25 @@ function showUploadFailure(message) {
   submitUploadButton.disabled = false;
 }
 
-export async function uploadGpx({ file, fields = {}, onProgress = () => {} }) {
+async function sendGpx({ file, fields = {}, onProgress = () => {} }) {
   const token = await getAccessToken();
-  return xhrUpload({ url: `${API_BASE}/api/v1/tours`, file, fields, token, onProgress });
+  try {
+    return await xhrUpload({ url: `${API_BASE}/api/v1/tours`, file, fields, token, onProgress });
+  } catch (error) {
+    // The tour may be stored all the same, and another try would store it twice.
+    if (error.message === NO_ANSWER) throw new Error(TOUR_MAY_BE_STORED, { cause: error });
+    throw error;
+  }
+}
+
+/** Uploads one ride; without an answer the list is read again, so that it shows a stored one. */
+export async function uploadGpx(ride) {
+  try {
+    return await sendGpx(ride);
+  } catch (error) {
+    if (error.message === TOUR_MAY_BE_STORED) refreshTours();
+    throw error;
+  }
 }
 
 // While an upload runs the dialog can be opened for something else, so both kinds keep what they
@@ -144,7 +163,7 @@ async function submitBatch() {
   const { stoppedBy } = await sendBatch({
     entries,
     uploadFile: ({ file, onProgress }) =>
-      uploadGpx({ file, fields: { name: defaultTourName(file.name) }, onProgress }),
+      sendGpx({ file, fields: { name: defaultTourName(file.name) }, onProgress }),
   });
   const summary = batchSummary(entries);
   if (entries === batchEntries) showBatchOutcome({ summary, stoppedBy });

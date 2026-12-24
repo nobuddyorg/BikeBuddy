@@ -273,6 +273,12 @@ export function buildTourPatch({ filled, typed, createdAt }) {
   };
 }
 
+/** The tours as just listed; one known before is kept, with its track, photos and stats. */
+export function withKnownTours(listed, known) {
+  const knownById = new Map(known.map((tour) => [tour.id, tour]));
+  return listed.map((tour) => Object.assign(knownById.get(tour.id) ?? {}, tour));
+}
+
 export function removeToursById(tours, ids) {
   return tours.filter((tour) => !ids.includes(tour.id));
 }

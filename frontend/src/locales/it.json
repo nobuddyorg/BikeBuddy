@@ -242,6 +242,7 @@
   "errors.uploadFailed": "Caricamento non riuscito.",
   "errors.uploadUnreadable": "Caricamento completato, ma non è stato possibile leggere la risposta.",
   "errors.uploadNetwork": "Errore di rete durante il caricamento.",
+  "errors.tourUploadNetwork": "Errore di rete durante il caricamento. Il giro potrebbe essere stato salvato comunque: controlla i tuoi giri prima di riprovare.",
   "errors.uploadCancelled": "Il caricamento è stato annullato.",
   "errors.uploadTimeout": "Tempo scaduto per il caricamento.",
   "errors.unauthorized": "La sessione è scaduta. Accedi di nuovo.",

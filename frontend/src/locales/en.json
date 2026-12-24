@@ -242,6 +242,7 @@
   "errors.uploadFailed": "Upload failed.",
   "errors.uploadUnreadable": "Upload finished but the response could not be read.",
   "errors.uploadNetwork": "Network error during upload.",
+  "errors.tourUploadNetwork": "Network error during upload. The tour may have been saved all the same: check your tours before you try again.",
   "errors.uploadCancelled": "Upload was cancelled.",
   "errors.uploadTimeout": "Upload timed out.",
   "errors.unauthorized": "Your session has ended. Please sign in again.",

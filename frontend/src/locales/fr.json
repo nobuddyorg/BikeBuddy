@@ -242,6 +242,7 @@
   "errors.uploadFailed": "Échec de l'import.",
   "errors.uploadUnreadable": "L'import est terminé, mais la réponse n'a pas pu être lue.",
   "errors.uploadNetwork": "Erreur réseau pendant l'import.",
+  "errors.tourUploadNetwork": "Erreur réseau pendant l'import. La sortie a peut-être été enregistrée quand même : vérifie tes sorties avant de réessayer.",
   "errors.uploadCancelled": "L'import a été annulé.",
   "errors.uploadTimeout": "L'import a expiré.",
   "errors.unauthorized": "Ta session a expiré. Reconnecte-toi.",

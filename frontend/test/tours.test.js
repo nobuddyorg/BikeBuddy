@@ -13,6 +13,7 @@ import {
   matchRuns,
   toDateInputValue,
   buildTourPatch,
+  withKnownTours,
   removeToursById,
   deletionFailureMessage,
   isDeleted,
@@ -780,6 +781,25 @@ describe('buildTourPatch', () => {
     [{ date: '2026-06-15' }, { createdAt: '2026-06-15T14:32:07.123Z' }],
   ])('sends %j alone, trimmed and with the time of day kept', (change, patch) => {
     expect(buildTourPatch({ filled, typed: { ...filled, ...change }, createdAt })).toEqual(patch);
+  });
+});
+
+describe('withKnownTours', () => {
+  it('keeps what was loaded for a tour, and takes its name, order and company from the list', () => {
+    const open = { id: 'a', name: 'Old', images: [{ id: 'i1' }], detailLoaded: true };
+    const listed = [
+      { id: 'b', name: 'New' },
+      { id: 'a', name: 'Renamed' },
+    ];
+
+    const tours = withKnownTours(listed, [open, { id: 'gone', name: 'Deleted' }]);
+
+    expect(tours).toEqual([
+      { id: 'b', name: 'New' },
+      { id: 'a', name: 'Renamed', images: [{ id: 'i1' }], detailLoaded: true },
+    ]);
+    // The same object: what is on screen and still loading writes to it.
+    expect(tours[1]).toBe(open);
   });
 });
 
