@@ -85,6 +85,28 @@ staticTest.describe('history of closed layers', () => {
     },
   );
 
+  staticTest(
+    'Back closes the tour opened from the statistics and stays in the app',
+    async ({ on, page }) => {
+      await page.goto('/');
+      await expect(on(page).list.row('Alpine Loop')()).toBeVisible();
+      await on(page).main.do.openStats();
+      await on(page).modal.stats.do.openLongestTour();
+      await expect(on(page).modal.stats()).toBeHidden();
+      await expect(on(page).detail.locators.name).toHaveText('Alpine Loop');
+      await expect(page).toHaveURL(new RegExp(`/tour/${ALPINE_LOOP_ID}`));
+
+      await page.goBack();
+
+      await expect(on(page).detail()).toBeHidden();
+      await expect(on(page).main.locators.userMenu).toBeVisible();
+      await expect(page).not.toHaveURL(/\/tour\//);
+      // Neither closed layer leaves a dead entry behind.
+      await page.goBack();
+      await expect(page).toHaveURL('about:blank');
+    },
+  );
+
   staticTest('after a reload, one Back closes the reopened tour', async ({ on, page }) => {
     await page.goto('/');
     await on(page).list.row('Alpine Loop').do.click();

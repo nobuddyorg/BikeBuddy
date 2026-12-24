@@ -6,6 +6,7 @@ interface StatsModal {
   /** High-level interactions. */
   do: {
     close(): Promise<void>;
+    openLongestTour(): Promise<void>;
   };
   /** Raw locators. */
   locators: {
@@ -41,6 +42,7 @@ export function initStatsModal(page: Page): StatsModal {
   };
   const interactions = {
     close: async () => locators.buttons.close.click(),
+    openLongestTour: async () => locators.longest.button.click(),
   };
   return Object.assign(() => root, { locators, do: interactions });
 }
