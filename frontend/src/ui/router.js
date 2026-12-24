@@ -72,6 +72,13 @@ export function releaseLayer(close) {
   matchEntriesToLayers();
 }
 
+/** Resolves once no step back is on its way: one landing later cancels a navigation begun before it. */
+export async function whenHistorySettled() {
+  while (ownBackPending) {
+    await new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+  }
+}
+
 /** The open layers, bottom first. */
 export const openLayers = () => [...layerStack];
 

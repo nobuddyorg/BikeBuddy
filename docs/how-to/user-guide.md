@@ -113,7 +113,7 @@ up to 100.
 **New plan** starts an empty one. If you close the planner without saving, your
 draft stays: **Continue planning** brings it back. It also survives a reload and
 the change to another app on your phone, in the same browser tab; it is gone once
-you sign out or close the tab. If your session ends while you plan, the route
+you sign out, which asks first, or close the tab. If your session ends while you plan, the route
 stays on screen, and it is back after you sign in again in that tab.
 
 ## Read a tour's stats

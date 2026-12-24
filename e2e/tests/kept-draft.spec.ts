@@ -339,6 +339,7 @@ staticTest(
     profile.open();
     await expect(on(page).main.locators.buttons.profile).toHaveText('LD');
     await on(page).main.do.logout();
+    await on(page).modal.confirm.do.confirm();
 
     await expect(on(page).main.locators.buttons.login).toBeVisible();
     await expect(on(page).planner()).toBeHidden();

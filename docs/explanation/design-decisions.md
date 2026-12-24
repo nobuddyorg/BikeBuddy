@@ -457,7 +457,8 @@ downloads as GPX and can be saved as a plan.
   soon as someone is signed in, before anything loads, and shown only to the same
   rider. It is written when the page goes and while it is hidden, since a phone
   gives no other sign before dropping it; back on screen it is removed again.
-  Therefore neither the logo's reload nor the language asks about unsaved changes.
+  Therefore neither the logo's reload nor the language asks about unsaved changes;
+  signing out does.
   A plan that is stored as it is, an empty one, and any plan after signing out or
   deleting the account are not kept.
 - **From plan to tour.** The API has no operation for it. The browser uploads the

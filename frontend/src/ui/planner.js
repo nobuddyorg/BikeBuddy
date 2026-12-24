@@ -35,11 +35,11 @@ import {
   showSavedPlan,
   isSaved,
   isUnsaved,
+  mayDropPlan,
   saveState,
 } from './plannerSave.js';
 import { loadPlans } from './planData.js';
 import { keepDraft, keepDraftWhileAway, takeDraft } from './keptDraft.js';
-import { confirmDialog } from './confirm.js';
 import { toast } from './toast.js';
 import {
   plannerSettings,
@@ -230,16 +230,6 @@ function takePlan(plan, stored = plan) {
   showSavedPlan(plan, stored);
 }
 
-/** Asks first if there are changes to lose. */
-export async function mayDropPlan() {
-  if (!isUnsaved()) return true;
-  return confirmDialog({
-    title: t('planner.discardTitle'),
-    message: t('planner.discardMessage'),
-    confirmLabel: t('planner.discard'),
-  });
-}
-
 async function startNewPlan() {
   if (!(await mayDropPlan())) return;
   dropPlan();
@@ -373,7 +363,6 @@ export function setupPlanner() {
     draft,
     isCalculating: () => calculating,
     onSaved: keepOnlyUnsaved,
-    mayDropPlan,
     leavePlan,
   });
   setupPlannerSearch({ onPick: addPlace });

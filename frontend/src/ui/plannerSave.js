@@ -59,6 +59,16 @@ const currentPlan = () => ({
 export const isSaved = () => saved !== null;
 export const isUnsaved = () => hasUnsavedChanges(currentPlan(), saved);
 
+/** Asks first if there are changes to lose. */
+export async function mayDropPlan() {
+  if (!isUnsaved()) return true;
+  return confirmDialog({
+    title: t('planner.discardTitle'),
+    message: t('planner.discardMessage'),
+    confirmLabel: t('planner.discard'),
+  });
+}
+
 export function renderSaveControls() {
   const { stops, route } = planner.draft();
   dom.setVisible(dom.plannerSaveForm, stops.length >= 2);
@@ -215,7 +225,7 @@ export function detachPlan(planId) {
 
 // Undo brings back the plan as stored, not the changes on screen.
 async function removeShownPlan() {
-  if (!(await planner.mayDropPlan())) return;
+  if (!(await mayDropPlan())) return;
   const summary = planSummary(saved);
   planner.leavePlan();
   removePlans([summary]);
@@ -309,8 +319,8 @@ function downloadGpx() {
 
 /**
  * @param {{ draft: () => object, isCalculating: () => boolean, onSaved: () => void,
- *   mayDropPlan: () => Promise<boolean>, leavePlan: () => void }} plannerSide `draft` is the plan on
- *   screen without its name; `leavePlan` drops it and closes the planner
+ *   leavePlan: () => void }} plannerSide `draft` is the plan on screen without its name; `leavePlan`
+ *   drops it and closes the planner
  */
 export function setupPlannerSave(plannerSide) {
   planner = plannerSide;

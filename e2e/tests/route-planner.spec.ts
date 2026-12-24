@@ -453,14 +453,23 @@ staticTest.describe('leaving the planner', () => {
     await expect(on(page).planner()).toBeVisible();
   });
 
-  staticTest('by signing out discards the stops and the wishes', async ({ on, page }) => {
+  staticTest('by signing out asks, then discards stops and wishes', async ({ on, page }) => {
     const { locators } = on(page).planner;
+    const { confirm, profile } = on(page).modal;
     await planRoute(page, on);
     await on(page).planner.do.makeRoundTrip();
     await on(page).planner.do.limitMotorway(5);
 
     await on(page).main.do.logout();
+    await expect(confirm.locators.message).toHaveText(english['planner.discardMessage']);
+    await confirm.do.dismiss();
+    await expect(profile()).toBeVisible();
+    await expect(locators.stops).toHaveCount(2);
 
+    await profile.do.logout();
+    await confirm.do.confirm();
+
+    await expect(profile()).toBeHidden();
     await expect(on(page).planner()).toBeHidden();
     await expect(locators.buttons.open).toBeHidden();
     await expect(locators.pins).toHaveCount(0);

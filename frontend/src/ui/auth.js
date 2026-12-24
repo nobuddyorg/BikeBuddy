@@ -15,6 +15,8 @@ import { initials } from '../lib/format.js';
 import { clearRouteLayer } from './routes.js';
 import { clearPins } from './pins.js';
 import { discardPlan, discardSavedPlan, keepUnsavedDraft, resumeKeptDraft } from './planner.js';
+import { mayDropPlan } from './plannerSave.js';
+import { whenHistorySettled } from './router.js';
 import { renderSidebar, loadTours } from './sidebar.js';
 import { clearSelection } from './selectMode.js';
 import { closeAllModals } from './modal.js';
@@ -247,11 +249,13 @@ async function sendPendingDeletes() {
 }
 
 export async function signOut() {
+  if (!(await mayDropPlan())) return;
   forgetSignedIn();
   // Now, as an answer still on its way could end the session first and keep it for a next sign-in.
   discardPlan();
   await sendPendingDeletes();
   if (AUTH_CONFIG.useDevAuth) return endLocalSession();
+  await whenHistorySettled();
   try {
     await signOutAtProvider();
   } catch (error) {
