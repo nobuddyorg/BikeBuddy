@@ -38,6 +38,32 @@ staticTest.describe('on a phone', () => {
     // Off-screen with the map now, so only its attribute can be read.
     await expect(control).toHaveAttribute('aria-label', 'Expand map');
   });
+
+  staticTest('Back on the enlarged map of a tour returns to the tour', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alpine Loop').do.click();
+    await on(page).main.locators.buttons.mapExpand.click();
+    await expect(on(page).detail()).toBeHidden();
+
+    await page.goBack();
+
+    await expect(on(page).detail()).toBeVisible();
+    await expect(on(page).main.locators.buttons.mapExpand).toHaveAccessibleName('Expand map');
+    await page.goBack();
+    await expect(on(page).detail()).toBeHidden();
+    await expect(on(page).main.locators.buttons.mobileMapFab).toBeVisible();
+  });
+
+  staticTest('closed through its control, it leaves no Back step behind', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).main.do.openMobileMap();
+    await on(page).main.locators.buttons.mapExpand.click();
+    await expect(on(page).main.locators.buttons.mobileMapFab).toBeVisible();
+
+    await page.goBack();
+
+    await expect(page).toHaveURL('about:blank');
+  });
 });
 
 staticTest('on a desktop the expanded map offers to restore the panels', async ({ on, page }) => {

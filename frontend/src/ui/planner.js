@@ -14,7 +14,7 @@ import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
 import { map, isMobileLayout, refreshMapSize } from './map.js';
-import { clearRouteLayer, renderSelectedToursRoutes } from './routes.js';
+import { clearRouteLayer, renderSelectedToursRoutes, toursAfterPlanning } from './routes.js';
 import { clearPins } from './pins.js';
 import { selectTour } from './tourPanel.js';
 import { openLayers, pushLayer, releaseLayer } from './router.js';
@@ -62,6 +62,7 @@ let awaitingAnswer = false;
 let calculating = false;
 // The saved plan being fetched: the latest one tapped wins, until the rider goes on to something else.
 let openingPlanId = '';
+let showToursAgain = renderSelectedToursRoutes;
 
 const isFull = () => stops.length === MAX_STOPS;
 const curvesOffered = () => canPreferCurves(stops.length);
@@ -198,6 +199,7 @@ function renderPlan() {
 function openPlanner() {
   if (state.planning) return;
   openingPlanId = '';
+  showToursAgain = toursAfterPlanning();
   state.planning = true;
   clearRouteLayer();
   clearPins();
@@ -324,7 +326,7 @@ function closePlanner() {
   }
   dom.planRouteButton.focus();
   // The phone's map is off-screen again and loads its routes when it opens (#580).
-  if (!isMobileLayout()) renderSelectedToursRoutes();
+  if (!isMobileLayout()) showToursAgain();
 }
 
 // Escape empties the search first.

@@ -27,6 +27,10 @@ interface MainPage {
     /** Plays the browser hiding the page (tab switch, app switcher), then bringing it back. */
     hidePage(): Promise<void>;
     showPage(): Promise<void>;
+    /** Turns the mouse wheel over the page and waits for it to apply the scroll. */
+    scrollWithWheel(deltaY: number): Promise<void>;
+    /** How far the page is scrolled down, in pixels. */
+    scrolledBy(): Promise<number>;
     /** Uploads through the modal; returns once the new tour is open. */
     uploadGpx(upload: { name: string; gpx: string }): Promise<void>;
   };
@@ -55,6 +59,8 @@ interface MainPage {
     };
     buttons: {
       login: Locator;
+      /** Sign In in the signed-out prompt, below the header's. */
+      promptLogin: Locator;
       upload: Locator;
       profile: Locator;
       help: Locator;
@@ -91,6 +97,7 @@ export function initMainPage(page: Page): MainPage {
     },
     buttons: {
       login: page.locator('#btn-login'),
+      promptLogin: page.locator('#btn-login-sidebar'),
       upload: page.locator('#btn-upload'),
       profile: page.locator('#btn-profile'),
       help: page.locator('#btn-help'),
@@ -118,6 +125,15 @@ export function initMainPage(page: Page): MainPage {
     dismissToast: async () => locators.toastCloseButtons.last().click(),
     hidePage: async () => setVisibility(page, 'hidden'),
     showPage: async () => setVisibility(page, 'visible'),
+    scrollWithWheel: async (deltaY: number) => {
+      await locators.sidebar.hover();
+      await page.mouse.wheel(0, deltaY);
+      // mouse.wheel returns before the scroll lands; two frames let it apply.
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+    },
+    scrolledBy: async () => page.evaluate(() => window.scrollY),
     uploadGpx: async ({ name, gpx }: { name: string; gpx: string }) => {
       await locators.buttons.upload.click();
       const upload = initUploadModal(page);

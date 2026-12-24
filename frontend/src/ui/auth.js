@@ -7,14 +7,9 @@ import {
   userMenu,
   uploadButton,
   profileButton,
+  signOutButton,
   pinToggle,
   detailPanel,
-  editModal,
-  uploadModal,
-  profileModal,
-  helpModal,
-  deleteAccountModal,
-  statsModal,
 } from './dom.js';
 import { initials } from '../lib/format.js';
 import { clearRouteLayer } from './routes.js';
@@ -28,7 +23,7 @@ import {
 } from './planner.js';
 import { renderSidebar, loadTours } from './sidebar.js';
 import { clearSelection } from './selectMode.js';
-import { cancelConfirm } from './confirm.js';
+import { closeAllModals } from './modal.js';
 import { loadPlans } from './planData.js';
 import { userFromAccount, userFromAuthResult } from '../lib/authConfig.js';
 import { startupStep } from '../lib/authFlow.js';
@@ -46,9 +41,12 @@ import {
   signOutAtProvider,
 } from './api.js';
 import { toast } from './toast.js';
+import { commitAllPending, discardAllPending } from './undoableAction.js';
 import { announce, whenAnnounced, PLANS_CHANGED, SESSION_EXPIRED } from './events.js';
 
 const ACCOUNT_DELETED = 410;
+// Enough for dozens of deletes, sent three at a time, and still an end if the server hangs.
+const SIGN_OUT_COMMIT_WAIT_MS = 10_000;
 
 const t = i18n.t;
 
@@ -245,15 +243,26 @@ export async function endLocalSession() {
     forgetSignedIn();
     await forgetAccounts();
   }
+  // With the account or the token gone, a delete could only fail later on.
+  discardAllPending();
   clearSignedInState();
   discardPlan();
 }
 
+// While there is still a token to send them with, or a deleted tour is back at the next sign-in.
+async function sendPendingDeletes() {
+  // A second press would not wait for those already on their way.
+  signOutButton.disabled = true;
+  await commitAllPending({ waitAtMostMs: SIGN_OUT_COMMIT_WAIT_MS });
+  signOutButton.disabled = false;
+}
+
 export async function signOut() {
-  if (AUTH_CONFIG.useDevAuth) return endLocalSession();
   forgetSignedIn();
   // Now, as an answer still on its way could end the session first and keep it for a next sign-in.
   discardPlan();
+  await sendPendingDeletes();
+  if (AUTH_CONFIG.useDevAuth) return endLocalSession();
   try {
     await signOutAtProvider();
   } catch (error) {
@@ -272,15 +281,12 @@ function clearSignedInState() {
   state.sidebarTab = DEFAULT_TAB;
   state.selectedTourId = null;
   clearSelection();
-  cancelConfirm();
+  closeAllModals();
   announce(PLANS_CHANGED);
   clearRouteLayer();
   clearPins();
   hideElement(pinToggle);
   hideElement(detailPanel);
-  [editModal, uploadModal, profileModal, helpModal, deleteAccountModal, statsModal].forEach(
-    hideElement,
-  );
   renderSidebar();
   renderNavAuth();
 }

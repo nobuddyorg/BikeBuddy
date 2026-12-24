@@ -242,6 +242,10 @@ which the number of tours per rider bounds.
 - One Leaflet map: on mobile it moves into the detail panel instead of a second
   instance being created. Closing the panel keeps the map where it is; only
   "Show all" refits. Photo pin markers persist across renders to avoid flicker.
+- Ticking tours in select mode fits the map to them, except while the in-view
+  filter is on: its list follows the map, so a refit would change the list the
+  rider is ticking in. For the same reason closing the planner then brings back
+  the view from before planning.
 - Routes draw on one canvas (`preferCanvas`), not an SVG path per tour that is
   re-projected on every zoom. Pin thumbnails load lazily, and pins are grouped
   on a grid, so a zoom compares each pin only with its neighbours (#580).
@@ -261,20 +265,27 @@ which the number of tours per rider bounds.
 - Back closes the open panel or modal while the selection stays (#442, #443).
   Closing one with its button or Escape takes its history entry back too, so
   Back never lands on a closed layer, and a reload starts the depth over
-  (#586).
+  (#586). Forward reopens nothing: it steps straight back to the entry of what
+  is open, so the next Back closes that. Taking an entry back is asynchronous, so
+  a layer opened meanwhile (the longest ride, from the statistics) gets its entry
+  once that is done.
 - Open dialogs form a stack: Escape, the focus trap and returning focus act on
   the one on top (profile → delete account, lightbox → confirm). A menu that
-  uses Escape to close marks the key handled, so its dialog stays open.
+  uses Escape to close marks the key handled, so its dialog stays open. When
+  the session ends, the whole stack closes the same way.
 - A malformed `#/tour/` link opens no tour, and blocked storage costs only the
   saved line style and language, never startup.
 - Deletes are undoable: the DELETE is deferred behind an undo toast for six
   seconds (`frontend/src/lib/pendingActions.js`). A page that is hidden or
   closed within that window sends every pending delete at once, with
   `keepalive` requests, instead of losing it with the timer; an Undo after
-  that says it is too late. A 404 counts as deleted (another tab was first),
-  and a tour list reloaded within the window leaves the pending tours out
-  (#559). Still best-effort: a browser killed outright sends nothing, and the
-  server has no soft delete.
+  that says it is too late. Signing out sends them too, before the token goes,
+  and waits at most ten seconds for the answers: of a delete too large for
+  that, the tours not sent yet stay. If the session expires instead, an Undo
+  still stops the delete, but shows nothing until the rider signs in again. A
+  404 counts as deleted (another tab was first), and a tour list reloaded
+  within the window leaves the pending tours out (#559). Still best-effort: a
+  browser killed outright sends nothing, and the server has no soft delete.
 - Map tiles come from `tile.openstreetmap.org`: keyless, and within the OSMF
   tile usage policy for interactive viewing (attribution shown, a Referer
   sent, nothing prefetched, the service worker never caches tiles). It has no
@@ -405,8 +416,8 @@ downloads as GPX and can be saved as a plan.
   If the stored one is newer, or changes before the write (`IfMatch`), the API
   answers `409 errors.planChanged` instead of overwriting it, and the next save
   keeps the rider's version as a new plan. The planner first reads what is
-  stored: if that is the plan being saved, an earlier answer was lost, and it
-  saves over it. `updatedAt` travels in the body
+  stored: if that is what it sent now or since the last answer, an answer was
+  lost, and it saves over it. `updatedAt` travels in the body
   because `_etag` stays server-side and the platform's CORS settings do not
   expose an ETag header.
 - **The app picks a new plan's id** (`POST /plans`), and sends the same one on every

@@ -54,7 +54,8 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
   every route; **Reset to default** brings back the original look.
 - Toggle **In view** (top right of the map) to show only the tours visible in
   the current map view — useful once you have tours from many different places
-  and want the sidebar list to match what you're looking at.
+  and want the sidebar list to match what you're looking at. While it is on,
+  selecting several tours leaves the map where it is, so the list stays the same.
 
 ## Plan a motorbike route
 

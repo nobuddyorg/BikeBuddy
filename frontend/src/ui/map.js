@@ -1,4 +1,5 @@
 import { mapContainer, appLayout, detailPanel } from './dom.js';
+import { state } from './state.js';
 
 const L = window.L;
 
@@ -38,6 +39,17 @@ map.on('zoomend', () => {
 export function whenCameraFree(moveCamera) {
   if (zoomAnimating) movesAfterZoom = [moveCamera];
   else moveCamera({});
+}
+
+/** Answers the way back to the view the map shows now. */
+export function rememberCamera() {
+  const center = map.getCenter();
+  const zoom = map.getZoom();
+  return () =>
+    whenCameraFree(() => {
+      map.invalidateSize();
+      map.setView(center, zoom, { animate: false });
+    });
 }
 
 // Keyless under the OSMF tile usage policy: interactive viewing only, no prefetch, attribution shown.
@@ -82,6 +94,11 @@ const MOBILE_LAYOUT_QUERY = '(max-width: 768px)';
 
 export function isMobileLayout() {
   return window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
+}
+
+// Only where the in-view switch is: not on the phone, and not behind the planned tab.
+export function listFollowsMap() {
+  return state.filterInView && !isMobileLayout() && state.sidebarTab === 'done';
 }
 
 // A phone turned to landscape can cross into the desktop layout, whose map is always shown.

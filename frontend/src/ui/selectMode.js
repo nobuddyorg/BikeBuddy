@@ -1,5 +1,11 @@
 import { state } from './state.js';
-import { renderAllRoutes, renderSelectedToursRoutes } from './routes.js';
+import { listFollowsMap } from './map.js';
+import {
+  redrawAllRoutesInPlace,
+  redrawSelectedToursInPlace,
+  renderAllRoutes,
+  renderSelectedToursRoutes,
+} from './routes.js';
 import { listStatus } from './dom.js';
 import { announce, PLANS_CHANGED, TOURS_CHANGED } from './events.js';
 
@@ -14,10 +20,15 @@ function toggle(ids, id) {
   if (!ids.delete(id)) ids.add(id);
 }
 
+// Fitting the map to a selection would change which tours a list that follows the map shows.
+const showCheckedTours = () =>
+  listFollowsMap() ? redrawSelectedToursInPlace() : renderSelectedToursRoutes();
+const showEveryTour = () => (listFollowsMap() ? redrawAllRoutesInPlace() : renderAllRoutes());
+
 export async function toggleTourSelection(tourId) {
   toggle(state.selectedIds, tourId);
   announce(TOURS_CHANGED);
-  await renderSelectedToursRoutes();
+  await showCheckedTours();
 }
 
 export function togglePlanSelection(planId) {
@@ -41,5 +52,5 @@ export async function exitSelectMode() {
   clearSelection();
   announceShownList();
   // Only checked tours are drawn alone; plans are not on the map.
-  if (state.sidebarTab === 'done') await renderAllRoutes();
+  if (state.sidebarTab === 'done') await showEveryTour();
 }

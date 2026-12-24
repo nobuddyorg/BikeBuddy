@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   hasUnsavedChanges,
   planBody,
+  planContent,
   planKey,
   planName,
   planSummary,
@@ -128,6 +129,19 @@ describe('planBody', () => {
   it('leaves out a route that was not found, which the API refuses as null', () => {
     expect(planBody({ ...PLAN, route: null })).toEqual(PLAN);
     expect(planBody({ ...PLAN, route: null })).not.toHaveProperty('route');
+  });
+});
+
+describe('planContent', () => {
+  const sent = { ...PLAN, route: null };
+
+  it('is the same for a plan as sent and as the API stored it', () => {
+    expect(planContent(SAVED)).toBe(planContent(sent));
+  });
+
+  it('differs once the plan does', () => {
+    expect(planContent({ ...SAVED, name: 'Taunus' })).not.toBe(planContent(sent));
+    expect(planContent({ ...SAVED, stops: [RUEDESHEIM, FRANKFURT] })).not.toBe(planContent(sent));
   });
 });
 

@@ -16,6 +16,8 @@
 }
 
 :root {
+  /* The browser's own controls (checkboxes, date picker, scrollbars) follow the theme too. */
+  color-scheme: light dark;
   --color-bg: #f8fafc;
   --color-surface: #ffffff;
   --color-surface-2: #f1f5f9;

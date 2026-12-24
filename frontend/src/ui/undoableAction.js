@@ -25,6 +25,20 @@ export const pendingKeys = () => pendingActions.pendingKeys();
 /** Ends the Undo window of what these keys name; resolves once that is committed. */
 export const commitPending = (keys) => pendingActions.flush(keys);
 
+/** Drops every pending action, for a session that ends with nothing left to change. */
+export const discardAllPending = () => pendingActions.discardAll();
+
+/** Ends every Undo window; resolves once all of it is committed, or after waitAtMostMs. */
+export async function commitAllPending({ waitAtMostMs }) {
+  let timeIsUp = false;
+  const waitedLongEnough = new Promise((resolve) => setTimeout(resolve, waitAtMostMs)).then(() => {
+    timeIsUp = true;
+  });
+  // The page stays usable meanwhile, so the rider may delete more.
+  do await Promise.race([pendingActions.flushAll(), waitedLongEnough]);
+  while (pendingActions.hasPending() && !timeIsUp);
+}
+
 // The request waits for the Undo window, so Undo needs no server-side restore.
 export function scheduleUndoable({ message, commit, revert, keys = [] }) {
   const action = pendingActions.schedule({ keys, commit, delayMs: UNDO_GRACE_MS });

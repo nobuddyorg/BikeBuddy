@@ -63,6 +63,26 @@ describe('createPendingActions', () => {
     expect(timers.size).toBe(0);
   });
 
+  it('resolves a flush of everything once every commit is done', async () => {
+    const { pendingActions } = setUp();
+    let finish;
+    const slow = new Promise((resolve) => {
+      finish = resolve;
+    });
+    pendingActions.schedule({ commit: vi.fn(), delayMs: 1 });
+    pendingActions.schedule({ commit: () => slow, delayMs: 1 });
+    const done = vi.fn();
+
+    const flushed = pendingActions.flushAll().then(done);
+    // A macrotask later still waiting: Promise.all alone settles in a few microtasks.
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(done).not.toHaveBeenCalled();
+    finish();
+    await flushed;
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
   it('commits only what these keys name, and waits until that is done', async () => {
     const { pendingActions, timers } = setUp();
     const other = vi.fn();
@@ -99,6 +119,59 @@ describe('createPendingActions', () => {
 
     expect(action.undo()).toBe(false);
     expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits on a flush for a commit that runs already, and no longer once it has ended', async () => {
+    const { pendingActions, fire } = setUp();
+    let finish;
+    const commit = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    pendingActions.schedule({ commit, delayMs: 6000 });
+    fire();
+    const ended = vi.fn();
+
+    const flushed = pendingActions.flushAll().then(ended);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(ended).not.toHaveBeenCalled();
+    finish('deleted');
+    await flushed;
+
+    expect(ended).toHaveBeenCalledWith([{ status: 'fulfilled', value: 'deleted' }]);
+    expect(await pendingActions.flushAll()).toEqual([]);
+  });
+
+  it('discards what is pending without a commit, and an undo is too late then', () => {
+    const { pendingActions, timers } = setUp();
+    const commit = vi.fn();
+    const action = pendingActions.schedule({ commit, delayMs: 6000 });
+
+    pendingActions.discardAll();
+
+    expect(timers.size).toBe(0);
+    expect(action.undo()).toBe(false);
+    pendingActions.flushAll();
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('knows whether anything still waits', () => {
+    const { pendingActions } = setUp();
+    expect(pendingActions.hasPending()).toBe(false);
+    pendingActions.schedule({ commit: vi.fn(), delayMs: 6000 });
+    expect(pendingActions.hasPending()).toBe(true);
+    pendingActions.flushAll();
+    expect(pendingActions.hasPending()).toBe(false);
+  });
+
+  it('ends a flush although a commit failed', async () => {
+    const { pendingActions } = setUp();
+    pendingActions.schedule({ commit: () => Promise.reject(new Error('offline')), delayMs: 6000 });
+
+    const [outcome] = await pendingActions.flushAll();
+
+    expect(outcome.status).toBe('rejected');
   });
 
   it('names the keys of the actions still pending', () => {

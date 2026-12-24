@@ -9,7 +9,7 @@ const FOCUSABLE =
 // to its own opener and takes back its own history entry.
 const openModals = [];
 
-// onHistoryClose runs when Back pops this modal, for callers with their own close cleanup.
+// onHistoryClose runs when Back or the end of the session closes this modal, for callers with their own close cleanup.
 export function openModal(modal, onHistoryClose = () => closeModal(modal)) {
   if (openModals.some((entry) => entry.modal === modal)) return;
   openModals.push({ modal, returnFocus: document.activeElement ?? document.body, onHistoryClose });
@@ -28,6 +28,11 @@ export function closeModal(modal) {
   if (openModals.length === 0) document.body.classList.remove('modal-open');
   entry.returnFocus.focus();
   releaseLayer(entry.onHistoryClose);
+}
+
+/** Closes every open dialog, each with its own cleanup, from the top one down. */
+export function closeAllModals() {
+  [...openModals].reverse().forEach((entry) => entry.onHistoryClose());
 }
 
 export const currentOpenModal = () => openModals.at(-1)?.modal ?? null;

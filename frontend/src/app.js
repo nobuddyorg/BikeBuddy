@@ -75,7 +75,7 @@ import {
 } from './ui/modal.js';
 import { cancelConfirm } from './ui/confirm.js';
 import { toast } from './ui/toast.js';
-import { readInitialUrl, initHistory, pushLayer } from './ui/router.js';
+import { readInitialUrl, initHistory, pushLayer, releaseLayer } from './ui/router.js';
 
 const t = i18n.t;
 
@@ -183,13 +183,14 @@ function wireMapExpand() {
     if (transition.returnToDetail) moveMapIntoDetailPanel();
     dom.setVisible(dom.mobileMapButton, transition.showFab);
     refreshMapSize();
+    if (!expanded) releaseLayer(closeMobileMap);
+    else if (isMobileLayout()) pushLayer(closeMobileMap);
   });
 
   const closeMobileMap = () => {
     if (dom.appLayout.classList.contains('map-expanded')) dom.mapExpandButton.click();
   };
   dom.mobileMapButton.addEventListener('click', () => {
-    pushLayer(closeMobileMap);
     dom.mapExpandButton.click();
     // Mobile's map was display:none until now, so its last fitBounds measured a zero-size box.
     renderSelectedToursRoutes();

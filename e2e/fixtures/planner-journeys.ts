@@ -85,3 +85,26 @@ export async function loseAnswersToNewPlans(page: Page, planApi: PlanApi) {
   await page.route(url, storeAndHangUp);
   return () => page.unroute(url, storeAndHangUp);
 }
+
+/** The same for changes to plans that are stored already. */
+export async function loseAnswersToChanges(page: Page, planApi: PlanApi) {
+  const url = '**/api/v1/plans/*';
+  const storeAndHangUp = (route: Route) => {
+    const request = route.request();
+    if (request.method() !== 'PUT') return route.fallback();
+    const planId = request.url().split('/').pop() ?? '';
+    planApi.change(planId, request.postDataJSON() as Parameters<PlanApi['change']>[1]);
+    return route.abort();
+  };
+  await page.route(url, storeAndHangUp);
+  return () => page.unroute(url, storeAndHangUp);
+}
+
+/** Lets no stored plan be read. The answer lets them be read again. */
+export async function failReads(page: Page) {
+  const url = '**/api/v1/plans/*';
+  const hangUp = (route: Route) =>
+    route.request().method() === 'GET' ? route.abort() : route.fallback();
+  await page.route(url, hangUp);
+  return () => page.unroute(url, hangUp);
+}

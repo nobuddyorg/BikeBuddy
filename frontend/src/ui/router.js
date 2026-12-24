@@ -4,8 +4,9 @@ import { parseAppUrl, buildAppUrl } from '../lib/url.js';
 // One entry per pushState, so popstate knows how many layers to close to reach its depth.
 const layerStack = [];
 let pendingTourId = '';
-// history.back() calls of our own, whose popstate must close nothing.
-let ownBacks = 0;
+// A step back of our own lands only later: its popstate must close nothing, and an entry
+// pushed before that would be skipped.
+let ownBackPending = false;
 
 function currentUrl() {
   return buildAppUrl(
@@ -19,10 +20,25 @@ function currentUrl() {
   );
 }
 
+const entryDepth = () => history.state?.depth ?? 0;
+
+// One entry per open layer. While our own step back is pending, its popstate catches up instead.
+function matchEntriesToLayers() {
+  if (ownBackPending) return;
+  if (entryDepth() > layerStack.length) {
+    ownBackPending = true;
+    history.go(layerStack.length - entryDepth());
+    return;
+  }
+  for (let depth = entryDepth() + 1; depth <= layerStack.length; depth++) {
+    history.pushState({ depth }, '', currentUrl());
+  }
+}
+
 // The deep-linked tour opens only once the tours have loaded (consumeDeepLinkTourId).
 export function readInitialUrl() {
   // A reload keeps the entry's depth but not the layers, so the depth starts over.
-  if (history.state?.depth) history.replaceState({ depth: 0 }, '');
+  if (entryDepth()) history.replaceState({ depth: 0 }, '');
   const parsed = parseAppUrl(location.search, location.hash);
   if (parsed.sort) state.sort = parsed.sort;
   if (parsed.search) state.search = parsed.search;
@@ -44,7 +60,7 @@ export function syncUrl() {
 // Back pops the entry and runs `close` once; the open path must never call it itself.
 export function pushLayer(close) {
   layerStack.push(close);
-  history.pushState({ depth: layerStack.length }, '', currentUrl());
+  matchEntriesToLayers();
 }
 
 // A close by button or Escape takes its entry back too, so Back never lands on a closed layer.
@@ -53,26 +69,35 @@ export function releaseLayer(close) {
   if (index === -1) return;
   // An entry carries only its depth, so one is as good as another for a layer below the top.
   layerStack.splice(index, 1);
-  ownBacks++;
-  history.back();
+  matchEntriesToLayers();
 }
 
 /** The open layers, bottom first. */
 export const openLayers = () => [...layerStack];
 
+// The entry Back lands on still shows the URL from before the layer closed, or the filters changed
+// under it. Signed out it stays, so that signing in again opens the same tour.
+function syncUrlAfterBack() {
+  if (state.user) syncUrl();
+}
+
 export function initHistory() {
   window.addEventListener('popstate', () => {
-    if (ownBacks > 0) {
-      ownBacks--;
-      // The entry Back lands on still shows the URL from before the layer closed.
-      syncUrl();
+    if (ownBackPending) {
+      ownBackPending = false;
+      syncUrlAfterBack();
+      matchEntriesToLayers();
       return;
     }
-    const depth = history.state?.depth ?? 0;
+    const depth = entryDepth();
+    // Forward reopens nothing, and staying on a closed layer's entry would cost the next Back.
+    if (depth > layerStack.length) {
+      matchEntriesToLayers();
+      return;
+    }
     // Also fires for an address changed by hand or by the sign-in, which must stay as it is.
-    if (layerStack.length <= depth) return;
+    if (layerStack.length === depth) return;
     while (layerStack.length > depth) layerStack.pop()();
-    // The filters may have changed under the layer.
-    syncUrl();
+    syncUrlAfterBack();
   });
 }

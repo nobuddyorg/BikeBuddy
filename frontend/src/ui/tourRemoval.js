@@ -22,6 +22,13 @@ function showTours() {
   return redrawAllRoutesInPlace();
 }
 
+// Signed out meanwhile: the next person at this browser sees none of them.
+async function putBack(tours) {
+  if (!state.user) return;
+  state.tours.push(...tours);
+  await showTours();
+}
+
 // keepalive lets the request outlive a closing page; a 404 means another tab deleted it first.
 async function deleteTourOnServer(tour) {
   const response = await apiFetch(`/api/v1/tours/${tour.id}`, {
@@ -42,8 +49,7 @@ async function deleteOnServer(tours) {
   const failures = outcomes.filter((outcome) => outcome.status === 'rejected');
   if (failures.length === 0) return;
   failures.forEach((failure) => console.error(failure.reason));
-  state.tours.push(...failures.map((failure) => failure.item));
-  await showTours();
+  await putBack(failures.map((failure) => failure.item));
   const message = deletionFailureMessage({
     succeededCount: tours.length - failures.length,
     totalCount: tours.length,
@@ -67,8 +73,7 @@ function scheduleTourRemoval(tours) {
     message: t('toast.toursDeleted', { count: ids.length }),
     commit: () => deleteOnServer(tours),
     revert: () => {
-      state.tours.push(...tours);
-      showTours();
+      putBack(tours);
       focusTourRow(tours[0].id);
     },
   });
