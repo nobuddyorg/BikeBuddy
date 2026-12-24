@@ -1,0 +1,301 @@
+'use strict';
+
+const { NoRouteError, RoutingUnavailableError, createValhallaClient } = require('./valhalla');
+const { valhallaLeg } = require('../../test/fixtures/valhallaAnswers');
+
+const URL_OF_SERVER = 'http://127.0.0.1:8002';
+const T0 = Date.parse('2026-09-26T10:00:00Z');
+const FRANKFURT = { lat: 50.11, lon: 8.68 };
+const FELDBERG = { lat: 50.23, lon: 8.45 };
+const RHINE = { lat: 49.99, lon: 7.9 };
+const REQUEST = { stops: [FRANKFURT, FELDBERG], motorways: true, alternatives: false };
+
+const ONTO_THE_MOTORWAY = {
+  points: [
+    [50.11, 8.68],
+    [50.12, 8.67],
+  ],
+  length: 1.3,
+  time: 120,
+};
+const MOTORWAY = {
+  points: [
+    [50.12, 8.67],
+    [50.15, 8.6],
+    [50.2, 8.55],
+  ],
+  length: 12.5,
+  time: 400,
+  highway: true,
+};
+const ARRIVAL = { points: [[50.2, 8.55]], length: 0, time: 0 };
+const TRIP = { legs: [valhallaLeg([ONTO_THE_MOTORWAY, MOTORWAY, ARRIVAL])] };
+
+const answering =
+  (body, { status = 200 } = {}) =>
+  async () =>
+    new Response(JSON.stringify(body), { status });
+
+/** A clock that stands still but for `advance`; waits are recorded and over at once. */
+function stoppedClock() {
+  let time = T0;
+  const waits = [];
+  return {
+    waits,
+    advance: (milliseconds) => (time += milliseconds),
+    now: () => time,
+    wait: async (milliseconds) => {
+      waits.push(milliseconds);
+    },
+  };
+}
+
+function setUp({ respond = answering({ trip: TRIP }), clientId } = {}) {
+  const fetchRoute = vi.fn(respond);
+  const clock = stoppedClock();
+  const { now, wait } = clock;
+  const client = createValhallaClient({ url: URL_OF_SERVER, clientId, fetchRoute, now, wait });
+  const sent = () => {
+    const [url, init] = fetchRoute.mock.lastCall;
+    return { url, ...init, body: JSON.parse(init.body) };
+  };
+  return { ...client, fetchRoute, clock, sent };
+}
+
+describe('the request to Valhalla', () => {
+  it('posts the stops as JSON to /route, preferring motorways', async () => {
+    const { findRoutes, sent } = setUp();
+
+    await findRoutes(REQUEST);
+
+    expect(sent()).toMatchObject({
+      url: 'http://127.0.0.1:8002/route',
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    expect(sent().body).toStrictEqual({
+      locations: [FRANKFURT, FELDBERG],
+      costing: 'motorcycle',
+      costing_options: { motorcycle: { use_highways: 1 } },
+      directions_type: 'maneuvers',
+    });
+  });
+
+  it('follows no redirect, which would send the stops to another host', async () => {
+    const { findRoutes, sent } = setUp();
+
+    await findRoutes(REQUEST);
+
+    expect(sent().redirect).toBe('error');
+  });
+
+  it('avoids motorways when told to', async () => {
+    const { findRoutes, sent } = setUp();
+
+    await findRoutes({ ...REQUEST, motorways: false });
+
+    expect(sent().body.costing_options).toEqual({ motorcycle: { use_highways: 0 } });
+  });
+
+  it.each([0, 135])('sends a heading of %i degrees with its tolerance', async (heading) => {
+    const { findRoutes, sent } = setUp();
+
+    await findRoutes({ ...REQUEST, stops: [{ ...FRANKFURT, heading }, FELDBERG] });
+
+    expect(sent().body.locations).toStrictEqual([
+      { ...FRANKFURT, heading, heading_tolerance: 45 },
+      FELDBERG,
+    ]);
+  });
+
+  it('asks for alternatives between two stops, the only case Valhalla has them for', async () => {
+    const { findRoutes, sent } = setUp();
+
+    await findRoutes({ ...REQUEST, alternatives: true });
+    expect(sent().body.alternates).toBe(2);
+
+    await findRoutes({ ...REQUEST, alternatives: true, stops: [FRANKFURT, FELDBERG, RHINE] });
+    expect(sent().body).not.toHaveProperty('alternates');
+  });
+
+  it('names the app in X-Client-Id only when one is configured', async () => {
+    const named = setUp({ clientId: 'bikebuddy' });
+    const unnamed = setUp({ clientId: '' });
+
+    await named.findRoutes(REQUEST);
+    await unnamed.findRoutes(REQUEST);
+
+    expect(named.sent().headers['X-Client-Id']).toBe('bikebuddy');
+    expect(unnamed.sent().headers).toStrictEqual({ 'Content-Type': 'application/json' });
+  });
+});
+
+describe('the answer from Valhalla', () => {
+  it('is one route of legs, each maneuver with its own part of the line', async () => {
+    const { findRoutes } = setUp();
+
+    expect(await findRoutes(REQUEST)).toStrictEqual([
+      [
+        {
+          stretches: [
+            { motorway: false, km: 1.3, seconds: 120, points: ONTO_THE_MOTORWAY.points },
+            { motorway: true, km: 12.5, seconds: 400, points: MOTORWAY.points },
+            { motorway: false, km: 0, seconds: 0, points: ARRIVAL.points },
+          ],
+        },
+      ],
+    ]);
+  });
+
+  it('lists the alternatives after the best route', async () => {
+    const detour = { legs: [valhallaLeg([{ ...ONTO_THE_MOTORWAY, length: 9 }])] };
+    const { findRoutes } = setUp({
+      respond: answering({ trip: TRIP, alternates: [{ trip: detour }] }),
+    });
+
+    const routes = await findRoutes(REQUEST);
+
+    expect(routes.map(([leg]) => leg.stretches[0].km)).toEqual([1.3, 9]);
+  });
+
+  it.each([
+    [154, 'the ride is too long'],
+    [170, 'the stops lie in unconnected regions'],
+    [171, 'a stop has no road nearby'],
+    [442, 'no road connects them'],
+  ])('is a NoRouteError for error %i: %s', async (code) => {
+    const { findRoutes } = setUp({ respond: answering({ error_code: code }, { status: 400 }) });
+
+    const failure = await findRoutes(REQUEST).catch((error) => error);
+
+    expect(failure).toBeInstanceOf(NoRouteError);
+    expect(failure.message).toBe(`the routing server answered 400, error ${code}`);
+  });
+
+  it.each([
+    [400, 106],
+    [429, 443],
+    [500, 199],
+    [503, undefined],
+  ])('is a RoutingUnavailableError for any other %i, error %s', async (status, code) => {
+    const { findRoutes } = setUp({ respond: answering({ error_code: code }, { status }) });
+
+    const failure = await findRoutes(REQUEST).catch((error) => error);
+
+    expect(failure).toBeInstanceOf(RoutingUnavailableError);
+    expect(failure.message).toBe(`the routing server answered ${status}, error ${code}`);
+  });
+
+  it.each([200, 400, 502])('is a RoutingUnavailableError for a %i with HTML', async (status) => {
+    const { findRoutes } = setUp({
+      respond: async () => new Response('<html>Bad gateway</html>', { status }),
+    });
+
+    const failure = await findRoutes(REQUEST).catch((error) => error);
+
+    expect(failure).toBeInstanceOf(RoutingUnavailableError);
+    expect(failure.message).toBe('the routing server did not answer');
+    expect(failure.cause).toBeInstanceOf(SyntaxError);
+  });
+
+  it('is a RoutingUnavailableError when nothing listens there', async () => {
+    const refused = new TypeError('fetch failed');
+    const { findRoutes } = setUp({ respond: () => Promise.reject(refused) });
+
+    const failure = await findRoutes(REQUEST).catch((error) => error);
+
+    expect(failure).toBeInstanceOf(RoutingUnavailableError);
+    expect(failure.cause).toBe(refused);
+  });
+
+  it('is a RoutingUnavailableError when it takes longer than ten seconds', async () => {
+    const deadline = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal);
+    try {
+      const { findRoutes } = setUp({
+        respond: (_url, { signal }) =>
+          new Promise((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason));
+            deadline.abort(new DOMException('timed out', 'TimeoutError'));
+          }),
+      });
+
+      const failure = await findRoutes(REQUEST).catch((error) => error);
+
+      expect(timeout).toHaveBeenCalledWith(10_000);
+      expect(failure).toBeInstanceOf(RoutingUnavailableError);
+      expect(failure.cause.name).toBe('TimeoutError');
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+});
+
+describe('the pace of requests', () => {
+  const requestsAtOnce = ({ findRoutes }, count) =>
+    Promise.allSettled(Array.from({ length: count }, () => findRoutes(REQUEST)));
+
+  it('starts the first at once and each further one a second later', async () => {
+    const client = setUp();
+
+    await requestsAtOnce(client, 3);
+
+    expect(client.clock.waits).toEqual([1000, 2000]);
+    expect(client.fetchRoute).toHaveBeenCalledTimes(3);
+  });
+
+  it('waits only for what is left of the second', async () => {
+    const { findRoutes, clock } = setUp();
+
+    await findRoutes(REQUEST);
+    clock.advance(400);
+    await findRoutes(REQUEST);
+    clock.advance(1600);
+    await findRoutes(REQUEST);
+
+    expect(clock.waits).toEqual([600]);
+  });
+
+  it('sends nothing before its wait is over', async () => {
+    const waits = [];
+    const fetchRoute = vi.fn(answering({ trip: TRIP }));
+    const { findRoutes } = createValhallaClient({
+      url: URL_OF_SERVER,
+      fetchRoute,
+      now: () => T0,
+      wait: () => new Promise((resolve) => waits.push(resolve)),
+    });
+    await findRoutes(REQUEST);
+
+    const second = findRoutes(REQUEST);
+    await vi.waitFor(() => expect(waits).toHaveLength(1));
+    expect(fetchRoute).toHaveBeenCalledTimes(1);
+
+    waits[0]();
+    await second;
+    expect(fetchRoute).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a request that would wait over ten seconds, without sending it', async () => {
+    const client = setUp();
+
+    const outcomes = await requestsAtOnce(client, 12);
+
+    expect(outcomes.slice(0, 11).every(({ status }) => status === 'fulfilled')).toBe(true);
+    expect(client.clock.waits.at(-1)).toBe(10_000);
+    expect(outcomes[11].reason).toBeInstanceOf(RoutingUnavailableError);
+    expect(outcomes[11].reason.message).toBe('too many requests are waiting');
+    expect(client.fetchRoute).toHaveBeenCalledTimes(11);
+  });
+
+  it('gives a refused request no place in the queue', async () => {
+    const client = setUp();
+    await requestsAtOnce(client, 14);
+
+    client.clock.advance(1000);
+    await client.findRoutes(REQUEST);
+
+    expect(client.clock.waits.at(-1)).toBe(10_000);
+    expect(client.fetchRoute).toHaveBeenCalledTimes(12);
+  });
+});

@@ -167,7 +167,8 @@ Application Insights (`bikebuddy-insights`), capped at 0.1 GB a day. Each of
 these mails `budget_contact_email` through the `bikebuddy-ops` action group:
 
 - `/api/v1/health` fails its availability test;
-- more than 5 requests fail in 15 minutes;
+- more than 5 requests fail in 15 minutes, which includes the 503s the route
+  planner answers while FOSSGIS's routing server is down;
 - a token cannot be verified at all (the OIDC metadata or keys are
   unreachable), or more than 50 are rejected in 15 minutes.
 

@@ -288,15 +288,85 @@ which the number of tours per rider bounds.
   dropped after a missed bump left users on stale code (#544); the name now
   changes only to discard an old cache.
 
+## Route planner
+
+A rider taps 2 to 10 stops, sets a motorway limit, and may prefer curvy roads
+or ask for a round trip; the route draws on the map and downloads as GPX.
+
+- **Why Valhalla's public server.** It is free, which the €5 budget demands,
+  and has a motorcycle profile. FOSSGIS e.V. hosts it, open to the public,
+  under a fair-use policy enforced by rate limits. Running our own would need
+  an always-on machine with the map data. Valhalla's README asks apps
+  published to end users to announce themselves in its GitHub Discussions and
+  to send `X-Client-Id`; `ROUTING_CLIENT_ID` is there for that and still unset.
+- **Why our API calls it, not the browser.** FOSSGIS sees neither the rider's
+  IP address nor their account, only signed-in riders can use it, and the pace
+  and the per-rider limit below can be enforced. The CSP needs no new host
+  either.
+- **The motorway limit** (`lib/planRoute.js`, `lib/motorwayAllowance.js`).
+  Valhalla is asked only to prefer or to avoid motorways, not for a number of
+  kilometres. So the first request prefers them, and a route that stays within
+  the limit is the answer. Otherwise it is cut 2 km before the limit is used
+  up, and a second request, from there on, avoids motorways. That spends the
+  allowance at the beginning of the ride, to get out of a city. The rest must
+  still reach the next junction, so it can overshoot: then the cut moves back by
+  the excess plus 2 km, then plus 4 km, for up to three tries. A smaller step
+  often stays between the same two junctions: in a model with random junctions,
+  500 m lost the motorway altogether in about a quarter of the rides, this one
+  in almost none. After the last try, and for a limit of 0, the whole way avoids
+  motorways. "Avoid" is a strong preference, not a ban, so
+  where nothing else is found the route goes over the limit, the answer says
+  `withinMotorwayLimit: false` and the panel shows it.
+- **Round trips.** The API adds a way home from the last stop straight to the
+  first. Each direction has the whole allowance, so the ride can hold twice the
+  limit: the way home spends it at its end, to get back into the city.
+  Repeating the way out bores a rider, so the way home always asks for
+  alternatives and takes the one that runs along the way out least
+  (`sharedPart` in `lib/routeGeometry.js`), not the curviest. It can only pick
+  from what the server offers: measured from Frankfurt, 26 % of the way home ran
+  along the way out for Miltenberg, 33 % for Gersfeld and 88 % for Rüdesheim.
+- **Curvy roads.** Valhalla has no such option, so the API asks for up to two
+  alternatives and takes the one with the most degrees of bend per kilometre
+  (`curviness` in `lib/routeGeometry.js`, which leaves out the sharp corners of
+  city streets). It applies to the way out. Valhalla offers alternatives
+  between two locations only, so with stops in between the rider picks the
+  curves by placing them.
+- **How much slower.** Either choice, curvy or least repeated, is made among the
+  routes within the motorway limit that take at most 1.35 times as long as the
+  quickest of them.
+- **Pace.** Each instance starts at most one request a second to the public
+  server, and refuses a request that would wait more than ten seconds. A plan
+  takes one to five requests, a round trip two to ten (usually six in our
+  runs), so it takes several seconds. Several instances together can exceed
+  that pace; at this scale one is the rule. The panel waits 600 ms after the
+  last change before it asks, and has one request in flight at a time, so
+  changes made while it waits cost one more plan, not one each.
+- **Per rider**: one plan at a time, so one rider cannot fill the queue all
+  share, and 60 plans in a burst, then one every 30 seconds, since every moved
+  stop plans again. A round trip counts as one plan. Both are kept in each
+  instance's memory, like the upload rate limit, so a rider could get more
+  across several instances.
+- **In an outage** (the server is down, refuses us, or takes more than ten
+  seconds) the API answers `503 errors.routingUnavailable` and the panel says
+  so. There is no retry and no second provider; the rest of the app does not
+  depend on it. Only Valhalla's error codes for "no such route" are the rider's
+  to fix (`400 errors.routeNotFound`); any other refusal is logged as an outage.
+- **Plans are not saved.** A stored tour counts as ridden, in the list, the map
+  and the statistics, and a plan is not. The GPX holds a track, not a `<rte>`,
+  so a satnav follows the line instead of calculating a route of its own.
+
 ## Privacy notice (#542)
 
 `frontend/src/privacy.html` is the Art. 13 GDPR notice. It covers:
 
 - the controller
 - the data processed, including the GPS position read from a photo's EXIF data
+  and the stops of a planned route
 - the purposes and their legal bases
 - the recipients: Microsoft for Azure and Entra, the OpenStreetMap Foundation's
-  map tiles, which show it the areas a rider looks at, and GitHub Pages
+  map tiles, which show it the areas a rider looks at, FOSSGIS e.V. for the
+  planner's routes, which receives the stops but not whose they are, and GitHub
+  Pages
 - retention, including Entra's 30-day recycle bin and the 7- and 14-day backups
 - what the browser stores
 - the rider's rights

@@ -7,6 +7,9 @@ const {
   invalidIdParams,
   isImageContentType,
   languageSchema,
+  MAX_ROUTE_STOPS,
+  MAX_MOTORWAY_KM,
+  routeWishSchema,
   SUPPORTED_LANGUAGE_CODES,
 } = require('./validation');
 
@@ -125,6 +128,63 @@ describe('validation helpers', () => {
     it('rejects an unsupported code', () => {
       expect(languageSchema.safeParse('xx').success).toBe(false);
       expect(languageSchema.safeParse('EN').success).toBe(false);
+    });
+  });
+
+  describe('routeWishSchema', () => {
+    const STOP = { lat: 50.11, lon: 8.68 };
+    const WISH = { stops: [STOP, STOP], motorwayKm: 20, curvy: true, roundTrip: false };
+    const accepts = (change) => routeWishSchema.safeParse({ ...WISH, ...change }).success;
+    const acceptsStop = (stop) => accepts({ stops: [STOP, stop] });
+    const stops = (count) => Array.from({ length: count }, () => STOP);
+
+    it('takes 2 to 10 stops', () => {
+      expect(MAX_ROUTE_STOPS).toBe(10);
+      expect([1, 2, 10, 11].map((count) => accepts({ stops: stops(count) }))).toEqual([
+        false,
+        true,
+        true,
+        false,
+      ]);
+    });
+
+    it('takes 0 to 100 km of motorway', () => {
+      expect(MAX_MOTORWAY_KM).toBe(100);
+      expect([-0.1, 0, 100, 100.1].map((motorwayKm) => accepts({ motorwayKm }))).toEqual([
+        false,
+        true,
+        true,
+        false,
+      ]);
+    });
+
+    it('takes any coordinate on earth, its edges included, and none beyond', () => {
+      for (const lat of [-90, 90]) expect(acceptsStop({ lat, lon: 0 })).toBe(true);
+      for (const lon of [-180, 180]) expect(acceptsStop({ lat: 0, lon })).toBe(true);
+      for (const lat of [-90.1, 90.1]) expect(acceptsStop({ lat, lon: 0 })).toBe(false);
+      for (const lon of [-180.1, 180.1]) expect(acceptsStop({ lat: 0, lon })).toBe(false);
+    });
+
+    it.each([
+      ['no stops', { stops: undefined }],
+      ['no allowance', { motorwayKm: undefined }],
+      ['no curvy choice', { curvy: undefined }],
+      ['no round trip choice', { roundTrip: undefined }],
+      ['a round trip choice as text', { roundTrip: 'false' }],
+      ['a number as text', { motorwayKm: '20' }],
+      ['a curvy choice as text', { curvy: 'true' }],
+      ['a stop without a longitude', { stops: [STOP, { lat: 50 }] }],
+      ['a coordinate that is no number', { stops: [STOP, { lat: NaN, lon: 8 }] }],
+    ])('refuses %s', (_label, change) => {
+      expect(accepts(change)).toBe(false);
+    });
+
+    it('keeps only the coordinates of a stop', () => {
+      const { data } = routeWishSchema.safeParse({
+        ...WISH,
+        stops: [{ ...STOP, name: 'Home', heading: 90 }, STOP],
+      });
+      expect(data).toStrictEqual(WISH);
     });
   });
 });

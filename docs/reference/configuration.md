@@ -14,12 +14,19 @@
 | `ENTRA_OIDC_METADATA_URL`    | Test issuer's metadata URL; loopback only, refused inside Azure       |
 | `LOAD_PROFILING`             | `"true"` logs per-request timings and RU for the load-test report     |
 | `UPLOAD_RATE_LIMIT_PER_HOUR` | Uploads per rider per hour (default 100, #549); local stacks raise it |
+| `ROUTING_URL`                | Stand-in routing server for tests; loopback only, else startup fails  |
+| `ROUTING_CLIENT_ID`          | Optional app name for the public routing server (`X-Client-Id`)       |
 | `AzureWebJobsStorage`        | Functions host storage (`UseDevelopmentStorage=true` locally)         |
 | `FUNCTIONS_WORKER_RUNTIME`   | `node`                                                                |
 
 The account-deletion job (`functions/scripts/process-deletions.js`) also reads
 `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID` and `GRAPH_CLIENT_SECRET`; the API never
 does.
+
+Unset, `ROUTING_URL` means FOSSGIS's public Valhalla server, on a local stack
+too; the integration suite sets it to its own stub. Neither
+`ROUTING_*` setting is set in production today (design-decisions.md, "Route
+planner").
 
 Set by the deploy via `infrastructure/` Tofu variables. The deployed app never
 gets `SKIP_AUTH`, and the plan fails while any of the three `ENTRA_*` values

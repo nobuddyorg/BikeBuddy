@@ -44,6 +44,20 @@ function invalidIdParams(params) {
 const SUPPORTED_LANGUAGE_CODES = ['en', 'de', 'es', 'fr', 'it', 'nl', 'pt'];
 const languageSchema = z.enum(SUPPORTED_LANGUAGE_CODES);
 
+// The planner's form offers the same limits (frontend/src/lib/planner.js).
+const MAX_ROUTE_STOPS = 10;
+const MAX_MOTORWAY_KM = 100;
+const stopSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+});
+const routeWishSchema = z.object({
+  stops: z.array(stopSchema).min(2).max(MAX_ROUTE_STOPS),
+  motorwayKm: z.number().min(0).max(MAX_MOTORWAY_KM),
+  curvy: z.boolean(),
+  roundTrip: z.boolean(),
+});
+
 const isImageContentType = (contentType) =>
   contentType === 'image/jpeg' || contentType === 'image/png';
 
@@ -57,5 +71,8 @@ module.exports = {
   invalidIdParams,
   isImageContentType,
   languageSchema,
+  MAX_ROUTE_STOPS,
+  MAX_MOTORWAY_KM,
+  routeWishSchema,
   SUPPORTED_LANGUAGE_CODES,
 };

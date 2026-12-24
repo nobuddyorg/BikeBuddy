@@ -29,6 +29,7 @@ import {
   authPrompt,
   tourCountBadge,
   statsHeaderButton,
+  planRouteButton,
 } from './dom.js';
 
 const t = i18n.t;
@@ -53,7 +54,8 @@ async function fetchTours() {
 // Only the first load has a deep link; consuming it keeps a retry from reopening it.
 async function openDeepLinkedTour() {
   const deepLinkId = consumeDeepLinkTourId();
-  if (!deepLinkId) return;
+  // Opened behind the planner, it would take the phone's map and the next Back step.
+  if (!deepLinkId || state.planning) return;
   if (state.tours.some((tour) => tour.id === deepLinkId)) await selectTour(deepLinkId);
   else syncUrl(); // an unknown or deleted tour leaves the URL
 }
@@ -102,6 +104,7 @@ export function renderSidebar() {
   // Signed out, a 0 would read as "no tours" and the stats would open on nothing.
   setVisible(tourCountBadge, signedIn);
   setVisible(statsHeaderButton, signedIn);
+  setVisible(planRouteButton, signedIn);
   setVisible(tourLoading, loading);
   setVisible(tourLoadError, failed);
   setVisible(noToursState, empty);

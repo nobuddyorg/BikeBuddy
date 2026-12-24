@@ -7,7 +7,8 @@ Browser (GitHub Pages, https://nobuddy.org/BikeBuddy/)
   ▼
 Azure Functions (Node 24, Flex Consumption)   ── auth: Entra External ID (OIDC)
   ├─ Cosmos DB Serverless   users (/id), tours (/userId), deletions (/id)
-  └─ Blob Storage (LRS)     gpx-files, tour-images, deployments
+  ├─ Blob Storage (LRS)     gpx-files, tour-images, deployments
+  └─ Valhalla (FOSSGIS)     public routing server for the planner; stores nothing here
 ```
 
 ## Components
@@ -19,6 +20,7 @@ Azure Functions (Node 24, Flex Consumption)   ── auth: Entra External ID (OI
 | Database  | Cosmos DB Serverless                       | `users` and `deletions` partitioned by `/id`, `tours` and `tracks` by `/userId`. |
 | Files     | Azure Blob Storage (LRS)                   | Images resized (≤2000px) with `sharp`; served via short-lived SAS URLs.          |
 | Auth      | Microsoft Entra External ID                | OIDC; token validated in `authMiddleware.js`.                                    |
+| Routing   | FOSSGIS's public Valhalla server           | Third party; called only by `lib/valhalla.js`, for the route planner.            |
 | Infra     | OpenTofu (`infrastructure/`)               | Remote azurerm state.                                                            |
 
 ## Functions (API)
@@ -46,6 +48,7 @@ for a client that accepts brotli or gzip (#578).
 | `DELETE /tours/{tourId}`                  | DeleteTour — the document, then its GPX and photo blobs               |
 | `POST /tours/{tourId}/images`             | UploadImage — resize, extract GPS, store                              |
 | `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage                                                           |
+| `POST /routes/plan`                       | PlanRoute — a motorbike route through 2–10 stops; stores nothing      |
 
 Every route except `/health` authenticates through `authMiddleware`; the
 tour-scoped ones load the tour through `loadOwnedTour` in the caller's
@@ -65,6 +68,18 @@ partition.
   but a number; a malformed one is `400 errors.pageInvalid`. Pages are
   ordered newest first; a tour added or deleted between two requests shifts
   the rest by one. A map page is budgeted on its own and never cached.
+- **Route planning** (`POST /routes/plan`): the JSON body is
+  `{ stops: [{ lat, lon }], motorwayKm, curvy, roundTrip }` with 2 to 10 stops
+  and `motorwayKm` from 0 to 100; `roundTrip` adds a way home from the last
+  stop to the first. The answer is
+  `{ points, distanceKm, durationSeconds, motorwayKm, withinMotorwayLimit }`,
+  at most 5,000 `[lat, lon]` points. The limit holds per direction, so a round
+  trip's `motorwayKm` can be twice the limit; `withinMotorwayLimit` is false
+  only where a direction found no route within it. Errors:
+  `400 errors.routeInvalid` (the body), `400 errors.routeNotFound` (no road
+  route connects the stops), `429 errors.routeRateLimited` with `Retry-After`,
+  and `503 errors.routingUnavailable` with `Retry-After: 30`. See
+  design-decisions.md, "Route planner".
 
 ## Key data rules
 
@@ -72,6 +87,8 @@ partition.
   (#549; design-decisions.md, "Upload limits"). The stored size is recorded on
   the documents: `gpxBytes` on a tour, `bytes` (full size plus thumbnail) on
   each photo entry.
+- Route plans are limited per rider: one at a time, and 60 in a burst, then one
+  every 30 seconds.
 - `heatmapData` (the downsampled track points the map draws as routes) is
   stored apart from the tour, in the `tracks` container under the tour's id
   (#615). It is excluded from the tour list and from Cosmos indexing;

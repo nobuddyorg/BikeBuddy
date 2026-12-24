@@ -19,6 +19,7 @@ import {
 import { initials } from '../lib/format.js';
 import { clearRouteLayer } from './routes.js';
 import { clearPins } from './pins.js';
+import { discardPlan } from './planner.js';
 import { renderSidebar, loadTours } from './sidebar.js';
 import { userFromAccount, userFromAuthResult } from '../lib/authConfig.js';
 import { startupStep } from '../lib/authFlow.js';
@@ -241,6 +242,7 @@ function clearSignedInState() {
   state.user = null;
   state.tours = [];
   state.selectedTourId = null;
+  discardPlan();
   clearRouteLayer();
   clearPins();
   hideElement(pinToggle);

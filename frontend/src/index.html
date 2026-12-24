@@ -38,6 +38,7 @@
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/tours-and-map.css" />
     <link rel="stylesheet" href="css/panels.css" />
+    <link rel="stylesheet" href="css/planner.css" />
     <link rel="stylesheet" href="css/profile.css" />
     <link rel="stylesheet" href="css/photos.css" />
     <link rel="stylesheet" href="css/feedback.css" />
@@ -128,6 +129,13 @@
             data-i18n="sidebar.select"
           ></button>
         </div>
+
+        <button
+          id="btn-plan-route"
+          type="button"
+          class="btn btn-secondary plan-route-btn hidden"
+          data-i18n="planner.open"
+        ></button>
 
         <!-- The first thing a visitor sees: what BikeBuddy is, before asking them to sign in (#775). -->
         <div id="auth-prompt" class="auth-prompt">
@@ -280,6 +288,89 @@
             data-i18n="sidebar.retry"
           ></button>
         </div>
+      </section>
+
+      <section id="planner-panel" class="planner-panel hidden" aria-labelledby="planner-title">
+        <button
+          id="btn-close-planner"
+          type="button"
+          class="detail-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="planner-title" class="detail-title" tabindex="-1" data-i18n="planner.title"></h2>
+        <p class="planner-hint" data-i18n="planner.hint"></p>
+        <ol id="planner-stops" class="planner-stops" data-i18n-aria-label="planner.stopsAria"></ol>
+        <p id="planner-full" class="planner-hint hidden" data-i18n="planner.full"></p>
+        <div class="planner-actions">
+          <button
+            id="btn-planner-add-centre"
+            type="button"
+            class="btn btn-secondary"
+            data-i18n="planner.addCentre"
+          ></button>
+          <button
+            id="btn-planner-clear"
+            type="button"
+            class="btn btn-secondary"
+            data-i18n="planner.clear"
+          ></button>
+        </div>
+        <label class="planner-check">
+          <input id="planner-round-trip" type="checkbox" />
+          <span data-i18n="planner.roundTrip"></span>
+        </label>
+        <label class="planner-field">
+          <span class="planner-field-row">
+            <span data-i18n="planner.motorway"></span>
+            <span id="planner-motorway-value"></span>
+          </span>
+          <input id="planner-motorway" type="range" min="0" max="100" step="5" value="20" />
+        </label>
+        <p class="planner-hint" data-i18n="planner.motorwayHint"></p>
+        <label class="planner-check">
+          <input id="planner-curvy" type="checkbox" checked />
+          <span data-i18n="planner.curvy"></span>
+        </label>
+        <p id="planner-curvy-hint" class="planner-hint hidden" data-i18n="planner.curvyHint"></p>
+        <div role="status">
+          <p id="planner-busy" class="planner-busy hidden">
+            <span class="spinner" aria-hidden="true"></span>
+            <span data-i18n="planner.busy"></span>
+          </p>
+          <div id="planner-result" class="hidden">
+            <dl class="detail-meta">
+              <div>
+                <dt data-i18n="detail.distance"></dt>
+                <dd id="planner-distance"></dd>
+              </div>
+              <div>
+                <dt data-i18n="planner.ridingTime"></dt>
+                <dd id="planner-duration"></dd>
+              </div>
+              <div>
+                <dt data-i18n="planner.onMotorway"></dt>
+                <dd id="planner-motorway-used"></dd>
+              </div>
+            </dl>
+            <p id="planner-over-limit" class="planner-hint" data-i18n="planner.overLimit"></p>
+          </div>
+        </div>
+        <p id="planner-error" class="upload-error hidden" role="alert"></p>
+        <button
+          id="btn-planner-retry"
+          type="button"
+          class="btn btn-secondary hidden"
+          data-i18n="sidebar.retry"
+        ></button>
+        <button
+          id="btn-planner-download"
+          type="button"
+          class="btn btn-primary btn-full"
+          data-i18n="detail.downloadGpx"
+        ></button>
+        <p class="planner-hint" data-i18n="planner.credit"></p>
       </section>
 
       <div id="map-container" class="map-container">
@@ -492,6 +583,8 @@
           <p data-i18n-html="help.a5"></p>
           <h3 data-i18n="help.q6"></h3>
           <p data-i18n-html="help.a6"></p>
+          <h3 data-i18n="help.q9"></h3>
+          <p data-i18n-html="help.a9"></p>
           <h3 data-i18n="help.q7"></h3>
           <p data-i18n-html="help.a7"></p>
           <h3 class="help-mobile" data-i18n="help.q8"></h3>

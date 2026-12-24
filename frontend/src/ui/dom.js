@@ -156,6 +156,30 @@ export const editDateInput = byId('edit-date');
 export const editDescriptionInput = byId('edit-description');
 export const editError = byId('edit-error');
 
+// Route planner
+export const planRouteButton = byId('btn-plan-route');
+export const plannerPanel = byId('planner-panel');
+export const closePlannerButton = byId('btn-close-planner');
+export const plannerTitle = byId('planner-title');
+export const plannerStops = byId('planner-stops');
+export const plannerFull = byId('planner-full');
+export const plannerAddCentreButton = byId('btn-planner-add-centre');
+export const plannerClearButton = byId('btn-planner-clear');
+export const plannerMotorwayInput = byId('planner-motorway');
+export const plannerMotorwayValue = byId('planner-motorway-value');
+export const plannerRoundTripInput = byId('planner-round-trip');
+export const plannerCurvyInput = byId('planner-curvy');
+export const plannerCurvyHint = byId('planner-curvy-hint');
+export const plannerBusy = byId('planner-busy');
+export const plannerResult = byId('planner-result');
+export const plannerDistance = byId('planner-distance');
+export const plannerDuration = byId('planner-duration');
+export const plannerMotorway = byId('planner-motorway-used');
+export const plannerOverLimit = byId('planner-over-limit');
+export const plannerRetryButton = byId('btn-planner-retry');
+export const plannerError = byId('planner-error');
+export const plannerDownloadButton = byId('btn-planner-download');
+
 // Confirm modal
 export const confirmModal = byId('confirm-modal');
 export const confirmCloseButton = byId('btn-close-confirm');

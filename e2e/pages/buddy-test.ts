@@ -5,6 +5,7 @@ import { initMainPage } from './main-page';
 import { initTourList } from './tour-list';
 import { initDetailPanel } from './detail-panel';
 import { initMapView } from './map-view';
+import { initRoutePlanner } from './route-planner';
 import { initUploadModal } from './upload-modal';
 import { initProfileModal } from './profile-modal';
 import { initEditModal } from './edit-modal';
@@ -38,6 +39,9 @@ function createPageTree(page: Page) {
     },
     get map() {
       return initMapView(page);
+    },
+    get planner() {
+      return initRoutePlanner(page);
     },
     get privacy() {
       return initPrivacyPage(page);

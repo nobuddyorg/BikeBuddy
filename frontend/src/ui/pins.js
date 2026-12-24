@@ -79,6 +79,7 @@ function pinPositions(photos) {
 
 // Below PIN_MIN_ZOOM unrelated tours' photos crowd into one fan, so pins are hidden.
 export function renderPins() {
+  if (state.planning) return;
   const photos = shownPhotos();
   setVisible(pinToggle, photos.length > 0);
   if (!state.showPins || photos.length === 0 || map.getZoom() < PIN_MIN_ZOOM) {

@@ -52,6 +52,7 @@ import {
 } from './ui/events.js';
 import { renderAllRoutes, renderSelectedToursRoutes } from './ui/routes.js';
 import { renderPins } from './ui/pins.js';
+import { closePlanner, setupPlanner } from './ui/planner.js';
 import { debounce } from './lib/debounce.js';
 import { mapExpandControl, mapExpandTransition } from './lib/layout.js';
 import {
@@ -274,6 +275,7 @@ function wireModals() {
 }
 
 function handleEscape(openModalElement) {
+  if (!openModalElement) return closePlanner();
   if (openModalElement === dom.lightboxModal) return closeLightbox();
   if (openModalElement === dom.confirmModal) return cancelConfirm();
   return closeModal(openModalElement);
@@ -281,8 +283,9 @@ function handleEscape(openModalElement) {
 
 function handleModalKey(event) {
   const openModalElement = currentOpenModal();
-  if (!openModalElement || event.defaultPrevented) return;
+  if (event.defaultPrevented) return;
   if (event.key === 'Escape') return handleEscape(openModalElement);
+  if (!openModalElement) return;
   if (openModalElement === dom.lightboxModal && event.key === 'ArrowLeft')
     return showPreviousPhoto();
   if (openModalElement === dom.lightboxModal && event.key === 'ArrowRight') return showNextPhoto();
@@ -319,6 +322,7 @@ async function start() {
   setupSignedOutLanguage();
   setupSortMenu();
   setupLineStyleMenu();
+  setupPlanner();
   await initAuth();
 }
 

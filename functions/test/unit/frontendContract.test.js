@@ -9,6 +9,8 @@ const {
   SUPPORTED_LANGUAGE_CODES,
   NAME_MAX_LENGTH,
   DESCRIPTION_MAX_LENGTH,
+  MAX_ROUTE_STOPS,
+  MAX_MOTORWAY_KM,
 } = require('../../src/lib/validation');
 const { MAX_TOUR_IMAGES } = require('../../src/UploadImage');
 const { MAX_FILE_BYTES } = require('../../src/lib/parseMultipart');
@@ -87,6 +89,19 @@ describe('limits', () => {
   test('the file size, for GPX files and photos alike', () => {
     expect(megabytesOf('MAX_UPLOAD_BYTES')).toBe(MAX_FILE_BYTES);
     expect(megabytesOf('MAX_IMAGE_BYTES')).toBe(MAX_FILE_BYTES);
+  });
+
+  test('the stops of a planned route', () => {
+    const planner = readText(path.join(FRONTEND, 'lib/planner.js'));
+    const [, maxStops] = /export const MAX_STOPS = (\d+);/.exec(planner);
+    expect(Number(maxStops)).toBe(MAX_ROUTE_STOPS);
+  });
+
+  test("the planner's motorway slider", () => {
+    const [slider] = /<input id="planner-motorway"[^>]*>/.exec(
+      readText(path.join(FRONTEND, 'index.html')),
+    );
+    expect(Number(/max="(\d+)"/.exec(slider)[1])).toBe(MAX_MOTORWAY_KM);
   });
 
   test("every name and description field's maxlength", () => {

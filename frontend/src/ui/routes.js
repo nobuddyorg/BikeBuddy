@@ -29,6 +29,7 @@ export function clearRouteLayer() {
     state.routeLayer = null;
   }
   drawnLines.clear();
+  map.getContainer().dataset.routeLines = '0';
 }
 
 function drawRoutes(pointSets) {
@@ -65,6 +66,7 @@ function fitToPoints(pointSets, paddingPx) {
 }
 
 export function renderRoutes(pointSets, paddingPx) {
+  if (state.planning) return;
   drawRoutes(pointSets);
   fitToPoints(pointSets, paddingPx);
 }
@@ -108,6 +110,7 @@ export async function renderAllRoutes({ pendingMapResponse } = {}) {
 // Closing a tour on desktop leaves the camera alone; only "Show all tours" re-fits.
 export async function redrawAllRoutesInPlace() {
   const { pointSets, loaded } = await loadAllPointSets();
+  if (state.planning) return;
   drawRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }

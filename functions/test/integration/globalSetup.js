@@ -5,6 +5,7 @@ const { setTimeout: sleep } = require('node:timers/promises');
 const { resolve } = require('node:path');
 const { assertEmulatorTargets } = require('./emulatorGuard');
 const { startOidcProvider } = require('./oidcProvider');
+const { startRoutingStub } = require('./routingStub');
 
 // Its own port: a dev host on :7071 (often SKIP_AUTH) is never reused or disturbed.
 const HOST_PORT = 7072;
@@ -52,11 +53,17 @@ function stopProcessGroup(child) {
  * Core Tools lets a non-empty environment variable win over local.settings.json, so each of these
  * replaces whatever the developer's settings say, SKIP_AUTH included.
  */
-function hostEnvironment({ metadataUrl, cosmosConnectionString, blobConnectionString }) {
+function hostEnvironment({
+  metadataUrl,
+  routingUrl,
+  cosmosConnectionString,
+  blobConnectionString,
+}) {
   return {
     ...process.env,
     ...TEST_ENTRA_SETTINGS,
     ENTRA_OIDC_METADATA_URL: metadataUrl,
+    ROUTING_URL: routingUrl,
     SKIP_AUTH: 'false',
     COSMOS_CONNECTION_STRING: cosmosConnectionString,
     BLOB_CONNECTION_STRING: blobConnectionString,
@@ -79,7 +86,8 @@ async function startHost(environment) {
   return child;
 }
 
-// Starts a local OIDC issuer and an authenticated Functions host; Cosmos and Azurite must run.
+// Starts a local OIDC issuer, a routing stub and an authenticated Functions host; Cosmos and Azurite
+// must run.
 module.exports = async function setup(project) {
   const { cosmosConnectionString, blobConnectionString } = assertEmulatorTargets();
   if (await isUp()) {
@@ -87,16 +95,20 @@ module.exports = async function setup(project) {
   }
 
   const issuer = await startOidcProvider({ audience: TEST_ENTRA_SETTINGS.ENTRA_CLIENT_ID });
+  let routing;
   let host;
   try {
+    routing = await startRoutingStub();
     host = await startHost(
       hostEnvironment({
         metadataUrl: issuer.metadataUrl,
+        routingUrl: routing.url,
         cosmosConnectionString,
         blobConnectionString,
       }),
     );
   } catch (error) {
+    await routing?.close();
     await issuer.close();
     throw error;
   }
@@ -104,6 +116,7 @@ module.exports = async function setup(project) {
   project.provide('integration', { apiBaseUrl: API_BASE_URL, signing: issuer.signing });
   return async () => {
     stopProcessGroup(host);
+    await routing.close();
     await issuer.close();
   };
 };

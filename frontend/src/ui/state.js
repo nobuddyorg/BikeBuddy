@@ -17,6 +17,8 @@ export const state = {
   search: '',
   filterInView: false,
   page: 1,
+  // The planner owns the map: tours and pins that finish loading meanwhile are not drawn.
+  planning: false,
   selectMode: false,
   selectedIds: new Set(),
 };

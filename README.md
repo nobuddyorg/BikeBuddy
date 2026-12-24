@@ -1,6 +1,6 @@
 # BikeBuddy
 
-BikeBuddy – Your ride, your routes, your memories. Upload GPX tours from any ride (cycling or motorcycling), visualize them as routes on the map, and attach photos.
+BikeBuddy – Your ride, your routes, your memories. Upload GPX tours from any ride (cycling or motorcycling), visualize them as routes on the map, attach photos, and plan motorbike routes to download as GPX.
 
 [![JavaScript](https://img.shields.io/badge/frontend-vanilla%20JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://github.com/nobuddyorg/BikeBuddy/blob/main/docs/explanation/design-decisions.md#no-frontend-framework)
 [![Leaflet](https://img.shields.io/badge/map-Leaflet-199900?logo=leaflet&logoColor=white)](https://github.com/nobuddyorg/BikeBuddy/blob/main/frontend/src/vendor/.leaflet-source)

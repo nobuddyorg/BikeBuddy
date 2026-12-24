@@ -173,5 +173,5 @@ export async function submitUpload(event) {
   closeUpload();
   toast(t('toast.tourUploaded'), { type: 'success' });
   await loadTours();
-  await selectTour(created.id);
+  if (!state.planning) await selectTour(created.id);
 }

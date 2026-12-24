@@ -34,6 +34,14 @@ export interface MockTour extends Partial<TourStats> {
   images: MockPhoto[];
 }
 
+interface PlannedRoute {
+  points: [number, number][];
+  distanceKm: number;
+  durationSeconds: number;
+  motorwayKm: number;
+  withinMotorwayLimit: boolean;
+}
+
 // A 1x1 transparent PNG: a pin or thumbnail only needs a loadable src.
 const PIXEL_PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
@@ -90,3 +98,18 @@ export const mapEntry = ({ id, heatmapData, segmentStarts, images }: MockTour) =
 export const tourDetail = (tour: MockTour) => ({ ...STATS_UNKNOWN, ...tour });
 
 export const TOUR_NOT_FOUND = { error: 'errors.tourNotFound' };
+
+export const PLANNED_ROUTE: PlannedRoute = {
+  points: [
+    [48.9, 9.8],
+    [48.8, 10.1],
+    [48.6, 10.3],
+    [48.5, 10.9],
+  ],
+  distanceKm: 86.4,
+  durationSeconds: 5700,
+  motorwayKm: 8.2,
+  withinMotorwayLimit: true,
+};
+
+export const ROUTE_NOT_FOUND = { error: 'errors.routeNotFound' };

@@ -2,6 +2,7 @@
 
 const {
   UPLOADS_PER_HOUR,
+  ROUTE_PLAN_LIMITS,
   createRateLimiter,
   uploadRateLimits,
   refuseOverRate,
@@ -97,6 +98,16 @@ describe('uploadRateLimits', () => {
   );
 });
 
+describe('ROUTE_PLAN_LIMITS', () => {
+  it('allows 60 plans at once, then one every 30 seconds', () => {
+    const limiter = createRateLimiter(ROUTE_PLAN_LIMITS);
+    for (let plan = 0; plan < 60; plan++) expect(limiter.take('rider', T0).allowed).toBe(true);
+
+    expect(limiter.take('rider', T0)).toEqual({ allowed: false, retryAfterSeconds: 30 });
+    expect(limiter.take('rider', T0 + 30_000)).toEqual({ allowed: true });
+  });
+});
+
 describe('refuseOverRate', () => {
   const NOW = new Date(T0);
 
@@ -114,6 +125,15 @@ describe('refuseOverRate', () => {
       status: 429,
       headers: { 'Retry-After': '12' },
       jsonBody: { error: 'errors.rateLimited' },
+    });
+  });
+
+  it('answers with the error key the caller names', () => {
+    const limiter = { take: () => ({ allowed: false, retryAfterSeconds: 12 }) };
+    const errorKey = 'errors.routeRateLimited';
+
+    expect(refuseOverRate(limiter, { userId: 'u1', now: NOW, errorKey }).jsonBody).toEqual({
+      error: errorKey,
     });
   });
 });

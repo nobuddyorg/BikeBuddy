@@ -6,8 +6,10 @@ const { getMe } = require('../../src/GetMe');
 const { getTours } = require('../../src/GetTours');
 const { getTour } = require('../../src/GetTour');
 const { getMapData } = require('../../src/GetMapData');
+const { planRide } = require('../../src/PlanRoute');
 const { createHeatmapCache } = require('../../src/lib/heatmapCache');
 const { STORED_STAT_FIELDS } = require('../../src/lib/tourStats');
+const { NoRouteError } = require('../../src/lib/valhalla');
 const {
   fakeToursContainer,
   fakeTracksContainer,
@@ -150,5 +152,53 @@ describe('the static e2e mocks answer as the handlers do', () => {
     const response = await getTour({ params: { tourId: MISSING } }, collaborators(account()));
 
     expect(asSent(response)).toStrictEqual(mocked(mocks.TOUR_NOT_FOUND, 404));
+  });
+
+  describe('POST /api/v1/routes/plan', () => {
+    const wish = {
+      stops: [
+        { lat: 48.9, lon: 9.8 },
+        { lat: 48.5, lon: 10.9 },
+      ],
+      motorwayKm: 20,
+      curvy: true,
+      roundTrip: false,
+    };
+    const planWith = (findRoutes) =>
+      planRide(
+        { json: async () => wish },
+        {
+          authenticate: signedInAs(USER_ID),
+          rateLimiter: { take: () => ({ allowed: true }) },
+          ridersPlanning: new Set(),
+          routing: { findRoutes },
+          now: fixedClock,
+        },
+      );
+
+    it('of a route the routing server finds', async () => {
+      const { points, distanceKm, durationSeconds, motorwayKm } = mocks.PLANNED_ROUTE;
+      const stretches = [
+        { motorway: true, km: motorwayKm, seconds: 300, points: points.slice(0, 2) },
+        {
+          motorway: false,
+          km: distanceKm - motorwayKm,
+          seconds: durationSeconds - 300,
+          points: points.slice(1),
+        },
+      ];
+
+      const response = await planWith(async () => [[{ stretches }]]);
+
+      expect(asSent(response)).toStrictEqual(mocked(mocks.PLANNED_ROUTE));
+    });
+
+    it('of stops no road connects', async () => {
+      const response = await planWith(async () => {
+        throw new NoRouteError('no path');
+      });
+
+      expect(asSent(response)).toStrictEqual(mocked(mocks.ROUTE_NOT_FOUND, 400));
+    });
   });
 });

@@ -49,6 +49,29 @@ uploaded; press **Upload** again later to send only those.
   the current map view — useful once you have tours from many different places
   and want the sidebar list to match what you're looking at.
 
+## Plan a motorbike route
+
+1. Click **Plan a route** in the sidebar.
+2. Tap the map to set your start, stops and destination (2 to 10 in all), or
+   use **Add map centre**. Drag a stop to move it; ↑ and ✕ in the list reorder
+   and remove stops.
+3. Turn on **Round trip, back to the start** to add the way home from your last
+   stop. It takes other roads than the way out where it can; for some
+   destinations it still repeats most of them.
+4. Set **Motorway, at most** (20 km to begin with). It is used at the beginning
+   of the ride, to get out of the city; the rest avoids motorways. On a round
+   trip each direction has this limit, and the way home uses it at the end. At 0
+   the route avoids motorways all the way. If no such route is found, the panel
+   says so.
+5. Leave **Prefer curvy roads** on for the more winding of the possible routes.
+   It applies to the way out, and only without stops in between; with them, you
+   choose the curves by where you place them.
+6. Click **Download GPX** and load the file into your satnav.
+
+The route follows every change; a round trip takes a few seconds longer to
+find. Riding times do not include traffic. Plans are
+not saved: download the ones you want to keep.
+
 ## Read a tour's stats
 
 Open a tour (click it) to see its stats in the detail panel: distance,

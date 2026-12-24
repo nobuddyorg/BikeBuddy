@@ -3,6 +3,7 @@ import { buddyTest } from '../pages/buddy-test';
 
 import {
   DEV_USER,
+  PLANNED_ROUTE,
   TOUR_NOT_FOUND,
   listItem,
   mapEntry,
@@ -10,7 +11,7 @@ import {
   type MockTour,
 } from './api-responses';
 
-export { mockPhoto, mockTour } from './api-responses';
+export { PLANNED_ROUTE, ROUTE_NOT_FOUND, mockPhoto, mockTour } from './api-responses';
 
 const json = (route: Route, { status = 200, body }: { status?: number; body: unknown }) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -25,6 +26,7 @@ async function mockApi(page: Page, tours: MockTour[]) {
     if (!tour) return json(route, { status: 404, body: TOUR_NOT_FOUND });
     return json(route, { body: tourDetail(tour) });
   });
+  await page.route('**/api/v1/routes/plan', (route) => json(route, { body: PLANNED_ROUTE }));
 }
 
 // An object, not a bare array: test.use() would read an array as [value, options].

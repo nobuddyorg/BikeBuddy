@@ -31,6 +31,10 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   gets 401 with nothing written (`functions/test/integration/`).
 - Uploads are validated by magic bytes and resized server-side; images are served
   via short-lived SAS URLs, not public containers.
+- The route planner sends a rider's stops to FOSSGIS's public Valhalla server,
+  from the API and without the rider's name, account or IP address; nothing of a
+  plan is stored. `ROUTING_URL` can redirect them only to a loopback host, and an HTTP
+  redirect is refused.
 - User text (tour names and descriptions, profile names) is stored as typed,
   only trimmed (#574). XSS is prevented where it is shown: the page writes it
   through `textContent` or `value`, and the frontend ESLint config fails on every

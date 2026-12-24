@@ -3,11 +3,14 @@
 // Every route the host registers under /api/v1/, as the authorization matrix calls it; test/unit
 // keeps it complete and holds each unversioned alias to the same handler (#579).
 
+const { PLANNABLE_STOPS } = require('./routingStub');
+
 const PUBLIC_ENDPOINTS = [{ method: 'GET', route: 'health' }];
 
 /**
  * `send(api, target)` makes the call as whoever `api` is, aimed at `target`'s tour, image and photo.
- * Each write would change the target visibly if it got through.
+ * Each write would change the target visibly if it got through, but for `routes/plan`, which stores
+ * nothing.
  */
 const AUTHENTICATED_ENDPOINTS = [
   { method: 'GET', route: 'tours', send: (api) => api.request('/tours') },
@@ -53,6 +56,15 @@ const AUTHENTICATED_ENDPOINTS = [
     route: 'me',
     send: (api) =>
       api.sendJson('/me', { method: 'PATCH', body: { name: 'Renamed by the wrong caller' } }),
+  },
+  {
+    method: 'POST',
+    route: 'routes/plan',
+    send: (api) =>
+      api.sendJson('/routes/plan', {
+        method: 'POST',
+        body: { stops: PLANNABLE_STOPS, motorwayKm: 0, curvy: false, roundTrip: false },
+      }),
   },
   { method: 'GET', route: 'me/export', send: (api) => api.request('/me/export') },
   {
