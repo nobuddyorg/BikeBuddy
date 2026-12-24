@@ -183,6 +183,9 @@ function wireMapExpand() {
     });
     if (intoDetail) moveMapIntoDetailPanel();
     dom.setVisible(dom.mobileMapButton, showFab);
+    // The pressed button is hidden or moved now; the other one is the way back.
+    const showsMapButton = showFab && isMobileLayout();
+    (showsMapButton ? dom.mobileMapButton : dom.mapExpandButton).focus();
     refreshMapSize();
     if (!expanded) releaseLayer(closeMobileMap);
     else if (isMobileLayout()) pushLayer(closeMobileMap);
@@ -242,7 +245,10 @@ function wireModals() {
   dom.lightboxRetryButton.addEventListener('click', retryLightboxImage);
 }
 
+const isPhoneMapOpen = () => isMobileLayout() && dom.appLayout.classList.contains('map-expanded');
+
 function handleEscape(openModalElement) {
+  if (!openModalElement && isPhoneMapOpen()) return dom.mapExpandButton.click();
   if (!openModalElement) return escapePlanner();
   if (openModalElement === dom.lightboxModal) return closeLightbox();
   if (openModalElement === dom.confirmModal) return cancelConfirm();

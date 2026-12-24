@@ -64,6 +64,48 @@ staticTest.describe('on a phone', () => {
 
     await expect(page).toHaveURL('about:blank');
   });
+
+  for (const closeKey of ['Enter', 'Escape']) {
+    staticTest(`the keyboard follows the map, closed by ${closeKey}`, async ({ on, page }) => {
+      await page.goto('/');
+      const { mobileMapFab, mapExpand } = on(page).main.locators.buttons;
+      await mobileMapFab.focus();
+      await page.keyboard.press('Enter');
+      await expect(mapExpand).toBeFocused();
+
+      await page.keyboard.press(closeKey);
+
+      await expect(on(page).map()).toBeHidden();
+      await expect(mobileMapFab).toBeFocused();
+    });
+  }
+
+  staticTest('Escape on the enlarged map of a tour returns to the tour', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alpine Loop').do.click();
+    const { mapExpand } = on(page).main.locators.buttons;
+    await mapExpand.focus();
+    await page.keyboard.press('Enter');
+    await expect(mapExpand).toBeFocused();
+
+    await page.keyboard.press('Escape');
+
+    await expect(on(page).detail()).toBeVisible();
+    await expect(mapExpand).toBeFocused();
+  });
+
+  staticTest('Escape closes a dialog on the map before the map', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).main.do.openMobileMap();
+    await on(page).main.do.openHelp();
+
+    await page.keyboard.press('Escape');
+    await expect(on(page).modal.help()).toBeHidden();
+    await expect(on(page).map()).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(on(page).map()).toBeHidden();
+  });
 });
 
 staticTest('on a desktop the expanded map offers to restore the panels', async ({ on, page }) => {
@@ -76,4 +118,7 @@ staticTest('on a desktop the expanded map offers to restore the panels', async (
 
   await expect(control).toHaveAccessibleName('Restore panels');
   expect(await iconOf(control)).toBe('icons.svg#collapse');
+
+  await page.keyboard.press('Escape');
+  await expect(control).toHaveAccessibleName('Restore panels');
 });

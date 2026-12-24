@@ -96,3 +96,24 @@ staticTest.describe('from the keyboard', () => {
     },
   );
 });
+
+// Also a desktop window at 200 % zoom.
+staticTest.describe('from the keyboard in the phone layout', () => {
+  staticTest.use({ viewport: { width: 390, height: 844 } });
+
+  staticTest('the list behind an open tour is out of reach', async ({ on, page }) => {
+    await page.goto('/');
+    const row = on(page).list.row('Alpine Loop').locators.content;
+    await row.focus();
+    await page.keyboard.press('Enter');
+    await expect(on(page).detail.locators.name).toBeFocused();
+    await expect(on(page).main.locators.sidebar.getByRole('button')).toHaveCount(0);
+
+    await on(page).main.locators.buttons.profile.focus();
+    await page.keyboard.press('Tab');
+    await expect(on(page).detail().locator(':focus')).toHaveCount(1);
+
+    await on(page).detail.do.close();
+    await expect(row).toBeFocused();
+  });
+});

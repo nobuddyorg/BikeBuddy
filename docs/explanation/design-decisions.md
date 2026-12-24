@@ -277,7 +277,12 @@ which the number of tours per rider bounds.
 - Open dialogs form a stack: Escape, the focus trap and returning focus act on
   the one on top (profile → delete account, lightbox → confirm). A menu that
   uses Escape to close marks the key handled, so its dialog stays open. When
-  the session ends, the whole stack closes the same way.
+  the session ends, the whole stack closes the same way. With no dialog open,
+  Escape closes the phone's full-screen map, and the focus goes back to the
+  button that opened it.
+- In the phone layout, also at 200 % zoom on a desktop, an open tour covers the
+  list. The list is then `visibility: hidden`, so neither Tab nor a screen
+  reader enters it, and it keeps its scroll position.
 - A malformed `#/tour/` link opens no tour, and blocked storage costs only the
   saved line style and language, never startup.
 - Deletes are undoable: the DELETE is deferred behind an undo toast for six

@@ -21,6 +21,11 @@
     overflow-y: hidden;
   }
 
+  /* Covered by the open tour, the list must not take the focus or be read out. */
+  .app-layout:has(.detail-panel:not(.hidden)) .sidebar {
+    visibility: hidden;
+  }
+
   .app-layout {
     /* Scrolled to the end, the map button covers no row. */
     padding-bottom: 84px;
