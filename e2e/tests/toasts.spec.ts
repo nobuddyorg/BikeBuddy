@@ -85,6 +85,23 @@ staticTest.describe('an error toast', () => {
     await on(page).main.do.dismissToast();
     await expect(on(page).main.locators.alerts).toHaveCount(0);
   });
+
+  staticTest('shows once, however often the same thing fails', async ({ on, page }) => {
+    await page.route('**/api/v1/tours/*', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+    );
+    await page.goto('/');
+    await on(page).list.row('Alps crossing').do.click();
+    const { alerts } = on(page).main.locators;
+    await expect(alerts).toHaveCount(1);
+    const first = await alerts.elementHandle();
+
+    await on(page).list.row('Lake loop').do.click();
+
+    // A new element, which a screen reader reads out again.
+    await expect.poll(() => first?.evaluate((element) => element.isConnected)).toBe(false);
+    await expect(alerts).toHaveCount(1);
+  });
 });
 
 staticTest.describe('on a phone', () => {

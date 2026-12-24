@@ -15,6 +15,9 @@ const clock = {
 
 const noop = () => {};
 
+// How to remove each error that is on screen, by its message.
+const shownErrors = new Map();
+
 function createButton({ className, testId, label, onClick }) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -81,6 +84,8 @@ export function toast(
   message,
   { type = 'info', durationMs = DURATION_MS[type], action, onHold = noop, onRelease = noop } = {},
 ) {
+  // A repeated failure replaces its message: a pile of them covers the button to try again.
+  if (type === 'error') shownErrors.get(message)?.();
   const toastElement = document.createElement('div');
   toastElement.className = `toast toast-${type}`;
   toastElement.setAttribute('role', type === 'error' ? 'alert' : 'status');
@@ -91,7 +96,9 @@ export function toast(
     timer.cancel();
     releaseHolds();
     toastElement.remove();
+    if (shownErrors.get(message) === remove) shownErrors.delete(message);
   }
+  if (type === 'error') shownErrors.set(message, remove);
 
   const text = document.createElement('span');
   text.className = 'toast-message';
