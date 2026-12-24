@@ -216,6 +216,12 @@ and compute:
   get up to N times that; `maximum_instance_count` (2) bounds N. A shared
   store (Cosmos, Redis) would make it exact at a cost per upload that this
   scale does not need.
+- **2 GB of uploads at once, then 1 GB a day** per rider, counted by a second
+  bucket in the same place: the GPX files and resized photos about to be
+  stored. The 5 GB count only what is there now, while a deleted file is billed
+  until its soft delete ends (14 days, #541), so uploading and deleting in turn
+  would escape them. A history of hundreds of tours with photos still fits. The
+  refusal is the upload limit's (`429 errors.rateLimited`).
 - The platform ceiling: at most 2 Flex instances, and a budget that stops the
   Function App once the month's actual spend reaches it
   ([infrastructure.md](../how-to/infrastructure.md#budget-stop)).

@@ -5,12 +5,17 @@ const { ERROR_KEYS } = require('./http');
 
 // A tour with its 20 photos is 21 uploads: five of those an hour, then one every 36 seconds.
 const UPLOADS_PER_HOUR = 100;
+// Deleted uploads leave the storage limit, but are billed for 14 more days: 2 GB at once, enough
+// to import a long ride history, then 1 GB a day.
+const UPLOAD_BYTES_AT_ONCE = 2 * 1024 ** 3;
+const UPLOAD_BYTES_PER_DAY = 1024 ** 3;
 // Every moved stop plans again: a burst of 60, then one every 30 seconds.
 const ROUTE_PLAN_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
 // Every search and every named stop asks once: a burst of 60, then one every 30 seconds.
 const PLACE_LOOKUP_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 // Past this many riders in one instance, the least recently seen is forgotten (a full bucket).
 const MAX_TRACKED_KEYS = 10000;
 
@@ -24,25 +29,27 @@ function createRateLimiter({ capacity, refillIntervalMs, maxKeys = MAX_TRACKED_K
   const buckets = new Map();
 
   /**
-   * Spends one token of `key`'s bucket at `nowMs`.
+   * Spends `cost` tokens of `key`'s bucket at `nowMs`, or none if it holds fewer.
    *
+   * @param {string} key
+   * @param {{ nowMs: number, cost?: number }} spending
    * @returns {{ allowed: true } | { allowed: false, retryAfterSeconds: number }}
    */
-  function take(key, nowMs) {
+  function take(key, { nowMs, cost = 1 }) {
     const bucket = buckets.get(key) ?? { tokens: capacity, updatedAt: nowMs };
     const tokens = Math.min(
       capacity,
       bucket.tokens + (nowMs - bucket.updatedAt) / refillIntervalMs,
     );
     buckets.delete(key);
-    if (tokens < 1) {
+    if (tokens < cost) {
       buckets.set(key, { tokens, updatedAt: nowMs });
       return {
         allowed: false,
-        retryAfterSeconds: Math.ceil(((1 - tokens) * refillIntervalMs) / 1000),
+        retryAfterSeconds: Math.ceil(((cost - tokens) * refillIntervalMs) / 1000),
       };
     }
-    buckets.set(key, { tokens: tokens - 1, updatedAt: nowMs });
+    buckets.set(key, { tokens: tokens - cost, updatedAt: nowMs });
     if (buckets.size > maxKeys) buckets.delete(buckets.keys().next().value);
     return { allowed: true };
   }
@@ -66,12 +73,25 @@ function uploadRateLimits(environment) {
 }
 
 /**
+ * The upload allowance in bytes, which grows with the upload budget where a local stack raises it.
+ *
+ * @param {Record<string, string | undefined>} environment
+ */
+function uploadByteLimits(environment) {
+  const scale = uploadRateLimits(environment).capacity / UPLOADS_PER_HOUR;
+  return {
+    capacity: UPLOAD_BYTES_AT_ONCE * scale,
+    refillIntervalMs: DAY_MS / (UPLOAD_BYTES_PER_DAY * scale),
+  };
+}
+
+/**
  * @param {{ take: ReturnType<typeof createRateLimiter>['take'] }} limiter
- * @param {{ userId: string, now: Date, errorKey?: string }} request
+ * @param {{ userId: string, now: Date, cost?: number, errorKey?: string }} request
  * @returns {object | null} the 429 to send, or null to carry on
  */
-function refuseOverRate(limiter, { userId, now, errorKey = ERROR_KEYS.rateLimited }) {
-  const outcome = limiter.take(userId, now.getTime());
+function refuseOverRate(limiter, { userId, now, cost = 1, errorKey = ERROR_KEYS.rateLimited }) {
+  const outcome = limiter.take(userId, { nowMs: now.getTime(), cost });
   if (outcome.allowed) return null;
   return {
     status: 429,
@@ -86,5 +106,6 @@ module.exports = {
   PLACE_LOOKUP_LIMITS,
   createRateLimiter,
   uploadRateLimits,
+  uploadByteLimits,
   refuseOverRate,
 };

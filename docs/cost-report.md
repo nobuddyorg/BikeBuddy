@@ -93,8 +93,10 @@ originals are never kept, so a few hundred photos and GPX files come to a few
 hundred MB. They are served through short-lived SAS URLs, never a public
 container. Soft delete and versioning (#541) bill deleted and
 overwritten blobs at the same rate for their 14 days; the blobs are written
-once, so that is a small multiple of what users delete. Cosmos continuous
-backup at the 7-day tier carries no backup-storage charge.
+once, so that is a small multiple of what users delete. One rider can add at most
+2 GB at once and 1 GB a day per instance, whatever is deleted in between: about
+32 GB over 14 days on two instances, under €1 a month (calculated). Cosmos
+continuous backup at the 7-day tier carries no backup-storage charge.
 
 ### Monitoring — ~€0–1
 
@@ -134,7 +136,7 @@ resized images stay far below this.
 | Storing original full-size images                               | Avoided   | `sharp` resize to ≤ 2000 px before upload                     |
 | Returning `heatmapData` in the tour list → RU + egress          | Avoided   | List omits it; detail and the budgeted map endpoint return it |
 | Public blob containers / unbounded reads                        | Avoided   | Private containers + short-lived SAS URLs                     |
-| One self-registered account driving unbounded volume            | **Fixed** | 1,000 tours / 5 GB per rider, 100 uploads/hour (#549)         |
+| One self-registered account driving unbounded volume            | **Fixed** | Per rider: 1,000 tours, 5 GB, 100 uploads/h, 1 GB/day (#549)  |
 | GRS replication (2× storage cost)                               | Avoided   | LRS                                                           |
 
 ---

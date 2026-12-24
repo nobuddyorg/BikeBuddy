@@ -4,6 +4,7 @@ const {
   currentTime,
   newId,
   uploadRateLimiter,
+  uploadByteLimiter,
   routePlanRateLimiter,
   placeLookupRateLimiter,
   ridersPlanning,
@@ -26,14 +27,26 @@ describe('system', () => {
 
   it('holds one upload budget per rider for this instance', () => {
     const rider = `rider-${newId()}`;
-    const outcome = uploadRateLimiter.take(rider, Date.now());
+    const outcome = uploadRateLimiter.take(rider, { nowMs: Date.now() });
     expect(outcome).toEqual({ allowed: true });
+  });
+
+  it('holds an allowance of 2 GB of uploads per rider for this instance', () => {
+    const rider = `rider-${newId()}`;
+    const nowMs = Date.now();
+
+    expect(uploadByteLimiter.take(rider, { nowMs, cost: 2 * 1024 ** 3 })).toEqual({
+      allowed: true,
+    });
+    expect(uploadByteLimiter.take(rider, { nowMs }).allowed).toBe(false);
   });
 
   it('holds a budget of 60 planned routes per rider for this instance', () => {
     const rider = `rider-${newId()}`;
     const now = Date.now();
-    const outcomes = Array.from({ length: 61 }, () => routePlanRateLimiter.take(rider, now));
+    const outcomes = Array.from({ length: 61 }, () =>
+      routePlanRateLimiter.take(rider, { nowMs: now }),
+    );
 
     expect(outcomes.filter(({ allowed }) => allowed)).toHaveLength(60);
     expect(outcomes.at(-1).allowed).toBe(false);
@@ -42,8 +55,10 @@ describe('system', () => {
   it('holds a budget of 60 place lookups per rider, apart from the planned routes', () => {
     const rider = `rider-${newId()}`;
     const now = Date.now();
-    routePlanRateLimiter.take(rider, now);
-    const outcomes = Array.from({ length: 61 }, () => placeLookupRateLimiter.take(rider, now));
+    routePlanRateLimiter.take(rider, { nowMs: now });
+    const outcomes = Array.from({ length: 61 }, () =>
+      placeLookupRateLimiter.take(rider, { nowMs: now }),
+    );
 
     expect(outcomes.filter(({ allowed }) => allowed)).toHaveLength(60);
     expect(outcomes.at(-1).allowed).toBe(false);

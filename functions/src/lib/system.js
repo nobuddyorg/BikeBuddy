@@ -7,6 +7,7 @@ const { createNominatimClient, placesSwitchedOff } = require('./nominatim');
 const {
   createRateLimiter,
   uploadRateLimits,
+  uploadByteLimits,
   ROUTE_PLAN_LIMITS,
   PLACE_LOOKUP_LIMITS,
 } = require('./rateLimit');
@@ -19,6 +20,7 @@ const newId = () => randomUUID();
 
 // One upload budget for tour and photo uploads, shared by both handlers in this instance (#549).
 const uploadRateLimiter = createRateLimiter(uploadRateLimits(process.env));
+const uploadByteLimiter = createRateLimiter(uploadByteLimits(process.env));
 
 const routePlanRateLimiter = createRateLimiter(ROUTE_PLAN_LIMITS);
 
@@ -41,6 +43,7 @@ module.exports = {
   currentTime,
   newId,
   uploadRateLimiter,
+  uploadByteLimiter,
   routePlanRateLimiter,
   routing,
   placeLookupRateLimiter,

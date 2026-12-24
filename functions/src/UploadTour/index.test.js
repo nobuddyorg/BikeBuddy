@@ -1,6 +1,7 @@
 'use strict';
 
 const { uploadTour } = require('./index');
+const { createRateLimiter } = require('../lib/rateLimit');
 const {
   fakeToursContainer,
   fakeTracksContainer,
@@ -51,6 +52,7 @@ function setUp({
   queued = [],
   documents = [],
   rateLimiter = ALLOW_ALL,
+  byteLimiter = ALLOW_ALL,
 } = {}) {
   const tours = fakeToursContainer(documents);
   const tracks = fakeTracksContainer();
@@ -68,6 +70,7 @@ function setUp({
         parseFile,
         ...(parseTrack && { parseTrack }),
         rateLimiter,
+        byteLimiter,
         newId: idsInOrder(TOUR_ID),
         now: fixedClock,
       },
@@ -436,7 +439,7 @@ describe('POST /api/v1/tours (and /api/tours/upload)', () => {
         headers: { 'Retry-After': '36' },
         jsonBody: { error: 'errors.rateLimited' },
       });
-      expect(rateLimiter.take).toHaveBeenCalledWith('u1', NOW.getTime());
+      expect(rateLimiter.take).toHaveBeenCalledWith('u1', { nowMs: NOW.getTime(), cost: 1 });
       expect(parseFile).not.toHaveBeenCalled();
       expect([...tours.calls, ...gpx.calls]).toEqual([]);
     });
@@ -464,6 +467,35 @@ describe('POST /api/v1/tours (and /api/tours/upload)', () => {
         status: 400,
         jsonBody: { error: 'errors.storageLimit' },
       });
+    });
+
+    // A deleted tour leaves the storage limit at once, but is billed until the soft delete ends.
+    it('counts the bytes of an upload per rider and refuses it before parsing past the allowance', async () => {
+      const byteLimiter = createRateLimiter({
+        capacity: Buffer.byteLength(GPX),
+        refillIntervalMs: 1000,
+      });
+      const parseTrack = vi.fn();
+      const { run: runFirst } = setUp({ byteLimiter });
+      const { tours, gpx, run: runSecond } = setUp({ byteLimiter, parseTrack });
+
+      expect((await runFirst()).status).toBe(201);
+      expect(await runSecond()).toEqual({
+        status: 429,
+        headers: { 'Retry-After': String(Buffer.byteLength(GPX)) },
+        jsonBody: { error: 'errors.rateLimited' },
+      });
+      expect(parseTrack).not.toHaveBeenCalled();
+      expect(tours.all()).toEqual([]);
+      expect(gpx.calls).toEqual([]);
+    });
+
+    it('takes nothing off the allowance for a tour the storage limit refuses', async () => {
+      const byteLimiter = { take: vi.fn(() => ({ allowed: true })) };
+      const { run } = setUp({ documents: [storedTour(1, 5 * GIGABYTE)], byteLimiter });
+
+      expect((await run()).status).toBe(400);
+      expect(byteLimiter.take).not.toHaveBeenCalled();
     });
 
     it("never counts another rider's tours", async () => {

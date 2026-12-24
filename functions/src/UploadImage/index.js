@@ -134,6 +134,7 @@ async function uploadImage(
     resize = resizeVariants,
     readGps = extractGps,
     rateLimiter = system.uploadRateLimiter,
+    byteLimiter = system.uploadByteLimiter,
     newId = system.newId,
     now = system.currentTime,
   } = {},
@@ -158,6 +159,8 @@ async function uploadImage(
   const bytes = variants.full.length + variants.thumbnail.length;
   const overQuota = await refuseOverQuota({ userId, toursContainer, adding: { tours: 0, bytes } });
   if (overQuota) return overQuota;
+  const overAllowance = refuseOverRate(byteLimiter, { userId, now: now(), cost: bytes });
+  if (overAllowance) return overAllowance;
   const imageId = newId();
   const blobName = imageBlobName({ userId, tourId: tour.id, imageId });
   const container = await imagesContainer();

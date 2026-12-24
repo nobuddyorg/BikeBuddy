@@ -2,6 +2,7 @@
 
 const sharp = require('sharp');
 const { uploadImage } = require('./index');
+const { createRateLimiter } = require('../lib/rateLimit');
 const { fakeToursContainer, cosmosError } = require('../../test/fakes/cosmosContainer');
 const { fakeImagesContainer } = require('../../test/fakes/blobContainer');
 const {
@@ -58,6 +59,7 @@ function setUp({
         resize: async () => ({ full: FULL, thumbnail: THUMBNAIL }),
         readGps: async () => null,
         rateLimiter: { take: () => ({ allowed: true }) },
+        byteLimiter: { take: () => ({ allowed: true }) },
         newId: idsInOrder(IMAGE_ID),
         now: fixedClock,
         ...overrides,
@@ -363,7 +365,7 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
         headers: { 'Retry-After': '5' },
         jsonBody: { error: 'errors.rateLimited' },
       });
-      expect(rateLimiter.take).toHaveBeenCalledWith('u1', NOW.getTime());
+      expect(rateLimiter.take).toHaveBeenCalledWith('u1', { nowMs: NOW.getTime(), cost: 1 });
       expect(parseFile).not.toHaveBeenCalled();
       expect(images.calls).toEqual([]);
       expect(storedImages()).toEqual([]);
@@ -389,6 +391,37 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
       });
       expect(overflowing.images.calls).toEqual([]);
       expect(overflowing.storedImages()).toEqual([]);
+    });
+
+    // Deleted photos leave the storage limit at once, but are billed until the soft delete ends.
+    it('counts the bytes of stored photos per rider, storing nothing past the allowance', async () => {
+      const byteLimiter = createRateLimiter({
+        capacity: 2 * STORED_BYTES,
+        refillIntervalMs: 1000,
+      });
+      const { images, run, storedImages } = setUp({
+        byteLimiter,
+        newId: idsInOrder(IMAGE_ID, OTHER_TOUR_ID),
+      });
+      expect((await run()).status).toBe(201);
+      expect((await run()).status).toBe(201);
+      const callsBefore = images.calls.length;
+
+      expect(await run()).toEqual({
+        status: 429,
+        headers: { 'Retry-After': String(STORED_BYTES) },
+        jsonBody: { error: 'errors.rateLimited' },
+      });
+      expect(images.calls).toHaveLength(callsBefore);
+      expect(storedImages()).toHaveLength(2);
+    });
+
+    it('takes nothing off the allowance for a photo the storage limit refuses', async () => {
+      const byteLimiter = { take: vi.fn(() => ({ allowed: true })) };
+      const { run } = setUp({ documents: [{ ...TOUR, gpxBytes: 5 * GIGABYTE }], byteLimiter });
+
+      expect((await run()).status).toBe(400);
+      expect(byteLimiter.take).not.toHaveBeenCalled();
     });
 
     it('lets a photo onto a rider at the tour limit', async () => {
