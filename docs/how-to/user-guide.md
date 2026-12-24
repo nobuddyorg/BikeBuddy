@@ -120,6 +120,12 @@ elevation loss, and the lowest and highest point. A stat the GPX can't give,
 such as elevation from a file without heights, shows as **—**; the extra stats
 appear only when the tour has them.
 
+## See your statistics
+
+Click the statistics button beside the sort menu to see your total distance and
+number of rides, the distance of this year and last year, your average ride, and
+the distance and rides of each year. **Longest ride** opens that tour.
+
 ## Photos
 
 1. Open a tour (click it) to reveal the detail panel.
