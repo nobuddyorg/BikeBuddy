@@ -348,7 +348,7 @@
   "privacy.retentionBackups": "Backups can hold deleted data a little longer: the database keeps 7 days of backups, and deleted files stay recoverable for 14 days.",
   "privacy.retentionLogs": "Technical logs are kept only as long as the hosting services need them to run the service.",
   "privacy.browserHeading": "What is stored in your browser",
-  "privacy.browserText": "BikeBuddy keeps your sign-in session, your language and your map line style in your browser's local storage, so they survive a reload, and caches the app's files so it starts faster. If your session ends while a route plan is unsaved, it keeps the plan in this browser tab until you sign in again or close the tab. It sets no tracking cookies.",
+  "privacy.browserText": "BikeBuddy keeps your sign-in session, your language and your map line style in your browser's local storage, so they survive a reload, and caches the app's files so it starts faster. It keeps an unsaved route plan in this browser tab, so the plan survives a reload or the end of your session; it is gone once you sign out or close the tab. It sets no tracking cookies.",
   "privacy.rightsHeading": "Your rights",
   "privacy.rightsText": "You can see and correct your data in the app, download all of it and delete your account in your profile. You also have the right of access, rectification, erasure, restriction of processing, data portability and objection, and you can lodge a complaint with a data protection supervisory authority. For anything else, write to the contact above."
 }

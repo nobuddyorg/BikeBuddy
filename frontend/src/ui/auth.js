@@ -14,13 +14,7 @@ import {
 import { initials } from '../lib/format.js';
 import { clearRouteLayer } from './routes.js';
 import { clearPins } from './pins.js';
-import {
-  discardPlan,
-  discardSavedPlan,
-  keepDraftSignedOut,
-  keepUnsavedDraft,
-  resumeKeptDraft,
-} from './planner.js';
+import { discardPlan, discardSavedPlan, keepUnsavedDraft, resumeKeptDraft } from './planner.js';
 import { renderSidebar, loadTours } from './sidebar.js';
 import { clearSelection } from './selectMode.js';
 import { closeAllModals } from './modal.js';
@@ -69,11 +63,7 @@ const SYNTHETIC_USER = {
 
 // One-way: a user without a saved language keeps the active one until choosing in settings.
 function applyProfile(user) {
-  if (user.language && user.language !== i18n.getLocale()) {
-    // Loads the page anew, which brings an unsaved plan back.
-    keepUnsavedDraft();
-    i18n.setLanguage(user.language);
-  }
+  if (user.language && user.language !== i18n.getLocale()) i18n.setLanguage(user.language);
 }
 
 async function devSignIn() {
@@ -211,7 +201,6 @@ function endLapsedSession() {
 }
 
 export async function signIn() {
-  keepDraftSignedOut();
   if (AUTH_CONFIG.useDevAuth) {
     localStorage.removeItem(DEV_SIGNED_OUT_KEY);
     await devSignIn();

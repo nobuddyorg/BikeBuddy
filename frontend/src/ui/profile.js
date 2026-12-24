@@ -4,7 +4,6 @@ import { parseErrorMessage } from '../lib/upload.js';
 import { state } from './state.js';
 import { apiRequest } from './api.js';
 import { refreshUser, renderNavAuth, endLocalSession } from './auth.js';
-import { mayDropPlan } from './planner.js';
 import { toast } from './toast.js';
 import { openModal, closeModal } from './modal.js';
 import {
@@ -94,7 +93,6 @@ export async function saveProfileName(event) {
 
 // Persisted first: setLanguage reloads the page, so nothing after it runs.
 export async function selectLanguage(code) {
-  if (!(await mayDropPlan())) return;
   const { response, networkError } = await patchMe({ language: code });
   if (networkError) {
     toast(t('errors.network'), { type: 'error' });

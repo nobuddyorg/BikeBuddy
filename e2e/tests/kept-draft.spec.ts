@@ -9,10 +9,12 @@ import {
   loseAnswersToNewPlans,
   messagesIn,
   planRouteFromHere,
+  sentWishes,
   type On,
 } from '../fixtures/planner-journeys';
 
-// A session that ends mid-planning: signing in again leaves the page for Entra and loads it anew.
+// An unsaved plan outlives the page: a reload, a tab the phone dropped, and a session that ends
+// mid-planning, as signing in again leaves the page for Entra and loads it anew.
 
 const english = messagesIn('en');
 
@@ -72,10 +74,101 @@ staticTest('an unsaved new plan is back after signing in', async ({ on, page, pl
   await expect(locators.save.status).toHaveText(english['toast.planSaved']);
   expect(planApi.stored()).toHaveLength(2);
 
-  // Taken out once: an ordinary reload brings nothing back.
+  // Saved now, so a reload brings nothing back.
   await page.reload();
   await expect(on(page).plans.row('Named while signed out')).toHaveCount(1);
   await expect(on(page).planner()).toBeHidden();
+});
+
+staticTest.describe('a reload while signed in', () => {
+  staticTest('brings an unsaved plan back as it was', async ({ on, page, planApi }) => {
+    const { locators } = on(page).planner;
+    await planRouteFromHere(page, on);
+    await on(page).planner.do.limitMotorway(5);
+    await on(page).planner.do.setName('Eifel');
+    await expect(locators.result.root).toBeVisible();
+    const wishes = sentWishes(page);
+
+    await page.reload();
+
+    await expect(locators.stops).toHaveCount(2);
+    await expect(locators.save.name).toHaveValue('Eifel');
+    await expect(locators.motorwayLimit).toHaveValue('5');
+    await expect(locators.result.distance).toBeVisible();
+    expect(await keptPlan(page)).toBeNull();
+    await on(page).planner.do.save();
+    await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+    expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Eifel']);
+    // The route came back with the stops.
+    expect(wishes).toEqual([]);
+  });
+
+  staticTest('leaves a closed plan closed', async ({ on, page }) => {
+    const { locators } = on(page).planner;
+    await planRouteFromHere(page, on);
+    await on(page).planner.do.close();
+
+    await page.reload();
+
+    await expect(locators.buttons.open).toHaveText(english['planner.resume']);
+    await expect(on(page).planner()).toBeHidden();
+    await on(page).planner.do.open();
+    await expect(locators.stops).toHaveCount(2);
+  });
+
+  staticTest('keeps no plan that is stored as it is', async ({ on, page }) => {
+    await on(page).plans.do.open(ALB.name);
+
+    await page.reload();
+
+    await expect(on(page).plans.row(ALB.name)).toHaveCount(1);
+    await expect(on(page).planner()).toBeHidden();
+    await expect(on(page).planner.locators.buttons.open).toHaveText(english['planner.open']);
+  });
+
+  staticTest('shows the plan to no other rider', async ({ on, page }) => {
+    await planRouteFromHere(page, on);
+    await on(page).main.do.forgetLocalSettings();
+    await page.reload();
+    await expect(on(page).main.locators.buttons.login).toBeVisible();
+    expect(await keptPlan(page)).not.toBeNull();
+    entra.userId = '44444444-4444-4444-8444-444444444444';
+
+    await on(page).main.locators.buttons.login.click();
+
+    await expect(on(page).plans.row(ALB.name)).toHaveCount(1);
+    await expect(on(page).planner()).toBeHidden();
+    await expect(on(page).planner.locators.buttons.open).toHaveText(english['planner.open']);
+    expect(await keptPlan(page)).toBeNull();
+  });
+});
+
+staticTest('a hidden page keeps its plan, as a phone may drop it', async ({ on, page }) => {
+  await planRouteFromHere(page, on);
+
+  await on(page).main.do.hidePage();
+  expect(await keptPlan(page)).not.toBeNull();
+
+  await on(page).main.do.showPage();
+  expect(await keptPlan(page)).toBeNull();
+});
+
+staticTest('a plan goes with its account, even behind a hidden page', async ({ on, page }) => {
+  const answer = gate();
+  await page.route('**/api/v1/account', async (route) => {
+    await answer.opened;
+    return route.fulfill({ status: 204 });
+  });
+  await planRouteFromHere(page, on);
+  await on(page).main.do.openProfile();
+  await on(page).modal.profile.do.deleteAccount();
+  await on(page).main.do.hidePage();
+  expect(await keptPlan(page)).not.toBeNull();
+
+  answer.open();
+
+  await expect(on(page).main.locators.buttons.login).toBeVisible();
+  await expect.poll(() => keptPlan(page)).toBeNull();
 });
 
 staticTest.describe('with an answer that got lost before', () => {

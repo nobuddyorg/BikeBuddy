@@ -8,7 +8,7 @@ let riderId = '';
 // Dev auth has no Entra account.
 const idOf = (user) => user.accountId ?? user.id;
 
-/** Keeps an unsaved plan for its rider's next sign-in, which loads the page anew; null keeps none. */
+/** Keeps an unsaved plan for its rider's next load of the page in this tab; null keeps none. */
 export function keepDraft(draft) {
   if (state.user) riderId = idOf(state.user);
   try {
@@ -30,4 +30,20 @@ export function takeDraft() {
   if (!kept) return null;
   keepDraft(null);
   return kept.riderId === idOf(state.user) ? kept.draft : null;
+}
+
+/**
+ * Keeps the plan while the page is out of sight, as a phone may drop it then, and when it goes.
+ *
+ * @param {() => object | null} unsavedDraft null without unsaved changes
+ */
+export function keepDraftWhileAway(unsavedDraft) {
+  const keep = (draft) => {
+    // Neither: what was kept when the session ended waits for the sign-in.
+    if (state.user || state.planning) keepDraft(draft && { ...draft, closed: !state.planning });
+  };
+  window.addEventListener('pagehide', () => keep(unsavedDraft()));
+  document.addEventListener('visibilitychange', () => {
+    keep(document.visibilityState === 'hidden' ? unsavedDraft() : null);
+  });
 }

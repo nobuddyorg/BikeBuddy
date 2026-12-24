@@ -56,7 +56,7 @@ import { renderPins } from './ui/pins.js';
 import { renderPlans, setupPlanList } from './ui/planList.js';
 import { setupListControls } from './ui/listControls.js';
 import { setupSidebarTabs } from './ui/sidebarTabs.js';
-import { escapePlanner, mayDropPlan, setupPlanner } from './ui/planner.js';
+import { escapePlanner, setupPlanner } from './ui/planner.js';
 import { debounce } from './lib/debounce.js';
 import { mapExpandControl, mapExpandTransition } from './lib/layout.js';
 import {
@@ -203,9 +203,7 @@ function wireMapExpand() {
 
 function wireModals() {
   dom.helpButton.addEventListener('click', () => openModal(dom.helpModal));
-  dom.brandReloadButton.addEventListener('click', async () => {
-    if (await mayDropPlan()) window.location.reload();
-  });
+  dom.brandReloadButton.addEventListener('click', () => window.location.reload());
   wireModalClose({
     modal: dom.helpModal,
     closeButton: dom.closeHelpButton,

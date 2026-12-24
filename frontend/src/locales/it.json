@@ -348,7 +348,7 @@
   "privacy.retentionBackups": "I backup possono contenere dati eliminati per un po' più di tempo: il database conserva 7 giorni di backup e i file eliminati restano recuperabili per 14 giorni.",
   "privacy.retentionLogs": "I log tecnici vengono conservati solo per il tempo necessario ai servizi di hosting per funzionare.",
   "privacy.browserHeading": "Cosa viene salvato nel tuo browser",
-  "privacy.browserText": "BikeBuddy salva la tua sessione di accesso, la tua lingua e lo stile delle linee della mappa nella memoria locale del browser, così restano dopo un ricaricamento, e mette in cache i file dell'app perché si avvii più in fretta. Se la tua sessione termina mentre un percorso non è ancora salvato, conserva il percorso in questa scheda del browser finché non accedi di nuovo o chiudi la scheda. Non usa cookie di tracciamento.",
+  "privacy.browserText": "BikeBuddy salva la tua sessione di accesso, la tua lingua e lo stile delle linee della mappa nella memoria locale del browser, così restano dopo un ricaricamento, e mette in cache i file dell'app perché si avvii più in fretta. Conserva un percorso non ancora salvato in questa scheda del browser, così resta dopo un ricaricamento o la fine della sessione; sparisce appena esci dall'account o chiudi la scheda. Non usa cookie di tracciamento.",
   "privacy.rightsHeading": "I tuoi diritti",
   "privacy.rightsText": "Puoi vedere e correggere i tuoi dati nell'app, scaricarli tutti ed eliminare il tuo account dal tuo profilo. Hai anche il diritto di accesso, rettifica, cancellazione, limitazione del trattamento, portabilità e opposizione, e puoi presentare un reclamo a un'autorità di controllo per la protezione dei dati. Per qualsiasi altra cosa, scrivi al contatto indicato sopra."
 }

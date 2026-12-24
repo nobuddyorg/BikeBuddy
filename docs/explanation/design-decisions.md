@@ -450,11 +450,16 @@ downloads as GPX and can be saved as a plan.
   (its `updatedAt` is still its `createdAt`). Otherwise it is the conflict above. The
   id counts within the caller's partition only, which comes from the token, so one
   that another rider already uses neither reaches nor reveals their plan.
-- **An unsaved plan outlives an expired session** (`ui/keptDraft.js`). Signing in
-  again loads the page anew, so the plan waits in `sessionStorage` with its
-  Entra account id: it is gone with the tab, taken out as soon as someone signs in,
-  before anything loads, and shown only to the same rider. A reload while signed in
-  keeps nothing.
+- **An unsaved plan outlives the page** (`ui/keptDraft.js`). Signing in again after
+  the session expired loads the page anew, and so do a reload, a change of the
+  language and a phone that dropped the tab in the background. So the plan waits in
+  `sessionStorage` with its Entra account id: it is gone with the tab, taken out as
+  soon as someone is signed in, before anything loads, and shown only to the same
+  rider. It is written when the page goes and while it is hidden, since a phone
+  gives no other sign before dropping it; back on screen it is removed again.
+  Therefore neither the logo's reload nor the language asks about unsaved changes.
+  A plan that is stored as it is, an empty one, and any plan after signing out or
+  deleting the account are not kept.
 - **From plan to tour.** The API has no operation for it. The browser uploads the
   recorded GPX, or for **Mark as ridden** the plan's own, through the unchanged
   `POST /tours`, and deletes the plan after that succeeded. A failure in between

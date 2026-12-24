@@ -348,7 +348,7 @@
   "privacy.retentionBackups": "Back-ups kunnen verwijderde gegevens iets langer bevatten: de database bewaart 7 dagen aan back-ups en verwijderde bestanden blijven 14 dagen herstelbaar.",
   "privacy.retentionLogs": "Technische logboeken worden alleen bewaard zolang de hostingdiensten ze nodig hebben om te draaien.",
   "privacy.browserHeading": "Wat er in je browser wordt opgeslagen",
-  "privacy.browserText": "BikeBuddy bewaart je aanmeldsessie, je taal en je lijnstijl voor de kaart in de lokale opslag van je browser, zodat ze na herladen blijven, en slaat de bestanden van de app in de cache op zodat die sneller start. Eindigt je sessie terwijl een routeplan nog niet is opgeslagen, dan bewaart het dat plan in dit browsertabblad tot je je weer aanmeldt of het tabblad sluit. Er worden geen trackingcookies geplaatst.",
+  "privacy.browserText": "BikeBuddy bewaart je aanmeldsessie, je taal en je lijnstijl voor de kaart in de lokale opslag van je browser, zodat ze na herladen blijven, en slaat de bestanden van de app in de cache op zodat die sneller start. Een routeplan dat nog niet is opgeslagen, bewaart het in dit browsertabblad, zodat het na herladen of het einde van je sessie blijft; het is weg zodra je je afmeldt of het tabblad sluit. Er worden geen trackingcookies geplaatst.",
   "privacy.rightsHeading": "Je rechten",
   "privacy.rightsText": "Je kunt je gegevens in de app bekijken en corrigeren, ze allemaal downloaden en je account verwijderen via je profiel. Je hebt ook recht op inzage, rectificatie, wissing, beperking van de verwerking, overdraagbaarheid en bezwaar, en je kunt een klacht indienen bij een toezichthoudende autoriteit voor gegevensbescherming. Voor al het andere schrijf je naar het contact hierboven."
 }

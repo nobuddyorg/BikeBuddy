@@ -38,7 +38,7 @@ import {
   saveState,
 } from './plannerSave.js';
 import { loadPlans } from './planData.js';
-import { keepDraft, takeDraft } from './keptDraft.js';
+import { keepDraft, keepDraftWhileAway, takeDraft } from './keptDraft.js';
 import { confirmDialog } from './confirm.js';
 import { toast } from './toast.js';
 import {
@@ -274,20 +274,20 @@ export async function openPlan(planId) {
   showPoints([...stopPoints(), ...(route?.points ?? [])]);
 }
 
+const unsavedDraft = () => (isUnsaved() ? { ...draft(), ...saveState() } : null);
+
 /** Keeps the plan, on screen or closed, for its rider's next sign-in. */
-export const keepUnsavedDraft = () =>
-  keepDraft(isUnsaved() ? { ...draft(), ...saveState() } : null);
+export const keepUnsavedDraft = () => keepDraft(unsavedDraft());
 
-/** Signed out, the page is left for the sign-in or loaded anew: keeps the plan as it is now. */
-export function keepDraftSignedOut() {
-  if (!state.user && state.planning) keepUnsavedDraft();
-}
-
-/** Opens the plan that was unsaved when its rider's session ended. */
+/** Brings back the plan that was unsaved when the page was left or its rider's session ended. */
 export function resumeKeptDraft() {
   const kept = takeDraft();
   if (!kept || isUnsaved()) return;
   takePlan(kept, kept.saved);
+  if (kept.closed) {
+    keepOnlyUnsaved();
+    return;
+  }
   if (state.planning) renderPlan();
   else openPlanner();
   showPoints([...stopPoints(), ...(route?.points ?? [])]);
@@ -334,8 +334,7 @@ export function escapePlanner() {
   if (!clearSearch()) closePlanner();
 }
 
-// For the next person at this browser, nothing of the plan stays.
-export function discardPlan() {
+function forgetPlan() {
   openingPlanId = '';
   dropPlan();
   stopNaming.forget();
@@ -343,9 +342,15 @@ export function discardPlan() {
   keepOnlyUnsaved();
 }
 
+// For the next person at this browser, nothing of the plan stays.
+export function discardPlan() {
+  keepDraft(null);
+  forgetPlan();
+}
+
 // Unsaved work stays on screen until the rider signs in again.
 export function discardSavedPlan() {
-  if (!state.planning || !isUnsaved()) discardPlan();
+  if (!state.planning || !isUnsaved()) forgetPlan();
 }
 
 function leavePlan() {
@@ -372,7 +377,7 @@ export function setupPlanner() {
     leavePlan,
   });
   setupPlannerSearch({ onPick: addPlace });
-  window.addEventListener('pagehide', keepDraftSignedOut);
+  keepDraftWhileAway(unsavedDraft);
   dom.planRouteButton.addEventListener('click', openPlanner);
   dom.closePlannerButton.addEventListener('click', closePlanner);
   dom.plannerAddCentreButton.addEventListener('click', addMapCentre);
