@@ -410,9 +410,9 @@ downloads as GPX and can be saved as a plan.
   (`ui/listRow.js` builds the rows of both), and each tab's number shows how many
   of its rows a search leaves. A selection belongs to the tab it was made in and
   ends with it. The in-view filter shows with the done tab alone, as plans are not
-  on the map. A failed plan load marks the planned tab,
-  as riders on the other one would not see it. The done tab is named after the
-  rides where "done" alone would mislead: "Ridden" in English, where "Done"
+  on the map. A failed load marks the tab of its list, as riders on the other one
+  would not see it, and hides the number, as 0 would read as no rides at all. The
+  done tab is named after the rides where "done" alone would mislead: "Ridden" in English, where "Done"
   reads as a button; "Completati" and "Concluídos", as "Fatti" and "Feitos" also
   mean facts and deeds; "Erledigt" in German, as "Gefahren" also means dangers.
 - **No backfill.** Plans are a new document type with a version of their own

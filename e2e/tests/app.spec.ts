@@ -1,4 +1,8 @@
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+import { messagesIn } from '../fixtures/planner-journeys';
+import { boxOf } from '../geometry';
+
+const english = messagesIn('en');
 
 const ALPINE = mockTour({ id: '11111111-1111-4111-8111-111111111111', name: 'Alpine Loop' });
 
@@ -54,6 +58,28 @@ staticTest.describe('BikeBuddy static UI', () => {
 
     staticTest.describe('of an account with tours', () => {
       staticTest.use({ mockAccount: { tours: [ALPINE] } });
+
+      staticTest('its tab says so instead of counting none', async ({ on, page }) => {
+        const { done, toursFailedMark } = on(page).tabs.locators;
+        const { count, buttons } = on(page).list.locators;
+        await expect(buttons.retry).toBeVisible();
+        expect((await boxOf(buttons.retry)).height).toBeGreaterThanOrEqual(44);
+
+        await on(page).tabs.do.showPlanned();
+        await expect(toursFailedMark).toBeVisible();
+        await expect(count).toBeHidden();
+        await expect(done).toHaveAccessibleName(
+          `${english['sidebar.tabDone']} ${english['sidebar.loadError']}`,
+        );
+        await on(page).a11y.check('planned tab, tours not loaded');
+
+        load.failing = false;
+        await on(page).tabs.do.showDone();
+        await on(page).list.do.retryLoad();
+
+        await expect(toursFailedMark).toBeHidden();
+        await expect(count).toHaveText('1');
+      });
 
       staticTest('the keyboard goes on in the list', async ({ on, page }) => {
         const { retry } = on(page).list.locators.buttons;

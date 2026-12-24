@@ -196,7 +196,7 @@
           >
             <span data-i18n="sidebar.tabPlanned"></span>
             <span id="plan-count" class="badge hidden"></span>
-            <span id="plans-failed" class="badge plans-failed hidden">
+            <span id="plans-failed" class="badge load-failed hidden">
               <span aria-hidden="true">!</span>
               <span class="visually-hidden" data-i18n="plans.loadError"></span>
             </span>
@@ -211,6 +211,10 @@
           >
             <span data-i18n="sidebar.tabDone"></span>
             <span id="tour-count" class="badge">0</span>
+            <span id="tours-failed" class="badge load-failed hidden">
+              <span aria-hidden="true">!</span>
+              <span class="visually-hidden" data-i18n="sidebar.loadError"></span>
+            </span>
           </button>
         </div>
 
@@ -283,7 +287,7 @@
             <span class="spinner" aria-hidden="true"></span>
             <span data-i18n="plans.loading"></span>
           </div>
-          <div id="plans-load-error" class="empty-state plans-load-error hidden">
+          <div id="plans-load-error" class="empty-state hidden">
             <p data-i18n="plans.loadError"></p>
             <button
               id="btn-retry-plans"

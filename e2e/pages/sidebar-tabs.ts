@@ -16,6 +16,8 @@ interface SidebarTabs {
     planCount: Locator;
     /** Says on the planned tab that the plans did not load. */
     failedMark: Locator;
+    /** The same for the tours on the done tab. */
+    toursFailedMark: Locator;
     panels: {
       planned: Locator;
       done: Locator;
@@ -30,6 +32,7 @@ export function initSidebarTabs(page: Page): SidebarTabs {
     done: page.locator('#tab-done'),
     planCount: page.locator('#plan-count'),
     failedMark: page.locator('#plans-failed'),
+    toursFailedMark: page.locator('#tours-failed'),
     panels: {
       planned: page.locator('#planned-panel'),
       done: page.locator('#done-panel'),

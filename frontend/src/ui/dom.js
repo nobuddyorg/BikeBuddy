@@ -24,6 +24,7 @@ export const doneTab = byId('tab-done');
 export const plannedPanel = byId('planned-panel');
 export const donePanel = byId('done-panel');
 export const tourCountBadge = byId('tour-count');
+export const toursFailedMark = byId('tours-failed');
 export const listStatus = byId('list-status');
 export const selectModeButton = byId('btn-select-mode');
 export const authPrompt = byId('auth-prompt');

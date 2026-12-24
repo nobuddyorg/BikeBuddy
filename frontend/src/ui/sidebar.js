@@ -154,5 +154,5 @@ export function renderSidebar() {
   setVisible(mobileMapButton, hasTours && !appLayout.classList.contains('map-expanded'));
   renderShowAllButton(hasTours);
   renderListControls();
-  renderTourList({ signedIn, loading, hasTours });
+  renderTourList({ signedIn, loading, failed, hasTours });
 }
