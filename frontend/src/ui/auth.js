@@ -247,22 +247,19 @@ export async function endLocalSession() {
   discardPlan();
 }
 
-export async function signOut() {
-  // It may wait a while, and a second click would not.
+// While there is still a token to send them with, or a deleted tour is back at the next sign-in.
+async function sendPendingDeletes() {
+  // A second press would not wait for those already on their way.
   signOutButton.disabled = true;
-  try {
-    await leaveSession();
-  } finally {
-    signOutButton.disabled = false;
-  }
+  await commitAllPending({ waitAtMostMs: SIGN_OUT_COMMIT_WAIT_MS });
+  signOutButton.disabled = false;
 }
 
-async function leaveSession() {
+export async function signOut() {
   forgetSignedIn();
   // Now, as an answer still on its way could end the session first and keep it for a next sign-in.
   discardPlan();
-  // While there is still a token to send them with, or a deleted tour is back at the next sign-in.
-  await commitAllPending({ waitAtMostMs: SIGN_OUT_COMMIT_WAIT_MS });
+  await sendPendingDeletes();
   if (AUTH_CONFIG.useDevAuth) return endLocalSession();
   try {
     await signOutAtProvider();

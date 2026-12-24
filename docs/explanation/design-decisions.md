@@ -244,7 +244,8 @@ which the number of tours per rider bounds.
   "Show all" refits. Photo pin markers persist across renders to avoid flicker.
 - Ticking tours in select mode fits the map to them, except while the in-view
   filter is on: its list follows the map, so a refit would change the list the
-  rider is ticking in.
+  rider is ticking in. For the same reason closing the planner then brings back
+  the view from before planning.
 - Routes draw on one canvas (`preferCanvas`), not an SVG path per tour that is
   re-projected on every zoom. Pin thumbnails load lazily, and pins are grouped
   on a grid, so a zoom compares each pin only with its neighbours (#580).
@@ -283,8 +284,8 @@ which the number of tours per rider bounds.
   that, the tours not sent yet stay. If the session expires instead, an Undo
   still stops the delete, but shows nothing until the rider signs in again. A
   404 counts as deleted (another tab was first), and a tour list reloaded
-  within the window leaves the pending tours out (#559). Still best-effort: a browser killed outright sends nothing, and the
-  server has no soft delete.
+  within the window leaves the pending tours out (#559). Still best-effort: a
+  browser killed outright sends nothing, and the server has no soft delete.
 - Map tiles come from `tile.openstreetmap.org`: keyless, and within the OSMF
   tile usage policy for interactive viewing (attribution shown, a Referer
   sent, nothing prefetched, the service worker never caches tiles). It has no

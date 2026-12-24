@@ -75,13 +75,17 @@ export function releaseLayer(close) {
 /** The open layers, bottom first. */
 export const openLayers = () => [...layerStack];
 
+// The entry Back lands on still shows the URL from before the layer closed, or the filters changed
+// under it. Signed out it stays, so that signing in again opens the same tour.
+function syncUrlAfterBack() {
+  if (state.user) syncUrl();
+}
+
 export function initHistory() {
   window.addEventListener('popstate', () => {
     if (ownBackPending) {
       ownBackPending = false;
-      // The entry Back lands on still shows the URL from before the layer closed. Signed out it stays,
-      // so that signing in again opens the same tour.
-      if (state.user) syncUrl();
+      syncUrlAfterBack();
       matchEntriesToLayers();
       return;
     }
@@ -94,7 +98,6 @@ export function initHistory() {
     // Also fires for an address changed by hand or by the sign-in, which must stay as it is.
     if (layerStack.length === depth) return;
     while (layerStack.length > depth) layerStack.pop()();
-    // The filters may have changed under the layer.
-    syncUrl();
+    syncUrlAfterBack();
   });
 }

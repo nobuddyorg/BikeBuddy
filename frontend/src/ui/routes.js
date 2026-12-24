@@ -1,7 +1,7 @@
 import { queueMapDataLoads } from '../lib/mapData.js';
 import { hasNoPoints, routePointSets, selectionKey } from '../lib/routes.js';
 import { state } from './state.js';
-import { map, whenCameraFree } from './map.js';
+import { listFollowsMap, map, rememberCamera, whenCameraFree } from './map.js';
 import {
   showElement,
   hideElement,
@@ -138,3 +138,16 @@ export const renderSelectedToursRoutes = () =>
 
 export const redrawSelectedToursInPlace = () =>
   showSelectedTours({ showAll: redrawAllRoutesInPlace, showPointSets: drawRoutes });
+
+/**
+ * Asked before planning takes the map, answers how to show the tours again after it. A list that
+ * follows the map comes back as it was, so the camera does too.
+ */
+export function toursAfterPlanning() {
+  if (!listFollowsMap()) return renderSelectedToursRoutes;
+  const moveCameraBack = rememberCamera();
+  return () => {
+    moveCameraBack();
+    return redrawSelectedToursInPlace();
+  };
+}

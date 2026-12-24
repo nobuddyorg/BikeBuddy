@@ -119,6 +119,46 @@ staticTest(
   },
 );
 
+staticTest('a tour deleted while signing out waits goes too', async ({ on, page }) => {
+  const answer = gate();
+  const deleted: string[] = [];
+  await page.route('**/api/v1/tours/*', async (route) => {
+    if (route.request().method() !== 'DELETE') return route.fallback();
+    deleted.push(route.request().url().split('/').pop() ?? '');
+    await answer.opened;
+    return route.fallback();
+  });
+  await page.goto('/');
+  await deleteAlps({ on, page });
+  await on(page).main.do.logout();
+  await page.keyboard.press('Escape');
+  await on(page).list.row('Lake loop').do.click();
+  await on(page).detail.do.deleteTour();
+  await expect(on(page).list.row('Lake loop')()).toHaveCount(0);
+  expect(deleted).toEqual([ALPS.id]);
+
+  answer.open();
+
+  await expect(on(page).main.locators.buttons.login).toBeVisible();
+  expect(deleted).toEqual([ALPS.id, LAKE.id]);
+});
+
+staticTest('a logout page that never comes leaves the button usable', async ({ on, page }) => {
+  await fakeEntra(page);
+  await page.route('**/api/v1/health', (route) => json(route, { body: { status: 'ok' } }));
+  // The browser stays on the page, as after its Stop button.
+  await page.route('**/oauth2/v2.0/logout**', (route) => route.fulfill({ status: 204 }));
+  await page.goto('/');
+  await on(page).main.locators.buttons.login.click();
+  await expect(on(page).main.locators.userMenu).toBeVisible();
+  const asked = page.waitForRequest('**/oauth2/v2.0/logout**');
+
+  await on(page).main.do.logout();
+  await asked;
+
+  await expect(on(page).modal.profile.locators.buttons.logout).toBeEnabled();
+});
+
 staticTest.describe('the server hangs on the delete', () => {
   staticTest('signing out does not wait for it', async ({ on, page }) => {
     await page.clock.install();

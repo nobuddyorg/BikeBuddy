@@ -143,6 +143,15 @@ describe('createPendingActions', () => {
     expect(await pendingActions.flushAll()).toEqual([]);
   });
 
+  it('knows whether anything still waits', () => {
+    const { pendingActions } = setUp();
+    expect(pendingActions.hasPending()).toBe(false);
+    pendingActions.schedule({ commit: vi.fn(), delayMs: 6000 });
+    expect(pendingActions.hasPending()).toBe(true);
+    pendingActions.flushAll();
+    expect(pendingActions.hasPending()).toBe(false);
+  });
+
   it('ends a flush although a commit failed', async () => {
     const { pendingActions } = setUp();
     pendingActions.schedule({ commit: () => Promise.reject(new Error('offline')), delayMs: 6000 });

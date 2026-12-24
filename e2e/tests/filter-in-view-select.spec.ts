@@ -1,4 +1,4 @@
-import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+import { expect, mockPlaces, mockTour, staticTest } from '../fixtures/api-mocks';
 
 // The far tours are out of view once the rider has zoomed in on the two near ones.
 const NEAR_TOURS = ['Near One', 'Near Two'];
@@ -27,50 +27,80 @@ staticTest.use({
   },
 });
 
-staticTest.beforeEach(async ({ on, page }) => {
+staticTest('a phone turned while planning shows every tour after it', async ({ on, page }) => {
   await page.clock.install();
-  await page.goto('/');
-  await expect(on(page).map()).toHaveAttribute('data-route-lines', '4');
-  await on(page).list.do.showOnlyToursInView();
-  await on(page).map.do.zoomIn(3);
-  await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
-  await on(page).list.do.enterSelectMode();
-  await on(page).list.row('Near One').do.click();
-  await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
-});
-
-staticTest('ticking a tour keeps the others in view listed', async ({ on, page }) => {
-  await page.clock.runFor(PAST_MAP_MOVE_MS);
-  await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
-
-  await on(page).list.row('Near Two').do.click();
-  await expect(on(page).map()).toHaveAttribute('data-route-lines', '2');
-  await page.clock.runFor(PAST_MAP_MOVE_MS);
-
-  await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
-});
-
-staticTest('unticking the last tour lists no tour from out of view', async ({ on, page }) => {
-  await on(page).list.row('Near One').do.click();
-  await expect(on(page).map()).toHaveAttribute('data-route-lines', '4');
-  await page.clock.runFor(PAST_MAP_MOVE_MS);
-
-  await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
-});
-
-staticTest('leaving select mode lists no tour from out of view', async ({ on, page }) => {
-  await on(page).list.do.cancelSelect();
-  await expect(on(page).map()).toHaveAttribute('data-route-lines', '4');
-  await page.clock.runFor(PAST_MAP_MOVE_MS);
-
-  await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
-});
-
-staticTest('closing the planner keeps the others in view listed', async ({ on, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?inView=1');
   await on(page).planner.do.open();
-  await on(page).planner.do.close();
-  await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
-  await page.clock.runFor(PAST_MAP_MOVE_MS);
+  await page.setViewportSize({ width: 844, height: 390 });
 
-  await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
+  await on(page).planner.do.close();
+
+  await expect(on(page).map()).toHaveAttribute('data-route-lines', '4');
+  await page.clock.runFor(PAST_MAP_MOVE_MS);
+  await expect(on(page).list.locators.names).toHaveCount(4);
+});
+
+staticTest.describe('zoomed in on some of the tours', () => {
+  staticTest.beforeEach(async ({ on, page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '4');
+    await on(page).list.do.showOnlyToursInView();
+    await on(page).map.do.zoomIn(3);
+    await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
+    await on(page).list.do.enterSelectMode();
+    await on(page).list.row('Near One').do.click();
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+  });
+
+  staticTest('ticking a tour keeps the others in view listed', async ({ on, page }) => {
+    await page.clock.runFor(PAST_MAP_MOVE_MS);
+    await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
+
+    await on(page).list.row('Near Two').do.click();
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '2');
+    await page.clock.runFor(PAST_MAP_MOVE_MS);
+
+    await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
+  });
+
+  staticTest('unticking the last tour lists no tour from out of view', async ({ on, page }) => {
+    await on(page).list.row('Near One').do.click();
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '4');
+    await page.clock.runFor(PAST_MAP_MOVE_MS);
+
+    await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
+  });
+
+  staticTest('leaving select mode lists no tour from out of view', async ({ on, page }) => {
+    await on(page).list.do.cancelSelect();
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '4');
+    await page.clock.runFor(PAST_MAP_MOVE_MS);
+
+    await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
+  });
+
+  staticTest('closing the planner keeps the others in view listed', async ({ on, page }) => {
+    await on(page).planner.do.open();
+    await on(page).planner.do.close();
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+    await page.clock.runFor(PAST_MAP_MOVE_MS);
+
+    await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
+  });
+
+  staticTest('planning elsewhere brings the map and its list back', async ({ on, page }) => {
+    await mockPlaces(page);
+    await on(page).planner.do.open();
+    await on(page).planner.do.searchPlace('Rüdesheim');
+    await on(page).planner.do.pickPlace(0);
+    await page.clock.runFor(PAST_MAP_MOVE_MS);
+
+    await on(page).planner.do.close();
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+    await page.clock.runFor(PAST_MAP_MOVE_MS);
+
+    await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
+  });
 });

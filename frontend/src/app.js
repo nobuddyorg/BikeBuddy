@@ -75,7 +75,7 @@ import {
 } from './ui/modal.js';
 import { cancelConfirm } from './ui/confirm.js';
 import { toast } from './ui/toast.js';
-import { readInitialUrl, initHistory, pushLayer } from './ui/router.js';
+import { readInitialUrl, initHistory, pushLayer, releaseLayer } from './ui/router.js';
 
 const t = i18n.t;
 
@@ -183,6 +183,7 @@ function wireMapExpand() {
     if (transition.returnToDetail) moveMapIntoDetailPanel();
     dom.setVisible(dom.mobileMapButton, transition.showFab);
     refreshMapSize();
+    if (!expanded) releaseLayer(closeMobileMap);
   });
 
   const closeMobileMap = () => {

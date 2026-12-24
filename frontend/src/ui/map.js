@@ -41,6 +41,17 @@ export function whenCameraFree(moveCamera) {
   else moveCamera({});
 }
 
+/** Answers the way back to the view the map shows now. */
+export function rememberCamera() {
+  const center = map.getCenter();
+  const zoom = map.getZoom();
+  return () =>
+    whenCameraFree(() => {
+      map.invalidateSize();
+      map.setView(center, zoom, { animate: false });
+    });
+}
+
 // Keyless under the OSMF tile usage policy: interactive viewing only, no prefetch, attribution shown.
 const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',

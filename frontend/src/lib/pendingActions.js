@@ -62,6 +62,7 @@ export function createPendingActions(clock) {
           .filter(([entry]) => entry.keys.some((key) => keys.includes(key)))
           .map(commitNow),
       ),
+    hasPending: () => pending.size > 0,
     pendingKeys: () => new Set([...pending.keys()].flatMap((entry) => entry.keys)),
   };
 }

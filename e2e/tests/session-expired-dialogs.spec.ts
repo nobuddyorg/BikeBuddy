@@ -147,3 +147,19 @@ staticTest('the tour under the edit dialog opens again after signing in', async 
   await expect(on(page).detail.locators.name).toHaveText('Alpine Loop');
   await expect(page).toHaveURL(/#\/tour\/11111111/);
 });
+
+staticTest(
+  'a tour link outlives a dialog closed with Back while signed out',
+  async ({ on, page }) => {
+    await fakeEntra(page);
+    await page.route('**/api/v1/health', (route) => json(route, { body: { status: 'ok' } }));
+    await page.goto(`/#/tour/${ALPINE_LOOP.id}`);
+    await on(page).main.do.openHelp();
+    await page.goBack();
+    await expect(on(page).modal.help()).toBeHidden();
+
+    await on(page).main.locators.buttons.login.click();
+
+    await expect(on(page).detail.locators.name).toHaveText('Alpine Loop');
+  },
+);
