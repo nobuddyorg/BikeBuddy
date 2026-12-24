@@ -1,7 +1,7 @@
 import { queueMapDataLoads } from '../lib/mapData.js';
 import { hasNoPoints, routePointSets, selectionKey } from '../lib/routes.js';
 import { state } from './state.js';
-import { listFollowsMap, map, rememberCamera, whenCameraFree } from './map.js';
+import { isMobileLayout, map, rememberCamera, whenCameraFree } from './map.js';
 import {
   showElement,
   hideElement,
@@ -140,11 +140,13 @@ export const redrawSelectedToursInPlace = () =>
   showSelectedTours({ showAll: redrawAllRoutesInPlace, showPointSets: drawRoutes });
 
 /**
- * Asked before planning takes the map, answers how to show the tours again after it. A list that
- * follows the map comes back as it was, so the camera does too.
+ * Asked before planning takes the map, answers how to show the tours again after it. With the
+ * in-view filter on, the camera goes back, so the list is the same. Before the first route is
+ * drawn there is no view worth going back to.
  */
 export function toursAfterPlanning() {
-  if (!listFollowsMap()) return renderSelectedToursRoutes;
+  const inViewCounts = state.filterInView && !isMobileLayout();
+  if (!inViewCounts || !state.routeLayer) return renderSelectedToursRoutes;
   const moveCameraBack = rememberCamera();
   return () => {
     moveCameraBack();

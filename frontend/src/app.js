@@ -184,13 +184,13 @@ function wireMapExpand() {
     dom.setVisible(dom.mobileMapButton, transition.showFab);
     refreshMapSize();
     if (!expanded) releaseLayer(closeMobileMap);
+    else if (isMobileLayout()) pushLayer(closeMobileMap);
   });
 
   const closeMobileMap = () => {
     if (dom.appLayout.classList.contains('map-expanded')) dom.mapExpandButton.click();
   };
   dom.mobileMapButton.addEventListener('click', () => {
-    pushLayer(closeMobileMap);
     dom.mapExpandButton.click();
     // Mobile's map was display:none until now, so its last fitBounds measured a zero-size box.
     renderSelectedToursRoutes();

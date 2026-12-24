@@ -1,4 +1,5 @@
 import { expect, mockPlaces, mockTour, staticTest } from '../fixtures/api-mocks';
+import { gate } from '../fixtures/planner-journeys';
 
 // The far tours are out of view once the rider has zoomed in on the two near ones.
 const NEAR_TOURS = ['Near One', 'Near Two'];
@@ -39,6 +40,39 @@ staticTest('a phone turned while planning shows every tour after it', async ({ o
   await expect(on(page).map()).toHaveAttribute('data-route-lines', '4');
   await page.clock.runFor(PAST_MAP_MOVE_MS);
   await expect(on(page).list.locators.names).toHaveCount(4);
+});
+
+staticTest.describe('outside the view the map starts with', () => {
+  staticTest.use({
+    mockAccount: {
+      tours: [
+        tourAt({ name: 'South One', latitude: 38.9, index: 1 }),
+        tourAt({ name: 'South Two', latitude: 38.1, index: 2 }),
+      ],
+    },
+  });
+
+  staticTest(
+    'planning begun before the tours arrive shows them all after it',
+    async ({ on, page }) => {
+      await page.clock.install();
+      const answer = gate();
+      await page.route('**/api/v1/tours', async (route) => {
+        await answer.opened;
+        return route.fallback();
+      });
+      await page.goto('/?inView=1');
+      await on(page).planner.do.open();
+      answer.open();
+      await expect(on(page).list.locators.count).toContainText('2');
+
+      await on(page).planner.do.close();
+
+      await expect(on(page).map()).toHaveAttribute('data-route-lines', '2');
+      await page.clock.runFor(PAST_MAP_MOVE_MS);
+      await expect(on(page).list.locators.names).toHaveCount(2);
+    },
+  );
 });
 
 staticTest.describe('zoomed in on some of the tours', () => {
@@ -99,6 +133,22 @@ staticTest.describe('zoomed in on some of the tours', () => {
 
     await on(page).planner.do.close();
     await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+    await page.clock.runFor(PAST_MAP_MOVE_MS);
+
+    await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
+  });
+
+  staticTest('planning from the planned tab brings the view back too', async ({ on, page }) => {
+    await mockPlaces(page);
+    await on(page).list.do.cancelSelect();
+    await on(page).tabs.do.showPlanned();
+    await on(page).planner.do.open();
+    await on(page).planner.do.searchPlace('Rüdesheim');
+    await on(page).planner.do.pickPlace(0);
+    await page.clock.runFor(PAST_MAP_MOVE_MS);
+
+    await on(page).planner.do.close();
+    await on(page).tabs.do.showDone();
     await page.clock.runFor(PAST_MAP_MOVE_MS);
 
     await expect(on(page).list.locators.names).toHaveText(NEAR_TOURS);
