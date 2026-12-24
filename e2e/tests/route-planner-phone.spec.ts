@@ -236,4 +236,38 @@ staticTest.describe('with a saved plan', () => {
     await expect(on(page).planner()).toBeHidden();
     await expect(on(page).plans.row('Swabian Alb')).toBeVisible();
   });
+
+  // 1280 × 1024 at 400 % (WCAG 1.4.10): pinned, the map would leave a third of the window.
+  staticTest.describe('at 400 % zoom', () => {
+    staticTest.use({ viewport: { width: 320, height: 256 } });
+
+    staticTest('covers no control that has the focus', async ({ on, page }) => {
+      const { locators } = on(page).planner;
+      await page.goto('/');
+      await on(page).plans.do.open('Swabian Alb');
+      await expect(locators.title).toBeFocused();
+
+      for (const control of [
+        locators.search.input,
+        locators.stopButtons.last(),
+        locators.buttons.addMapCentre,
+        locators.roundTrip,
+        locators.curvy,
+        locators.save.name,
+        locators.buttons.save,
+        locators.buttons.markAsRidden,
+        locators.buttons.deletePlan,
+      ]) {
+        await focusByTab(control);
+        expect(await isUncovered(control), await control.ariaSnapshot()).toBe(true);
+      }
+      // The slider brings its value along, whose lower edge lies in the slider's own touch target.
+      await locators.motorwayLimit.focus();
+      const valueShows = await locators.motorwayLimitLabel.evaluate((value) => {
+        const { left, top } = value.getBoundingClientRect();
+        return value.contains(document.elementFromPoint(left + 2, top + 2));
+      });
+      expect(valueShows).toBe(true);
+    });
+  });
 });

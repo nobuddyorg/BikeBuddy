@@ -1,20 +1,17 @@
 /* What has to be seen while planning: the phone's map, its marks for the keyboard, and what the route search says. */
 
-/* The phone shows map and stops together: the map stays put while the stops scroll below it. */
+/* The phone shows map and stops together. */
 @media (max-width: 768px) {
-  /* Keeps a focused control out from under the map. */
+  /* Keeps a focused control out from under the navbar. */
   html:has(.app-layout.planning) {
-    scroll-padding-top: calc(var(--navbar-height) + 45vh);
+    scroll-padding-top: var(--navbar-height);
   }
 
   .app-layout.planning .map-container {
     display: block;
     flex: none;
     order: -1;
-    position: sticky;
-    top: var(--navbar-height);
     height: 45vh;
-    z-index: 1;
   }
 
   .planner-panel {
@@ -24,34 +21,47 @@
   }
 }
 
-/*
- * Both follow the settings, out of sight below the stops while a phone's map is tapped. Until
- * scrolled to they stand at the lower edge.
- */
-.planner-busy:has(> :not(.hidden)),
-.planner-group:has(> #planner-error:not(.hidden)) {
-  position: sticky;
-  /* Over the panel's own padding, which would show a strip of what scrolls. */
-  bottom: -20px;
-  z-index: 1;
-  margin-inline: -16px;
-  padding-inline: 16px;
-  /* Fades what scrolls beneath, and does not show in place. */
-  background: linear-gradient(transparent, var(--color-surface) 12px);
+/* A lower window (400 % zoom, a phone held sideways) has no room for anything that stays put. */
+@media (min-height: 401px) {
+  /*
+   * Both follow the settings, out of sight below the stops while a phone's map is tapped. Until
+   * scrolled to they stand at the lower edge.
+   */
+  .planner-busy:has(> :not(.hidden)),
+  .planner-group:has(> #planner-error:not(.hidden)) {
+    position: sticky;
+    /* Over the panel's own padding, which would show a strip of what scrolls. */
+    bottom: -20px;
+    z-index: 1;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    /* Fades what scrolls beneath, and does not show in place. */
+    background: linear-gradient(transparent, var(--color-surface) 12px);
+  }
+
+  .planner-group:has(> #planner-error:not(.hidden)) {
+    margin-block: 0 -12px;
+    padding-block: 24px 12px;
+  }
+
+  /* Keeps a focused control out from under the error; the search is over before that matters. */
+  :is(html, .planner-panel):has(#planner-error:not(.hidden)) {
+    scroll-padding-bottom: 140px;
+  }
 }
 
-.planner-group:has(> #planner-error:not(.hidden)) {
-  margin-block: 0 -12px;
-  padding-block: 24px 12px;
-}
+/* There the page scrolls, not the panel: the map stays put while the stops scroll below it. */
+@media (max-width: 768px) and (min-height: 401px) {
+  html:has(.app-layout.planning) {
+    scroll-padding-top: calc(var(--navbar-height) + 45vh);
+  }
 
-/* Keeps a focused control out from under the error; the search is over before that matters. */
-:is(html, .planner-panel):has(#planner-error:not(.hidden)) {
-  scroll-padding-bottom: 140px;
-}
+  .app-layout.planning .map-container {
+    position: sticky;
+    top: var(--navbar-height);
+    z-index: 1;
+  }
 
-/* There the page scrolls, not the panel. */
-@media (max-width: 768px) {
   .planner-busy:has(> :not(.hidden)),
   .planner-group:has(> #planner-error:not(.hidden)) {
     bottom: 0;
