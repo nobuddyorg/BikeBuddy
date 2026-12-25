@@ -241,7 +241,7 @@ describe('a trip in a file from somebody else', () => {
     ...[undefined, null, true, false, '', 'x', 'x'.repeat(200), 'x'.repeat(201), 'x'.repeat(2001)],
     ...[-181, -1, 0, 0.5, 1, 24, 25, 42, 43, 90, 91, 120, 121, 1439, 1440, 1441, 1_000_001],
     ...['2027-06-31', '1999-12-31', '2100-12-31', 'eur', 'http://a.eu', 'https://u:p@a.eu', 'open'],
-    ...[[], {}, [{}], id(10), id(11), id(18), { extra: 1 }],
+    ...[[], {}, [{}], id(10), id(11), id(18), { toString: {} }],
   ];
 
   /** Every place in it where a value could be another one: a path of keys. */

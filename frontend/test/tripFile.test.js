@@ -319,7 +319,7 @@ describe('tripFromFile', () => {
   it('refuses the file of a newer app, and one of no known version', () => {
     const { file } = write(smallTrip());
     expect(read({ ...file, version: 2, more: 1 })).toEqual({ refused: 'newerVersion' });
-    for (const version of [0, '1', null, undefined]) {
+    for (const version of [0, '1', '2', null, undefined, { toString: {} }]) {
       expect(read({ ...file, version })).toEqual({ refused: 'invalid' });
     }
   });

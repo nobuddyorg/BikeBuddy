@@ -17,8 +17,9 @@ export const daysBetween = (from, to) => dayNumber(to) - dayNumber(from);
 
 /** A day there is, from 2000 to 2100, as the API takes it. @param {unknown} date */
 export const isDate = (date) =>
-  Number.isFinite(dayNumber(/** @type {string} */ (date))) &&
-  addDays(/** @type {string} */ (date), 0) === date &&
+  typeof date === 'string' &&
+  Number.isFinite(dayNumber(date)) &&
+  addDays(date, 0) === date &&
   date >= '2000-01-01' &&
   date <= '2100-12-31';
 

@@ -34,6 +34,8 @@ describe('isDate', () => {
       20270604,
       undefined,
       ['2027-06-04'],
+      // From a file, which can hold what no code writes.
+      { toString: {} },
     ];
     for (const other of others) expect(isDate(other)).toBe(false);
   });

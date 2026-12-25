@@ -162,7 +162,7 @@ export function tripFromFile(text, { newId }) {
   if (text.length > MAX_CHARACTERS) return { refused: 'tooLarge' };
   const { format, version, trip, lines, ...others } = parsed(text);
   if (format !== FORMAT) return { refused: 'noTripFile' };
-  if (version > VERSION) return { refused: 'newerVersion' };
+  if (Number.isInteger(version) && version > VERSION) return { refused: 'newerVersion' };
   const read = { calendarSequence: 0, start: NOWHERE, ...trip };
   const isValid =
     version === VERSION &&
