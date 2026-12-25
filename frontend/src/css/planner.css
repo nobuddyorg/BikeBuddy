@@ -172,49 +172,6 @@
   font-size: 12px;
 }
 
-.planner-stops {
-  list-style: none;
-  border-top: 1px solid var(--color-border);
-}
-
-.planner-stops:empty {
-  display: none;
-}
-
-.planner-stop {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.planner-stop-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  padding: 6px 0;
-  line-height: 1.35;
-}
-
-.planner-stop-name {
-  color: var(--color-text-muted);
-  font-size: 12px;
-}
-
-.planner-stop-place {
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.planner-stop-button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-}
-
 .planner-save {
   display: flex;
   flex-direction: column;
@@ -340,4 +297,8 @@
   font-size: 13px;
   font-weight: 700;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
+.planner-pin.selected span {
+  outline: 3px solid var(--color-text);
 }

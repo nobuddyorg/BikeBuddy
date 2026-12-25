@@ -2,6 +2,9 @@
   <symbol id="trash" viewBox="0 0 24 24">
     <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
   </symbol>
+  <symbol id="grip" viewBox="0 0 24 24">
+    <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" />
+  </symbol>
   <symbol id="stats" viewBox="0 0 24 24">
     <path d="M5 19V10h3v9H5zm5.5 0V5h3v14h-3zM16 19v-6h3v6h-3z" />
   </symbol>

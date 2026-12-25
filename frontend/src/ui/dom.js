@@ -176,6 +176,14 @@ export const plannerSearchButton = byId('btn-planner-search');
 export const plannerSearchStatus = byId('planner-search-status');
 export const plannerPlaces = byId('planner-places');
 export const plannerStops = byId('planner-stops');
+export const plannerOrderHint = byId('planner-order-hint');
+export const plannerFind = byId('planner-find');
+export const plannerSelected = byId('planner-selected');
+export const plannerSelectedText = byId('planner-selected-text');
+export const plannerStopUpButton = byId('btn-planner-stop-up');
+export const plannerStopDownButton = byId('btn-planner-stop-down');
+export const plannerSelectedDoneButton = byId('btn-planner-selected-done');
+export const plannerReverseButton = byId('btn-planner-reverse');
 export const plannerFull = byId('planner-full');
 export const plannerStopStatus = byId('planner-stop-status');
 export const plannerAddCentreButton = byId('btn-planner-add-centre');
@@ -241,6 +249,16 @@ export const statsEmpty = byId('stats-empty');
 export const statsPerYear = byId('stats-per-year');
 
 // textContent only: names are user-supplied or come from OpenStreetMap.
+/** @param {string} name a symbol of icons.svg */
+export function createIcon(name) {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(icon.namespaceURI, 'use');
+  use.setAttribute('href', `icons.svg#${name}`);
+  icon.append(use);
+  return icon;
+}
+
 export function createTextSpan(className, text) {
   const span = document.createElement('span');
   span.className = className;

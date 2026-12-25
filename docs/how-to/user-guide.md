@@ -67,9 +67,18 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 1. Click **Plan a route** in the sidebar.
 2. Set your start, stops and destination (2 to 10 in all): type a place or
    address and press **Search**, then pick a result; tap the map; or use **Add
-   map centre**. Drag a stop to move it; ↑ and ✕ in the list reorder and remove
-   stops. By keyboard, tab to the map and move it with the arrow keys: a cross
-   marks its centre.
+   map centre**. A tap on the route puts the stop in between; anywhere else it
+   becomes the new destination. By keyboard, tab to the map and move it with the
+   arrow keys: a cross marks its centre.
+   - **Change the order**: drag a stop in the list by the dots at its left; with a
+     mouse, anywhere on it. By keyboard, press ↑ or ↓ on the stop. **Reverse
+     route** turns all of them round; a round trip keeps its start.
+   - **Replace a stop**: tap it in the list, then find another place or tap the
+     map. The arrows above the list move it instead, without dragging, and ✕
+     beside them leaves it as it is. A number on the map can also be dragged to
+     another place.
+   - **Remove a stop**: ✕ in its row. **Undo**, or Ctrl+Z, brings back a stop that
+     was removed or replaced.
 3. Turn on **Round trip, back to the start** to add the way home from your last
    stop. It takes other roads than the way out where it can; for some
    destinations it still repeats most of them.

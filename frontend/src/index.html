@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="css/tours-and-map.css" />
     <link rel="stylesheet" href="css/panels.css" />
     <link rel="stylesheet" href="css/planner.css" />
+    <link rel="stylesheet" href="css/planner-stops.css" />
     <link rel="stylesheet" href="css/planner-view.css" />
     <link rel="stylesheet" href="css/plans.css" />
     <link rel="stylesheet" href="css/profile.css" />
@@ -378,7 +379,34 @@
         </div>
         <div class="planner-group">
           <p id="planner-hint" class="planner-hint" data-i18n="planner.hint"></p>
-          <div>
+          <div id="planner-find" class="planner-find">
+            <div id="planner-selected" class="planner-selected hidden">
+              <p id="planner-selected-text" class="planner-selected-text" role="status"></p>
+              <button
+                id="btn-planner-stop-up"
+                type="button"
+                class="btn btn-secondary planner-selected-button"
+                data-i18n-aria-label="planner.moveUp"
+              >
+                ↑
+              </button>
+              <button
+                id="btn-planner-stop-down"
+                type="button"
+                class="btn btn-secondary planner-selected-button"
+                data-i18n-aria-label="planner.moveDown"
+              >
+                ↓
+              </button>
+              <button
+                id="btn-planner-selected-done"
+                type="button"
+                class="btn btn-ghost planner-selected-button"
+                data-i18n-aria-label="planner.keepStop"
+              >
+                ✕
+              </button>
+            </div>
             <form id="planner-search" class="planner-search" role="search">
               <input
                 id="planner-search-input"
@@ -404,19 +432,28 @@
               data-i18n-aria-label="planner.resultsAria"
             ></ul>
           </div>
+          <p id="planner-full" class="planner-hint hidden" data-i18n="planner.full"></p>
           <ol
             id="planner-stops"
             class="planner-stops"
             data-i18n-aria-label="planner.stopsAria"
           ></ol>
-          <p id="planner-full" class="planner-hint hidden" data-i18n="planner.full"></p>
+          <p id="planner-order-hint" class="planner-hint hidden" data-i18n="planner.orderHint"></p>
           <p id="planner-stop-status" class="visually-hidden" role="status"></p>
-          <button
-            id="btn-planner-add-centre"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="planner.addCentre"
-          ></button>
+          <div class="planner-stop-actions">
+            <button
+              id="btn-planner-add-centre"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="planner.addCentre"
+            ></button>
+            <button
+              id="btn-planner-reverse"
+              type="button"
+              class="btn btn-secondary hidden"
+              data-i18n="planner.reverse"
+            ></button>
+          </div>
         </div>
         <div class="planner-group">
           <label class="planner-check">

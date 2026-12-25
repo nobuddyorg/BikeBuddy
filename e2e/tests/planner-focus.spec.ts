@@ -43,7 +43,7 @@ for (const { layout, viewport } of [
       await on(page).planner.do.moveStopUp(7);
 
       await expect(locators.stopPlaces.nth(6)).toHaveText('Village 8');
-      await expect(buttonsOf(locators.stops.nth(6)).first()).toBeFocused();
+      await expect(locators.stopMains.nth(6)).toBeFocused();
       expect((await boxOf(locators.stops.nth(6))).y).toBeCloseTo(before.y, 0);
 
       await on(page).planner.do.removeStop(7);
@@ -55,7 +55,7 @@ for (const { layout, viewport } of [
       await on(page).planner.do.removeStop(7);
       await expect(buttonsOf(locators.stops.nth(6)).last()).toBeFocused();
       await on(page).planner.do.moveStopUp(1);
-      await expect(buttonsOf(locators.stops.first())).toBeFocused();
+      await expect(locators.stopMains.first()).toBeFocused();
     });
   });
 }

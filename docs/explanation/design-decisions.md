@@ -368,6 +368,9 @@ downloads as GPX and can be saved as a plan.
   published to end users to announce themselves in its GitHub Discussions and
   to send `X-Client-Id`; `ROUTING_CLIENT_ID` in `infrastructure/functions.tf`
   does the latter, and a fork must put its own site there.
+- **Why at most 10 stops.** The server refuses more in one request ("Exceeded
+  max locations: 10"), and splitting a ride into several would work around the
+  limit of a service we use for free.
 - **Why our API calls it, not the browser.** FOSSGIS sees neither the rider's
   IP address nor their account, only signed-in riders can use it, and the pace
   and the per-rider limit below can be enforced. The CSP needs no new host
@@ -424,6 +427,24 @@ downloads as GPX and can be saved as a plan.
   plan can neither be saved nor be calculated anew until it ends.
 - **The GPX** holds a track, not a `<rte>`, so a satnav follows the line instead
   of calculating a route of its own.
+
+### The list of stops
+
+- **Pointer events, no library** (`ui/plannerStopDrag.js`). Browsers' own drag
+  and drop does not work with a finger. The rows stay in the DOM's order until
+  the release and only move by `transform`, so nothing that arrives meanwhile
+  meets a half-changed list. Only the grip has `touch-action: none`: a finger
+  on the rest of the row scrolls the page.
+- **Without dragging** (WCAG 2.5.7), a tap selects a stop. The arrows for it
+  stand above the list, not in the row, which would take them away from under
+  the finger with every step. The same bar replaces the stop: whatever place is
+  found or tapped next takes its place in the list.
+- **A new stop is the destination**, unless the tap is on the route: then it goes
+  between the two stops it lies between (`lib/routeSection.js`). A place found
+  by search is never sorted in by a guess at the best order; it is one drag away.
+- **Undo** covers what a slip can lose: a stop removed, replaced, or dragged off
+  by its pin. A changed order is dragged back. The notices go away with the plan
+  they belong to.
 
 ### Saved plans
 

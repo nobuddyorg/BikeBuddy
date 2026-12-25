@@ -1,11 +1,18 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { boxOf } from '../geometry';
 import { initConfirmModal } from './confirm-modal';
+import { touchGesture } from './touch-gesture';
 
 /** A place on the map, as fractions of its width and height: 0/0 is the top left corner. */
 interface MapSpot {
   x: number;
   y: number;
+}
+
+/** From one place in the list to another, counted from 0. */
+interface StopMove {
+  from: number;
+  to: number;
 }
 
 interface RoutePlanner {
@@ -29,7 +36,19 @@ interface RoutePlanner {
     /** The same with a finger, which needs `hasTouch`. */
     touchPlace(index: number): Promise<void>;
     startNewPlan(): Promise<void>;
+    /** The next place found or tapped then replaces it. */
+    selectStop(index: number): Promise<void>;
+    endSelection(): Promise<void>;
+    reverse(): Promise<void>;
+    /** Without dragging: selects the stop, presses the arrow and lets go of it. */
     moveStopUp(index: number): Promise<void>;
+    /** Takes the stop by its grip, with the mouse, and leaves it held over another's place. */
+    holdStopOver(move: StopMove): Promise<void>;
+    releaseStop(): Promise<void>;
+    /** Both of these in one. */
+    dragStop(move: StopMove): Promise<void>;
+    /** The same with a finger, which needs `hasTouch`. */
+    touchDragStop(move: StopMove): Promise<void>;
     removeStop(index: number): Promise<void>;
     /** Drags a stop's pin across the map by this many pixels. */
     dragPin(drag: { index: number; dx: number; dy: number }): Promise<void>;
@@ -68,6 +87,12 @@ interface RoutePlanner {
     /** What each stop is called, or its coordinates. */
     stopPlaces: Locator;
     /** The buttons of all rows that move a stop up or remove it. */
+    /** The stop itself, a button that selects it. */
+    stopMains: Locator;
+    /** What a stop is dragged by. */
+    stopGrips: Locator;
+    /** The bar for the selected stop. */
+    selection: { root: Locator; text: Locator; up: Locator; down: Locator; done: Locator };
     stopButtons: Locator;
     /** One pin per stop on the map. */
     pins: Locator;
@@ -110,6 +135,7 @@ interface RoutePlanner {
       open: Locator;
       close: Locator;
       addMapCentre: Locator;
+      reverse: Locator;
       newPlan: Locator;
       /** Offered beside an error. */
       retry: Locator;
@@ -142,6 +168,15 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     stops,
     stopStatus: page.locator('#planner-stop-status'),
     stopPlaces: stops.getByTestId('planner-stop-place'),
+    stopMains: stops.getByTestId('planner-stop-main'),
+    stopGrips: stops.getByTestId('planner-stop-grip'),
+    selection: {
+      root: page.locator('#planner-selected'),
+      text: page.locator('#planner-selected-text'),
+      up: page.locator('#btn-planner-stop-up'),
+      down: page.locator('#btn-planner-stop-down'),
+      done: page.locator('#btn-planner-selected-done'),
+    },
     stopButtons: stops.getByRole('button'),
     pins: map.getByTestId('planner-pin'),
     fullNotice: page.locator('#planner-full'),
@@ -173,6 +208,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
       open: page.locator('#btn-plan-route'),
       close: page.locator('#btn-close-planner'),
       addMapCentre: page.locator('#btn-planner-add-centre'),
+      reverse: page.locator('#btn-planner-reverse'),
       newPlan: page.locator('#btn-planner-new'),
       retry: page.locator('#btn-planner-retry'),
       downloadGpx: page.locator('#btn-planner-download'),
@@ -186,6 +222,25 @@ export function initRoutePlanner(page: Page): RoutePlanner {
   const positionOf = async ({ x, y }: MapSpot) => {
     const { width, height } = await boxOf(map);
     return { x: width * x, y: height * y };
+  };
+
+  const gripOf = (index: number) => locators.stopGrips.nth(index);
+
+  const middleOf = async (locator: Locator) => {
+    const { x, y, width, height } = await boxOf(locator);
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+
+  const dragPath = async ({ from, to }: StopMove) => {
+    await gripOf(from).scrollIntoViewIfNeeded();
+    return { start: await middleOf(gripOf(from)), end: await middleOf(stops.nth(to)) };
+  };
+
+  const holdStopOver = async (move: StopMove) => {
+    const { start, end } = await dragPath(move);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x, end.y, { steps: DRAG_STEPS });
   };
 
   const interactions = {
@@ -209,7 +264,31 @@ export function initRoutePlanner(page: Page): RoutePlanner {
       await place.dblclick({ position: { x: width - 14, y: height / 2 } });
     },
     startNewPlan: async () => locators.buttons.newPlan.click(),
-    moveStopUp: async (index: number) => stops.nth(index).getByTestId('planner-stop-up').click(),
+    selectStop: async (index: number) => locators.stopMains.nth(index).click(),
+    endSelection: async () => locators.selection.done.click(),
+    moveStopUp: async (index: number) => {
+      await locators.stopMains.nth(index).click();
+      await locators.selection.up.click();
+      await locators.selection.done.click();
+    },
+    reverse: async () => locators.buttons.reverse.click(),
+    holdStopOver,
+    releaseStop: async () => page.mouse.up(),
+    dragStop: async (move: StopMove) => {
+      await holdStopOver(move);
+      await page.mouse.up();
+    },
+    touchDragStop: async (move: StopMove) => {
+      const { start, end } = await dragPath(move);
+      await touchGesture(page, async (send) => {
+        await send({ type: 'touchStart', at: start });
+        for (let step = 1; step <= DRAG_STEPS; step++) {
+          const y = start.y + ((end.y - start.y) * step) / DRAG_STEPS;
+          await send({ type: 'touchMove', at: { x: start.x, y } });
+        }
+        await send({ type: 'touchEnd' });
+      });
+    },
     removeStop: async (index: number) =>
       stops.nth(index).getByTestId('planner-stop-remove').click(),
     dragPin: async ({ index, dx, dy }: { index: number; dx: number; dy: number }) => {

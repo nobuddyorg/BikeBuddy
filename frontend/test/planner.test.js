@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
   MAX_STOPS,
-  addStop,
+  insertStop,
+  reverseStops,
+  canReverse,
   removeStop,
   replaceStop,
-  moveStopUp,
+  moveStop,
   canPreferCurves,
   stopLabel,
   formatCoordinates,
@@ -20,21 +22,44 @@ const FELDBERG = { lat: 50.2333, lon: 8.4572 };
 const LIMBURG = { lat: 50.3836, lon: 8.0503 };
 const WETZLAR = { lat: 50.5559, lon: 8.5007 };
 
-describe('addStop', () => {
-  it('appends the stop as the new destination', () => {
-    expect(addStop([], FRANKFURT)).toEqual([FRANKFURT]);
-    expect(addStop([FRANKFURT], FELDBERG)).toEqual([FRANKFURT, FELDBERG]);
+describe('insertStop', () => {
+  it('puts the stop at the place, the later ones moving on', () => {
+    const stops = [FRANKFURT, FELDBERG];
+    expect(insertStop(stops, { index: 1, stop: LIMBURG })).toEqual([FRANKFURT, LIMBURG, FELDBERG]);
+    expect(insertStop(stops, { index: 2, stop: LIMBURG })).toEqual([FRANKFURT, FELDBERG, LIMBURG]);
+    expect(stops).toEqual([FRANKFURT, FELDBERG]);
   });
 
   it('takes the last stop the limit allows', () => {
     const oneShort = Array(MAX_STOPS - 1).fill(FRANKFURT);
-    expect(addStop(oneShort, FELDBERG)).toEqual([...oneShort, FELDBERG]);
+    expect(insertStop(oneShort, { index: 0, stop: FELDBERG })).toEqual([FELDBERG, ...oneShort]);
   });
 
   // The planner tells "nothing changed" by the array's identity.
   it('returns a full list itself', () => {
     const full = Array(MAX_STOPS).fill(FRANKFURT);
-    expect(addStop(full, FELDBERG)).toBe(full);
+    expect(insertStop(full, { index: 0, stop: FELDBERG })).toBe(full);
+  });
+});
+
+describe('reverseStops', () => {
+  const stops = [FRANKFURT, FELDBERG, LIMBURG];
+
+  it('swaps start and destination', () => {
+    expect(reverseStops({ stops, roundTrip: false })).toEqual([LIMBURG, FELDBERG, FRANKFURT]);
+  });
+
+  it('keeps the start of a round trip', () => {
+    expect(reverseStops({ stops, roundTrip: true })).toEqual([FRANKFURT, LIMBURG, FELDBERG]);
+  });
+});
+
+describe('canReverse', () => {
+  it('needs two places to swap, beside the start of a round trip', () => {
+    expect(canReverse({ count: 1, roundTrip: false })).toBe(false);
+    expect(canReverse({ count: 2, roundTrip: false })).toBe(true);
+    expect(canReverse({ count: 2, roundTrip: true })).toBe(false);
+    expect(canReverse({ count: 3, roundTrip: true })).toBe(true);
   });
 });
 
@@ -53,16 +78,17 @@ describe('replaceStop', () => {
   });
 });
 
-describe('moveStopUp', () => {
-  it('swaps the stop with the one before it', () => {
-    const stops = [FRANKFURT, FELDBERG, LIMBURG];
-    expect(moveStopUp(stops, 2)).toEqual([FRANKFURT, LIMBURG, FELDBERG]);
-    expect(moveStopUp(stops, 1)).toEqual([FELDBERG, FRANKFURT, LIMBURG]);
+describe('moveStop', () => {
+  const STOPS = [FRANKFURT, FELDBERG, LIMBURG, WETZLAR];
+
+  it('puts the stop at its new place, the ones between closing up', () => {
+    expect(moveStop(STOPS, { from: 0, to: 2 })).toEqual([FELDBERG, LIMBURG, FRANKFURT, WETZLAR]);
+    expect(moveStop(STOPS, { from: 3, to: 1 })).toEqual([FRANKFURT, WETZLAR, FELDBERG, LIMBURG]);
+    expect(STOPS).toEqual([FRANKFURT, FELDBERG, LIMBURG, WETZLAR]);
   });
 
-  it('returns the list itself for the start, which has nothing before it', () => {
-    const stops = [FRANKFURT, FELDBERG];
-    expect(moveStopUp(stops, 0)).toBe(stops);
+  it('returns the list itself for a stop that stays where it is', () => {
+    expect(moveStop(STOPS, { from: 1, to: 1 })).toBe(STOPS);
   });
 });
 

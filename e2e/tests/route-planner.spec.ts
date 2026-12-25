@@ -179,7 +179,7 @@ staticTest.describe('the stops', () => {
 
     await on(page).planner.do.moveStopUp(2);
     await expect.poll(() => wishes.at(-1)?.stops).toEqual([start, destination, via]);
-    await expect(locators.stops.nth(1).getByRole('button').first()).toBeFocused();
+    await expect(locators.stopMains.nth(1)).toBeFocused();
 
     await on(page).planner.do.dragPin({ index: 0, dx: 80, dy: 60 });
     // Up on the map is north: dragged down and to the right, the start moves south-east.

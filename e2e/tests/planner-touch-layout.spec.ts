@@ -89,9 +89,9 @@ for (const { layout, viewport } of [
         locators.save.name,
       ];
 
-      // Close, new plan, search, 2 places, 3 on the stops, map centre, save, download, upload,
-      // ridden and delete; 2 checkboxes; 3 fields.
-      expect(controls).toHaveLength(14 + 2 + 3);
+      // Close, new plan, search, 2 places, 2 on each stop, map centre, reverse, save, download,
+      // upload, ridden and delete; 2 checkboxes; 3 fields.
+      expect(controls).toHaveLength(16 + 2 + 3);
       expect(await tooSmall(controls)).toEqual([]);
     });
 
