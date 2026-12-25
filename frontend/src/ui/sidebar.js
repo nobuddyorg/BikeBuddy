@@ -6,7 +6,7 @@ import { loadMapData, redrawSelectedToursInPlace, renderAllRoutes } from './rout
 import { announce, TOURS_LOADED } from './events.js';
 import { isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
-import { openCollection, renderCollections } from './collectionList.js';
+import { openCollection, renderCollections, whenCollectionsShown } from './collectionList.js';
 import { collectSelectedButton } from './collectionDom.js';
 import { renderTourList } from './tourList.js';
 import { renderSidebarTabs } from './sidebarTabs.js';
@@ -52,7 +52,9 @@ async function readTours() {
 async function fetchTours() {
   state.toursLoadFailed = false;
   try {
-    state.tours = await readTours();
+    const tours = await readTours();
+    await whenCollectionsShown();
+    state.tours = tours;
   } catch {
     state.tours = [];
     state.toursLoadFailed = true;

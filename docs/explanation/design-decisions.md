@@ -695,6 +695,14 @@ downloads as GPX and can be saved as a plan.
   tour's "In: …" loads with the first collection. All of it at once took the signed-in
   page past Lighthouse's 5 seconds for the largest paint; every module and stylesheet
   before that paint counts.
+- **The tours wait for the group above them**, one second at most
+  (`whenCollectionsShown`). Shown first, they jumped down by some 270 px when the
+  collections arrived, and a tap meant for one of them opened something else. Both
+  lists are read at the same time, so an account without a collection waits for no
+  more than the slower answer.
+- **Numbers on the map give way.** Of two that would half cover each other only one is
+  drawn, or 40 tours from one home are a heap on a phone. The other comes back with
+  more zoom, and always for the selected tour.
 - **A budget of its own for saves** (300, then one every 12 seconds): saving by
   itself would use up the 100 uploads an hour a rider needs for rides and photos.
 - **Reading them shares the map's budget** (60, then one a minute). Cosmos

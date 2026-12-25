@@ -13,6 +13,7 @@ import {
   openAlps,
   storedNow,
 } from '../fixtures/collection-journeys';
+import { boxOf } from '../geometry';
 
 // The group on top of the ridden tab, and every way into a collection.
 
@@ -174,6 +175,28 @@ staticTest.describe('an account with a collection', () => {
     },
   );
 
+  staticTest('is there before the tours, which then stay in place', async ({ on, page }) => {
+    await page.route('**/api/v1/collections', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await route.fallback();
+    });
+    await page.goto('/');
+    const { collections, list } = on(page);
+    const firstTour = list.locators.rows.first();
+    await firstTour.waitFor();
+    const { y } = await boxOf(firstTour);
+
+    await expect(collections.row(ALPS.name)).toBeVisible();
+    expect((await boxOf(firstTour)).y).toBe(y);
+  });
+
+  staticTest('keeps the tours waiting only so long', async ({ on, page }) => {
+    await page.route('**/api/v1/collections', () => {});
+    await page.goto('/');
+    await expect(on(page).list.locators.rows).toHaveCount(4);
+    await expect(on(page).collections()).toBeHidden();
+  });
+
   staticTest('is found by its name', async ({ on, page }) => {
     await page.goto('/');
     const { collections, list } = on(page);
@@ -243,10 +266,17 @@ staticTest.describe('collections that do not load', () => {
       json(route, { status: 500, body: { error: 'errors.unexpected' } });
     await page.route('**/api/v1/collections', refuse);
     await page.goto('/');
-    const { collections, list } = on(page);
+    const { collections, list, modal } = on(page);
     await expect(collections.locators.loadError).toContainText(english['collection.loadListError']);
     await expect(list.locators.rows).toHaveCount(4);
     await expect(collections()).toBeHidden();
+
+    // Else a rider would take them for gone, and make them anew.
+    const { picker } = modal.collection;
+    await list.row(TAUNUS.name).do.click();
+    await collections.locators.buttons.collectTour.click();
+    await expect(picker.locators.error).toHaveText(english['collection.loadListError']);
+    await picker.locators.close.click();
 
     await page.unroute('**/api/v1/collections', refuse);
     await collections.locators.buttons.retry.click();
