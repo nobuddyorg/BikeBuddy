@@ -54,6 +54,7 @@ const PRECACHE_URLS = [
   'lib/bookingText.js',
   'lib/bookingTimes.js',
   'lib/bookingWords.js',
+  'lib/calendarFile.js',
   'lib/collections.js',
   'lib/collectionSummaries.js',
   'lib/collectionUndo.js',

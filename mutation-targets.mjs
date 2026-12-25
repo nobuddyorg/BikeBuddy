@@ -120,6 +120,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/bookingText.js',
   'src/lib/bookingTimes.js',
   'src/lib/bookingWords.js',
+  'src/lib/calendarFile.js',
   'src/lib/collections.js',
   'src/lib/collectionSummaries.js',
   'src/lib/collectionUndo.js',
