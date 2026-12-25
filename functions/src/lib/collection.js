@@ -56,15 +56,23 @@ const textsOfCollection = ({ name, description, texts }) => [
 const isShortEnough = (/** @type {(string | undefined)[]} */ texts) =>
   texts.join('').length <= MAX_COLLECTION_CHARACTERS;
 
+// Zod otherwise also asks about a value with a wrong date or too many days, which these cannot read.
+const ONCE_WELL_FORMED = {
+  when: (/** @type {{ issues: unknown[] }} */ { issues }) => issues.length === 0,
+};
+
 // Strict, so that a field this version does not know is refused instead of silently lost.
 const schemaWith = (/** @type {z.ZodRawShape} */ idField) =>
   z.discriminatedUnion('kind', [
     z
       .strictObject({ ...idField, ...collectionFields })
-      .refine((collection) => isShortEnough(textsOfCollection(collection))),
+      .refine((collection) => isShortEnough(textsOfCollection(collection)), ONCE_WELL_FORMED),
     z
       .strictObject({ ...idField, ...tripFields })
-      .refine((trip) => isConsistentTrip(trip) && isShortEnough(textsOfTrip(trip))),
+      .refine(
+        (trip) => isConsistentTrip(trip) && isShortEnough(textsOfTrip(trip)),
+        ONCE_WELL_FORMED,
+      ),
   ]);
 const collectionSchema = schemaWith({});
 // The app picks the id, so a create whose answer got lost can be sent again and is stored once.

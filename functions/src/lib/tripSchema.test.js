@@ -383,6 +383,7 @@ describe('the dates, links and phone numbers of a trip', () => {
     ['2027-02-29', false],
     ['2027-6-3', false],
     ['2027-06-03T00:00:00Z', false],
+    ['tomorrow', false],
   ])('knows whether there is a %s', (date, isThere) => {
     expect(accepts({ startDate: date })).toBe(isThere);
     expect(accepts(withStay({ bookedFrom: date }))).toBe(isThere);
