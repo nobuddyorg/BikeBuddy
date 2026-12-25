@@ -75,6 +75,7 @@ export const FUNCTIONS_TARGETS = [
   'src/lib/riderLimits.js',
   'src/lib/riderSlots.js',
   'src/lib/routeGeometry.js',
+  'src/lib/routePlanning.js',
   'src/lib/routingUrl.js',
   'src/lib/schemaVersion.js',
   'src/lib/segments.js',
