@@ -35,7 +35,6 @@
   "sidebar.selectedCount.other": "{count} sélectionnées",
   "sidebar.deleteSelected": "Supprimer",
   "sidebar.cancelSelect": "Annuler",
-  "sidebar.menuAria": "Plus",
   "sidebar.tourItemMeta": "{date} · {distance}",
 
   "sort.dateDesc": "Plus récentes d'abord",
@@ -145,6 +144,7 @@
   "collection.loadListError": "Impossible de charger tes collections.",
   "collection.tourCount.one": "{count} sortie",
   "collection.tourCount.other": "{count} sorties",
+  "collection.showAll": "Afficher les {count}",
   "collection.new": "Nouvelle collection",
   "collection.addTours": "Ajouter à une collection",
   "collection.create": "Créer",
@@ -189,6 +189,7 @@
   "collection.signInToSave": "Reconnecte-toi pour enregistrer tes modifications.",
   "collection.alsoChanged": "Modifiée aussi sur un autre appareil. Les deux modifications sont prises en compte.",
   "collection.partlyMerged": "Modifiée aussi sur un autre appareil. Certaines de tes modifications n'étaient plus applicables.",
+  "collection.unsavedTitle": "Se déconnecter avec des modifications non enregistrées ?",
 
   "memory.highlights": "Temps forts",
   "memory.choose": "Choisir des photos",
@@ -198,8 +199,10 @@
   "memory.star": "Temps fort",
   "memory.unstar": "Retirer des temps forts",
   "memory.dismiss": "Pas celle-ci",
+  "memory.dismissed": "Cette photo ne sera plus suggérée.",
   "memory.cover": "Image de couverture",
   "memory.useAsCover": "Utiliser comme couverture",
+  "memory.coverChosen": "Cette photo est maintenant l'image de couverture.",
   "memory.full": "Tu peux choisir jusqu'à {count} temps forts.",
 
   "share.picture": "Image à partager",
@@ -217,12 +220,12 @@
   "share.hideHomeHint": "Affiche la longueur du tracé visible, sans temps ni dénivelé.",
   "share.mostlyHidden": "La majeure partie de « {name} » est masquée.",
   "share.nothingLeft": "Il ne reste rien à montrer. Choisis une distance plus petite.",
+  "share.homeUnknown": "Impossible de charger tes sorties : ton domicile ne peut donc pas être masqué. Réessaie.",
   "share.preparing": "Préparation de l'image…",
   "share.share": "Partager",
   "share.save": "Enregistrer",
   "share.failed": "Impossible de créer l'image.",
   "share.photoFailed": "Impossible de charger cette photo.",
-  "share.credit": "© les contributeurs d'OpenStreetMap",
 
   "detail.distance": "Distance",
   "detail.elevationGain": "Dénivelé positif",

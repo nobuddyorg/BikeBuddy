@@ -23,7 +23,7 @@ export function initHelpModal(page: Page): HelpModal {
   const root = page.locator('#help-modal');
   const locators = {
     privacyLink: page.locator('#link-privacy-help'),
-    questions: root.locator('.help-content h3'),
+    questions: root.locator('.help-content h3').filter({ visible: true }),
     buttons: {
       close: page.locator('#btn-close-help'),
     },

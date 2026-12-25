@@ -35,7 +35,6 @@
   "sidebar.selectedCount.other": "{count} selected",
   "sidebar.deleteSelected": "Delete",
   "sidebar.cancelSelect": "Cancel",
-  "sidebar.menuAria": "More",
   "sidebar.tourItemMeta": "{date} · {distance}",
 
   "sort.dateDesc": "Newest first",
@@ -145,6 +144,7 @@
   "collection.loadListError": "Couldn't load your collections.",
   "collection.tourCount.one": "{count} tour",
   "collection.tourCount.other": "{count} tours",
+  "collection.showAll": "Show all {count}",
   "collection.new": "New collection",
   "collection.addTours": "Add to collection",
   "collection.create": "Create",
@@ -189,6 +189,7 @@
   "collection.signInToSave": "Sign in again to save your changes.",
   "collection.alsoChanged": "Also changed on another device. Both changes are in.",
   "collection.partlyMerged": "Also changed on another device. Not all of your changes still fit.",
+  "collection.unsavedTitle": "Sign out with unsaved changes?",
 
   "memory.highlights": "Highlights",
   "memory.choose": "Choose photos",
@@ -198,8 +199,10 @@
   "memory.star": "Highlight",
   "memory.unstar": "Remove from highlights",
   "memory.dismiss": "Not this one",
+  "memory.dismissed": "This photo is no longer suggested.",
   "memory.cover": "Cover picture",
   "memory.useAsCover": "Use as cover",
+  "memory.coverChosen": "This photo is now the cover.",
   "memory.full": "You can choose up to {count} highlights.",
 
   "share.picture": "Picture to share",
@@ -217,12 +220,12 @@
   "share.hideHomeHint": "Shows the length of the visible line, without riding time or climb.",
   "share.mostlyHidden": "Most of “{name}” is hidden.",
   "share.nothingLeft": "Nothing is left to show. Choose a smaller distance.",
+  "share.homeUnknown": "Your tours could not be loaded, so your home can't be hidden. Please try again.",
   "share.preparing": "Preparing the picture…",
   "share.share": "Share",
   "share.save": "Save",
   "share.failed": "The picture could not be made.",
   "share.photoFailed": "This photo could not be loaded.",
-  "share.credit": "© OpenStreetMap contributors",
 
   "detail.distance": "Distance",
   "detail.elevationGain": "Elevation gain",

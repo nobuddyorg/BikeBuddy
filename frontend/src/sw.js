@@ -2,7 +2,7 @@
 
 // Every file is fetched network-first, so a deploy needs no bump; a new name only drops the old cache.
 const CACHE_PREFIX = 'bikebuddy-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v17`;
+const CACHE_NAME = `${CACHE_PREFIX}v18`;
 
 const PRECACHE_URLS = [
   './',
@@ -16,6 +16,9 @@ const PRECACHE_URLS = [
   'css/planner-stops.css',
   'css/planner-view.css',
   'css/plans.css',
+  'css/collections.css',
+  'css/line-selection.css',
+  'css/share.css',
   'css/profile.css',
   'css/photos.css',
   'css/feedback.css',
@@ -78,18 +81,27 @@ const PRECACHE_URLS = [
   'ui/api.js',
   'ui/auth.js',
   'ui/clickGuard.js',
+  'ui/collectionData.js',
+  'ui/collectionDom.js',
+  'ui/collectionList.js',
+  'ui/collectionPanel.js',
+  'ui/collectionPicker.js',
   'ui/confirm.js',
   'ui/dom.js',
   'ui/events.js',
   'ui/gallery.js',
+  'ui/highlightPicker.js',
   'ui/i18n.js',
   'ui/imageUpload.js',
   'ui/keptDraft.js',
   'ui/lightbox.js',
+  'ui/lineChooser.js',
+  'ui/lineSelection.js',
   'ui/lineStyleStorage.js',
   'ui/listControls.js',
   'ui/listRow.js',
   'ui/map.js',
+  'ui/mapExpand.js',
   'ui/menus.js',
   'ui/modal.js',
   'ui/photoRemoval.js',
@@ -117,6 +129,10 @@ const PRECACHE_URLS = [
   'ui/router.js',
   'ui/routes.js',
   'ui/selectMode.js',
+  'ui/sessionFlags.js',
+  'ui/shareDialog.js',
+  'ui/sharePicture.js',
+  'ui/shareTour.js',
   'ui/sidebar.js',
   'ui/sidebarTabs.js',
   'ui/state.js',

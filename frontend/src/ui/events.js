@@ -5,6 +5,9 @@ export const TOURS_CHANGED = 'tours-changed';
 // The list has been read, and with it the map's data where the layout shows a map.
 export const TOURS_LOADED = 'tours-loaded';
 export const PLANS_CHANGED = 'plans-changed';
+export const COLLECTIONS_CHANGED = 'collections-changed';
+// The panel of a tour has closed: what lay under it has the map again.
+export const TOUR_CLOSED = 'tour-closed';
 // Before the answer: an older search must not hide the new plan, a newer one stays.
 export const NEW_PLAN_SAVING = 'new-plan-saving';
 export const PHOTO_LOCATIONS_CHANGED = 'photo-locations-changed';

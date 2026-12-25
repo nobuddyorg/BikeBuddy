@@ -35,7 +35,6 @@
   "sidebar.selectedCount.other": "{count} geselecteerd",
   "sidebar.deleteSelected": "Verwijderen",
   "sidebar.cancelSelect": "Annuleren",
-  "sidebar.menuAria": "Meer",
   "sidebar.tourItemMeta": "{date} · {distance}",
 
   "sort.dateDesc": "Nieuwste eerst",
@@ -145,6 +144,7 @@
   "collection.loadListError": "Je verzamelingen konden niet worden geladen.",
   "collection.tourCount.one": "{count} rit",
   "collection.tourCount.other": "{count} ritten",
+  "collection.showAll": "Alle {count} tonen",
   "collection.new": "Nieuwe verzameling",
   "collection.addTours": "Aan verzameling toevoegen",
   "collection.create": "Aanmaken",
@@ -189,6 +189,7 @@
   "collection.signInToSave": "Meld je opnieuw aan om je wijzigingen op te slaan.",
   "collection.alsoChanged": "Ook op een ander apparaat gewijzigd. Beide wijzigingen zijn verwerkt.",
   "collection.partlyMerged": "Ook op een ander apparaat gewijzigd. Niet al je wijzigingen pasten nog.",
+  "collection.unsavedTitle": "Uitloggen met niet-opgeslagen wijzigingen?",
 
   "memory.highlights": "Hoogtepunten",
   "memory.choose": "Foto's kiezen",
@@ -198,8 +199,10 @@
   "memory.star": "Hoogtepunt",
   "memory.unstar": "Uit hoogtepunten verwijderen",
   "memory.dismiss": "Deze niet",
+  "memory.dismissed": "Deze foto wordt niet meer voorgesteld.",
   "memory.cover": "Omslagfoto",
   "memory.useAsCover": "Als omslag gebruiken",
+  "memory.coverChosen": "Deze foto is nu de omslag.",
   "memory.full": "Je kunt maximaal {count} hoogtepunten kiezen.",
 
   "share.picture": "Afbeelding om te delen",
@@ -217,12 +220,12 @@
   "share.hideHomeHint": "Toont de lengte van de zichtbare lijn, zonder rijtijd en hoogtemeters.",
   "share.mostlyHidden": "Het grootste deel van “{name}” is verborgen.",
   "share.nothingLeft": "Er blijft niets over om te tonen. Kies een kleinere afstand.",
+  "share.homeUnknown": "Je ritten konden niet worden geladen, dus je huis kan niet worden verborgen. Probeer het opnieuw.",
   "share.preparing": "Afbeelding wordt gemaakt…",
   "share.share": "Delen",
   "share.save": "Opslaan",
   "share.failed": "De afbeelding kon niet worden gemaakt.",
   "share.photoFailed": "Deze foto kon niet worden geladen.",
-  "share.credit": "© OpenStreetMap-bijdragers",
 
   "detail.distance": "Afstand",
   "detail.elevationGain": "Hoogtewinst",

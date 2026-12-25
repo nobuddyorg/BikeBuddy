@@ -151,9 +151,9 @@ place; the admin's load them through `loadAdmin`.
     `{ id, revision, updatedAt }`, for one of the last ten saves sent again too,
     even at the same moment, without writing it twice.
   - `GET /collections` answers `{ collections: [...] }`, each with `id`, `kind`,
-    `name`, `tourCount`, `updatedAt` and, where a cover is chosen, its signed
-    `coverUrl`; the link of a deleted photo reads nothing. `tourCount` counts a
-    deleted tour until the next save.
+    `name`, `tourCount`, `tourIds`, `updatedAt` and, where a cover is chosen, its
+    signed `coverUrl`; the link of a deleted photo reads nothing. `tourCount` and
+    `tourIds` include a deleted tour until the next save.
   - `GET /collections/{collectionId}` answers `{ collection, tours, highlights }`:
     the fields with `id`, `revision`, `createdAt` and `updatedAt`; its tours in
     the order of `tourIds`, with their figures and `images` (`id`, and where known

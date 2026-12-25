@@ -13,6 +13,7 @@ import {
   mapLoadErrorReason,
   mapLoadingOverlay,
 } from './dom.js';
+import { linesHereButton } from './collectionDom.js';
 import { apiFetch } from './api.js';
 import { renderPins } from './pins.js';
 
@@ -49,6 +50,10 @@ function nearestPoints(layerPoint) {
   ).points;
 }
 
+// The map is a collection's until a tour is opened from it.
+const isCollectionShown = () => state.openCollectionId !== '' && state.selectedTourId === null;
+const isMapTaken = () => state.planning || isCollectionShown();
+
 let tapTimer;
 
 // Waits for a second tap: a double tap zooms, on a line as beside it.
@@ -65,6 +70,17 @@ map.on('dblclick', () => clearTimeout(tapTimer));
 export function whenRouteTapped(open) {
   map.on('routetap', ({ tourId }) => open(tourId));
 }
+
+// Without a pointer no line can be tapped: this picks one in the middle of the map.
+async function chooseLineAtCentre() {
+  const { openLineChooser } = await import('./lineChooser.js');
+  openLineChooser({
+    entries: [],
+    at: map.latLngToContainerPoint(map.getCenter()),
+    onChoose: (tourId) => map.fire('routetap', { tourId }),
+  });
+}
+linesHereButton.addEventListener('click', chooseLineAtCentre);
 
 function drawRoutes(pointSets) {
   const wanted = new Set(pointSets.filter((points) => points.length > 1));
@@ -103,7 +119,7 @@ export function fitToPoints(pointSets, paddingPx) {
 export const fitAllTours = () => fitToPoints(routePointSets(state.tours), ALL_TOURS_PADDING_PX);
 
 export function renderRoutes(pointSets, paddingPx) {
-  if (state.planning) return;
+  if (isMapTaken()) return;
   drawRoutes(pointSets);
   fitToPoints(pointSets, paddingPx);
 }
@@ -154,7 +170,7 @@ const fitAllRoutes = (pointSets) => renderRoutes(pointSets, ALL_TOURS_PADDING_PX
 
 export async function renderAllRoutes({ pendingMapResponse } = {}) {
   const { pointSets, loaded, tourOpened } = await loadAllPointSets(pendingMapResponse);
-  if (tourOpened) return;
+  if (tourOpened || isCollectionShown()) return;
   fitAllRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }
@@ -162,7 +178,7 @@ export async function renderAllRoutes({ pendingMapResponse } = {}) {
 // Closing a tour on desktop leaves the camera alone; only "Show all tours" re-fits.
 export async function redrawAllRoutesInPlace() {
   const { pointSets, loaded, tourOpened } = await loadAllPointSets();
-  if (state.planning || tourOpened) return;
+  if (isMapTaken() || tourOpened) return;
   drawRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }
@@ -178,7 +194,7 @@ async function showSelectedTours({ showAll, showPointSets }) {
   const openBefore = state.selectedTourId;
   const requested = selectionKey(state.selectedIds);
   const loaded = await loadMapData();
-  if (state.planning || isTourOpenedSince(openBefore)) return;
+  if (isMapTaken() || isTourOpenedSince(openBefore)) return;
   if (selectionKey(state.selectedIds) !== requested) return;
   const pointSets = routePointSets(state.tours.filter((tour) => state.selectedIds.has(tour.id)));
   showPointSets(pointSets);

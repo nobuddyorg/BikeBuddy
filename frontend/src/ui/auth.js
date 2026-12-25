@@ -21,6 +21,22 @@ import { renderSidebar, loadTours } from './sidebar.js';
 import { clearSelection } from './selectMode.js';
 import { closeAllModals } from './modal.js';
 import { loadPlans } from './planData.js';
+import {
+  dropUnsavedCollection,
+  forgetCollections,
+  loadCollections,
+  mayDropCollection,
+} from './collectionData.js';
+import {
+  forgetDevSignOut,
+  forgetSignedIn,
+  isDevSignedOut,
+  rememberDevSignOut,
+  rememberSignedIn,
+  rememberSilentSignIn,
+  takeSilentSignInFlag,
+  wasSignedIn,
+} from './sessionFlags.js';
 import { userFromAccount, userFromAuthResult } from '../lib/authConfig.js';
 import { startupStep } from '../lib/authFlow.js';
 import { DEFAULT_TAB } from '../lib/sidebarView.js';
@@ -48,14 +64,6 @@ const t = i18n.t;
 
 let msalClient;
 
-// Dev mode has no session to clear, so an explicit sign-out is remembered here.
-const DEV_SIGNED_OUT_KEY = 'bb-dev-signed-out';
-// Set while a session exists, so a load after it lapsed (24-hour refresh token, browser restart)
-// renews it silently instead of showing a stranger's signed-out page.
-const SIGNED_IN_KEY = 'bb-signed-in';
-// The tab's one silent (prompt=none) sign-in redirect, so a failed one never loops.
-const SILENT_SIGN_IN_KEY = 'bb-silent-sign-in';
-
 const SYNTHETIC_USER = {
   id: 'local-dev-user',
   name: 'Local Dev',
@@ -81,57 +89,13 @@ async function devSignIn() {
   renderNavAuth();
   renderSidebar();
   resumeKeptDraft();
-  const loading = Promise.all([loadTours(), loadPlans()]);
+  const loading = Promise.all([loadTours(), loadPlans(), loadCollections()]);
   applyProfile(state.user);
   await loading;
 }
 
-// Dev auth only. Storage can be blocked; the dev session then starts signed in.
-function isDevSignedOut() {
-  try {
-    return Boolean(localStorage.getItem(DEV_SIGNED_OUT_KEY));
-  } catch {
-    return false;
-  }
-}
-
-// Storage can be blocked: the flags then stay unset, which only costs the silent renewal.
-function setFlag(storage, key) {
-  try {
-    storage.setItem(key, '1');
-  } catch (error) {
-    console.warn(error);
-  }
-}
-
-function clearFlag(storage, key) {
-  try {
-    storage.removeItem(key);
-  } catch (error) {
-    console.warn(error);
-  }
-}
-
-function readFlag(storage, key) {
-  try {
-    return Boolean(storage.getItem(key));
-  } catch {
-    return false;
-  }
-}
-
-const rememberSignedIn = () => setFlag(localStorage, SIGNED_IN_KEY);
-const forgetSignedIn = () => clearFlag(localStorage, SIGNED_IN_KEY);
-
-// Read once per load: the flag only guards the redirect that this load may start.
-function takeSilentSignInFlag() {
-  const tried = readFlag(sessionStorage, SILENT_SIGN_IN_KEY);
-  clearFlag(sessionStorage, SILENT_SIGN_IN_KEY);
-  return tried;
-}
-
 async function signInSilently() {
-  setFlag(sessionStorage, SILENT_SIGN_IN_KEY);
+  rememberSilentSignIn();
   await msalClient.loginRedirect({ ...LOGIN_REQUEST, prompt: 'none' });
 }
 
@@ -178,7 +142,7 @@ async function restoreSession(silentSignInTried) {
   const step = startupStep({
     hasAccount: Boolean(account),
     sessionUsable: Boolean(account) && (await isSessionUsable()),
-    wasSignedIn: readFlag(localStorage, SIGNED_IN_KEY),
+    wasSignedIn: wasSignedIn(),
     silentSignInTried,
   });
   if (step === 'restore') {
@@ -204,7 +168,7 @@ function endLapsedSession() {
 
 export async function signIn() {
   if (AUTH_CONFIG.useDevAuth) {
-    localStorage.removeItem(DEV_SIGNED_OUT_KEY);
+    forgetDevSignOut();
     await devSignIn();
     return;
   }
@@ -229,7 +193,7 @@ async function signOutDeletedAccount() {
  */
 export async function endLocalSession() {
   if (AUTH_CONFIG.useDevAuth) {
-    localStorage.setItem(DEV_SIGNED_OUT_KEY, '1');
+    rememberDevSignOut();
   } else {
     forgetSignedIn();
     await forgetAccounts();
@@ -237,7 +201,13 @@ export async function endLocalSession() {
   // With the account or the token gone, a delete could only fail later on.
   discardAllPending();
   clearSignedInState();
+  dropUnsavedWork();
+}
+
+// For the next person at this browser, nothing of it stays.
+function dropUnsavedWork() {
   discardPlan();
+  dropUnsavedCollection();
 }
 
 // While there is still a token to send them with, or a deleted tour is back at the next sign-in.
@@ -249,16 +219,16 @@ async function sendPendingDeletes() {
 }
 
 export async function signOut() {
-  const confirmed = await mayDropPlan();
+  const confirmed = (await mayDropPlan()) && (await mayDropCollection());
   // A session that ended behind the question answered it with no, and is not to be renewed.
   if (confirmed || !state.user) forgetSignedIn();
   if (!confirmed) return;
   // Now, as an answer still on its way could end the session first and keep it for a next sign-in.
-  discardPlan();
+  dropUnsavedWork();
   await sendPendingDeletes();
   if (AUTH_CONFIG.useDevAuth) return endLocalSession();
   // A plan begun meanwhile goes too.
-  discardPlan();
+  dropUnsavedWork();
   await whenHistorySettled();
   try {
     await signOutAtProvider();
@@ -279,6 +249,7 @@ function clearSignedInState() {
   state.selectedTourId = null;
   clearSelection();
   closeAllModals();
+  forgetCollections();
   announce(PLANS_CHANGED);
   clearRouteLayer();
   clearPins();
@@ -313,7 +284,7 @@ async function renderSignedIn() {
   renderSidebar();
   // Before anything loads, so its rider cannot have begun another plan.
   resumeKeptDraft();
-  await Promise.all([loadTours(), loadPlans(), refreshUser()]);
+  await Promise.all([loadTours(), loadPlans(), loadCollections(), refreshUser()]);
 }
 
 // Token claims can lack the name right after sign-up; a failure keeps the token's values.

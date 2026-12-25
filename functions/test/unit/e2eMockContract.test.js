@@ -12,6 +12,11 @@ const { getPlan } = require('../../src/GetPlan');
 const { createPlan } = require('../../src/CreatePlan');
 const { updatePlan } = require('../../src/UpdatePlan');
 const { deletePlan } = require('../../src/DeletePlan');
+const { getCollections } = require('../../src/GetCollections');
+const { getCollection } = require('../../src/GetCollection');
+const { createCollection } = require('../../src/CreateCollection');
+const { updateCollection } = require('../../src/UpdateCollection');
+const { deleteCollection } = require('../../src/DeleteCollection');
 const { lookUpPlaces } = require('../../src/LookUpPlaces');
 const { withFailureResponse } = require('../../src/lib/failureResponse');
 const { createHeatmapCache } = require('../../src/lib/heatmapCache');
@@ -22,6 +27,8 @@ const {
   fakeToursContainer,
   fakeTracksContainer,
   fakePlansContainer,
+  fakeCollectionsContainer,
+  fakeCollectionRoutesContainer,
 } = require('../fakes/cosmosContainer');
 const { riderStores } = require('../fakes/riderStores');
 const { fakeImagesContainer, fakeGpxContainer } = require('../fakes/blobContainer');
@@ -42,9 +49,11 @@ const TRACK = [
 
 let mocks;
 let createPlanApi;
+let collectionMocks;
 beforeAll(async () => {
   mocks = await import('../../../e2e/fixtures/api-responses.ts');
   ({ createPlanApi } = await import('../../../e2e/fixtures/plan-api.ts'));
+  collectionMocks = await import('../../../e2e/fixtures/collection-api.ts');
 });
 
 // The dev user, who is a rider already.
@@ -121,8 +130,8 @@ const PLACEHOLDER_URL = 'signed-url';
 const asSent = ({ status, jsonBody }) => ({
   status: status ?? 200,
   body: JSON.parse(
-    JSON.stringify(jsonBody, (key, value) =>
-      key === 'url' || key === 'thumbUrl' ? PLACEHOLDER_URL : value,
+    JSON.stringify(jsonBody ?? null, (key, value) =>
+      ['url', 'thumbUrl', 'coverUrl'].includes(key) ? PLACEHOLDER_URL : value,
     ),
   ),
 });
@@ -321,6 +330,149 @@ describe('the static e2e mocks answer as the handlers do', () => {
       const { status, jsonBody } = await failing({}, { error: () => {} });
 
       expect({ status, error: jsonBody.error }).toStrictEqual({ status: 500, ...mocks.FAILED });
+    });
+  });
+
+  describe('/api/v1/collections', () => {
+    const ALPS = '66666666-6666-4666-8666-666666666666';
+    const EMPTY = '77777777-7777-4777-8777-777777777777';
+    const NEW = '88888888-8888-4888-8888-888888888888';
+    const SAVE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const LAST_SAVE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const [STARRED, SECOND, HIDDEN, ALONE] = [1, 2, 3, 4].map(
+      (digit) => `cccccccc-cccc-4ccc-8ccc-${String(digit).repeat(12)}`,
+    );
+
+    // A tour with a chosen photo, an open and a hidden one, and a tour with none chosen.
+    const tours = () => [
+      mocks.mockTour({
+        ...account()[0],
+        images: [
+          mocks.mockPhoto({ id: STARRED, lat: 48.1, lon: 11.5 }),
+          mocks.mockPhoto({ id: SECOND }),
+          mocks.mockPhoto({ id: HIDDEN }),
+        ],
+      }),
+      mocks.mockTour({
+        id: WITHOUT_TRACK,
+        name: 'Lake',
+        images: [mocks.mockPhoto({ id: ALONE })],
+      }),
+    ];
+    const starred = { tourId: WITH_PHOTOS, imageId: STARRED };
+    const alone = { tourId: WITHOUT_TRACK, imageId: ALONE };
+    const text = (tourId) => ({ tourId, title: 'Up', text: 'Rain at first', quote: '' });
+    const body = (overrides) => ({
+      kind: 'collection',
+      name: 'Alps 2026',
+      description: 'Two passes',
+      order: 'own',
+      tourIds: [WITHOUT_TRACK, WITH_PHOTOS],
+      highlights: [starred],
+      dismissedImages: [HIDDEN],
+      cover: alone,
+      texts: [text(WITH_PHOTOS)],
+      ...overrides,
+    });
+    const collections = () => [
+      collectionMocks.mockCollection({
+        ...body(),
+        id: ALPS,
+        revision: 3,
+        recentSaveIds: [LAST_SAVE],
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      }),
+      collectionMocks.mockCollection({
+        id: EMPTY,
+        name: 'Later',
+        updatedAt: '2026-01-02T00:00:00.000Z',
+      }),
+    ];
+
+    function bothSides() {
+      const stored = fakeCollectionsContainer(
+        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 1 })),
+      );
+      const shared = {
+        ...asRider(),
+        ...collaborators(tours()),
+        collectionsContainer: () => stored,
+        collectionRoutesContainer: () => fakeCollectionRoutesContainer(),
+        rateLimiter: { take: () => ({ allowed: true }) },
+      };
+      const send = (handler) => (collectionId, sent) =>
+        handler(
+          jsonRequest(async () => sent, { params: { collectionId } }),
+          shared,
+        );
+      const mock = collectionMocks.createCollectionApi({
+        collections: collections(),
+        tours: tours(),
+        now: fixedClock,
+      });
+      return {
+        handlers: {
+          list: () => getCollections({}, shared),
+          read: send(getCollection),
+          create: (sent) => send(createCollection)(undefined, sent),
+          save: send(updateCollection),
+          remove: send(deleteCollection),
+        },
+        mock,
+      };
+    }
+
+    const received = ({ status, body: mockBody, jsonBody = mockBody }) =>
+      asSent({ status, jsonBody });
+    const save = (overrides) => ({ saveId: SAVE, revision: 3, collection: body(), ...overrides });
+
+    it.each([
+      ['GET of the list', 200, (api) => api.list()],
+      ['GET of a collection', 200, (api) => api.read(ALPS)],
+      ['GET of a missing collection', 404, (api) => api.read(MISSING)],
+      ['POST', 201, (api) => api.create({ ...body(), id: NEW })],
+      ['POST sent again', 201, (api) => api.create({ ...body(), id: ALPS })],
+      [
+        'PUT without a cover, highlights and texts',
+        200,
+        (api) =>
+          api.save(
+            ALPS,
+            save({ collection: body({ cover: undefined, highlights: [], texts: [] }) }),
+          ),
+      ],
+      [
+        'PUT that names a deleted tour',
+        200,
+        (api) =>
+          api.save(
+            ALPS,
+            save({
+              collection: body({
+                tourIds: [MISSING, WITH_PHOTOS],
+                highlights: [starred, { tourId: MISSING, imageId: ALONE }],
+                texts: [text(MISSING), text(WITH_PHOTOS)],
+              }),
+            }),
+          ),
+      ],
+      ['PUT sent again', 200, (api) => api.save(ALPS, save({ saveId: LAST_SAVE, revision: 2 }))],
+      ['PUT over a newer version', 409, (api) => api.save(ALPS, save({ revision: 2 }))],
+      ['PUT of a missing collection', 404, (api) => api.save(MISSING, save())],
+      ['DELETE', 204, (api) => api.remove(ALPS)],
+      ['DELETE of a missing collection', 404, (api) => api.remove(MISSING)],
+    ])('%s, and what is stored after it', async (_request, status, send) => {
+      const { handlers, mock } = bothSides();
+
+      const answer = received(await send(handlers));
+
+      expect(answer.status).toBe(status);
+      expect(received(send(mock))).toStrictEqual(answer);
+      expect(received(mock.list())).toStrictEqual(received(await handlers.list()));
+      for (const collectionId of [ALPS, EMPTY, NEW])
+        expect(received(mock.read(collectionId))).toStrictEqual(
+          received(await handlers.read(collectionId)),
+        );
     });
   });
 

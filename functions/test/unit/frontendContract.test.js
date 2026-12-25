@@ -15,6 +15,11 @@ const {
 const { PLACE_KINDS } = require('../../src/lib/nominatimPlaces');
 const { placeLookupSchema } = require('../../src/lib/placeLookupSchema');
 const { MAX_PLANS_PER_USER, planSchema } = require('../../src/lib/plan');
+const {
+  MAX_COLLECTION_TOURS,
+  MAX_CHOSEN_HIGHLIGHTS,
+  MAX_DISMISSED_IMAGES,
+} = require('../../src/lib/collection');
 const { MAX_TOUR_IMAGES } = require('../../src/UploadImage');
 const { MAX_FILE_BYTES } = require('../../src/lib/parseMultipart');
 
@@ -121,6 +126,16 @@ describe('limits', () => {
     expect(Number(maxPlans)).toBe(MAX_PLANS_PER_USER);
   });
 
+  test.each([
+    ['MAX_COLLECTION_TOURS', MAX_COLLECTION_TOURS],
+    ['MAX_HIGHLIGHTS', MAX_CHOSEN_HIGHLIGHTS],
+    ['MAX_DISMISSED_IMAGES', MAX_DISMISSED_IMAGES],
+  ])('%s of a collection', (constant, limit) => {
+    const collections = readText(path.join(FRONTEND, 'lib/collections.js'));
+    const [, most] = new RegExp(`const ${constant} = (\\d+);`).exec(collections);
+    expect(Number(most)).toBe(limit);
+  });
+
   test("the planner's motorway slider", () => {
     const [slider] = /<input\s+id="planner-motorway"[^>]*>/.exec(
       readText(path.join(FRONTEND, 'index.html')),
@@ -159,15 +174,21 @@ describe('limits', () => {
         maxLength: /maxlength="(\d+)"/.exec(tag)?.[1],
       }))
       .filter(({ maxLength }) => maxLength !== undefined);
-    const expected = (id) =>
-      id.endsWith('description') ? DESCRIPTION_MAX_LENGTH : NAME_MAX_LENGTH;
+    const isLongText = (id) => /-(?:description|body|quote)$/.test(id);
+    const expected = (id) => (isLongText(id) ? DESCRIPTION_MAX_LENGTH : NAME_MAX_LENGTH);
 
     expect(fields.map(({ id }) => id).sort()).toEqual([
+      'collection-edit-description',
+      'collection-edit-name',
+      'collection-picker-name',
       'edit-description',
       'edit-name',
       'planner-name',
       'planner-search-input',
       'profile-name-input',
+      'tour-text-body',
+      'tour-text-heading',
+      'tour-text-quote',
       'upload-description',
       'upload-name',
     ]);

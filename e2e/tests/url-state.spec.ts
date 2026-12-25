@@ -1,7 +1,8 @@
-import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+import { expect, mockCollection, mockTour, staticTest } from '../fixtures/api-mocks';
 
 const ALPINE_LOOP_ID = '11111111-1111-4111-8111-111111111111';
 const COASTAL_RUN_ID = '22222222-2222-4222-8222-222222222222';
+const ALPS_ID = '33333333-3333-4333-8333-333333333333';
 
 staticTest.use({
   mockAccount: {
@@ -25,6 +26,7 @@ staticTest.use({
         ],
       }),
     ],
+    collections: [mockCollection({ id: ALPS_ID, name: 'Alps 2026', tourIds: [ALPINE_LOOP_ID] })],
   },
 });
 
@@ -46,6 +48,15 @@ staticTest.describe('URL state', () => {
     await expect(on(page).list.locators.current).toHaveCount(0);
     // The dead id must not linger in the address bar once the tours have loaded.
     await expect(page).not.toHaveURL(/\/tour\//);
+  });
+
+  staticTest('an unknown collection id leaves the list and the map', async ({ on, page }) => {
+    await page.goto('/#/collection/does-not-exist');
+    await expect(on(page).main.locators.userMenu).toBeVisible();
+
+    await expect(page).not.toHaveURL(/\/collection\//);
+    await expect(on(page).collection()).toBeHidden();
+    await expect(on(page).list.locators.rows).toHaveCount(2);
   });
 
   staticTest(

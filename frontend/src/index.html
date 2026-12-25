@@ -163,40 +163,15 @@
               data-i18n-aria-label="sidebar.sortAria"
             ></ul>
           </div>
-          <div id="list-menu" class="list-menu">
-            <button
-              id="btn-list-menu"
-              type="button"
-              class="btn btn-ghost list-menu-btn"
-              aria-expanded="false"
-              data-i18n-aria-label="sidebar.menuAria"
-              data-i18n-title="sidebar.menuAria"
-            >
-              <svg aria-hidden="true"><use href="icons.svg#more" /></svg>
-            </button>
-            <ul
-              id="list-menu-list"
-              class="sort-menu-list hidden"
-              data-i18n-aria-label="sidebar.menuAria"
-            >
-              <li id="new-collection-entry" class="hidden">
-                <button
-                  id="btn-new-collection"
-                  type="button"
-                  class="sort-menu-option"
-                  data-i18n="collection.new"
-                ></button>
-              </li>
-              <li>
-                <button
-                  id="btn-stats"
-                  type="button"
-                  class="sort-menu-option"
-                  data-i18n="stats.title"
-                ></button>
-              </li>
-            </ul>
-          </div>
+          <button
+            id="btn-stats"
+            type="button"
+            class="btn btn-ghost tour-stats-btn"
+            data-i18n-aria-label="stats.openAria"
+            data-i18n-title="stats.openAria"
+          >
+            <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#stats" /></svg>
+          </button>
           <button
             id="btn-select-mode"
             type="button"
@@ -357,12 +332,28 @@
             class="collection-group hidden"
             aria-labelledby="collection-group-title"
           >
-            <h3
-              id="collection-group-title"
-              class="collection-group-title"
-              data-i18n="collection.heading"
-            ></h3>
-            <ul id="collection-list" class="tour-list"></ul>
+            <div class="collection-group-head">
+              <h3
+                id="collection-group-title"
+                class="collection-group-title"
+                data-i18n="collection.heading"
+              ></h3>
+              <button
+                id="btn-new-collection"
+                type="button"
+                class="btn btn-ghost collection-icon-btn"
+                data-i18n-aria-label="collection.new"
+                data-i18n-title="collection.new"
+              >
+                <svg aria-hidden="true"><use href="icons.svg#plus" /></svg>
+              </button>
+            </div>
+            <ul id="collection-list" class="collection-list"></ul>
+            <button
+              id="btn-show-all-collections"
+              type="button"
+              class="btn btn-ghost btn-full hidden"
+            ></button>
           </section>
           <div id="collections-load-error" class="collections-load-error hidden">
             <p data-i18n="collection.loadListError"></p>
@@ -664,14 +655,25 @@
         >
           ✕
         </button>
-        <img id="collection-cover" class="collection-cover hidden" alt="" />
-        <div class="collection-head">
+        <div id="collection-hero" class="collection-hero">
+          <img id="collection-cover" class="collection-cover hidden" alt="" />
           <h2 id="collection-title" class="detail-title" tabindex="-1"></h2>
+          <p id="collection-dates" class="collection-dates"></p>
+        </div>
+        <p id="collection-figures" class="collection-figures"></p>
+        <p id="collection-description" class="detail-description"></p>
+        <div class="collection-actions">
+          <button
+            id="btn-share-collection"
+            type="button"
+            class="btn btn-secondary hidden"
+            data-i18n="share.picture"
+          ></button>
           <div id="collection-menu" class="collection-menu">
             <button
               id="btn-collection-menu"
               type="button"
-              class="btn btn-ghost list-menu-btn"
+              class="btn btn-ghost collection-icon-btn"
               aria-expanded="false"
               data-i18n-aria-label="collection.menuAria"
               data-i18n-title="collection.menuAria"
@@ -710,9 +712,6 @@
             </ul>
           </div>
         </div>
-        <p id="collection-dates" class="collection-dates"></p>
-        <p id="collection-figures" class="collection-figures"></p>
-        <p id="collection-description" class="detail-description"></p>
         <!-- What saving has to say; it stays in place while it is empty. -->
         <p id="collection-save-status" class="collection-save-status" role="status"></p>
         <!-- Which tour is selected, and what a move or a removal did. -->
@@ -735,12 +734,6 @@
           <p data-i18n="collection.emptyHint"></p>
         </div>
         <div id="collection-content" class="hidden">
-          <button
-            id="btn-share-collection"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="share.picture"
-          ></button>
           <section
             id="collection-highlights"
             class="collection-section"
@@ -788,7 +781,7 @@
             <button
               id="btn-collection-tour-share"
               type="button"
-              class="sort-menu-option"
+              class="sort-menu-option hidden"
               data-i18n="share.picture"
             ></button>
           </li>
@@ -1004,13 +997,13 @@
           <button
             id="btn-collect-tour"
             type="button"
-            class="btn btn-secondary hidden"
+            class="btn btn-secondary btn-full hidden"
             data-i18n="collection.addTours"
           ></button>
           <button
             id="btn-share-tour"
             type="button"
-            class="btn btn-secondary hidden"
+            class="btn btn-secondary btn-full hidden"
             data-i18n="share.picture"
           ></button>
           <button
@@ -1429,7 +1422,12 @@
             <span data-i18n="edit.description"></span>
             <textarea id="collection-edit-description" rows="4" maxlength="2000"></textarea>
           </label>
-          <button type="submit" class="btn btn-primary btn-full" data-i18n="edit.save"></button>
+          <button
+            id="btn-save-collection-edit"
+            type="submit"
+            class="btn btn-primary btn-full"
+            data-i18n="edit.save"
+          ></button>
         </form>
       </div>
     </div>
@@ -1461,7 +1459,12 @@
             <span data-i18n="collection.quote"></span>
             <textarea id="tour-text-quote" rows="2" maxlength="2000"></textarea>
           </label>
-          <button type="submit" class="btn btn-primary btn-full" data-i18n="edit.save"></button>
+          <button
+            id="btn-save-tour-text"
+            type="submit"
+            class="btn btn-primary btn-full"
+            data-i18n="edit.save"
+          ></button>
         </form>
       </div>
     </div>

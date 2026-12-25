@@ -35,7 +35,6 @@
   "sidebar.selectedCount.other": "{count} selezionati",
   "sidebar.deleteSelected": "Elimina",
   "sidebar.cancelSelect": "Annulla",
-  "sidebar.menuAria": "Altro",
   "sidebar.tourItemMeta": "{date} · {distance}",
 
   "sort.dateDesc": "Più recenti prima",
@@ -145,6 +144,7 @@
   "collection.loadListError": "Impossibile caricare le tue raccolte.",
   "collection.tourCount.one": "{count} giro",
   "collection.tourCount.other": "{count} giri",
+  "collection.showAll": "Mostra tutte e {count}",
   "collection.new": "Nuova raccolta",
   "collection.addTours": "Aggiungi a una raccolta",
   "collection.create": "Crea",
@@ -189,6 +189,7 @@
   "collection.signInToSave": "Accedi di nuovo per salvare le modifiche.",
   "collection.alsoChanged": "Modificata anche su un altro dispositivo. Entrambe le modifiche sono state mantenute.",
   "collection.partlyMerged": "Modificata anche su un altro dispositivo. Alcune delle tue modifiche non erano più applicabili.",
+  "collection.unsavedTitle": "Uscire con modifiche non salvate?",
 
   "memory.highlights": "Momenti migliori",
   "memory.choose": "Scegli le foto",
@@ -198,8 +199,10 @@
   "memory.star": "In evidenza",
   "memory.unstar": "Rimuovi dai momenti migliori",
   "memory.dismiss": "Questa no",
+  "memory.dismissed": "Questa foto non verrà più suggerita.",
   "memory.cover": "Copertina",
   "memory.useAsCover": "Usa come copertina",
+  "memory.coverChosen": "Questa foto è ora la copertina.",
   "memory.full": "Puoi scegliere fino a {count} momenti migliori.",
 
   "share.picture": "Immagine da condividere",
@@ -217,12 +220,12 @@
   "share.hideHomeHint": "Mostra la lunghezza della linea visibile, senza tempo né dislivello.",
   "share.mostlyHidden": "La maggior parte di “{name}” è nascosta.",
   "share.nothingLeft": "Non resta nulla da mostrare. Scegli una distanza minore.",
+  "share.homeUnknown": "Impossibile caricare i tuoi giri, quindi casa tua non può essere nascosta. Riprova.",
   "share.preparing": "Preparazione dell'immagine…",
   "share.share": "Condividi",
   "share.save": "Salva",
   "share.failed": "Impossibile creare l'immagine.",
   "share.photoFailed": "Impossibile caricare questa foto.",
-  "share.credit": "© i collaboratori di OpenStreetMap",
 
   "detail.distance": "Distanza",
   "detail.elevationGain": "Dislivello positivo",

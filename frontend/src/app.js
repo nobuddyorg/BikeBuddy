@@ -1,13 +1,7 @@
 import * as i18n from './ui/i18n.js';
 import { state } from './ui/state.js';
-import {
-  map,
-  isMobileLayout,
-  refreshMapSize,
-  moveMapIntoDetailPanel,
-  restoreMapToAppLayout,
-  whenLayoutChanges,
-} from './ui/map.js';
+import { map, whenLayoutChanges } from './ui/map.js';
+import { collapseMap, isPhoneMapOpen, setupMapExpand } from './ui/mapExpand.js';
 import * as dom from './ui/dom.js';
 import { signIn, signOut, initAuth, relayAuthResponse } from './ui/auth.js';
 import { wakeApi } from './ui/api.js';
@@ -56,9 +50,10 @@ import { explainHiddenPins, renderPins } from './ui/pins.js';
 import { renderPlans, setupPlanList } from './ui/planList.js';
 import { setupListControls } from './ui/listControls.js';
 import { setupSidebarTabs } from './ui/sidebarTabs.js';
+import { setupCollections } from './ui/collectionList.js';
+import { setupShareTour } from './ui/shareTour.js';
 import { escapePlanner, setupPlanner } from './ui/planner.js';
 import { debounce } from './lib/debounce.js';
-import { mapExpandControl, mapExpandTransition } from './lib/layout.js';
 import {
   populateSortSelect,
   setupLanguageSwitcher,
@@ -72,12 +67,11 @@ import {
   trapFocus,
   wireModalClose,
   currentOpenModal,
-  openModalCount,
   wireDropzone,
 } from './ui/modal.js';
 import { cancelConfirm } from './ui/confirm.js';
 import { toast } from './ui/toast.js';
-import { readInitialUrl, initHistory, openLayers, pushLayer, releaseLayer } from './ui/router.js';
+import { readInitialUrl, initHistory } from './ui/router.js';
 
 const t = i18n.t;
 
@@ -119,7 +113,7 @@ function wireMapEvents() {
   map.on('moveend', debounce(renderPins, DEBOUNCE_MS));
   whenRouteTapped((tourId) => {
     // The enlarged map hides the panel the tour opens in.
-    if (isMapExpanded()) dom.mapExpandButton.click();
+    collapseMap();
     selectTour(tourId);
   });
   whenLayoutChanges(moveMapToLayout);
@@ -174,57 +168,6 @@ function wireTourActions() {
   });
 }
 
-const isMapExpanded = () => dom.appLayout.classList.contains('map-expanded');
-const isPhoneMapOpen = () => isMobileLayout() && isMapExpanded();
-
-function describeMapExpandButton() {
-  const { icon, labelKey } = mapExpandControl({
-    expanded: isMapExpanded(),
-    mobile: isMobileLayout(),
-  });
-  dom.mapExpandIcon.setAttribute('href', `icons.svg#${icon}`);
-  dom.mapExpandButton.setAttribute('aria-label', t(labelKey));
-  dom.mapExpandButton.title = t(labelKey);
-}
-
-// The expanded map hides .detail-panel, so a map previewed inside it moves out and back.
-function wireMapExpand() {
-  dom.mapExpandButton.addEventListener('click', () => {
-    restoreMapToAppLayout();
-    const expanded = dom.appLayout.classList.toggle('map-expanded');
-    describeMapExpandButton();
-    const { intoDetail, showFab } = mapExpandTransition({
-      expanded,
-      tourOpen: !dom.isHidden(dom.detailPanel),
-      mobile: isMobileLayout(),
-    });
-    if (intoDetail) moveMapIntoDetailPanel();
-    dom.setVisible(dom.mobileMapButton, showFab);
-    // The pressed button is hidden or moved now; the other one is the way back.
-    const showsMapButton = showFab && isMobileLayout();
-    (showsMapButton ? dom.mobileMapButton : dom.mapExpandButton).focus();
-    refreshMapSize();
-    if (!expanded) releaseLayer(closeMobileMap);
-    else if (isMobileLayout()) pushLayer(closeMobileMap);
-  });
-
-  const closeMobileMap = () => {
-    if (isMapExpanded()) dom.mapExpandButton.click();
-  };
-  // A turned phone changes what the button does, and may only now owe the map its Back step, which
-  // comes after those of the dialogs in front of it.
-  whenLayoutChanges(() => {
-    describeMapExpandButton();
-    if (!isPhoneMapOpen() || openLayers().includes(closeMobileMap)) return;
-    pushLayer(closeMobileMap, { below: openModalCount() });
-  });
-  dom.mobileMapButton.addEventListener('click', () => {
-    dom.mapExpandButton.click();
-    // Mobile's map was display:none until now, so its last fitBounds measured a zero-size box.
-    renderSelectedToursRoutes();
-  });
-}
-
 function wireModals() {
   dom.helpButton.addEventListener('click', () => openModal(dom.helpModal));
   dom.brandReloadButton.addEventListener('click', () => window.location.reload());
@@ -268,7 +211,7 @@ function wireModals() {
 }
 
 function handleEscape(openModalElement) {
-  if (!openModalElement && isPhoneMapOpen()) return dom.mapExpandButton.click();
+  if (!openModalElement && isPhoneMapOpen()) return collapseMap();
   if (!openModalElement) return escapePlanner();
   if (openModalElement === dom.lightboxModal) return closeLightbox();
   if (openModalElement === dom.confirmModal) return cancelConfirm();
@@ -292,7 +235,7 @@ wireMapEvents();
 wireAccount();
 wireStats();
 wireTourActions();
-wireMapExpand();
+setupMapExpand();
 wireModals();
 document.addEventListener('keydown', handleModalKey);
 
@@ -319,6 +262,8 @@ async function start() {
   setupPlanList();
   setupListControls();
   setupSidebarTabs();
+  setupCollections();
+  setupShareTour();
   await initAuth();
 }
 

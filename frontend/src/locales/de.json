@@ -35,7 +35,6 @@
   "sidebar.selectedCount.other": "{count} ausgewählt",
   "sidebar.deleteSelected": "Löschen",
   "sidebar.cancelSelect": "Abbrechen",
-  "sidebar.menuAria": "Mehr",
   "sidebar.tourItemMeta": "{date} · {distance}",
 
   "sort.dateDesc": "Neueste zuerst",
@@ -145,6 +144,7 @@
   "collection.loadListError": "Deine Sammlungen konnten nicht geladen werden.",
   "collection.tourCount.one": "{count} Tour",
   "collection.tourCount.other": "{count} Touren",
+  "collection.showAll": "Alle {count} zeigen",
   "collection.new": "Neue Sammlung",
   "collection.addTours": "Zu Sammlung hinzufügen",
   "collection.create": "Anlegen",
@@ -189,6 +189,7 @@
   "collection.signInToSave": "Melde dich wieder an, um deine Änderungen zu speichern.",
   "collection.alsoChanged": "Auch auf einem anderen Gerät geändert. Beide Änderungen sind drin.",
   "collection.partlyMerged": "Auch auf einem anderen Gerät geändert. Nicht alle deine Änderungen passten noch.",
+  "collection.unsavedTitle": "Mit ungespeicherten Änderungen abmelden?",
 
   "memory.highlights": "Highlights",
   "memory.choose": "Fotos auswählen",
@@ -198,8 +199,10 @@
   "memory.star": "Highlight",
   "memory.unstar": "Aus den Highlights entfernen",
   "memory.dismiss": "Dieses nicht",
+  "memory.dismissed": "Dieses Foto wird nicht mehr vorgeschlagen.",
   "memory.cover": "Titelbild",
   "memory.useAsCover": "Als Titelbild nehmen",
+  "memory.coverChosen": "Dieses Foto ist jetzt das Titelbild.",
   "memory.full": "Du kannst bis zu {count} Highlights auswählen.",
 
   "share.picture": "Bild zum Teilen",
@@ -217,12 +220,12 @@
   "share.hideHomeHint": "Zeigt die Länge der sichtbaren Linie, ohne Fahrzeit und Höhenmeter.",
   "share.mostlyHidden": "„{name}“ ist größtenteils ausgeblendet.",
   "share.nothingLeft": "Es bleibt nichts zu zeigen. Wähle einen kleineren Umkreis.",
+  "share.homeUnknown": "Deine Touren konnten nicht geladen werden, deshalb lässt sich dein Zuhause nicht ausblenden. Bitte versuche es noch einmal.",
   "share.preparing": "Bild wird vorbereitet…",
   "share.share": "Teilen",
   "share.save": "Speichern",
   "share.failed": "Das Bild konnte nicht erstellt werden.",
   "share.photoFailed": "Dieses Foto konnte nicht geladen werden.",
-  "share.credit": "© OpenStreetMap-Mitwirkende",
 
   "detail.distance": "Distanz",
   "detail.elevationGain": "Höhenmeter",

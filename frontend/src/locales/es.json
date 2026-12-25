@@ -35,7 +35,6 @@
   "sidebar.selectedCount.other": "{count} seleccionadas",
   "sidebar.deleteSelected": "Eliminar",
   "sidebar.cancelSelect": "Cancelar",
-  "sidebar.menuAria": "Más",
   "sidebar.tourItemMeta": "{date} · {distance}",
 
   "sort.dateDesc": "Más recientes primero",
@@ -145,6 +144,7 @@
   "collection.loadListError": "No se pudieron cargar tus colecciones.",
   "collection.tourCount.one": "{count} ruta",
   "collection.tourCount.other": "{count} rutas",
+  "collection.showAll": "Mostrar las {count}",
   "collection.new": "Nueva colección",
   "collection.addTours": "Añadir a una colección",
   "collection.create": "Crear",
@@ -189,6 +189,7 @@
   "collection.signInToSave": "Vuelve a iniciar sesión para guardar tus cambios.",
   "collection.alsoChanged": "También se ha modificado en otro dispositivo. Se han conservado ambos cambios.",
   "collection.partlyMerged": "También se ha modificado en otro dispositivo. Algunos de tus cambios ya no encajaban.",
+  "collection.unsavedTitle": "¿Cerrar sesión con cambios sin guardar?",
 
   "memory.highlights": "Lo mejor",
   "memory.choose": "Elegir fotos",
@@ -198,8 +199,10 @@
   "memory.star": "Destacar",
   "memory.unstar": "Quitar de lo mejor",
   "memory.dismiss": "Esta no",
+  "memory.dismissed": "Esta foto ya no se sugerirá.",
   "memory.cover": "Portada",
   "memory.useAsCover": "Usar como portada",
+  "memory.coverChosen": "Esta foto es ahora la portada.",
   "memory.full": "Puedes elegir hasta {count} fotos destacadas.",
 
   "share.picture": "Imagen para compartir",
@@ -217,12 +220,12 @@
   "share.hideHomeHint": "Muestra la longitud de la línea visible, sin tiempo ni desnivel.",
   "share.mostlyHidden": "La mayor parte de «{name}» está oculta.",
   "share.nothingLeft": "No queda nada que mostrar. Elige una distancia menor.",
+  "share.homeUnknown": "No se pudieron cargar tus rutas, así que no se puede ocultar tu casa. Inténtalo de nuevo.",
   "share.preparing": "Preparando la imagen…",
   "share.share": "Compartir",
   "share.save": "Guardar",
   "share.failed": "No se pudo crear la imagen.",
   "share.photoFailed": "No se pudo cargar esta foto.",
-  "share.credit": "© colaboradores de OpenStreetMap",
 
   "detail.distance": "Distancia",
   "detail.elevationGain": "Desnivel positivo",

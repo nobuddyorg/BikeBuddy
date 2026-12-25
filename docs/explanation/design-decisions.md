@@ -639,8 +639,15 @@ downloads as GPX and can be saved as a plan.
   copies nothing of them, so a renamed tour or a new photo shows at once. A
   deleted one is left out when the collection is read, and the next save, which
   sends back what was read, forgets it. Deleting a tour therefore writes to no
-  collection. Until that save the list's `tourCount` still counts it: checking
-  would mean reading every collection's tour ids for one number.
+  collection. Until that save the list's `tourCount` and `tourIds` still name it:
+  checking would mean reading all of the rider's tours for the list. The app leaves
+  out what it does not know.
+- **The list names the tours** (`tourIds`), because the panel of a tour says which
+  collections it is in, and the dialog that adds tours ticks where they already are.
+  With 100 collections of 200 tours each, the most there can be, the answer is about
+  840 KB, and 410 KB compressed; with ten of 20 it is about 15 KB. That is accepted
+  for this list only, and it is read once per page load: the ids stay out of any
+  other list, and highlights, texts and dates out of this one.
 - **One container for collections and, later, trips**, told apart by `kind`. Both
   are listed together and count towards one limit. Readers skip a kind they do not
   know, and answer 404 for it, so during a deploy an old instance neither breaks on
@@ -659,7 +666,7 @@ downloads as GPX and can be saved as a plan.
   request is answered with what is stored, not with a conflict.
 - **A budget of its own for saves** (300, then one every 12 seconds): saving by
   itself would use up the 100 uploads an hour a rider needs for rides and photos.
-- **Reading them shares the map's budget** (60, then one every 10 seconds). Cosmos
+- **Reading them shares the map's budget** (60, then one a minute). Cosmos
   bills a query by the documents it loads, not by the few fields the list answers,
   and a rider's 100 collections can hold tens of megabytes of texts.
 - **Highlights** (`lib/highlights.js`) are suggested on every read and never

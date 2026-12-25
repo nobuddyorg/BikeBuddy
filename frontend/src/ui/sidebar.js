@@ -6,9 +6,10 @@ import { loadMapData, redrawSelectedToursInPlace, renderAllRoutes } from './rout
 import { announce, TOURS_LOADED } from './events.js';
 import { isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
+import { openCollection } from './collectionList.js';
 import { renderTourList } from './tourList.js';
 import { renderSidebarTabs } from './sidebarTabs.js';
-import { consumeDeepLinkTourId, syncUrl } from './router.js';
+import { consumeDeepLink, syncUrl } from './router.js';
 import { toast } from './toast.js';
 import { pendingKeys } from './undoableAction.js';
 import { tourKey, withKnownTours } from '../lib/tours.js';
@@ -79,12 +80,14 @@ export async function refreshTours() {
 }
 
 // Only the first load has a deep link; consuming it keeps a retry from reopening it.
-async function openDeepLinkedTour() {
-  const deepLinkId = consumeDeepLinkTourId();
+async function openDeepLink() {
+  const { tourId, collectionId } = consumeDeepLink();
   // Opened behind the planner, it would take the phone's map and the next Back step; after a tour
   // uploaded while the list loaded, that tour's place.
-  if (!deepLinkId || state.planning || state.selectedTourId) return;
-  if (state.tours.some((tour) => tour.id === deepLinkId)) await selectTour(deepLinkId);
+  if (state.planning || state.selectedTourId) return;
+  if (collectionId) await openCollection(collectionId);
+  if (!tourId) return;
+  if (state.tours.some((tour) => tour.id === tourId)) await selectTour(tourId);
   else syncUrl(); // an unknown or deleted tour leaves the URL
 }
 
@@ -93,7 +96,7 @@ export async function loadTours() {
   if (isMobileLayout()) {
     await showFetchedTours();
     announce(TOURS_LOADED);
-    await openDeepLinkedTour();
+    await openDeepLink();
     return;
   }
   // Started with /api/v1/tours: a cold backend then pays its start-up latency once.
@@ -102,7 +105,7 @@ export async function loadTours() {
   pendingMapResponse.catch(() => {});
   await showFetchedTours();
   // In this order, so the tour counts as opened while the routes load and keeps the map.
-  await Promise.all([renderAllRoutes({ pendingMapResponse }), openDeepLinkedTour()]);
+  await Promise.all([renderAllRoutes({ pendingMapResponse }), openDeepLink()]);
   announce(TOURS_LOADED);
 }
 

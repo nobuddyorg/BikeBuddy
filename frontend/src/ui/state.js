@@ -9,6 +9,11 @@ export const state = {
   plans: [],
   plansLoaded: false,
   plansLoadFailed: false,
+  // As the API lists them: { id, name, tourIds, coverUrl?, updatedAt }, the newest change first.
+  collections: [],
+  collectionsLoadFailed: false,
+  // Also while a tour opened from it lies on top; '' without one.
+  openCollectionId: '',
   // View state only: neither stored nor in the URL.
   sidebarTab: DEFAULT_TAB,
   selectedTourId: null,
