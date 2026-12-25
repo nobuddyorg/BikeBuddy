@@ -1,4 +1,5 @@
 import { expect, json, mockTour, staticTest } from '../fixtures/api-mocks';
+import { boxOf } from '../geometry';
 import { messagesIn } from '../fixtures/planner-journeys';
 
 const messages = messagesIn('en');
@@ -113,6 +114,26 @@ staticTest.describe('when the map data fails to load but the tours do not', () =
 
       await expect(on(page).map()).toHaveAttribute('data-route-lines', '2');
       await expect(on(page).map.locators.loadError).toBeHidden();
+    });
+  });
+
+  staticTest.describe('on a phone held sideways', () => {
+    staticTest.use({ viewport: { width: 844, height: 390 } });
+
+    staticTest('the reason leaves the controls of the map free', async ({ on, page }) => {
+      const { loadErrorCard, pane, zoomControl } = on(page).map.locators;
+      await page.route('**/api/v1/map', (route) =>
+        json(route, { status: 429, body: { error: 'errors.mapRateLimited' } }),
+      );
+      await on(page).map.do.retryLoad();
+      await expect(loadErrorCard).toContainText(messages['errors.mapRateLimited']);
+
+      const [card, map] = [await boxOf(loadErrorCard), await boxOf(pane)];
+      const zoom = await boxOf(zoomControl);
+      expect(card.x).toBeGreaterThanOrEqual(zoom.x + zoom.width);
+      expect(card.x + card.width).toBeLessThanOrEqual(map.x + map.width - 16);
+      expect(card.y).toBeGreaterThanOrEqual(map.y);
+      expect(card.y + card.height).toBeLessThanOrEqual(map.y + map.height);
     });
   });
 });

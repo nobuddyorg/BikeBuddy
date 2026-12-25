@@ -29,6 +29,8 @@ interface MapView {
     /** Shown until the routes of every tour have arrived. */
     loading: Locator;
     loadError: Locator;
+    /** The box of loadError, which itself spans the map. */
+    loadErrorCard: Locator;
     buttons: {
       retry: Locator;
     };
@@ -57,6 +59,7 @@ export function initMapView(page: Page): MapView {
     empty: page.locator('#map-empty'),
     loading: page.locator('#map-loading'),
     loadError: page.locator('#map-load-error'),
+    loadErrorCard: page.locator('#map-load-error > *'),
     buttons: {
       retry: page.locator('#btn-retry-map'),
     },
