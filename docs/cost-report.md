@@ -24,7 +24,7 @@ for a month (see [Reviewing actual costs](#reviewing-actual-costs)).
 | Cosmos DB                   | **Serverless** (pay-per-RU)      | none, but RU/storage are tiny here           | **~€0–1**                  |
 | Blob Storage                | Standard, LRS, Hot               | none                                         | **~€0–0.50**               |
 | Bandwidth (egress)          | pay-per-GB                       | 100 GB/mo                                    | **€0**                     |
-| Monitoring                  | availability test, one log alert | 5 GB of logs, 10 metric alerts               | **~€1.90**                 |
+| Monitoring                  | availability test, one log alert | 5 GB of logs, 10 metric alerts               | **~€2**                    |
 | **Total**                   |                                  |                                              | **≈ €2–4 / month**         |
 
 Almost every line is **€0** at this scale. **Monitoring** is a fixed amount;
@@ -97,7 +97,7 @@ container. Soft delete and versioning (#541) bill deleted files on, at
 the same rate, for [up to 28 days](#deleted-files-are-billed-for-up-to-28-days).
 Cosmos continuous backup at the 7-day tier carries no backup-storage charge.
 
-### Monitoring — ~€1.90
+### Monitoring — ~€2
 
 `infrastructure/monitoring.tf` (#547) sends the Functions host's requests,
 failures and console output to workspace-based Application Insights. Both the
@@ -106,7 +106,7 @@ day, which stays inside the workspace's free monthly ingestion (0.1 × 31 = 3.1 
 5 GB). What costs, whether anybody rides or not:
 
 - the availability test on `/api/v1/health`, every 15 minutes from one region:
-  2,880 runs × €0.0005 = €1.44;
+  2,880 runs × €0.000547 = €1.58;
 - one log alert on token failures, evaluated every 15 minutes: €0.46;
 - two metric alerts (API down, failed requests): within the 10 free ones.
 
@@ -154,7 +154,7 @@ downloads. Check that
 
 North Europe, Azure's
 [price list](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices)
-of December 2026, without tax. 1 USD = €0.91, the rate that list itself uses.
+of December 2026, without tax. 1 USD = €0.9115, the rate that list itself uses.
 
 | What                             | Price                                                 |
 | -------------------------------- | ----------------------------------------------------- |
@@ -163,6 +163,8 @@ of December 2026, without tax. 1 USD = €0.91, the rate that list itself uses.
 | Cosmos DB serverless             | €0.258 per million request units (RU)                 |
 | Cosmos DB storage                | €0.228 per GB and month                               |
 | Outgoing data                    | 100 GB a month free, then up to €0.079 per GB         |
+| Availability test                | $0.0006 per run                                       |
+| Log alert, every 15 minutes      | €0.456 a month                                        |
 | Functions Flex, on demand, time  | 100,000 GB-seconds free, then $0.000026 per GB-second |
 | Functions Flex, on demand, calls | 250,000 free, then $0.40 per million                  |
 
@@ -172,16 +174,16 @@ of December 2026, without tax. 1 USD = €0.91, the rate that list itself uses.
 
 | Item                                                                          | Arithmetic                                      | A month   |
 | ----------------------------------------------------------------------------- | ----------------------------------------------- | --------- |
-| Monitoring                                                                    | €1.44 + €0.46                                   | €1.90     |
+| Monitoring                                                                    | €1.58 + €0.46                                   | €2.04     |
 | Photos and GPX files                                                          | 19 × 0.244 GB + 5 GB = 9.6 GB × €0.0201         | €0.19     |
 | Database, stored: 1,000 long tours each, about 0.1 GB, and 100 plans, 0.01 GB | 20 × 0.11 GB = 2.2 GB × €0.228                  | €0.50     |
 | Database, read: 30 visits a rider, each reading a full account (10,000 RU)    | 20 × 30 × 10,000 = 6 million RU × €0.258        | €1.55     |
 | API: about a minute a visit on an instance of 2 GB                            | 600 × 60 s × 2 GB = 72,000 GB-seconds, all free | €0        |
 | Outgoing data: 50 MB of photos a visit                                        | 600 × 0.05 GB = 30 GB, all free                 | €0        |
-| **Total**                                                                     |                                                 | **€4.14** |
+| **Total**                                                                     |                                                 | **€4.28** |
 
 - **More space for everybody**: 20 × 5 GB = 100 GB × €0.0201 = €2.01 instead of
-  €0.19, together **€5.96**.
+  €0.19, together **€6.10**.
 - **Before the limits**, each further full account added 5 GB × €0.0201 = €0.10
   for files and up to €0.10 for the database, with nothing to stop the hundredth.
 - Both totals are close to or above the default budget of 5, and at 100 % the
@@ -229,9 +231,10 @@ What one day can cost while the app runs, whoever causes it:
 
 The 10,000 RU are a full account of 100 MB at Microsoft's
 [10 RU per 100 KB](https://learn.microsoft.com/en-us/azure/cosmos-db/optimize-cost-reads-writes);
-the 1,000 RU are the same for 100 plans. Before the limits, only some requests
-had a rate limit of their own, so a single account could bring two of the three
-containers to their ceiling: 2 × €111 + €45 = €267 a day for the database.
+the 1,000 RU are the same for 100 plans. The bursts at the start and the few
+hundred exports a day allows add about €1 more, which is left out. Before the
+limits, only some requests had a rate limit of their own, so a single account
+could bring two of the three containers to their ceiling: 2 × €111 + €45 = €267 a day for the database.
 
 With 100 requests a second as the assumption for the calls, one account costs up
 to 8.19 + 3.15 + 55 = **€66 a day**, all riders together 8.19 + 3.15 + 334 + 0.83 =
@@ -261,7 +264,9 @@ limits. It ends when somebody reads the mail and stops the app by hand.
   is a call, and keeps an instance busy. The two instances are the limit.
 - **Sign-ups.** The limit on riders holds in BikeBuddy, not at Microsoft, where
   anyone can create a sign-in account. The first 50,000 active users a month are
-  free.
+  free. Whoever is refused can ask again, and each time a few small documents are
+  read, an estimated 10 RU: about €22 a day at 100 a second, which the limit on
+  requests lets nobody reach with fewer than about 150 accounts.
 - **What the budget does not see yet**, the day or two described above.
 
 ---

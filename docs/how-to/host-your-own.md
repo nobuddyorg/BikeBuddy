@@ -19,7 +19,10 @@ ones.
 - A **GitHub account**. The free plan is enough, as long as your copy of the
   code is public.
 - An **Azure account** with a subscription in which you are **Owner**, as you are
-  after signing up yourself, and a payment card.
+  after signing up yourself, and a payment card. A free trial account stops
+  everything when its credit or its 30 days are over, so
+  [switch it to pay-as-you-go](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/upgrade-azure-subscription)
+  before that.
 - One **email address** that alerts go to, and one you are willing to publish as
   the contact in your privacy notice. They can be the same.
 
@@ -42,8 +45,8 @@ What can happen in between, with the arithmetic, is in the
 1. On <https://github.com/nobuddyorg/BikeBuddy>, press **Fork**, then **Create
    fork** ([GitHub's guide](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/fork-a-repo)).
 2. Keep the name `BikeBuddy`. It becomes part of the address,
-   `https://<your GitHub name>.github.io/BikeBuddy/`. With another name, change
-   `/BikeBuddy/` in `frontend/src/404.html` too.
+   `https://<your GitHub name>.github.io/BikeBuddy/`. With another name, use that
+   one wherever this guide says `BikeBuddy` in an address or a folder.
 3. Leave the **Actions** tab alone for now: workflows are off in a new fork, and
    they should stay off until step 6.
 
@@ -53,6 +56,12 @@ Open [Azure Cloud Shell](https://shell.azure.com) and choose **Bash**. It runs i
 the browser, is signed in as you, and has everything this guide needs. If you
 have several subscriptions, pick one first with
 `az account set --subscription "<name>"`.
+
+Two things to know about it. If it does not start in a new subscription,
+[register `Microsoft.CloudShell`](https://learn.microsoft.com/en-us/azure/cloud-shell/get-started/ephemeral)
+in the portal first. And without a storage account of its own it forgets all
+files when it closes, which it also does after 20 idle minutes. If the folder
+`BikeBuddy` is gone later on, fetch it again with the `git clone` line below.
 
 1. **Switch on the Azure services** BikeBuddy uses. A new subscription has most
    of them off, and the deploy does not do it for you
@@ -173,6 +182,9 @@ same directory:
 Whoever has this secret can delete every rider's sign-in account. Use the
 directory for nothing else.
 
+Now **switch back to your own directory**, the way you came. The Azure pages and
+Cloud Shell in the next steps need it.
+
 ## 4. Put your names into your copy
 
 The code names the original site in a few places, and your copy does not work,
@@ -186,26 +198,32 @@ or is not yours, until they are changed:
 | `infrastructure/storage.tf`                 | the address allowed to load photos                                                   |
 | `infrastructure/tests/transport.tftest.hcl` | the same names, checked by a test                                                    |
 | `frontend/src/index.html`                   | the address shown when somebody shares the link                                      |
+| `frontend/src/404.html`                     | the folder that unknown addresses lead back to                                       |
 | `frontend/src/privacy.html`                 | who runs the site, and their email address                                           |
 | `e2e/tests/privacy.spec.ts`                 | the same email address, checked by a test                                            |
 
-Do it in Cloud Shell, in the `BikeBuddy` folder. Fill in the first four lines,
-then paste the whole block:
+Do it in Cloud Shell, in the `BikeBuddy` folder. Fill in the first five lines,
+then paste the whole block. Made a mistake? Correct the five lines and paste it
+again; that works until the changes are published below:
 
 ```bash
 STATE_ACCOUNT="<the name you invented in step 2>"
 SITE="https://<your GitHub name in small letters>.github.io"   # no slash at the end
+FOLDER="/BikeBuddy/"
 CONTACT_NAME="<who runs this copy>"             # without & and #
 CONTACT_EMAIL="<the address to publish>"
-MONTH="$(date -u +%Y-%m)"
 
+git checkout -- infrastructure frontend e2e     # undoes an earlier attempt
 sed -i "s/bikebuddytfstate8769/$STATE_ACCOUNT/" infrastructure/main.tf
-sed -i "s/2026-06-01T/$MONTH-01T/" infrastructure/variables.tf
+sed -i "s/2026-06-01T/$(date -u +%Y-%m)-01T/" infrastructure/variables.tf
 sed -i '/github\.io/d; /Custom domain the GitHub Pages site/d' infrastructure/functions.tf
 sed -i 's/, "https:\/\/nobuddyorg\.github\.io"//' infrastructure/storage.tf
-sed -i "s#https://nobuddy\.org#$SITE#; s#nobuddy\.org/BikeBuddy#${SITE#https://}/BikeBuddy#" \
+sed -i "s#https://nobuddy\.org/BikeBuddy/#$SITE$FOLDER#; s#https://nobuddy\.org#$SITE#" \
   infrastructure/functions.tf infrastructure/storage.tf \
   infrastructure/tests/transport.tftest.hcl frontend/src/index.html
+sed -i "s#nobuddy\.org/BikeBuddy#${SITE#https://}${FOLDER%/}#" \
+  infrastructure/functions.tf infrastructure/tests/transport.tftest.hcl
+sed -i "s#/BikeBuddy/#$FOLDER#" frontend/src/404.html
 sed -i "/<address id=\"privacy-controller\">/{n;s#.*#        $CONTACT_NAME<br />#}" frontend/src/privacy.html
 sed -i "s/info@nobuddy\.org/$CONTACT_EMAIL/g" frontend/src/privacy.html e2e/tests/privacy.spec.ts
 git diff
@@ -221,14 +239,26 @@ gh auth login && gh auth setup-git
 git commit -am "chore: name this copy" && git push
 ```
 
-Optional, and only now, before the first deploy: `location` in
-`infrastructure/variables.tf` is the Azure region, `northeurope`. It cannot be
-changed later without losing the data, because the deploy refuses to replace
-anything.
+Some places still name the original on purpose: `README.md`, `SECURITY.md` and
+the bug report form are about the code, and `.github/workflows/gate.yml` offers
+the test results to the original's Codecov page, which refuses them. None of it
+stops your copy.
 
-With **your own domain** instead of `github.io`, use it as `SITE`, set it up under
-**Settings → Pages**, and enter the resulting address as the redirect URI in
-step 3.
+**Another region**, optional, and only now, before the first deploy: `location` in
+`infrastructure/variables.tf` is where Azure keeps everything, `northeurope`. It
+cannot be changed later without losing the data. It has to be one that
+`az functionapp list-flexconsumption-locations -o table` lists, and the privacy
+notice names Ireland, so change that too.
+
+**Your own domain** instead of `github.io`: enter it under **Settings → Pages** in
+your fork
+([GitHub's guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages)).
+Your copy then lies directly at that address, without a folder: use
+`SITE="https://rides.example.org"` and `FOLDER="/"`, and
+`https://rides.example.org/` as the redirect URI in step 3. If a domain already
+belongs to your `<your GitHub name>.github.io` site, your copy appears below it by
+itself: use that domain as `SITE`, keep `FOLDER`, and enter both together as the
+redirect URI.
 
 ### Your privacy notice
 
@@ -269,6 +299,9 @@ In your fork:
    | `ENTRA_TENANT_ID` | the Tenant ID from step 3                                   |
    | `ENTRA_CLIENT_ID` | the client ID of the app itself                             |
 
+4. **Settings → General → Features → Issues**: switch it on. A new fork has
+   it off, and the job that deletes accounts reports its failures there.
+
 Never write a secret into a file. Your fork is public.
 
 ## 6. Start it
@@ -279,8 +312,8 @@ Never write a secret into a file. Your fork is public.
    [switches off](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)
    everything that runs on a schedule in a new fork.
 3. **CI Gate → Run workflow**, on `main`. It runs all the tests and tells you
-   whether the edits of step 4 broke something. Green is what you want. A red
-   `prek` points at a changed file.
+   whether the edits of step 4 broke something. It takes 10 to 20
+   minutes. Green is what you want. A red `prek` points at a changed file.
 4. **Deploy → Run workflow**, on `main`. The first run creates everything, in this
    order: Azure, the API, the website, and a short check that both answer. If it
    fails, see [If something fails](#if-something-fails), then run it again: it
@@ -337,8 +370,8 @@ through the app; it is an entry in the database:
 2. In the Azure portal, open the Cosmos DB account `bikebuddy-cosmos-…` →
    [**Data Explorer**](https://learn.microsoft.com/en-us/azure/cosmos-db/data-explorer)
    → `bikebuddy` → `users` → **Items**.
-3. Open the entry with your name or email address. Do not touch
-   `service-limits`, which holds the limits.
+3. Open the entry with your name or email address. Do not touch the one whose
+   `id` starts with `service`: it holds the limits.
 4. Add a line after the first `{`, with the comma, then press **Update**:
 
    ```json
@@ -386,11 +419,12 @@ too, and is not meant for running a business.
 
 - **Updates.** On your fork's page, **Sync fork → Update branch**
   ([GitHub's guide](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/syncing-a-fork)).
-  If GitHub reports a conflict, a line from step 4 has changed in the original
-  too: keep your name in it. The update is tested and goes live by itself, at the
-  latest with the daily run. Look through what changed first; now and then an
-  update asks for a script to be run on the database
-  ([design decisions, "Backfills"](../explanation/design-decisions.md#backfills)).
+  If GitHub reports a conflict and offers a pull request, a line from step 4 has
+  changed in the original too: keep your name in it. Never choose to discard
+  your own commits, or your copy carries the original's names again. The update
+  is tested and goes live by itself, at the latest with the daily run. Look
+  through what changed first; now and then an update asks for a script to be run
+  on the database ([design decisions, "Backfills"](../explanation/design-decisions.md#backfills)).
 - **Do not change `budget_start_date` again.** It would replace the budget, and
   the deploy refuses to.
 - **Every 60 days.** In a public repository where nothing happens for 60 days,
@@ -438,19 +472,19 @@ riders, so tell them first; the profile has an export.
 
 ## If something fails
 
-| What you see                                                                     | Likely reason                                                                                                                                                                                                                        |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Deploy: `MissingSubscriptionRegistration`, or a namespace that is not registered | Step 2, first point                                                                                                                                                                                                                  |
-| Deploy: the storage account of the state is not found, or 403 on it              | The name in `infrastructure/main.tf`, or `TF_BACKEND_ACCESS_KEY`                                                                                                                                                                     |
-| Deploy: an error about the budget                                                | `budget_start_date` is not in the current month. Or the subscription is new: budgets can take [up to 48 hours](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets) to become possible |
-| Deploy: "the plan deletes or replaces resources"                                 | Something in `infrastructure/` was changed that cannot be changed later, such as the region. Undo it                                                                                                                                 |
-| Deploy: no capacity for Cosmos DB in the region                                  | Choose another `location`. Easy only while there is no data: delete `bikebuddy-rg` first                                                                                                                                             |
-| Deploy: the frontend job cannot find a Pages site                                | Step 5, first point                                                                                                                                                                                                                  |
-| Microsoft: `AADSTS50011`, the redirect URI does not match                        | Step 3, "The app", point 2                                                                                                                                                                                                           |
-| Microsoft: an error about consent, or a page without sign-up                     | Step 3: the admin consent, or the user flow is not connected to the app                                                                                                                                                              |
-| Signing in works, and then the app asks to sign in again                         | `requestedAccessTokenVersion` is not `2`, or the scope is not called `access_as_user`                                                                                                                                                |
-| The page opens, and no tour or photo loads                                       | The address in `functions.tf` or `storage.tf` is not exactly the one in the browser                                                                                                                                                  |
-| Place search or routes are "not available"                                       | The service is down or has blocked you. See above                                                                                                                                                                                    |
+| What you see                                                                     | Likely reason                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deploy: `MissingSubscriptionRegistration`, or a namespace that is not registered | Step 2, first point                                                                                                                                                                                                                                            |
+| Deploy: the storage account of the state is not found, or 403 on it              | The name in `infrastructure/main.tf`, or `TF_BACKEND_ACCESS_KEY`                                                                                                                                                                                               |
+| Deploy: an error about the budget                                                | `budget_start_date` is not in the current month. Or the subscription is new: budgets can take [up to 48 hours](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets) to become possible                           |
+| Deploy: "the plan deletes or replaces resources"                                 | Something in `infrastructure/` was changed that cannot be changed later, such as the region: undo it. Or the first deploy broke off in the middle of creating something: while there is no data, delete `bikebuddy-rg` as in the next row and run Deploy again |
+| Deploy: no capacity for Cosmos DB in the region                                  | Choose another `location`. Easy only while there is no data: first `az monitor log-analytics workspace delete -g bikebuddy-rg -n bikebuddy-logs --force`, because its name stays taken for 14 days otherwise, then `az group delete -n bikebuddy-rg`           |
+| Deploy: the frontend job cannot find a Pages site                                | Step 5, first point                                                                                                                                                                                                                                            |
+| Microsoft: `AADSTS50011`, the redirect URI does not match                        | Step 3, "The app", point 2                                                                                                                                                                                                                                     |
+| Microsoft: an error about consent, or a page without sign-up                     | Step 3: the admin consent, or the user flow is not connected to the app                                                                                                                                                                                        |
+| Signing in works, and then the app asks to sign in again                         | `requestedAccessTokenVersion` is not `2`, or the scope is not called `access_as_user`                                                                                                                                                                          |
+| The page opens, and no tour or photo loads                                       | The address in `functions.tf` or `storage.tf` is not exactly the one in the browser, without the folder                                                                                                                                                        |
+| Place search or routes are "not available"                                       | The service is down or has blocked you. See above                                                                                                                                                                                                              |
 
 ## License
 
@@ -471,11 +505,12 @@ Written from the code and the official pages in December 2026, and not clicked
 through or run in Azure:
 
 - the labels in the Microsoft and GitHub pages, which change often;
-- the list of services in step 2, taken from what the infrastructure code uses;
+- the list of services in step 2, taken from what the infrastructure code uses and
+  Microsoft's list of what is on from the start;
 - whether the setting in **Manifest** and the consent in step 3 are already right
   in a new directory. Checking them does no harm;
 - the two commands and the trial run in step 8;
 - a first deploy into an empty subscription, from beginning to end.
 
-Tested were the block of edits in step 4, on a copy of the code, and the tests
-that read those lines.
+Tested were the block of edits in step 4, on a copy of the code, for `github.io`
+and for an own domain, and the tests that read those lines.

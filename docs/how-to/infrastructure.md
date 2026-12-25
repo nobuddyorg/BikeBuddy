@@ -140,7 +140,7 @@ What stays recoverable, and for how long (#541; pinned by
 
 | Data                                    | Mechanism                                | Window        |
 | --------------------------------------- | ---------------------------------------- | ------------- |
-| Cosmos: all five containers             | Continuous backup, point-in-time restore | 7 days        |
+| Cosmos: every container                 | Continuous backup, point-in-time restore | 7 days        |
 | Blobs: GPX files, photos, thumbnails    | Versioning, then soft delete             | 14 to 28 days |
 | Blob containers                         | Container soft delete                    | 14 days       |
 | OpenTofu state (`bikebuddy-tfstate-rg`) | Versioning, soft delete (`setup-state`)  | 30 days       |
