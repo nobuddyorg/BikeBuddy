@@ -140,6 +140,28 @@ test('whoever is refused can store nothing and use nothing by calling the API it
   expect((await leave(stranger)).status).toBe(204);
 });
 
+test('a sign-up during the deletion of the same account leaves nothing behind', async () => {
+  const deletions = db.deletionsContainer();
+  const leavers = Array.from({ length: 10 }, () => ({ userId: randomUUID(), oid: randomUUID() }));
+  try {
+    for (const { userId, oid } of leavers) {
+      const caller = {
+        ...signedIn(userId),
+        authenticate: signedInAs(userId, { userOid: oid }),
+      };
+      const [, left] = await Promise.all([getMe({}, caller), deleteAccount({}, caller)]);
+      expect(left.status).toBe(204);
+    }
+
+    // The deletion job refuses an entry whose rider has a document.
+    expect((await db.listUsers(users)).map(({ id }) => id)).toEqual([LIMITS_ID]);
+    expect((await storedLimits()).riders).toEqual([]);
+  } finally {
+    for (const { oid: id } of leavers)
+      await db.deleteItemIfExists(deletions, { id, partitionKey: id });
+  }
+});
+
 test('a deleted account frees its place for the next rider', async () => {
   const [leaving, waiting] = newRiders(2);
   await seedUsers([leaving]);
