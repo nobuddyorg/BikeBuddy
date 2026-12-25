@@ -221,7 +221,8 @@ function describe() {
 export function openCollectionPicker(choice) {
   ({ tourIds, onCreated, onAdded = NOTHING_ADDED } = choice);
   hasAdded = false;
-  showProblem('');
+  const isListMissing = tourIds.length > 0 && state.collectionsLoadFailed;
+  showProblem(isListMissing ? t('collection.loadListError') : '');
   describe();
   // As they are now: a list that sorted itself anew would move the next line from under the finger.
   const choices = tourIds.length > 0 ? state.collections.map(createChoice) : [];

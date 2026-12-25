@@ -23,7 +23,8 @@ const NOTHING_OPEN = {
 };
 let open = NOTHING_OPEN;
 
-function close() {
+/** Closes it without a choice, if it is open. */
+export function closeLineChooser() {
   if (dom.lineChooser.contains(document.activeElement))
     open.openedFrom.focus({ preventScroll: true });
   hideElement(dom.lineChooser);
@@ -32,7 +33,7 @@ function close() {
 
 function choose(id) {
   const { onChoose } = open;
-  close();
+  closeLineChooser();
   onChoose(id);
 }
 
@@ -92,20 +93,20 @@ export function openLineChooser({ entries, at, onChoose }) {
 
 dom.lineChooserAllButton.addEventListener('click', showAll);
 dom.lineChooser.addEventListener('focusout', ({ relatedTarget }) => {
-  if (relatedTarget && !dom.lineChooser.contains(relatedTarget)) close();
+  if (relatedTarget && !dom.lineChooser.contains(relatedTarget)) closeLineChooser();
 });
 document.addEventListener('pointerdown', ({ target }) => {
-  if (!isHidden(dom.lineChooser) && !dom.lineChooser.contains(target)) close();
+  if (!isHidden(dom.lineChooser) && !dom.lineChooser.contains(target)) closeLineChooser();
 });
 // The list would stand beside lines it is not about.
-map.on('movestart', close);
+map.on('movestart', closeLineChooser);
 // Capture phase, as in ui/popover.js: a dialog or a selection behind it stays.
 document.addEventListener(
   'keydown',
   (event) => {
     if (event.key !== 'Escape' || isHidden(dom.lineChooser)) return;
     event.preventDefault();
-    close();
+    closeLineChooser();
   },
   { capture: true },
 );

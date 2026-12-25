@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, json, staticTest } from '../fixtures/api-mocks';
+import { expect, json, mockCollection, staticTest } from '../fixtures/api-mocks';
 import {
   ALPS,
   FOREST,
@@ -12,7 +12,7 @@ import {
   storedNow,
 } from '../fixtures/collection-journeys';
 import type { On } from '../fixtures/planner-journeys';
-import { boxOf } from '../geometry';
+import { boxOf, takesEveryTap } from '../geometry';
 
 // Collections with a keyboard, a screen reader, a thumb, and on the narrowest screen.
 
@@ -193,6 +193,38 @@ for (const language of ['en', 'de', 'fr']) {
   });
 }
 
+staticTest.describe('with long names, on the narrowest phone', () => {
+  const NAMES = [
+    'Vosges and Black Forest, the long way round over every pass',
+    'Donaudampfschifffahrtsgesellschaftskapitänsausfahrt',
+    'A8',
+  ];
+  staticTest.use({
+    viewport: { width: 320, height: 640 },
+    hasTouch: true,
+    isMobile: true,
+    mockAccount: {
+      ...account(),
+      collections: NAMES.map((name, index) =>
+        mockCollection({ id: `collection-${index}`, name, tourIds: [RHINE.id] }),
+      ),
+    },
+  });
+
+  staticTest('a tour names its collections side by side', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row(RHINE.name).do.tap();
+    const { ofTour, linksOfTour } = on(page).collections.locators;
+    await expect(linksOfTour).toHaveCount(NAMES.length);
+
+    expect(await tooSmall(linksOfTour)).toEqual([]);
+    expect(await ofTour.evaluate((line) => line.scrollWidth - line.clientWidth)).toBe(0);
+    const [first, second, third] = await Promise.all((await linksOfTour.all()).map(boxOf));
+    expect(first.y + first.height).toBeLessThanOrEqual(second.y);
+    expect(second.y + second.height).toBeLessThanOrEqual(third.y);
+  });
+});
+
 staticTest('leave room between the buttons of the lightbox', async ({ on, page }) => {
   await openAlps(page, on);
   await on(page).collection.locators.photos.first().click();
@@ -201,3 +233,24 @@ staticTest('leave room between the buttons of the lightbox', async ({ on, page }
   expect(second.x - (first.x + first.width)).toBeGreaterThanOrEqual(MIN_GAP_PX);
   expect(third.x - (second.x + second.width)).toBeGreaterThanOrEqual(MIN_GAP_PX);
 });
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+]) {
+  staticTest.describe(`a phone ${viewport.width} wide`, () => {
+    staticTest.use({ viewport, hasTouch: true, isMobile: true });
+
+    staticTest('lets one photo after the other go', async ({ on, page, collectionApi }) => {
+      await openAlps(page, on);
+      await on(page).collection.locators.photos.first().tap();
+      const { dismiss } = on(page).modal.lightbox.locators.buttons;
+      await dismiss.tap();
+      await expect(on(page).main.locators.toasts).toHaveCount(1);
+
+      expect(await takesEveryTap(dismiss)).toBe(true);
+      await dismiss.tap();
+      await expect.poll(() => storedNow(collectionApi)?.dismissedImages).toHaveLength(2);
+    });
+  });
+}

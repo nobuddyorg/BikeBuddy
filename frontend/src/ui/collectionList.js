@@ -10,7 +10,11 @@ import { exitSelectMode } from './selectMode.js';
 import { closeDetailPanel } from './tourPanel.js';
 import { syncUrl } from './router.js';
 
+// Rides that wait longer than this for the group above them are shown without it.
+const LONGEST_WAIT_MS = 1000;
+
 let list;
+let drawing = Promise.resolve();
 
 async function loadList() {
   const [rows, ofTour, { loadStyles }] = await Promise.all([
@@ -24,7 +28,7 @@ async function loadList() {
 
 /**
  * The rows of the group, and which collections the open tour is in. What draws them loads with the
- * first collection, so that the tours are not kept waiting for it.
+ * first collection, so an account without one never fetches it.
  */
 export async function renderCollections() {
   const nothingToShow = state.collections.length === 0 && !state.collectionsLoadFailed;
@@ -33,6 +37,15 @@ export async function renderCollections() {
   list.renderCollectionRows();
   list.renderCollectionsOfTour();
 }
+
+async function whenDrawn() {
+  await whenCollectionsListed();
+  await Promise.allSettled([drawing]);
+}
+
+/** Resolves once the group is there or not needed, so that it does not push a ride from under a finger. */
+export const whenCollectionsShown = () =>
+  Promise.race([whenDrawn(), new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT_MS))]);
 
 async function loadScreens() {
   const [{ loadStyles }] = await Promise.all([import('./styles.js'), loadSaving()]);
@@ -98,7 +111,9 @@ function openPressed({ target }) {
 }
 
 export function setupCollections() {
-  whenAnnounced(COLLECTIONS_CHANGED, renderCollections);
+  whenAnnounced(COLLECTIONS_CHANGED, () => {
+    drawing = renderCollections();
+  });
   dom.collectionList.addEventListener('click', openPressed);
   dom.tourCollections.addEventListener('click', openPressed);
   dom.showAllCollectionsButton.addEventListener('click', () => list.showAllRows());

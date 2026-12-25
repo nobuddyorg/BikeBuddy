@@ -37,9 +37,14 @@ export const NO_LINES = {
   onMiss: () => {},
 };
 let offer = NO_LINES;
+let waitingTap;
+let closeChooser = () => {};
 
 /** Whoever draws lines says so with every drawing: a tap is about the last that did. @param {Offer} offered */
 export function offerLines(offered) {
+  // Asked about lines that are gone, as after Back, the rider would choose one of nobody's.
+  clearTimeout(waitingTap);
+  closeChooser();
   offer = offered;
   setVisible(linesHereButton, offered.lines().length > 0);
 }
@@ -80,8 +85,6 @@ const linesAt = ({ place, marginPx }) =>
     pxPerUnit: pxPerWorldUnit(),
   });
 
-let waitingTap;
-
 /** For what must not happen when the tap turns out to be the first of a double tap, which zooms. */
 export function unlessDoubleTap(action) {
   clearTimeout(waitingTap);
@@ -90,8 +93,11 @@ export function unlessDoubleTap(action) {
 map.on('dblclick', () => clearTimeout(waitingTap));
 
 async function choose({ hits, at, inWindow }) {
-  const { entry, onPick } = offer;
-  const { openLineChooser } = await import('./lineChooser.js');
+  const offered = offer;
+  const { entry, onPick } = offered;
+  const { closeLineChooser, openLineChooser } = await import('./lineChooser.js');
+  if (offered !== offer) return;
+  closeChooser = closeLineChooser;
   openLineChooser({
     entries: hits.map(({ id }) => entry(id)),
     at,

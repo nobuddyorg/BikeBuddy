@@ -116,7 +116,11 @@ function placeDiscs() {
     spots: numbered.map(({ spots }) => spots),
     room: DISC_ROOM_PX / pxPerWorldUnit(),
   });
-  numbered.forEach(({ discs: [disc] }, index) => disc.setLatLng(map.unproject(places[index], 0)));
+  numbered.forEach(({ discs: [disc] }, index) => {
+    const { place, isCrowded } = places[index];
+    disc.setLatLng(map.unproject(place, 0));
+    disc.getElement().classList.toggle('crowded', isCrowded);
+  });
 }
 map.on('zoomend', placeDiscs);
 

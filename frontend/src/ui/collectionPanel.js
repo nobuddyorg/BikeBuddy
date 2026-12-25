@@ -318,8 +318,8 @@ whenAnnounced(TOURS_LOADED, () => {
 });
 whenAnnounced(TOUR_CLOSED, () => {
   if (!isLoaded() || state.openCollectionId !== shownId) return;
-  // A phone showed the tour on the small map of its panel, which was no place the rider chose.
-  if (isMobileLayout()) forgetFit();
+  // The camera went to the tour by itself, so that is no place the rider chose.
+  forgetFit();
   render();
   showRides(shownOnMap());
   if (dom.collectionPanel.contains(document.activeElement)) return;

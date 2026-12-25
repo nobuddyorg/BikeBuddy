@@ -74,6 +74,7 @@ staticTest(
 staticTest('opens a tour and comes back to its row', async ({ on, page }) => {
   await openAlps(page, on);
   const { collection, detail, map } = on(page);
+  const overview = await map.do.settle();
   await collection.do.openTourMenu(VOSGES.name);
   await collection.locators.tourMenu.open.click();
   await expect(detail.locators.name).toHaveText(VOSGES.name);
@@ -85,6 +86,8 @@ staticTest('opens a tour and comes back to its row', async ({ on, page }) => {
 
   await detail.do.close();
   await expect(map()).toHaveAttribute('data-lines', '3');
+  // The map had gone to the tour by itself; no button here shows them all again.
+  await expect(map()).toHaveAttribute('data-zoom', overview);
   await expect(collection.tour(FOREST.name)).toBeFocused();
   await expect(collection.locators.title).toHaveText(ALPS.name);
 });
