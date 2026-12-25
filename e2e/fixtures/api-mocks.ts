@@ -21,6 +21,9 @@ import {
   type CollectionSave,
   type MockCollection,
 } from './collection-api';
+import type { RiderApi } from './rider-api';
+
+type LimitsChange = Parameters<RiderApi['changeLimits']>[0];
 
 export { PLANNED_ROUTE, ROUTE_NOT_FOUND, mockPhoto, mockPlan, mockTour } from './api-responses';
 export { mockCollection } from './collection-api';
@@ -80,6 +83,26 @@ async function mockCollections(page: Page, collectionApi: CollectionApi) {
     if (request.method() === 'DELETE') return json(route, collectionApi.remove(collectionId));
     if (request.method() === 'GET') return json(route, collectionApi.read(collectionId));
     return json(route, collectionApi.save(collectionId, request.postDataJSON() as CollectionSave));
+  });
+}
+
+/** The dev user, with what a spec changes about them; every other test's is no admin. */
+export const mockMe = (page: Page, changes: Partial<typeof DEV_USER>) =>
+  page.route('**/api/v1/me', (route) => json(route, { body: { ...DEV_USER, ...changes } }));
+
+/** The admin's page as the API answers it to the admin. */
+export async function mockRiders(page: Page, riderApi: RiderApi) {
+  await page.route('**/api/v1/admin/riders', (route) => json(route, riderApi.list()));
+  await page.route('**/api/v1/admin/limits', (route) =>
+    json(route, riderApi.changeLimits(route.request().postDataJSON() as LimitsChange)),
+  );
+  await page.route('**/api/v1/admin/riders/*', (route) => {
+    const request = route.request();
+    const riderId = decodeURIComponent(new URL(request.url()).pathname.split('/').pop() ?? '');
+    return json(
+      route,
+      riderApi.changeRider(riderId, request.postDataJSON() as { moreSpace: boolean }),
+    );
   });
 }
 

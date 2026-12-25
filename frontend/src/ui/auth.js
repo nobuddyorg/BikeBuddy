@@ -12,11 +12,12 @@ import {
   detailPanel,
 } from './dom.js';
 import { initials } from '../lib/format.js';
+import { parseErrorMessage } from '../lib/upload.js';
 import { clearRouteLayer } from './routes.js';
 import { clearPins } from './pins.js';
 import { discardPlan, discardSavedPlan, keepUnsavedDraft, resumeKeptDraft } from './planner.js';
 import { mayDropPlan } from './plannerSave.js';
-import { whenHistorySettled } from './router.js';
+import { consumeAdminLink, whenHistorySettled } from './router.js';
 import { renderSidebar, loadTours } from './sidebar.js';
 import { clearSelection } from './selectMode.js';
 import { closeAllModals } from './modal.js';
@@ -50,12 +51,27 @@ import {
   createAuthClient,
   forgetAccounts,
   isSessionUsable,
+  prepareAccountDeletion,
   signOutAtProvider,
 } from './api.js';
+import {
+  forgetDevSignOut,
+  forgetSignedIn,
+  isDevSignedOut,
+  rememberDevSignOut,
+  rememberSignedIn,
+  rememberSilentSignIn,
+  takeSilentSignInFlag,
+  wasSignedIn,
+} from './signInMemory.js';
+import { openAdminPage } from './adminEntry.js';
+import { showRefusal } from './refusal.js';
 import { toast } from './toast.js';
 import { commitAllPending, discardAllPending } from './undoableAction.js';
 import { announce, whenAnnounced, PLANS_CHANGED, SESSION_EXPIRED } from './events.js';
 
+const REFUSED = 403;
+const NO_PLACE_ERRORS = ['errors.ridersFull', 'errors.ridersPaused'];
 const ACCOUNT_DELETED = 410;
 // Enough for dozens of deletes, sent three at a time, and still an end if the server hangs.
 const SIGN_OUT_COMMIT_WAIT_MS = 10_000;
@@ -79,7 +95,7 @@ function applyProfile(user) {
 async function devSignIn() {
   try {
     const response = await fetch(`${API_BASE}/api/v1/me`);
-    if (response.status === ACCOUNT_DELETED) return signOutDeletedAccount();
+    if (await sessionEndedBy(response)) return;
     state.user = response.ok ? await response.json() : SYNTHETIC_USER;
   } catch {
     // Dev mode only: no backend to reach (the frontend alone, or opened from file://).
@@ -89,7 +105,7 @@ async function devSignIn() {
   renderNavAuth();
   renderSidebar();
   resumeKeptDraft();
-  const loading = Promise.all([loadTours(), loadPlans(), loadCollections()]);
+  const loading = Promise.all([loadTours(), loadPlans(), loadCollections(), openLinkedAdminPage()]);
   applyProfile(state.user);
   await loading;
 }
@@ -181,10 +197,31 @@ export async function signIn() {
   }
 }
 
+/** Signs out whoever has no account here, now or any more; resolves to whether it did. */
+async function sessionEndedBy(response) {
+  if (response.status === ACCOUNT_DELETED) {
+    await signOutDeletedAccount();
+    return true;
+  }
+  if (response.status !== REFUSED) return false;
+  const error = parseErrorMessage(await response.text(), '');
+  // Any other 403, as Azure's own for a stopped app, says nothing about a rider's place.
+  if (!NO_PLACE_ERRORS.includes(error)) return false;
+  await signOutRefusedRider(error);
+  return true;
+}
+
 // The account is being deleted: its identity is gone within a day, so the session ends now.
 async function signOutDeletedAccount() {
   toast(t('errors.accountDeleted'), { type: 'error' });
   await endLocalSession();
+}
+
+// BikeBuddy is full or paused. Microsoft keeps the sign-in account, so the way to delete it stays.
+async function signOutRefusedRider(error) {
+  const deleteSignInAccount = await prepareAccountDeletion();
+  await endLocalSession();
+  showRefusal({ reason: i18n.tApi(error), deleteSignInAccount });
 }
 
 /**
@@ -277,6 +314,11 @@ function askToSignInAgain() {
 
 whenAnnounced(SESSION_EXPIRED, askToSignInAgain);
 
+// Whoever asks for its address: the server tells everybody but the admin that it is not for them.
+async function openLinkedAdminPage() {
+  if (consumeAdminLink()) await openAdminPage();
+}
+
 // Renders before awaiting, so the Sign In prompt never lingers behind the tours request.
 async function renderSignedIn() {
   state.loadingTours = true;
@@ -284,19 +326,28 @@ async function renderSignedIn() {
   renderSidebar();
   // Before anything loads, so its rider cannot have begun another plan.
   resumeKeptDraft();
-  await Promise.all([loadTours(), loadPlans(), loadCollections(), refreshUser()]);
+  await Promise.all([
+    loadTours(),
+    loadPlans(),
+    loadCollections(),
+    refreshUser(),
+    openLinkedAdminPage(),
+  ]);
 }
 
 // Token claims can lack the name right after sign-up; a failure keeps the token's values.
 export async function refreshUser() {
   const { response, networkError } = await apiRequest('/api/v1/me');
   if (networkError) return;
-  if (response.status === ACCOUNT_DELETED) return signOutDeletedAccount();
+  if (await sessionEndedBy(response)) return;
   if (!response.ok) {
     console.warn(`GET /api/v1/me answered ${response.status}`);
     return;
   }
-  state.user = { ...state.user, ...(await response.json()) };
+  const profile = await response.json();
+  // Signed out while the answer was on its way.
+  if (!state.user) return;
+  state.user = { ...state.user, ...profile };
   renderNavAuth();
   applyProfile(state.user);
 }

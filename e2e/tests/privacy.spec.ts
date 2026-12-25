@@ -42,6 +42,9 @@ staticTest('the sign-in prompt links the notice before anyone signs in', async (
     'href',
     'mailto:info@nobuddy.org',
   );
+  await expect(on(notice).privacy()).toContainText(
+    'an admin page that shows the name, joining date and used space of each rider',
+  );
   await on(notice).a11y.check('privacy notice');
 });
 

@@ -8,6 +8,7 @@ import { wakeApi } from './ui/api.js';
 import { hasAuthResponse } from './lib/authFlow.js';
 import {
   openProfile,
+  openAdminPageFromProfile,
   saveProfileName,
   updateSaveNameState,
   downloadMyData,
@@ -64,12 +65,12 @@ import {
 import {
   openModal,
   closeModal,
+  closeTopModal,
   trapFocus,
   wireModalClose,
   currentOpenModal,
   wireDropzone,
 } from './ui/modal.js';
-import { cancelConfirm } from './ui/confirm.js';
 import { toast } from './ui/toast.js';
 import { readInitialUrl, initHistory } from './ui/router.js';
 
@@ -124,6 +125,7 @@ function wireAccount() {
   dom.sidebarSignInButton.addEventListener('click', signIn);
   dom.signOutButton.addEventListener('click', signOut);
   dom.profileButton.addEventListener('click', openProfile);
+  dom.adminButton.addEventListener('click', openAdminPageFromProfile);
   dom.profileNameForm.addEventListener('submit', saveProfileName);
   dom.profileNameInput.addEventListener('input', updateSaveNameState);
   dom.exportDataButton.addEventListener('click', downloadMyData);
@@ -213,9 +215,7 @@ function wireModals() {
 function handleEscape(openModalElement) {
   if (!openModalElement && isPhoneMapOpen()) return collapseMap();
   if (!openModalElement) return escapePlanner();
-  if (openModalElement === dom.lightboxModal) return closeLightbox();
-  if (openModalElement === dom.confirmModal) return cancelConfirm();
-  return closeModal(openModalElement);
+  return closeTopModal();
 }
 
 function handleModalKey(event) {

@@ -53,6 +53,10 @@ interface DetailPanel {
       errorTiles: Locator;
       retryButtons: Locator;
       dismissButtons: Locator;
+      /** Why photos were not added, below the photos. */
+      error: Locator;
+      /** Offered once the space is used up: the instructions for a copy of one's own. */
+      hostingLink: Locator;
       deleteButtons: Locator;
     };
   };
@@ -90,6 +94,8 @@ export function initDetailPanel(page: Page): DetailPanel {
       errorTiles: grid.getByTestId('image-tile-error'),
       retryButtons: grid.getByTestId('image-tile-retry'),
       dismissButtons: grid.getByTestId('image-tile-dismiss'),
+      error: page.locator('#image-error'),
+      hostingLink: page.locator('#link-hosting-photos'),
       deleteButtons: grid.getByTestId('image-delete'),
     },
   };

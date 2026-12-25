@@ -11,6 +11,7 @@ const { toExportDocument, toExportProfile, toExportTour } = require('../lib/expo
 const { gpxDownloadDisposition } = require('../lib/tourResponse');
 const { ERROR_KEYS, unauthorized } = require('../lib/http');
 const { refuseOverRate, tooManyRequests } = require('../lib/rateLimit');
+const { exportPlace } = require('../lib/serviceLimits');
 const { readTracksByTour } = require('../lib/tourTrack');
 
 const RETRY_AFTER_RUNNING_EXPORT_SECONDS = 30;
@@ -45,8 +46,9 @@ async function wholeAccount({
   gpxContainer,
   imagesContainer,
 }) {
-  const [profile, storedTours, tracksByTour, plans, collections] = await Promise.all([
+  const [profile, place, storedTours, tracksByTour, plans, collections] = await Promise.all([
     db.readItem(usersContainer(), { id: userId, partitionKey: userId }),
+    exportPlace({ userId, usersContainer }),
     db.queryUserItems(toursContainer(), { userId, query: ALL_OWN_DOCUMENTS_QUERY }),
     readTracksByTour({ userId, toursContainer, tracksContainer }),
     db.queryUserItems(plansContainer(), { userId, query: ALL_OWN_DOCUMENTS_QUERY }),
@@ -70,6 +72,7 @@ async function wholeAccount({
       exportedAt: requestTime.toISOString(),
       linksExpireAt: blobStorage.sasExpiresOn(requestTime).toISOString(),
       user: profile ? toExportProfile(profile) : null,
+      place,
       tours: await Promise.all(tours.map((tour) => withSignedLinks(tour, signers))),
       plans: plans.map(toExportDocument),
       collections: collections.map(toExportDocument),

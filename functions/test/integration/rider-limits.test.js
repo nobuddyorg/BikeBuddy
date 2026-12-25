@@ -101,6 +101,16 @@ test('of five signing up for the last place at once exactly one gets it', async 
   expect(await db.listUsers(users)).toHaveLength(3);
 });
 
+test('thirty signing up at once all get in while there is room', async () => {
+  await seedLimits({ riderLimit: 100 });
+  const newcomers = newRiders(30);
+
+  const responses = await Promise.all(newcomers.map(me));
+
+  expect(statusesOf(responses)).toEqual(newcomers.map(() => 200));
+  expect((await storedLimits()).riders.map(({ id }) => id).sort()).toEqual([...newcomers].sort());
+}, 60_000);
+
 test('five requests of one new rider take one place', async () => {
   const [newcomer] = newRiders(1);
 
@@ -138,6 +148,28 @@ test('whoever is refused can store nothing and use nothing by calling the API it
   expect((await db.listUsers(users)).map(({ id }) => id)).toEqual([LIMITS_ID]);
   // The sign-in account Microsoft keeps can still be deleted.
   expect((await leave(stranger)).status).toBe(204);
+});
+
+test('a sign-up during the deletion of the same account leaves nothing behind', async () => {
+  const deletions = db.deletionsContainer();
+  const leavers = Array.from({ length: 10 }, () => ({ userId: randomUUID(), oid: randomUUID() }));
+  try {
+    for (const { userId, oid } of leavers) {
+      const caller = {
+        ...signedIn(userId),
+        authenticate: signedInAs(userId, { userOid: oid }),
+      };
+      const [, left] = await Promise.all([getMe({}, caller), deleteAccount({}, caller)]);
+      expect(left.status).toBe(204);
+    }
+
+    // The deletion job refuses an entry whose rider has a document.
+    expect((await db.listUsers(users)).map(({ id }) => id)).toEqual([LIMITS_ID]);
+    expect((await storedLimits()).riders).toEqual([]);
+  } finally {
+    for (const { oid: id } of leavers)
+      await db.deleteItemIfExists(deletions, { id, partitionKey: id });
+  }
 });
 
 test('a deleted account frees its place for the next rider', async () => {

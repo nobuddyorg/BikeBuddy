@@ -137,6 +137,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/pinLayout.js',
   'src/lib/planner.js',
   'src/lib/plans.js',
+  'src/lib/riders.js',
   'src/lib/routeSection.js',
   'src/lib/routes.js',
   'src/lib/sasCache.js',

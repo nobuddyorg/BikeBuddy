@@ -6,6 +6,7 @@ const {
   LIMITS_ID,
   isReadable,
   newLimits,
+  riderOf,
   withoutRider,
   withKnownRiders,
 } = require('./riderLimits');
@@ -13,8 +14,8 @@ const {
 /** @typedef {import('./riderLimits').Limits} Limits */
 /** @typedef {{ usersContainer: () => any, now: () => Date }} LimitsStore */
 
-// Each 412 means another change landed first; a handful of riders cannot hold one up for long.
-const MAX_CHANGE_ATTEMPTS = 10;
+// Each 412 means another change landed first, and of sign-ups there are never more than places.
+const MAX_CHANGE_ATTEMPTS = 100;
 
 /**
  * @param {any} container
@@ -120,6 +121,18 @@ async function despiteUnreadableLimits(work, fallback) {
 }
 
 /**
+ * What the limits hold on one rider, for their data export; `null` when that is nothing or unreadable.
+ *
+ * @param {{ usersContainer: () => any, userId: string }} rider
+ */
+const exportPlace = ({ userId, usersContainer }) =>
+  despiteUnreadableLimits(async () => {
+    const limits = await readLimits(usersContainer());
+    const place = limits && riderOf(limits, userId);
+    return place ? { joinedAt: place.joinedAt, moreSpace: place.moreSpace } : null;
+  }, null);
+
+/**
  * Best effort: a deletion never waits for the limits, and the admin page drops what is left.
  *
  * @param {{ usersContainer: () => any, userId: string }} rider
@@ -141,5 +154,6 @@ module.exports = {
   changeLimits,
   repairRiders,
   despiteUnreadableLimits,
+  exportPlace,
   freePlace,
 };

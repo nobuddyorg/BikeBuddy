@@ -34,7 +34,7 @@ site is down, and a few cents to a few euros more with use: 1 GB of photos costs
 about 2 cents a month.
 
 Two limits in the code protect you: 20 riders and 250 MB of space each, which
-you can change on the admin page, and a budget of 5 a month in your currency,
+you can change on [your admin page](#9-become-the-admin), and a budget of 5 a month in your currency,
 which mails you and then switches the site off. The budget reacts a day or two
 late and needs [step 8](#8-let-the-budget-switch-the-site-off) to work at all.
 What can happen in between, with the arithmetic, is in the
@@ -362,8 +362,8 @@ are willing to lose, not to what you expect, but above your normal bill.
 
 ## 9. Become the admin
 
-The admin sees all riders with name and used space, sets the two limits, gives a
-rider more space, and can pause new riders. Nobody can make themselves admin
+The admin sees all riders with name and used space, sets the two limits, gives
+single riders **More space**, and can **Pause new riders**. Nobody can make themselves admin
 through the app; it is an entry in the database:
 
 1. Sign in to your copy once, so that your entry exists.
@@ -371,14 +371,16 @@ through the app; it is an entry in the database:
    [**Data Explorer**](https://learn.microsoft.com/en-us/azure/cosmos-db/data-explorer)
    → `bikebuddy` → `users` → **Items**.
 3. Open the entry with your name or email address. Do not touch the one whose
-   `id` starts with `service`: it holds the limits.
+   `id` is `service.limits`: it holds the limits.
 4. Add a line after the first `{`, with the comma, then press **Update**:
 
    ```json
    "role": "admin",
    ```
 
-5. Reload BikeBuddy. The admin page is now in your user menu.
+5. Reload BikeBuddy. Your account (the avatar, top right) now has the button
+   **Riders and limits**. What the page can do is in the
+   [user guide](user-guide.md#run-bikebuddy-as-its-admin).
 
 Do it soon: until an admin has signed in, the limit on riders counts, but
 everybody has 5 GB of space instead of 250 MB. To take the role away, delete the

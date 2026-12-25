@@ -100,7 +100,9 @@ inline and is read the same way until `backfillTracks.js` moves them (see
 
 Originals are never stored: uploads are resized to ≤2000px with `sharp` and
 re-encoded as JPEG. GPS is read from the **original** EXIF before resize strips
-it, so geotagged photos can appear as map pins. Private blobs are served via
+it, so geotagged photos can appear as map pins. `lib/exifTags.js` looks up the
+fields of the position and reads nothing else, so an upload costs what its size
+allows, whatever the block claims to hold. Private blobs are served via
 short-lived **SAS URLs** rather than public containers.
 
 - Both sizes are rendered from the original, never one from the other, so
@@ -291,6 +293,9 @@ switch to pause new riders and one per rider for more space.
   two people signing up for the last place exactly one gets it; a counter beside
   the documents, or counting them, would let both in. The place is taken before
   the document is created. If that fails, the same person uses the place again.
+  After it the deletion queue is read once more: a sign-up that crossed the deletion
+  of the same account gives place and document up again, because the deletion job
+  refuses an entry whose rider has a document.
   The dot in the id keeps it apart from riders: a token subject and the ids the
   deletion job accepts never have one.
 - **Created on first need**, from the documents there are, more than the limit if
@@ -312,6 +317,14 @@ switch to pause new riders and one per rider for more space.
 - **Changes are made for the limits the admin saw.** `PATCH /admin/limits` sends
   back the `revision` it was shown, made of the limits themselves, so another
   change in between answers 409 while a rider joining does not.
+- **Whoever is refused is signed out at once**, only in this browser, with a dialog
+  that stays. Their token is kept in that dialog alone, for the one thing they may
+  still want: `DELETE /account`, as Microsoft keeps the sign-in account they just
+  made. Only the two error keys do this. Any other 403 on `GET /me`, such as Azure's
+  own for a stopped app, ends no session and offers no deletion to a rider.
+- **The admin's page is a dialog with an address** (`#/admin`), so Back, Escape and
+  a bookmark work without a router. Its code loads when it is opened, as hardly
+  anybody does, and the riders' names leave the page when it closes.
 
 **The exception to "no cross-partition queries".** `users` is partitioned by id,
 so "everybody" is a query across all partitions. `db.listUsers` is that query, and
@@ -789,18 +802,23 @@ downloads as GPX and can be saved as a plan.
 
 - the controller
 - the data processed, including the GPS position and the time read from a photo's
-  EXIF data, what is measured on the stored copy, and the stops, the searched
-  places and the saved plans of the route planner
+  EXIF data, what is measured on the stored copy, the stops, the searched places
+  and the saved plans of the route planner, and the rider's place among the
+  limited ones
 - the purposes and their legal bases
-- the recipients: Microsoft for Azure and Entra, the OpenStreetMap Foundation's
+- the person who runs BikeBuddy: what the admin page shows them of each rider, and
+  that they can also reach the database
+- the other recipients: Microsoft for Azure and Entra, the OpenStreetMap Foundation's
   map tiles, which show it the areas a rider looks at, FOSSGIS e.V. for the
   planner's routes, which receives the stops but not whose they are, the
   OpenStreetMap Foundation again for the place search, which receives the search
   texts, the rough map area and the positions of stops, also without whose they
   are, and GitHub, for Pages and for the daily deletion job, which reads the
   account ID
-- retention, including Entra's 30-day recycle bin, the 7-day database backups and the 14 to 28 days of deleted files,
-  the 90 days of the technical logs, which can hold the account ID, and the two
+- retention, including the sign-in account of somebody who found no place, Entra's
+  30-day recycle bin, the 7-day database backups and the 14 to 28 days of deleted
+  files (the notice says up to 30, as the rule removing them runs a day or two
+  late), the 90 days of the technical logs, which can hold the account ID, and the two
   days or so a deletion stays queued. The 90 days are
   [Azure's default for the Application Insights tables](https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-configure#log-tables-with-90-day-default-retention);
   the 30 days in `infrastructure/monitoring.tf` apply to the workspace's other

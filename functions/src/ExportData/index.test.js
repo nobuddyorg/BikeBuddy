@@ -4,6 +4,7 @@ const zlib = require('node:zlib');
 const { exportData } = require('./index');
 const { MAX_ITEMS_PER_REQUEST } = require('../lib/db');
 const { createRateLimiter } = require('../lib/rateLimit');
+const { LIMITS_ID } = require('../lib/riderLimits');
 const { createRiderSlots } = require('../lib/riderSlots');
 const {
   fakeToursContainer,
@@ -16,6 +17,7 @@ const { fakeImagesContainer, fakeGpxContainer } = require('../../test/fakes/blob
 const { signedInAs, signedOut, fixedClock, NOW } = require('../../test/fakes/collaborators');
 const { planDocument } = require('../../test/fixtures/plans');
 const { collectionDocument } = require('../../test/fixtures/collections');
+const { limitsItem } = require('../../test/fakes/riderStores');
 
 const requestAccepting = (acceptEncoding) => ({
   headers: new Headers({ 'Accept-Encoding': acceptEncoding }),
@@ -60,7 +62,7 @@ const COLLECTIONS = [
 const OTHER_USERS_COLLECTION = collectionDocument({ id: 'c9', userId: 'u2' });
 
 function setUp({
-  profiles = [PROFILE, { id: 'u2', name: 'Grace' }],
+  profiles = [PROFILE, { id: 'u2', name: 'Grace' }, limitsItem({ riderIds: ['u1', 'u2'] })],
   authenticate = signedInAs('u1'),
   rateLimiter = limiterOf(10),
 } = {}) {
@@ -103,6 +105,7 @@ describe('GET /api/me/export', () => {
       exportedAt: NOW.toISOString(),
       linksExpireAt: LINKS_EXPIRE_AT,
       user: PROFILE,
+      place: { joinedAt: '2026-01-01T00:00:00.000Z', moreSpace: false },
       tours: [
         {
           id: 't1',
@@ -118,6 +121,37 @@ describe('GET /api/me/export', () => {
       plans: [PLAN],
       collections: COLLECTIONS,
     });
+  });
+
+  it('says whether the caller has more space, and nothing of the other riders', async () => {
+    const riders = [
+      { id: 'u1', joinedAt: '2026-01-01T00:00:00.000Z', moreSpace: true },
+      { id: 'u2', joinedAt: '2026-02-02T00:00:00.000Z', moreSpace: false },
+    ];
+    const { run } = setUp({ profiles: [PROFILE, limitsItem({ riders })] });
+
+    const { jsonBody } = await run();
+
+    expect(jsonBody.place).toStrictEqual({
+      joinedAt: '2026-01-01T00:00:00.000Z',
+      moreSpace: true,
+    });
+    expect(JSON.stringify(jsonBody)).not.toContain('2026-02-02');
+  });
+
+  it.each([
+    ['holds nobody by that id', limitsItem({ riderIds: ['u2'] })],
+    ['cannot be read', limitsItem({ paused: 'yes' })],
+    ['does not exist yet', { id: 'u3' }],
+  ])('exports the rest when the list of riders %s', async (_label, limits) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { run } = setUp({ profiles: [PROFILE, limits] });
+
+    const { status, jsonBody } = await run();
+
+    expect(status).toBe(200);
+    expect(jsonBody.place).toBeNull();
+    expect(jsonBody.user).toEqual(PROFILE);
   });
 
   it('links the GPX file and each photo read-only for an hour, the GPX named after the tour (#540)', async () => {
@@ -217,12 +251,15 @@ describe('GET /api/me/export', () => {
     }
   });
 
-  it("reads only the token user's profile and partition", async () => {
+  it("reads only the token user's profile, the limits and the user's partition", async () => {
     const { users, tours, tracks, plans, collections, run } = setUp();
 
     await run();
 
-    expect(users.calls).toEqual([{ operation: 'read', id: 'u1', partitionKey: 'u1' }]);
+    expect(users.calls).toEqual([
+      { operation: 'read', id: 'u1', partitionKey: 'u1' },
+      { operation: 'read', id: LIMITS_ID, partitionKey: LIMITS_ID },
+    ]);
     for (const { options } of [tours, tracks, plans, collections].flatMap(({ calls }) => calls)) {
       expect(options).toEqual({ partitionKey: 'u1', maxItemCount: MAX_ITEMS_PER_REQUEST });
     }

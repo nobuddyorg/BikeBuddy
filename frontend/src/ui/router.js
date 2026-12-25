@@ -5,6 +5,7 @@ import { parseAppUrl, buildAppUrl } from '../lib/url.js';
 const layerStack = [];
 const NO_DEEP_LINK = { tourId: '', collectionId: '' };
 let deepLink = NO_DEEP_LINK;
+let adminPageAsked = false;
 // A step back of our own lands only later: its popstate must close nothing, and an entry
 // pushed before that would be skipped.
 let ownBackPending = false;
@@ -17,6 +18,7 @@ function currentUrl() {
       inView: state.filterInView,
       tourId: state.selectedTourId,
       collectionId: state.openCollectionId,
+      adminPage: state.adminPage,
     },
     location.pathname,
   );
@@ -46,6 +48,7 @@ export function readInitialUrl() {
   if (parsed.search) state.search = parsed.search;
   if (parsed.inView) state.filterInView = true;
   deepLink = { tourId: parsed.tourId, collectionId: parsed.collectionId };
+  adminPageAsked = parsed.adminPage;
 }
 
 /** The tour or the collection to open, at most one of them, and only the first time. */
@@ -53,6 +56,13 @@ export function consumeDeepLink() {
   const link = deepLink;
   deepLink = NO_DEEP_LINK;
   return link;
+}
+
+/** Whether the page was loaded on the admin page's address; asked once. */
+export function consumeAdminLink() {
+  const asked = adminPageAsked;
+  adminPageAsked = false;
+  return asked;
 }
 
 // Filter and selection changes replace the entry; only opening a layer adds one.

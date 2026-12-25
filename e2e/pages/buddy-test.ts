@@ -21,6 +21,8 @@ import { initStatsModal } from './stats-modal';
 import { initConfirmModal } from './confirm-modal';
 import { initLightbox } from './lightbox';
 import { initPrivacyPage } from './privacy-page';
+import { initAdminPage } from './admin-page';
+import { initRefusalModal } from './refusal-modal';
 
 // A transparent 1x1 PNG: map tiles never leave the machine.
 const BLANK_TILE = Buffer.from(
@@ -68,6 +70,9 @@ function createPageTree(page: Page) {
     get privacy() {
       return initPrivacyPage(page);
     },
+    get admin() {
+      return initAdminPage(page);
+    },
     get modal() {
       return {
         get upload() {
@@ -93,6 +98,9 @@ function createPageTree(page: Page) {
         },
         get confirm() {
           return initConfirmModal(page);
+        },
+        get refusal() {
+          return initRefusalModal(page);
         },
         get lightbox() {
           return initLightbox(page);

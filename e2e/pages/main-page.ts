@@ -59,6 +59,8 @@ interface MainPage {
       header: Locator;
       signIn: Locator;
     };
+    /** In the sign-in prompt: the instructions for a copy of one's own. */
+    hostingLink: Locator;
     buttons: {
       login: Locator;
       /** Sign In in the signed-out prompt, below the header's. */
@@ -98,6 +100,7 @@ export function initMainPage(page: Page): MainPage {
       header: page.locator('#link-privacy-header'),
       signIn: page.locator('#link-privacy-signin'),
     },
+    hostingLink: page.locator('#link-hosting-signin'),
     buttons: {
       login: page.locator('#btn-login'),
       promptLogin: page.locator('#btn-login-sidebar'),

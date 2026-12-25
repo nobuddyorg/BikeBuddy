@@ -8,6 +8,9 @@ const { getTour } = require('../../src/GetTour');
 const { getMapData } = require('../../src/GetMapData');
 const { planRide } = require('../../src/PlanRoute');
 const { getPlans } = require('../../src/GetPlans');
+const { getRiders } = require('../../src/GetRiders');
+const { updateLimits } = require('../../src/UpdateLimits');
+const { updateRider } = require('../../src/UpdateRider');
 const { getPlan } = require('../../src/GetPlan');
 const { createPlan } = require('../../src/CreatePlan');
 const { updatePlan } = require('../../src/UpdatePlan');
@@ -30,7 +33,7 @@ const {
   fakeCollectionsContainer,
   fakeCollectionRoutesContainer,
 } = require('../fakes/cosmosContainer');
-const { riderStores } = require('../fakes/riderStores');
+const { MEBIBYTE, limitsItem, riderStores, fullHouse } = require('../fakes/riderStores');
 const { fakeImagesContainer, fakeGpxContainer } = require('../fakes/blobContainer');
 const { signedInAs, fixedClock } = require('../fakes/collaborators');
 const { jsonRequest } = require('../fakes/jsonRequest');
@@ -49,11 +52,13 @@ const TRACK = [
 
 let mocks;
 let createPlanApi;
+let riderMocks;
 let collectionMocks;
 beforeAll(async () => {
   mocks = await import('../../../e2e/fixtures/api-responses.ts');
   ({ createPlanApi } = await import('../../../e2e/fixtures/plan-api.ts'));
   collectionMocks = await import('../../../e2e/fixtures/collection-api.ts');
+  riderMocks = await import('../../../e2e/fixtures/rider-api.ts');
 });
 
 // The dev user, who is a rider already.
@@ -144,6 +149,22 @@ describe('the static e2e mocks answer as the handlers do', () => {
     expect(asSent(response)).toStrictEqual(mocked(mocks.DEV_USER));
   });
 
+  it.each([
+    ['full', () => fullHouse(), 'RIDERS_FULL'],
+    ['paused', () => [limitsItem({ paused: true })], 'RIDERS_PAUSED'],
+  ])('GET /api/v1/me of a new rider while BikeBuddy is %s', async (_state, users, answer) => {
+    const response = await getMe(
+      {},
+      {
+        ...riderStores({ users: users() }).collaborators,
+        authenticate: signedInAs(USER_ID),
+        now: fixedClock,
+      },
+    );
+
+    expect(asSent(response)).toStrictEqual(mocked(riderMocks[answer], 403));
+  });
+
   it('GET /api/v1/tours', async () => {
     const tours = account();
     const response = await getTours({ query: new URLSearchParams() }, collaborators(tours));
@@ -170,6 +191,87 @@ describe('the static e2e mocks answer as the handlers do', () => {
     const response = await getTour({ params: { tourId: MISSING } }, collaborators(account()));
 
     expect(asSent(response)).toStrictEqual(mocked(mocks.TOUR_NOT_FOUND, 404));
+  });
+
+  describe('/api/v1/admin', () => {
+    const JOINED = '2026-01-01T00:00:00.000Z';
+    const riders = () => [
+      riderMocks.mockRider({ id: USER_ID, name: 'Local Dev', isAdmin: true }),
+      riderMocks.mockRider({ id: 'rider-2', name: 'Ada', usedBytes: 3 * MEBIBYTE }),
+      riderMocks.mockRider({ id: 'rider-3' }),
+    ];
+    // The same riders, held once by the handlers and once by the mock.
+    function bothSides() {
+      const stores = riderStores({
+        users: [
+          limitsItem({ riderIds: riders().map(({ id }) => id) }),
+          { id: USER_ID, name: 'Local Dev', role: 'admin', createdAt: JOINED },
+          { id: 'rider-2', name: 'Ada', createdAt: JOINED },
+          { id: 'rider-3', createdAt: JOINED },
+        ],
+        tours: [{ id: 't1', userId: 'rider-2', gpxBytes: 3 * MEBIBYTE }],
+      });
+      const shared = {
+        ...stores.collaborators,
+        authenticate: signedInAs(USER_ID),
+        now: fixedClock,
+      };
+      const send = (handler, body, params = {}) =>
+        handler(
+          jsonRequest(async () => body, { params }),
+          shared,
+        );
+      return {
+        handlers: {
+          list: () => send(getRiders),
+          changeLimits: (change) => send(updateLimits, change),
+          changeRider: (riderId, change) => send(updateRider, change, { riderId }),
+        },
+        mock: riderMocks.createRiderApi({ riders: riders() }),
+      };
+    }
+    const received = ({ status, jsonBody, body = jsonBody }) => ({ status, body });
+    const shownRevision = async (api) => received(await api.list()).body.limits.revision;
+
+    it.each([
+      ['GET of the riders', 200, (api) => api.list()],
+      [
+        'PATCH of the limits',
+        200,
+        async (api) =>
+          api.changeLimits({
+            riderLimit: 30,
+            spaceLimitBytes: 100 * MEBIBYTE,
+            revision: await shownRevision(api),
+          }),
+      ],
+      [
+        'PATCH of the pause',
+        200,
+        async (api) => api.changeLimits({ paused: true, revision: await shownRevision(api) }),
+      ],
+      [
+        'PATCH of limits changed since',
+        409,
+        (api) => api.changeLimits({ paused: true, revision: 'old' }),
+      ],
+      ['PATCH of a rider', 200, (api) => api.changeRider('rider-2', { moreSpace: true })],
+      ['PATCH of nobody', 404, (api) => api.changeRider('nobody', { moreSpace: true })],
+    ])('%s, and what is listed after it', async (_request, status, send) => {
+      const { handlers, mock } = bothSides();
+
+      const answer = received(await send(handlers));
+
+      expect(answer.status).toBe(status);
+      expect(received(await send(mock))).toStrictEqual(answer);
+      expect(received(mock.list())).toStrictEqual(received(await handlers.list()));
+    });
+
+    it('asked for by somebody else', async () => {
+      const response = await getRiders({}, asRider());
+
+      expect(asSent(response)).toStrictEqual(mocked(riderMocks.NOT_ADMIN, 403));
+    });
   });
 
   describe('POST /api/v1/routes/plan', () => {

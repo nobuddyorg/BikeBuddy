@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  formatBytes,
   formatCount,
   formatDate,
   formatDateRange,
@@ -50,6 +51,27 @@ describe('formatCount', () => {
   it('groups digits the way the locale does', () => {
     expect(formatCount(12345, EN)).toBe('12,345');
     expect(formatCount(12345, DE)).toBe('12.345');
+  });
+});
+
+describe('formatBytes', () => {
+  const MEGABYTE = 1024 * 1024;
+
+  it('shows megabytes, with a decimal only where there is one', () => {
+    expect(formatBytes(0, EN)).toBe('0 MB');
+    expect(formatBytes(250 * MEGABYTE, EN)).toBe('250 MB');
+    expect(formatBytes(12.34 * MEGABYTE, EN)).toBe('12.3 MB');
+    expect(formatBytes(1023 * MEGABYTE, EN)).toBe('1,023 MB');
+  });
+
+  it('shows gigabytes from one on', () => {
+    expect(formatBytes(1024 * MEGABYTE, EN)).toBe('1 GB');
+    expect(formatBytes(1.26 * 1024 * MEGABYTE, EN)).toBe('1.3 GB');
+  });
+
+  it('follows the locale', () => {
+    expect(formatBytes(12.34 * MEGABYTE, DE)).toBe('12,3 MB');
+    expect(formatBytes(5 * 1024 * MEGABYTE, 'fr-FR').replace(/\s/, ' ')).toBe('5 Go');
   });
 });
 

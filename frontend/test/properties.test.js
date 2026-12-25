@@ -88,6 +88,8 @@ describe('URL state (properties)', () => {
     sort: fc.constantFrom('', 'date-asc', 'name-asc', 'name-desc', 'length-desc', 'length-asc'),
     search: fc.option(fc.string({ minLength: 1 }), { nil: '' }),
     inView: fc.boolean(),
+    // Open, it takes the tour's place in the address (url.test.js).
+    adminPage: fc.constant(false),
   });
   const state = fc.tuple(opened, filters).map(([ids, rest]) => ({ ...ids, ...rest }));
 
