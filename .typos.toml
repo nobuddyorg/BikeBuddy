@@ -1,2 +1,17 @@
 [default.extend-words]
 prek = "prek"
+
+# Files that hold words of the other languages, as the locales do.
+[type.foreign-words]
+extend-glob = [
+  "bookingContact.test.js",
+  "bookingDates.js",
+  "bookingDates.test.js",
+  "bookingText.test.js",
+  "bookingTimes.test.js",
+  "bookingWords.js",
+  "itineraryLine.js",
+  "itineraryText.test.js",
+  "itineraryWords.js",
+]
+check-file = false

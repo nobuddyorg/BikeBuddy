@@ -171,6 +171,9 @@ describe('days and places', () => {
   });
 
   it('keeps names with such marks and words in them whole', () => {
+    expect(placesIn('Day  1:  Col  de la\tSchlucht > Metz')).toEqual([
+      ['Col de la Schlucht', 'Metz'],
+    ]);
     expect(placesIn('Day 1: Baden-Baden > Saint-Dié-des-Vosges > Port-à-Binson')).toEqual([
       ['Baden-Baden', 'Saint-Dié-des-Vosges', 'Port-à-Binson'],
     ]);
