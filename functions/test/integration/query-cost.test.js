@@ -166,12 +166,17 @@ describe('hot query guards', () => {
     expectOnlyPartition(requests, USER_ID);
   });
 
-  it("the export reads only the caller's partition", async () => {
+  it("the export reads only the caller's partition, and the limits in one point read", async () => {
     requests.length = 0;
     const response = await exportData({ headers: new Headers() }, handlerCollaborators);
 
     expect(JSON.parse(response.body).tours).toHaveLength(TOURS);
-    expectOnlyPartition(requests, USER_ID);
+    const ofLimits = ({ partitionKey }) => partitionKey === inPartition(LIMITS_ID);
+    expect(requests.filter(ofLimits).map(({ operation }) => operation)).toEqual(['read']);
+    expectOnlyPartition(
+      requests.filter((request) => !ofLimits(request)),
+      USER_ID,
+    );
   });
 
   it("an account purge lists and deletes only in the caller's partition", async () => {
