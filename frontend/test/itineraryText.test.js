@@ -3,17 +3,8 @@ import fc from 'fast-check';
 
 import { readItinerary } from '../src/lib/itineraryText.js';
 import { takesLessThan } from './duration.js';
+import { day, placesIn } from './itinerary.setup.js';
 import { ENGLISH_ANSWER, GERMAN_ANSWER } from './itineraryAnswers.js';
-
-const placesIn = (text) => readItinerary(text).days.map(({ places }) => places);
-const day = (parts) => ({
-  title: '',
-  places: [],
-  isRest: false,
-  km: 0,
-  startsElsewhere: false,
-  ...parts,
-});
 
 describe('the two real answers', () => {
   it.each([
@@ -122,6 +113,16 @@ describe('days and places', () => {
       unread: ['2. Bring a jacket', '12.5 km', '123. Metz > Nancy'],
     });
   });
+
+  it.each(['1.º dia: ', '1º día: ', 'Day 1️⃣: ', 'Day 1 🏍️: ', 'Day 1 🛏 - '])(
+    'knows "%s"',
+    (head) => {
+      expect(readItinerary(`${head}Trier > Metz`).days).toEqual([
+        day({ places: ['Trier', 'Metz'] }),
+      ]);
+      expect(readItinerary(`${head}Rest in Metz`).days[0].isRest).toBe(true);
+    },
+  );
 
   it('is no day in the middle of a line or of a word', () => {
     const text = 'On day 1 we go\nDaylight 1: long\nDay 123: Trier > Metz';
@@ -259,6 +260,7 @@ describe('rest days', () => {
 
   it('needs no place', () => {
     expect(readItinerary('Day 1: Rest').days).toEqual([day({ isRest: true })]);
+    expect(readItinerary('Day 1: Rest.').days).toEqual([day({ isRest: true })]);
   });
 
   it('takes a town of that name for a town', () => {
@@ -269,7 +271,8 @@ describe('rest days', () => {
   });
 
   it('is several days where it is written so, in every language', () => {
-    for (const word of ['to', '-', '–', 'bis', 'a', 'al', 'au', 'tot']) {
+    const together = ['&', 'and', 'und', 'y', 'et', 'e', 'en'];
+    for (const word of ['to', '-', '–', 'bis', 'a', 'al', 'au', 'tot', ...together]) {
       const { days, unread } = readItinerary(`Day 2 ${word} 4: Rest in Metz`);
       expect(days).toEqual(
         Array.from({ length: 3 }, () => day({ places: ['Metz'], isRest: true })),
@@ -316,6 +319,8 @@ describe('distances', () => {
     'Trier > Metz env. 188 km',
     'Trier > Metz ≈ 188 km.',
     'Trier > Metz - 188 km',
+    'Trier > Metz [188 km]',
+    'Trier > Metz [about 188 km]',
   ])('takes the distance off "%s"', (route) => {
     expect(readItinerary(`Day 1: ${route}`)).toMatchObject({
       days: [day({ places: ['Trier', 'Metz'], km: 188 })],
@@ -333,6 +338,33 @@ describe('distances', () => {
     expect(readItinerary('Day 1: Trier > Metz (90.5 km) > Nancy (60,5 km)').days).toEqual([
       day({ places: ['Trier', 'Metz', 'Nancy'], km: 151 }),
     ]);
+  });
+
+  it('knows a thousand kilometres from a town and a few', () => {
+    for (const distance of ['1.050 km', '1,050 km', '1050 km']) {
+      expect(readItinerary(`Day 1: Trier, DE > Rome, IT, ${distance}`).days).toEqual([
+        day({ places: ['Trier, DE', 'Rome, IT'], km: 1050 }),
+      ]);
+    }
+    expect(readItinerary('Day 1: Trier > Metz 12,050 km').days[0].km).toBe(0);
+    expect(readItinerary('Day 1: Trier > Metz 1.05 km').days[0].km).toBe(1.05);
+  });
+
+  it('stands behind a country too, where only commas part the places', () => {
+    for (const distance of [
+      '(188 km)',
+      '[188 km]',
+      '188 km',
+      ': 188 km',
+      '| 188 km',
+      '~188 km',
+      '≈ 188 km',
+    ]) {
+      expect(readItinerary(`Day 1: Trier, DE, Metz, FR ${distance}`).days).toEqual([
+        day({ places: ['Trier, DE', 'Metz, FR'], km: 188 }),
+      ]);
+    }
+    expect(placesIn('Day 1: Trier, LA Rochelle')).toEqual([['Trier', 'LA Rochelle']]);
   });
 
   it('loses nothing that stands beside it', () => {
@@ -411,30 +443,6 @@ describe('titles and lines below a day', () => {
 
   it('leaves what stands before the first day', () => {
     expect(readItinerary('Trier\nDay 1: Metz > Nancy').unread).toEqual(['Trier']);
-  });
-});
-
-describe('days that do not follow each other', () => {
-  it('names a day that starts elsewhere', () => {
-    const startsElsewhere = (text) => readItinerary(text).days.map((each) => each.startsElsewhere);
-    expect(startsElsewhere('Day 1: Trier > Metz\nDay 2: Nancy > Toul')).toEqual([false, true]);
-    expect(startsElsewhere('Day 1: Trier > Metz\nDay 2: Mainz > Toul')).toEqual([false, true]);
-    expect(startsElsewhere('Day 1: Trier > Metz, FR\nDay 2: METZ > Toul')).toEqual([false, false]);
-    expect(startsElsewhere('Day 1: Trier > Gießen\nDay 2: Giessen > Fulda')).toEqual([
-      false,
-      false,
-    ]);
-    expect(startsElsewhere('Day 1: Trier > Metz\nDay 2: Rest in Nancy')).toEqual([false, true]);
-  });
-
-  it('knows one place alone for the end of a day, and looks past a day without places', () => {
-    const startsElsewhere = (text) => readItinerary(text).days.map((each) => each.startsElsewhere);
-    expect(startsElsewhere('Day 1: Trier > Metz\nDay 2: Nancy')).toEqual([false, false]);
-    expect(startsElsewhere('Day 1: Trier > Metz\nDay 2: Rest\nDay 3: Nancy > Toul')).toEqual([
-      false,
-      false,
-      true,
-    ]);
   });
 });
 

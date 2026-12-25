@@ -5,8 +5,6 @@
 
 export const TRIP = 'trip name|trip|reise|viaje|voyage|viaggio|reis|viagem|tour';
 export const DAY = 'days?|tage?|dias?|jours?|giorn[oi]|dag|dagen';
-/** Between the first and the last of several days. */
-export const TO_DAY = 'to|bis|al?|au|tot';
 
 export const REST =
   'rest days?|rest|day off|ruhetage?|ruhe|pausentag|pause|dias? de descanso|descanso|jours? de repos|journee de repos|repos|giorn[oi] di riposo|riposo|rustdag|rustdagen|rust';
@@ -19,3 +17,5 @@ export const TO = 'to|nach|hasta|verso|naar|ate';
 export const TO_WITH_FROM = 'a';
 export const VIA = 'via|uber|por|par|per|passando per|passando por|en passant par|over';
 export const AND = 'and|und|y|et|e|en';
+/** Between the first and the last of several days. */
+export const TO_DAY = `to|bis|al?|au|tot|&|${AND}`;

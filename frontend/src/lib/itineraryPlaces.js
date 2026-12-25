@@ -7,7 +7,8 @@ export const ARROW = / ?(?:[-=–—]{0,2}>|[→➔➜➝➞➡⇒⟶►▶]\uFE
 export const DASH = / [-–—]{1,3} /;
 /** Whether places are parted by more than words or commas. @param {string} text */
 export const isWay = (text) => ARROW.test(text) || DASH.test(text);
-const COUNTRY_CODE = /^[A-Z]{2}$/;
+/** Also before the distance: "FR (188 km)". */
+const COUNTRY_CODE = /^[A-Z]{2}(?=$| ?[([~≈:|]| \d)/;
 
 const FROM_WORD = new RegExp(`^(?:${FROM}) `);
 const VIA_WORD = new RegExp(` (?:${VIA}) `);
