@@ -87,7 +87,7 @@ riders. Change them on the admin's page, not by hand. Should a hand edit have
 left it unreadable (new riders and the admin's page answer an error, the log says
 `The stored limits are not readable`), delete that one item. The app creates it
 again from the user documents with the default limits: everybody keeps their
-place, while changed limits, **Pause new riders** and **More space** need setting again.
+account, while changed limits, **Pause new riders** and **More space** need setting again.
 
 ## Frontend — `frontend/src/config.js` (generated)
 

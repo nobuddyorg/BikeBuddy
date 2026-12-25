@@ -135,7 +135,7 @@ resized images stay far below this.
 
 ## Worst case per month
 
-Three different questions, kept apart: what BikeBuddy costs when every place is
+Three different questions, kept apart: what BikeBuddy costs when every account is
 taken and every rider's space is full; what somebody with a valid account can
 cost on purpose; and what the budget stop changes about that.
 
@@ -145,7 +145,7 @@ number of people could sign up, with 5 GB each.
 
 | Case                                                                 | With the limits                                              | Before them                                       |
 | -------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------- |
-| Every place taken, all space full, normal use                        | **about €4 a month**, about €6 if all have more space        | no upper end: €0.10 a month more per full account |
+| Every account taken, all space full, normal use                      | **about €4 a month**, about €6 if all have more space        | no upper end: €0.10 a month more per full account |
 | One account abusing it for a month, budget stop **working**          | **about €45**, once, then the site is off                    | about €560                                        |
 | All riders abusing it together, budget stop **working**              | about €450, once, then the site is off                       | about €690                                        |
 | One account abusing it for a month, budget stop **without its role** | **about €680**, and every further month                      | about €8,300                                      |

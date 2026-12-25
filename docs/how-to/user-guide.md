@@ -10,8 +10,8 @@ through Microsoft, and the account is created on your first sign-in. Before
 signing in you can pick the language under the sign-in button. (Locally the app
 auto-signs-in as a dev user.)
 
-Places are limited. If every place is taken, or new riders are paused, BikeBuddy
-says so after you sign in and signs you out again. Microsoft then still has the
+Accounts are limited. If every account is taken, or new riders are paused,
+BikeBuddy says so after you sign in and signs you out again. Microsoft then still has the
 sign-in account you just made: keep it to try again later, or press **Delete my
 sign-in account** in that message. You can also
 [host your own copy](host-your-own.md) and set the limits yourself.
@@ -246,7 +246,7 @@ nothing of anybody's rides, photos or email address.
   press **Save limits**. Lowering a limit removes nobody and deletes nothing;
   whoever is above it only cannot upload more.
 - **Pause new riders**: nobody new can join until you switch it off. Riders who
-  have a place keep it.
+  have an account keep it.
 - **Riders**: name, joining date and used space of each rider, whoever uses the most
   first. **More space** gives one rider 5 GB. You always have that much yourself.
 
