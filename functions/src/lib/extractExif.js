@@ -1,8 +1,8 @@
 // @ts-check
 'use strict';
 
-const exifReader = require('exif-reader');
 const { decodeImage } = require('./decodeImage');
+const { readExifTags } = require('./exifTags');
 
 // EXIF gives [degrees, minutes, seconds] and a hemisphere; some decoders a signed decimal.
 function toDecimal(value, hemisphere) {
@@ -26,13 +26,16 @@ function gpsFromExifTags(tags) {
   return { lat, lon };
 }
 
-// exif-reader rolls 31 June over into 1 July, so only a time the EXIF block itself holds counts.
-function takenAtFromExif({ exif, tags }) {
-  const taken = tags.Photo?.DateTimeOriginal;
-  if (!taken) return null;
-  const takenAt = taken.toISOString().slice(0, 'YYYY-MM-DDTHH:mm:ss'.length);
-  const asWritten = takenAt.replaceAll('-', ':').replace('T', ' ');
-  return exif.includes(asWritten) ? { takenAt } : null;
+// A camera whose clock was never set writes the year 0.
+const EXIF_TIME = /^([12]\d{3}):(\d{2}):(\d{2}) (\d{2}:\d{2}:\d{2})$/;
+
+function takenAtFromExif({ DateTimeOriginal = '' }) {
+  const written = EXIF_TIME.exec(DateTimeOriginal);
+  if (!written) return null;
+  const [, year, month, day, time] = written;
+  const takenAt = `${year}-${month}-${day}T${time}`;
+  // Date rolls 31 June over into 1 July, so only a time that comes back unchanged exists.
+  return new Date(`${takenAt}Z`).toJSON()?.startsWith(takenAt) ? { takenAt } : null;
 }
 
 /**
@@ -47,14 +50,14 @@ async function extractExif(buffer) {
   if (!exif) return {};
   let tags;
   try {
-    tags = exifReader(exif);
+    tags = readExifTags(exif);
   } catch (error) {
     const { name, message } = /** @type {Error} */ (error);
     // A camera's malformed EXIF block only costs the photo its map pin and its time.
     console.warn(`upload: unreadable EXIF (${name}: ${message})`);
     return {};
   }
-  return { ...gpsFromExifTags(tags), ...takenAtFromExif({ exif, tags }) };
+  return { ...gpsFromExifTags(tags), ...takenAtFromExif(tags) };
 }
 
 module.exports = { extractExif, gpsFromExifTags, toDecimal };

@@ -1,8 +1,8 @@
 'use strict';
 
 // Real emulator, real host: a tour stored before #615 reads the same before and after its track
-// moves, then gets the sizes (#549) and photo facts an upload records now. One file, so the backfills run
-// in order.
+// moves, then gets the sizes (#549) and photo facts an upload records now. One file, so the backfills
+// run in order.
 
 const db = require('../../src/lib/db');
 const blobStorage = require('../../src/lib/blobStorage');

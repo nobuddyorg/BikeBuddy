@@ -112,8 +112,12 @@ short-lived **SAS URLs** rather than public containers.
   on a grey copy fitted into 256 × 256) and `look` (a 64-bit difference hash, 16
   hex characters: near-identical pictures differ in few bits). They are stored
   now because the original, and with it `takenAt`, is gone after the upload.
-  - `takenAt` has no time zone, because EXIF names none. `exif-reader` turns 31
-    June into 1 July, so a time counts only if the EXIF block holds it as read.
+  - `takenAt` has no time zone, because EXIF names none. A time that does not
+    exist (31 June, or the year 0 of a clock never set) is left out.
+  - `functions/src/lib/exifTags.js` looks up the five EXIF fields itself. The
+    `exif-reader` package builds every list a block claims to hold: a 65 KB
+    photo took 6.7 s and 3.2 GB in it, enough to bring an instance down for
+    everybody, and takes 6 ms now.
   - The other four are measured on the stored full size, not on the original, so
     the upload and the backfill give one file the same values. The thumbnail
     would be cheaper, but its JPEG quality hides the difference: a sharp 12 MP
@@ -121,8 +125,8 @@ short-lived **SAS URLs** rather than public containers.
     the thumbnail.
   - Cost on a 12 MP photo (a 3.2 MB JPEG, 10 runs of 40 uploads each, before
     and after): the handler took a median of 153 and 176 ms, 235 and 262 ms of
-    CPU, with a peak memory of 293 and 310 MB. The entry grows by about 100
-    bytes.
+    CPU, with a peak memory of 293 and 310 MB. A picture of the same size with
+    more detail took 160 and 196 ms. The entry grows by about 100 bytes.
   - No response carries them until a page needs them.
 - The 100-megapixel input limit sits far below `sharp`'s ~268 MP default, so a
   decompression bomb is refused before it allocates.

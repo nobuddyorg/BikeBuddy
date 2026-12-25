@@ -15,6 +15,7 @@ const {
   idsInOrder,
   signedUrlParts,
 } = require('../../test/fakes/collaborators');
+const { detailedJpeg } = require('../../test/fixtures/jpegs');
 
 const TOUR_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_TOUR_ID = '99999999-9999-4999-8999-999999999999';
@@ -182,6 +183,21 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
     expect(storedImages()).toEqual([
       expect.objectContaining({ width: 50, height: 50, sharpness: 0, look: '0000000000000000' }),
     ]);
+  });
+
+  it('records the size a photo is shown in when its camera was held upright', async () => {
+    const lyingOnItsSide = await sharp(await detailedJpeg({ width: 60, height: 40 }))
+      .withMetadata({ orientation: 6 })
+      .toBuffer();
+    const { run, storedImages } = setUp();
+
+    await run(TOUR_ID, {
+      parseFile: fileOf(lyingOnItsSide),
+      resize: undefined,
+      readFacts: undefined,
+    });
+
+    expect(storedImages()).toEqual([expect.objectContaining({ width: 40, height: 60 })]);
   });
 
   it('keeps a photo another upload appended between the read and the write', async () => {
