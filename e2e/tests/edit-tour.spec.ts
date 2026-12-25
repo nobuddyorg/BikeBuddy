@@ -46,6 +46,27 @@ staticTest('an edited tour keeps its photos on screen', async ({ on, page }) => 
   await expect(photos.thumbnails).toHaveCount(2);
 });
 
+staticTest.describe('on a phone', () => {
+  staticTest.use({ viewport: { width: 390, height: 844 } });
+
+  staticTest("a saved edit leaves the list's map button hidden", async ({ on, page }) => {
+    await acceptEdits(page);
+    const { mobileMapFab } = on(page).main.locators.buttons;
+    await page.goto('/');
+    await on(page).list.row('Alpine Loop').do.click();
+    await expect(mobileMapFab).toBeHidden();
+
+    await on(page).detail.do.openEdit();
+    await on(page).modal.edit.do.setName('Renamed');
+    await on(page).modal.edit.do.submit();
+
+    await expect(on(page).detail.locators.name).toHaveText('Renamed');
+    await expect(mobileMapFab).toBeHidden();
+    await on(page).detail.do.close();
+    await expect(mobileMapFab).toBeVisible();
+  });
+});
+
 staticTest('a change made on another device survives an edit here', async ({ on, page }) => {
   const stored = { ...ALPINE, name: 'Grossglockner', description: 'With Anna' };
   const detail = gate();

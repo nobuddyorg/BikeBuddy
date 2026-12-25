@@ -14,7 +14,9 @@ import { tourKey, withKnownTours } from '../lib/tours.js';
 import {
   focusRowAt,
   setVisible,
+  isHidden,
   appLayout,
+  detailPanel,
   tourList,
   noToursState,
   tourLoadError,
@@ -150,8 +152,9 @@ export function renderSidebar() {
   setVisible(tourList, hasTours);
   // Outside its panel, but the done tab's: plans are not on the map.
   setVisible(inViewToggle, hasTours && state.sidebarTab === 'done');
-  // The expanded map owns this button while it is open.
-  setVisible(mobileMapButton, hasTours && !appLayout.classList.contains('map-expanded'));
+  // An open tour covers this button without taking it from the keyboard; the expanded map owns it.
+  const listIsShown = isHidden(detailPanel) && !appLayout.classList.contains('map-expanded');
+  setVisible(mobileMapButton, hasTours && listIsShown);
   renderShowAllButton(hasTours);
   renderListControls();
   renderTourList({ signedIn, loading, failed, hasTours });

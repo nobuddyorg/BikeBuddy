@@ -133,7 +133,6 @@ export function closeDetailPanel() {
   syncUrl();
   // Mobile's map is off-screen; it draws fresh when reopened.
   if (!wasMobile) redrawAllRoutesInPlace();
-  showElement(mobileMapButton);
   refreshMapSize();
   if (focusWasInPanel) focusTourRow(closedTourId);
 }
