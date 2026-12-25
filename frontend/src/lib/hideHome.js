@@ -32,7 +32,7 @@ const flatAround =
   });
 
 /** @param {LatLon} from @param {LatLon} to */
-function distanceKm([lat, lon], to) {
+export function distanceKm([lat, lon], to) {
   const { x, y } = flatAround({ lat, lon })(to);
   return Math.hypot(x, y);
 }

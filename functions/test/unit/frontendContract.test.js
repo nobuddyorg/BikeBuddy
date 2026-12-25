@@ -24,6 +24,7 @@ const { MAX_TOUR_IMAGES } = require('../../src/UploadImage');
 const { MAX_FILE_BYTES } = require('../../src/lib/parseMultipart');
 const { MAX_STORED_BYTES_PER_USER } = require('../../src/lib/userQuota');
 const { limitsChangeSchema } = require('../../src/lib/riderLimits');
+const trips = require('../fixtures/trips');
 
 const FRONTEND = path.join(__dirname, '../../../frontend/src');
 const SOURCE = path.join(__dirname, '../../src');
@@ -215,5 +216,16 @@ describe('limits', () => {
     ]);
     for (const { id, maxLength } of fields)
       expect([id, Number(maxLength)]).toEqual([id, expected(id)]);
+  });
+});
+
+describe('the trips both sides are tested with', () => {
+  test('are the same', async () => {
+    const copies = Object.entries(await import(path.join(FRONTEND, '../test/trips.js')));
+    const resultOf = (value) => (typeof value === 'function' ? value() : value);
+
+    expect(copies.length).toBeGreaterThan(0);
+    for (const [name, copy] of copies)
+      expect([name, resultOf(copy)]).toEqual([name, resultOf(trips[name])]);
   });
 });
