@@ -241,6 +241,31 @@ describe('ensureMapData', () => {
     expect(stale.detailLoaded).toBe(false);
   });
 
+  // Applied late, it would mark the detail as not loaded, and a photo just deleted could return.
+  it('leaves a tour alone whose detail arrived while the map data was on its way', async () => {
+    const opened = { id: 't1' };
+    const tours = [opened, { id: 't2' }];
+    const detail = {
+      heatmapData: [[1, 2]],
+      segmentStarts: [],
+      images: [{ id: 'unpinned' }],
+      detailLoaded: true,
+      fetchedAt: NOW + 1,
+    };
+    const apiFetch = async () => {
+      Object.assign(opened, detail);
+      return ok([
+        { id: 't1', heatmapData: [[9, 9]], images: [] },
+        { id: 't2', heatmapData: [[3, 4]], images: [] },
+      ]);
+    };
+
+    await ensureMapData({ apiFetch, tours, now: NOW });
+
+    expect(opened).toEqual({ id: 't1', ...detail });
+    expect(tours[1].heatmapData).toEqual([[3, 4]]);
+  });
+
   it.each([null, {}])('tolerates a response body that is not a list: %j', async (body) => {
     const tours = [{ id: 't1' }];
 

@@ -33,14 +33,18 @@ function applyEntry({ tour, entry, now }) {
   markFetched(tour, now);
 }
 
+const lacksMapData = (tour, now) => !tour.heatmapData || !tour.images || isStale(tour, now);
+
 // A failure leaves the tours unmarked, so the next render retries, and rejects.
 export async function ensureMapData({ apiFetch, tours, now, pendingResponse }) {
-  const missing = tours.filter((tour) => !tour.heatmapData || !tour.images || isStale(tour, now));
+  const missing = tours.filter((tour) => lacksMapData(tour, now));
   if (missing.length === 0) return;
 
   try {
     const entriesById = await fetchMapEntriesById({ apiFetch, pendingResponse });
-    for (const tour of missing) applyEntry({ tour, entry: entriesById.get(tour.id), now });
+    // A tour opened meanwhile has its detail, which is more than this answer brings.
+    const stillMissing = missing.filter((tour) => lacksMapData(tour, now));
+    for (const tour of stillMissing) applyEntry({ tour, entry: entriesById.get(tour.id), now });
   } catch (error) {
     for (const tour of missing) {
       tour.heatmapData = tour.heatmapData || [];
