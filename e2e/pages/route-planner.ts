@@ -162,7 +162,8 @@ const DRAG_STEPS = 5;
 export function initRoutePlanner(page: Page): RoutePlanner {
   const root = page.locator('#planner-panel');
   const map = page.locator('#map');
-  const stops = page.locator('#planner-stops').getByTestId('planner-stop');
+  const list = page.locator('#planner-stops');
+  const stops = list.getByTestId('planner-stop');
   const roundTrip = page.locator('#planner-round-trip');
   const curvy = page.locator('#planner-curvy');
   const locators = {
@@ -289,6 +290,8 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     dragStop: async (move: StopMove) => {
       await holdStopOver(move);
       await page.mouse.up();
+      // Until then the next click is taken for the release's own.
+      await expect(list).not.toHaveAttribute('data-click-guard');
     },
     touchDragStop: async (move: StopMove) => {
       const { start, end } = await dragPath(move);
