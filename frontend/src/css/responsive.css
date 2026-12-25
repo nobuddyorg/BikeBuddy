@@ -46,18 +46,19 @@
   }
 
   .app-layout {
-    /* Scrolled to the end, the map button covers no row. */
-    padding-bottom: 84px;
     flex-direction: column;
     height: auto;
-    min-height: calc(100vh - var(--navbar-height));
+    /* What shows now: 100vh also counts the browser's bar, which a short page would scroll by. */
+    min-height: calc(100dvh - var(--navbar-height));
   }
 
   /* The map stays off-screen until the map button or a tour's preview brings it up. */
   .sidebar {
+    flex: 1;
     width: 100%;
+    /* Scrolled to the end, the map button covers no row. */
+    padding-bottom: 84px;
     border-right: none;
-    border-bottom: 1px solid var(--color-border);
     overflow: visible;
   }
 

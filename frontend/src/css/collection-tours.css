@@ -187,10 +187,6 @@
 
 /* The phone shows map and rides together, and the page scrolls, not the panel. */
 @media (max-width: 768px) {
-  .app-layout:has(.collection-panel:not(.hidden)) {
-    padding-bottom: 0;
-  }
-
   html:has(.collection-panel:not(.hidden)) {
     scroll-padding: var(--navbar-height) 0 48px;
   }
