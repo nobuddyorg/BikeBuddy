@@ -39,15 +39,25 @@ const exportUrlsOf = (exported) =>
     ...tour.images.map((image) => image.url),
   ]);
 
+/** Every signed URL of one collection: its chosen and suggested pictures and its cover. */
+const collectionUrlsOf = ({ highlights: { chosen, suggested, cover } }) =>
+  imageUrlsOf([...chosen, ...suggested, ...(cover ? [cover] : [])]);
+
+/** Every signed URL of the collection list: the covers. */
+const coverUrlsOf = ({ collections }) =>
+  collections.flatMap(({ coverUrl }) => (coverUrl ? [coverUrl] : []));
+
 const statusOf = async (url) => (await fetch(url)).status;
 
-/** What the owner sees of one tour, one plan and their account, and whether the blobs still read. */
-async function ownerView(api, { tourId, planId }) {
-  const [tour, tours, plan, plans, profile, exported] = await Promise.all([
+/** What the owner sees of one tour, plan, collection and their account; whether the blobs read. */
+async function ownerView(api, { tourId, planId, collectionId }) {
+  const [tour, tours, plan, plans, collection, collections, profile, exported] = await Promise.all([
     api.readJson(`/tours/${tourId}`),
     api.readJson('/tours'),
     api.readJson(`/plans/${planId}`),
     api.readJson('/plans'),
+    api.readJson(`/collections/${collectionId}`),
+    api.readJson('/collections'),
     api.readJson('/me'),
     api.readJson('/me/export'),
   ]);
@@ -56,11 +66,26 @@ async function ownerView(api, { tourId, planId }) {
     tours,
     plan,
     plans,
+    collection: { ...collection, highlights: collectionUrlsOf(collection).map(blobNameOf) },
+    collections: collections.collections.map(({ coverUrl, ...row }) => ({
+      ...row,
+      cover: coverUrl ? blobNameOf(coverUrl) : '',
+    })),
     profile,
     exportedTours: exported.tours.map(withoutSignedUrls),
     exportedPlans: exported.plans,
+    exportedCollections: exported.collections,
     blobStatuses: await Promise.all(signedUrlsOf(tour).map(statusOf)),
   };
 }
 
-module.exports = { blobNameOf, signedUrlsOf, mapUrlsOf, exportUrlsOf, statusOf, ownerView };
+module.exports = {
+  blobNameOf,
+  signedUrlsOf,
+  mapUrlsOf,
+  exportUrlsOf,
+  collectionUrlsOf,
+  coverUrlsOf,
+  statusOf,
+  ownerView,
+};

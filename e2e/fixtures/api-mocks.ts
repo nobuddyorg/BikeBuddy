@@ -14,11 +14,19 @@ import {
   type MockTour,
 } from './api-responses';
 import { createPlanApi, type PlanApi, type PlanBody } from './plan-api';
+import {
+  createCollectionApi,
+  type CollectionApi,
+  type CollectionBody,
+  type CollectionSave,
+  type MockCollection,
+} from './collection-api';
 import type { RiderApi } from './rider-api';
 
 type LimitsChange = Parameters<RiderApi['changeLimits']>[0];
 
 export { PLANNED_ROUTE, ROUTE_NOT_FOUND, mockPhoto, mockPlan, mockTour } from './api-responses';
+export { mockCollection } from './collection-api';
 
 /** Answers a request as the API does: the status and a JSON body. */
 export const json = (route: Route, { status = 200, body }: { status?: number; body: unknown }) =>
@@ -59,6 +67,25 @@ async function mockPlans(page: Page, planApi: PlanApi) {
   });
 }
 
+async function mockCollections(page: Page, collectionApi: CollectionApi) {
+  await page.route('**/api/v1/collections', (route) => {
+    const request = route.request();
+    return json(
+      route,
+      request.method() === 'POST'
+        ? collectionApi.create(request.postDataJSON() as CollectionBody & { id: string })
+        : collectionApi.list(),
+    );
+  });
+  await page.route('**/api/v1/collections/*', (route) => {
+    const request = route.request();
+    const collectionId = new URL(request.url()).pathname.split('/').pop() ?? '';
+    if (request.method() === 'DELETE') return json(route, collectionApi.remove(collectionId));
+    if (request.method() === 'GET') return json(route, collectionApi.read(collectionId));
+    return json(route, collectionApi.save(collectionId, request.postDataJSON() as CollectionSave));
+  });
+}
+
 /** The dev user, with what a spec changes about them; every other test's is no admin. */
 export const mockMe = (page: Page, changes: Partial<typeof DEV_USER>) =>
   page.route('**/api/v1/me', (route) => json(route, { body: { ...DEV_USER, ...changes } }));
@@ -89,19 +116,26 @@ export async function mockPlaces(page: Page) {
 
 // An object, not a bare array: test.use() would read an array as [value, options].
 export const staticTest = buddyTest.extend<{
-  mockAccount: { tours: MockTour[]; plans?: MockPlan[] };
+  mockAccount: { tours: MockTour[]; plans?: MockPlan[]; collections?: MockCollection[] };
   /** The account's saved plans: read back what is stored, or change it as another device would. */
   planApi: PlanApi;
+  /** The account's collections, in the same way. */
+  collectionApi: CollectionApi;
   mockedApi: void;
 }>({
   mockAccount: [{ tours: [] }, { option: true }],
   planApi: async ({ mockAccount }, use) => {
     await use(createPlanApi({ plans: mockAccount.plans ?? [] }));
   },
+  collectionApi: async ({ mockAccount }, use) => {
+    const { tours, collections = [] } = mockAccount;
+    await use(createCollectionApi({ collections, tours }));
+  },
   mockedApi: [
-    async ({ page, mockAccount, planApi }, use) => {
+    async ({ page, mockAccount, planApi, collectionApi }, use) => {
       await mockApi(page, mockAccount.tours);
       await mockPlans(page, planApi);
+      await mockCollections(page, collectionApi);
       await mockPlaces(page);
       await use();
     },

@@ -15,6 +15,7 @@ const {
   idsInOrder,
   signedUrlParts,
 } = require('../../test/fakes/collaborators');
+const { detailedJpeg } = require('../../test/fixtures/jpegs');
 
 const TOUR_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_TOUR_ID = '99999999-9999-4999-8999-999999999999';
@@ -26,7 +27,9 @@ const FULL = Buffer.from('full-bytes');
 const THUMBNAIL = Buffer.from('thumbnail-bytes');
 // What the entry records: the two stored variants, never the original.
 const STORED_BYTES = FULL.length + THUMBNAIL.length;
+const FACTS = { width: 2000, height: 1500, sharpness: 230.7, look: 'e7616170999d1c19' };
 const FULL_BLOB = `u1/${TOUR_ID}/${IMAGE_ID}.jpg`;
+const STORED_ENTRY = { id: IMAGE_ID, blobName: FULL_BLOB, bytes: STORED_BYTES, ...FACTS };
 const THUMBNAIL_BLOB = `u1/${TOUR_ID}/${IMAGE_ID}_thumb.jpg`;
 // The SAS window's end: the close of the hour after the one NOW falls in.
 const SAS_EXPIRES_AT = new Date(NOW.getTime() + 2 * 60 * 60 * 1000).toISOString();
@@ -64,7 +67,8 @@ function setUp({
         imagesContainer: async () => images,
         parseFile: fileOf(JPEG),
         resize: async () => ({ full: FULL, thumbnail: THUMBNAIL }),
-        readGps: async () => null,
+        readExif: async () => ({}),
+        readFacts: async () => FACTS,
         rateLimiter: { take: () => ({ allowed: true }) },
         byteLimiters: limitersWith({ take: () => ({ allowed: true }) }),
         newId: idsInOrder(IMAGE_ID),
@@ -93,7 +97,7 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
     const cached = { contentType: 'image/jpeg', cacheControl: 'private, max-age=3600, immutable' };
     expect(images.blob(FULL_BLOB)).toEqual({ data: FULL, ...cached });
     expect(images.blob(THUMBNAIL_BLOB)).toEqual({ data: THUMBNAIL, ...cached });
-    expect(storedImages()).toEqual([{ id: IMAGE_ID, blobName: FULL_BLOB, bytes: STORED_BYTES }]);
+    expect(storedImages()).toEqual([STORED_ENTRY]);
   });
 
   it("signs read-only, short-lived URLs for the new photo under the caller's prefix", async () => {
@@ -127,7 +131,8 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
       const response = await run(TOUR_ID, {
         parseFile: fileOf(await cutOff()),
         resize: undefined,
-        readGps: undefined,
+        readExif: undefined,
+        readFacts: undefined,
       });
 
       expect(response).toEqual({ status: 400, jsonBody: { error: 'errors.imageUnreadable' } });
@@ -138,12 +143,12 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
       );
     });
 
-    it('answers the same when only its position could not be read', async () => {
-      const readGps = async () => {
+    it('answers the same when only its EXIF could not be read', async () => {
+      const readExif = async () => {
         throw new UnreadableImageError('bad header');
       };
 
-      expect((await setUp({ readGps }).run()).jsonBody.error).toBe('errors.imageUnreadable');
+      expect((await setUp({ readExif }).run()).jsonBody.error).toBe('errors.imageUnreadable');
     });
 
     it('passes on any other failure of the resize', async () => {
@@ -156,24 +161,43 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
     });
   });
 
-  it('resizes and reads GPS for real when no overrides are given', async () => {
+  it('resizes, reads EXIF and measures for real when no overrides are given', async () => {
     const photo = await sharp({
       create: { width: 50, height: 50, channels: 3, background: { r: 1, g: 2, b: 3 } },
     })
       .jpeg()
       .toBuffer();
-    const { images, run } = setUp();
+    const { images, run, storedImages } = setUp();
 
     const response = await run(TOUR_ID, {
       parseFile: fileOf(photo),
       resize: undefined,
-      readGps: undefined,
+      readExif: undefined,
+      readFacts: undefined,
     });
 
     expect(response.status).toBe(201);
     expect((await sharp(images.blob(FULL_BLOB).data).metadata()).format).toBe('jpeg');
     expect(images.blob(THUMBNAIL_BLOB).contentType).toBe('image/jpeg');
     expect(response.jsonBody).not.toHaveProperty('lat');
+    expect(storedImages()).toEqual([
+      expect.objectContaining({ width: 50, height: 50, sharpness: 0, look: '0000000000000000' }),
+    ]);
+  });
+
+  it('records the size a photo is shown in when its camera was held upright', async () => {
+    const lyingOnItsSide = await sharp(await detailedJpeg({ width: 60, height: 40 }))
+      .withMetadata({ orientation: 6 })
+      .toBuffer();
+    const { run, storedImages } = setUp();
+
+    await run(TOUR_ID, {
+      parseFile: fileOf(lyingOnItsSide),
+      resize: undefined,
+      readFacts: undefined,
+    });
+
+    expect(storedImages()).toEqual([expect.objectContaining({ width: 40, height: 60 })]);
   });
 
   it('keeps a photo another upload appended between the read and the write', async () => {
@@ -187,14 +211,28 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
   });
 
   it('stores and returns the coordinates of a geotagged photo', async () => {
-    const { run, storedImages } = setUp({ readGps: async () => ({ lat: 48.137, lon: 11.575 }) });
+    const { run, storedImages } = setUp({
+      readExif: async () => ({ lat: 48.137, lon: 11.575 }),
+    });
 
     const response = await run();
 
     expect(response.jsonBody).toMatchObject({ lat: 48.137, lon: 11.575 });
-    expect(storedImages()).toEqual([
-      { id: IMAGE_ID, blobName: FULL_BLOB, bytes: STORED_BYTES, lat: 48.137, lon: 11.575 },
-    ]);
+    expect(storedImages()).toEqual([{ ...STORED_ENTRY, lat: 48.137, lon: 11.575 }]);
+  });
+
+  it('stores when the photo was taken and what the stored full size shows, answering neither', async () => {
+    const readFacts = vi.fn(async () => FACTS);
+    const { run, storedImages } = setUp({
+      readExif: async () => ({ takenAt: '2027-06-04T14:20:11' }),
+      readFacts,
+    });
+
+    const response = await run();
+
+    expect(readFacts).toHaveBeenCalledExactlyOnceWith(FULL);
+    expect(storedImages()).toEqual([{ ...STORED_ENTRY, takenAt: '2027-06-04T14:20:11' }]);
+    expect(Object.keys(response.jsonBody)).toEqual(['id', 'url', 'thumbUrl']);
   });
 
   it('accepts a PNG by its magic bytes', async () => {
@@ -244,7 +282,7 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
     const response = await run();
 
     expect(response.status).toBe(201);
-    expect(storedImages()).toEqual([{ id: IMAGE_ID, blobName: FULL_BLOB, bytes: STORED_BYTES }]);
+    expect(storedImages()).toEqual([STORED_ENTRY]);
   });
 
   it('rolls both blobs back and rethrows when the entry cannot be written', async () => {

@@ -6,6 +6,11 @@ import { initTourList } from './tour-list';
 import { initDetailPanel } from './detail-panel';
 import { initMapView } from './map-view';
 import { initPlanList } from './plan-list';
+import { initCollectionList } from './collection-list';
+import { initCollectionPanel } from './collection-panel';
+import { initCollectionDialogs } from './collection-dialogs';
+import { initLineChooser } from './line-chooser';
+import { initShareDialog } from './share-dialog';
 import { initSidebarTabs } from './sidebar-tabs';
 import { initRoutePlanner } from './route-planner';
 import { initUploadModal } from './upload-modal';
@@ -50,6 +55,15 @@ function createPageTree(page: Page) {
     get plans() {
       return initPlanList(page);
     },
+    get collections() {
+      return initCollectionList(page);
+    },
+    get collection() {
+      return initCollectionPanel(page);
+    },
+    get lineChooser() {
+      return initLineChooser(page);
+    },
     get planner() {
       return initRoutePlanner(page);
     },
@@ -75,6 +89,12 @@ function createPageTree(page: Page) {
         },
         get stats() {
           return initStatsModal(page);
+        },
+        get collection() {
+          return initCollectionDialogs(page);
+        },
+        get share() {
+          return initShareDialog(page);
         },
         get confirm() {
           return initConfirmModal(page);

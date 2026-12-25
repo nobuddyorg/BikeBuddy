@@ -11,19 +11,28 @@
  * Tour 3: as 2, with the stored sizes the upload quota sums (#549): `gpxBytes` on the tour and
  * `bytes` (full size plus thumbnail) on each image entry. A size still missing counts as nothing
  * until scripts/backfillStoredBytes.js reads it from the blobs.
+ * Tour 4: as 3, with what the upload read off each photo on its image entry: `takenAt` (EXIF local
+ * time without a zone, `2027-06-04T14:20:11`, only where the photo tells it), and `width`,
+ * `height`, `sharpness` and `look` of the stored full size (lib/imageFacts.js). Any of them missing
+ * means unknown, never an error; scripts/backfillImageFacts.js adds all but `takenAt`, which went
+ * with the original.
  * Track 1: the tour's id and userId, its points in `heatmapData`, and `segmentStarts`, the index
  * where each GPX segment after the first begins (empty for one segment).
  * Plan 1: a planned route: its name, `stops` with optional names, the settings, the last calculated
  * `route` figures with its `points`, `createdAt` and `updatedAt`; both route fields are absent
  * where none was found.
+ * Collection 1: `kind` `collection`: its name, description and `order`, `tourIds`, the chosen
+ * `highlights` and optional `cover` (tour and image ids), `dismissedImages`, `texts` by tour, the
+ * `recentSaveIds`, `revision`, `createdAt` and `updatedAt`.
  * User 1: id, name, email, createdAt, and `language` once one is chosen; `role`, only where the
  * operator set it by hand, is never written here.
  * Limits 1: the one `service.limits` item in `users` (lib/riderLimits.js), created from the documents
  * there are when it is first needed.
  */
-const TOUR_SCHEMA_VERSION = 3;
+const TOUR_SCHEMA_VERSION = 4;
 const TRACK_SCHEMA_VERSION = 1;
 const PLAN_SCHEMA_VERSION = 1;
+const COLLECTION_SCHEMA_VERSION = 1;
 const USER_SCHEMA_VERSION = 1;
 const LIMITS_SCHEMA_VERSION = 1;
 
@@ -31,6 +40,7 @@ module.exports = {
   TOUR_SCHEMA_VERSION,
   TRACK_SCHEMA_VERSION,
   PLAN_SCHEMA_VERSION,
+  COLLECTION_SCHEMA_VERSION,
   USER_SCHEMA_VERSION,
   LIMITS_SCHEMA_VERSION,
 };

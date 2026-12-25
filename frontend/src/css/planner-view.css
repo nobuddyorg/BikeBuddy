@@ -45,6 +45,7 @@
   }
 
   .planner-panel {
+    flex: 1;
     width: 100%;
     border-right: none;
     overflow: visible;
@@ -80,9 +81,11 @@
   pointer-events: none;
 }
 
-/* The point that "Add map centre" adds. */
+/* The point that "Add map centre" adds, and the one whose lines "Lines at the map centre" finds. */
 .app-layout.planning:has(:is(#map:not(.by-pointer), #btn-planner-add-centre):focus-visible)
-  .map-container::before {
+  .map-container::before,
+.map-container:has(#btn-lines-here:focus)::before,
+.map-container:has(#btn-lines-here:not(.hidden) + #map:focus-visible:not(.by-pointer))::before {
   content: '';
   position: absolute;
   inset: 0;

@@ -2,7 +2,7 @@
 
 const fc = require('fast-check');
 const { nameSchema, tourMetaSchema, isUuid } = require('./validation');
-const { toDecimal, gpsFromExifTags } = require('./extractGps');
+const { toDecimal, gpsFromExifTags } = require('./extractExif');
 
 describe('validation (properties)', () => {
   it('a name passes exactly when its trimmed text is 1-200 chars, and is stored trimmed', () => {

@@ -21,7 +21,7 @@ import { routePointSets } from '../lib/routes.js';
 import { renderPins } from './pins.js';
 import { ensureDetail } from './tourData.js';
 import { resetImageSection, renderGallery } from './gallery.js';
-import { announce, TOURS_CHANGED } from './events.js';
+import { announce, TOUR_CLOSED, TOURS_CHANGED } from './events.js';
 import { showTab } from './sidebarTabs.js';
 import {
   refreshMapSize,
@@ -135,6 +135,7 @@ export function closeDetailPanel() {
   syncUrl();
   // Mobile's map is off-screen; it draws fresh when reopened.
   if (!wasMobile) redrawSelectedToursInPlace();
+  announce(TOUR_CLOSED);
   refreshMapSize();
   if (focusWasInPanel) focusTourRow(closedTourId);
 }

@@ -2,6 +2,7 @@ import { expect, Locator, Page } from '@playwright/test';
 import { boxOf } from '../geometry';
 import { initConfirmModal } from './confirm-modal';
 import { touchGesture } from './touch-gesture';
+import { initUploadModal } from './upload-modal';
 
 /** A place on the map, as fractions of its width and height: 0/0 is the top left corner. */
 interface MapSpot {
@@ -329,7 +330,10 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     setName: async (name: string) => locators.save.name.fill(name),
     save: async () => locators.buttons.save.click(),
     saveAsNew: async () => locators.buttons.saveAsNew.click(),
-    uploadRide: async () => locators.buttons.uploadRide.click(),
+    uploadRide: async () => {
+      await locators.buttons.uploadRide.click();
+      await expect(initUploadModal(page)()).toBeVisible();
+    },
     askToMarkAsRidden: async () => locators.buttons.markAsRidden.click(),
     markAsRidden: async () => {
       await locators.buttons.markAsRidden.click();

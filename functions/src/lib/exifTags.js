@@ -1,16 +1,19 @@
 // @ts-check
 'use strict';
 
-// Looks up the four fields of a position and nothing else, so the work is bounded by the size of the
-// block, whatever its tables claim.
+// A general EXIF reader also builds every list a block claims to hold: 64 KB can claim gigabytes.
+// This one looks up five fields, so the work is bounded by the size of the block.
 
+const EXIF_TABLE = 0x8769;
 const GPS_TABLE = 0x8825;
+const DATE_TIME_ORIGINAL = 0x9003;
 const LATITUDE_REF = 1;
 const LATITUDE = 2;
 const LONGITUDE_REF = 3;
 const LONGITUDE = 4;
 
 const PREFIX = 'Exif\0\0';
+const DATE_TIME_LENGTH = 'YYYY:MM:DD HH:mm:ss'.length;
 // Unsigned and signed.
 const RATIONAL_TYPES = new Set([5, 10]);
 const RATIONAL_BYTES = 8;
@@ -68,14 +71,16 @@ function rationals({ number }, entry) {
 const letter = ({ text }, entry) => entry && text(entry.valueAt, 1);
 
 /**
- * The position of a photo as its EXIF block writes it; a field it lacks is undefined.
+ * The position and the time of a photo as its EXIF block writes them; a field it lacks is undefined.
  *
  * @param {Buffer} exif
  */
 function readExifTags(exif) {
   const block = openBlock(exif);
   const image = readTable(block, block.number(4, 4));
+  const photo = tableBehind(block, image.get(EXIF_TABLE));
   const gps = tableBehind(block, image.get(GPS_TABLE));
+  const taken = photo.get(DATE_TIME_ORIGINAL);
   return {
     GPSInfo: {
       GPSLatitudeRef: letter(block, gps.get(LATITUDE_REF)),
@@ -83,6 +88,7 @@ function readExifTags(exif) {
       GPSLongitudeRef: letter(block, gps.get(LONGITUDE_REF)),
       GPSLongitude: rationals(block, gps.get(LONGITUDE)),
     },
+    DateTimeOriginal: taken && block.text(block.number(taken.valueAt, 4), DATE_TIME_LENGTH),
   };
 }
 

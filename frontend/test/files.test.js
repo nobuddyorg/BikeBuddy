@@ -8,6 +8,7 @@ import {
   validateImageQuota,
   defaultTourName,
   gpxFileName,
+  pictureFileName,
   planImageUploads,
   MAX_UPLOAD_BYTES,
   MAX_IMAGE_BATCH,
@@ -142,6 +143,13 @@ describe('gpxFileName', () => {
 
   it.each(['', '?!', '--_'])('falls back where %j leaves no name', (name) => {
     expect(gpxFileName(name)).toBe('bikebuddy-route.gpx');
+  });
+});
+
+describe('pictureFileName', () => {
+  it('names a picture after its tour, as far as it has a name', () => {
+    expect(pictureFileName('Rüdesheim – Mainz')).toBe('Rüdesheim_Mainz.png');
+    expect(pictureFileName('?!')).toBe('bikebuddy.png');
   });
 });
 

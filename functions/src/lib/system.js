@@ -10,6 +10,7 @@ const {
   createRateLimiter,
   uploadRateLimits,
   uploadByteLimits,
+  collectionSaveLimits,
   mapLoadLimits,
   exportLimits,
   requestLimits,
@@ -43,6 +44,8 @@ const requestGate = createRequestGate({
   isAdmin: (userId) => isStoredAdmin(db.usersContainer(), userId),
 });
 
+const collectionSaveRateLimiter = createRateLimiter(collectionSaveLimits(process.env));
+
 const mapLoadRateLimiter = createRateLimiter(mapLoadLimits(process.env));
 
 // Each running export holds the rider's whole account in memory.
@@ -74,6 +77,7 @@ module.exports = {
   uploadRateLimiter,
   uploadByteLimiters,
   requestGate,
+  collectionSaveRateLimiter,
   mapLoadRateLimiter,
   exportRateLimiter,
   exportSlots,

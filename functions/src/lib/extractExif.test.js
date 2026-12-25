@@ -1,8 +1,14 @@
 'use strict';
 
 const sharp = require('sharp');
-const { extractGps, gpsFromExifTags, toDecimal } = require('./extractGps');
-const { gpsExif, jpegWithExifPayload, plainJpeg } = require('../../test/fixtures/jpegs');
+const { extractExif, gpsFromExifTags, toDecimal } = require('./extractExif');
+const {
+  gpsExif,
+  jpegTakenAt,
+  jpegWithExifPayload,
+  plainJpeg,
+} = require('../../test/fixtures/jpegs');
+const { TYPES, exifBlock } = require('../../test/fixtures/exifBlocks');
 
 describe('toDecimal', () => {
   it('converts [deg, min, sec] to a decimal', () => {
@@ -104,28 +110,57 @@ describe('gpsFromExifTags', () => {
   });
 });
 
-describe('extractGps', () => {
+describe('extractExif', () => {
   it('extracts real lat/lon from an image with GPS EXIF', async () => {
-    const gps = await extractGps(await jpegWithExifPayload(gpsExif()));
-    expect(gps.lat).toBeCloseTo(48.1333, 3);
-    expect(gps.lon).toBeCloseTo(11.5667, 3);
+    const exif = await extractExif(await jpegWithExifPayload(gpsExif()));
+    expect(exif.lat).toBeCloseTo(48.1333, 3);
+    expect(exif.lon).toBeCloseTo(11.5667, 3);
+    expect(exif).not.toHaveProperty('takenAt');
   });
 
-  it('returns null for an image with no EXIF, without a warning', async () => {
+  it("reads when the photo was taken, as the camera's clock showed it", async () => {
+    expect(await extractExif(await jpegTakenAt('2027:06:04 14:20:11'))).toStrictEqual({
+      takenAt: '2027-06-04T14:20:11',
+    });
+  });
+
+  it.each([
+    ['a clock that was never set', '0000:00:00 00:00:00'],
+    ['the year 0 with a real day', '0000:01:01 00:00:00'],
+    ['blanks', '    :  :     :  :  '],
+    ['a day that does not exist', '2027:06:31 14:20:11'],
+    ['an hour that does not exist', '2027:06:04 25:20:11'],
+    ['a month that does not exist', '2027:13:04 14:20:11'],
+    ['other text', 'last summer'],
+  ])('leaves the time out for %s', async (_label, dateTime) => {
+    expect(await extractExif(await jpegTakenAt(dateTime))).toStrictEqual({});
+  });
+
+  it('keeps the time of a photo whose position is broken', async () => {
+    const exif = exifBlock({
+      photo: [{ tag: 0x9003, type: TYPES.text, value: '2027:06:04 14:20:11\0' }],
+      gps: [{ tag: 2, type: TYPES.rational, value: [[48, 0]], count: 4_000_000_000 }],
+    });
+    expect(await extractExif(await jpegWithExifPayload(exif))).toStrictEqual({
+      takenAt: '2027-06-04T14:20:11',
+    });
+  });
+
+  it('has nothing for an image with no EXIF, without a warning', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
-      expect(await extractGps(await plainJpeg())).toBeNull();
+      expect(await extractExif(await plainJpeg())).toStrictEqual({});
       expect(warn).not.toHaveBeenCalled();
     } finally {
       warn.mockRestore();
     }
   });
 
-  it('returns null and warns for an image whose EXIF block is malformed', async () => {
+  it('has nothing and warns for an image whose EXIF block is malformed', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const buffer = await jpegWithExifPayload(Buffer.from('not a TIFF header at all'));
-      expect(await extractGps(buffer)).toBeNull();
+      expect(await extractExif(buffer)).toStrictEqual({});
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('unreadable EXIF'));
     } finally {
       warn.mockRestore();
@@ -133,16 +168,16 @@ describe('extractGps', () => {
   });
 
   it('rejects a buffer that is not an image at all', async () => {
-    await expect(extractGps(Buffer.from('not an image'))).rejects.toThrow();
+    await expect(extractExif(Buffer.from('not an image'))).rejects.toThrow();
   });
 
-  it('returns null for an image with EXIF but no GPS block', async () => {
+  it('has nothing for an image with EXIF but neither a position nor a time', async () => {
     const buffer = await sharp({
       create: { width: 8, height: 8, channels: 3, background: { r: 10, g: 20, b: 30 } },
     })
       .jpeg()
       .withExif({ IFD0: { Make: 'BikeBuddy' } })
       .toBuffer();
-    expect(await extractGps(buffer)).toBeNull();
+    expect(await extractExif(buffer)).toStrictEqual({});
   });
 });

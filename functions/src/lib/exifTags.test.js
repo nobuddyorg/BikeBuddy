@@ -2,8 +2,9 @@
 
 const fc = require('fast-check');
 const { readExifTags } = require('./exifTags');
-const { TABLES_AT, TYPES, exifBlock } = require('../../test/fixtures/exifBlocks');
+const { TABLES_AT, TYPES, exifBlock, overclaimingExif } = require('../../test/fixtures/exifBlocks');
 
+const taken = { tag: 0x9003, type: TYPES.text, value: '2027:06:04 14:20:11\0' };
 const latitude = {
   tag: 2,
   type: TYPES.rational,
@@ -33,8 +34,8 @@ describe('readExifTags', () => {
   it.each([
     ['little-endian', false],
     ['big-endian', true],
-  ])('reads the position of a %s block', (_label, bigEndian) => {
-    const block = exifBlock({ bigEndian, gps: position });
+  ])('reads the position and the time of a %s block', (_label, bigEndian) => {
+    const block = exifBlock({ bigEndian, photo: [taken], gps: position });
     const tags = {
       GPSInfo: {
         GPSLatitudeRef: 'S',
@@ -42,6 +43,7 @@ describe('readExifTags', () => {
         GPSLongitudeRef: 'W',
         GPSLongitude: [11, 34, 0.5],
       },
+      DateTimeOriginal: '2027:06:04 14:20:11',
     };
 
     expect(readExifTags(block)).toEqual(tags);
@@ -56,14 +58,18 @@ describe('readExifTags', () => {
       GPSLongitude: undefined,
     };
 
-    expect(readExifTags(exifBlock({}))).toStrictEqual({ GPSInfo: nowhere });
+    expect(readExifTags(exifBlock({}))).toStrictEqual({
+      GPSInfo: nowhere,
+      DateTimeOriginal: undefined,
+    });
+    expect(readExifTags(exifBlock({ photo: [taken] })).GPSInfo).toStrictEqual(nowhere);
   });
 
   it('reads no entry past the number its table gives', () => {
-    const block = exifBlock({ gps: [latitude] });
-    block.writeUInt16LE(0, TABLES_AT.gps);
+    const block = exifBlock({ photo: [taken] });
+    block.writeUInt16LE(0, TABLES_AT.photo);
 
-    expect(latitudeIn(block)).toBeUndefined();
+    expect(readExifTags(block).DateTimeOriginal).toBeUndefined();
   });
 
   it('takes only as many parts as a coordinate counts, and three at most', () => {
@@ -95,6 +101,13 @@ describe('readExifTags', () => {
       expect(() => readExifTags(Buffer.from(text, 'latin1'))).toThrow('no TIFF header');
     },
   );
+
+  it('stays quick on a block that claims gigabytes of values', () => {
+    const start = performance.now();
+    readExifTags(overclaimingExif());
+    // Building what it claims takes seconds and 3 GB; reading past it takes milliseconds.
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
 
   it('never fails on a block with a header, whatever follows', () => {
     fc.assert(

@@ -29,6 +29,8 @@ export interface Seeder {
   tour(tour: SeedTour): Promise<string>;
   /** Saves a plan with two named stops and a calculated route. */
   plan(plan: { name: string }): Promise<void>;
+  /** Makes a collection of these tours, in the order of their dates; returns its id. */
+  collection(collection: { name: string; tourIds: string[] }): Promise<string>;
   /** Uploads a photo fixture (PHOTOS) to a tour. */
   photo(photo: { tourId: string; path: string }): Promise<void>;
 }
@@ -84,6 +86,24 @@ export function createSeeder(request: APIRequestContext): Seeder {
         },
       });
       await expectCreated(response, `plan "${name}"`);
+    },
+    collection: async ({ name, tourIds }) => {
+      const id = randomUUID();
+      const response = await request.post('/api/v1/collections', {
+        data: {
+          id,
+          kind: 'collection',
+          name,
+          description: '',
+          order: 'date',
+          tourIds,
+          highlights: [],
+          dismissedImages: [],
+          texts: [],
+        },
+      });
+      await expectCreated(response, `collection "${name}"`);
+      return id;
     },
     photo: async ({ tourId, path }) => {
       const response = await request.post(`/api/v1/tours/${tourId}/images`, {

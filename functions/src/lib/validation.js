@@ -65,6 +65,7 @@ module.exports = {
   NAME_MAX_LENGTH,
   DESCRIPTION_MAX_LENGTH,
   nameSchema,
+  descriptionSchema,
   tourMetaSchema,
   tourMetaError,
   isUuid,

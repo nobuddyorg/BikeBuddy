@@ -10,6 +10,20 @@ describe('parseAppUrl', () => {
     expect(parseAppUrl('', '#/tour/a%20b')).toMatchObject({ tourId: 'a b' });
   });
 
+  it('reads a collection id from the hash, and decodes it', () => {
+    expect(parseAppUrl('', '#/collection/a%20b')).toMatchObject({
+      collectionId: 'a b',
+      tourId: '',
+    });
+    expect(parseAppUrl('', '#/tour/abc').collectionId).toBe('');
+  });
+
+  it('opens no collection for a malformed escape or a longer hash', () => {
+    expect(parseAppUrl('', '#/collection/%').collectionId).toBe('');
+    expect(parseAppUrl('', '#/collection/abc/rides').collectionId).toBe('');
+    expect(parseAppUrl('', '#x#/collection/abc').collectionId).toBe('');
+  });
+
   // A truncated or hand-edited link must not stop the app from starting.
   it('returns an empty tourId for a malformed escape instead of throwing', () => {
     expect(parseAppUrl('', '#/tour/%E0%A4%A').tourId).toBe('');
@@ -29,6 +43,7 @@ describe('parseAppUrl', () => {
   it('reads sort, q and inView from the query string', () => {
     expect(parseAppUrl('?sort=name-asc&q=alps&inView=1', '')).toEqual({
       tourId: '',
+      collectionId: '',
       sort: 'name-asc',
       search: 'alps',
       inView: true,
@@ -44,6 +59,7 @@ describe('parseAppUrl', () => {
   it('combines query params and hash together', () => {
     expect(parseAppUrl('?sort=date-asc', '#/tour/xyz')).toEqual({
       tourId: 'xyz',
+      collectionId: '',
       sort: 'date-asc',
       search: '',
       inView: false,
@@ -91,9 +107,17 @@ describe('buildAppUrl', () => {
     expect(url).toBe(`${path}#/admin`);
   });
 
-  it('round-trips through parseAppUrl', () => {
+  it('names the open collection, encoded, and the tour opened on top of it instead', () => {
+    expect(buildAppUrl({ collectionId: 'a b' }, path)).toBe(`${path}#/collection/a%20b`);
+    expect(buildAppUrl({ tourId: 'abc', collectionId: 'a b' }, path)).toBe(`${path}#/tour/abc`);
+  });
+
+  it.each([
+    { tourId: 'tour-1', collectionId: '' },
+    { tourId: '', collectionId: 'collection-1' },
+  ])('round-trips $tourId$collectionId through parseAppUrl', (ids) => {
     const original = {
-      tourId: 'tour-1',
+      ...ids,
       sort: 'length-desc',
       search: 'coast run',
       inView: true,

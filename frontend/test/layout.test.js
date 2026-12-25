@@ -4,6 +4,7 @@ import {
   initialFocusIndex,
   mapExpandControl,
   mapExpandTransition,
+  menuPlace,
   menuTop,
 } from '../src/lib/layout.js';
 
@@ -30,6 +31,33 @@ describe('menuTop', () => {
 
   it('moves it up as far as a low window needs, clear of the edge', () => {
     expect(menuTop({ ...menu, viewportHeight: 300 })).toBe(84);
+  });
+});
+
+describe('menuPlace', () => {
+  const place = (anchor) =>
+    menuPlace({
+      anchor: { top: 100, right: 300, bottom: 144, ...anchor },
+      menu: { width: 200, height: 250 },
+      viewport: { top: 50, width: 390, height: 600 },
+      offset: 6,
+      margin: 16,
+    });
+
+  it('is below its button, their right edges in line', () => {
+    expect(place({})).toEqual({ top: 150, left: 100 });
+  });
+
+  it('is above it where the window ends', () => {
+    expect(place({ top: 284, bottom: 328 }).top).toBe(334);
+    expect(place({ top: 340, bottom: 384 }).top).toBe(84);
+    expect(place({ top: 285, bottom: 329 }).top).toBe(66);
+  });
+
+  it('stays whole at every edge', () => {
+    expect(place({ right: 100 }).left).toBe(16);
+    expect(place({ right: 385 }).left).toBe(174);
+    expect(place({ top: 270, bottom: 400 }).top).toBe(66);
   });
 });
 
@@ -73,6 +101,11 @@ describe('mapExpandTransition', () => {
       intoDetail: false,
       showFab: true,
     });
+  });
+
+  it('collapses back to an open collection, which needs no map button', () => {
+    const collection = { expanded: false, tourOpen: false, collectionOpen: true, mobile: true };
+    expect(mapExpandTransition(collection)).toEqual({ intoDetail: false, showFab: false });
   });
 });
 

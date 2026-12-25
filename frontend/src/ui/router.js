@@ -3,7 +3,8 @@ import { parseAppUrl, buildAppUrl } from '../lib/url.js';
 
 // One entry per pushState, so popstate knows how many layers to close to reach its depth.
 const layerStack = [];
-let pendingTourId = '';
+const NO_DEEP_LINK = { tourId: '', collectionId: '' };
+let deepLink = NO_DEEP_LINK;
 let adminPageAsked = false;
 // A step back of our own lands only later: its popstate must close nothing, and an entry
 // pushed before that would be skipped.
@@ -16,6 +17,7 @@ function currentUrl() {
       search: state.search,
       inView: state.filterInView,
       tourId: state.selectedTourId,
+      collectionId: state.openCollectionId,
       adminPage: state.adminPage,
     },
     location.pathname,
@@ -37,7 +39,7 @@ function matchEntriesToLayers() {
   }
 }
 
-// The deep-linked tour opens only once the tours have loaded (consumeDeepLinkTourId).
+// What the URL links to opens only once the tours have loaded (consumeDeepLink).
 export function readInitialUrl() {
   // A reload keeps the entry's depth but not the layers, so the depth starts over.
   if (entryDepth()) history.replaceState({ depth: 0 }, '');
@@ -45,14 +47,15 @@ export function readInitialUrl() {
   if (parsed.sort) state.sort = parsed.sort;
   if (parsed.search) state.search = parsed.search;
   if (parsed.inView) state.filterInView = true;
-  pendingTourId = parsed.tourId;
+  deepLink = { tourId: parsed.tourId, collectionId: parsed.collectionId };
   adminPageAsked = parsed.adminPage;
 }
 
-export function consumeDeepLinkTourId() {
-  const tourId = pendingTourId;
-  pendingTourId = '';
-  return tourId;
+/** The tour or the collection to open, at most one of them, and only the first time. */
+export function consumeDeepLink() {
+  const link = deepLink;
+  deepLink = NO_DEEP_LINK;
+  return link;
 }
 
 /** Whether the page was loaded on the admin page's address; asked once. */

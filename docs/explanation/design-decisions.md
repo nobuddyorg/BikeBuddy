@@ -22,6 +22,15 @@ vendored code. `frontend/src/third-party-notices.txt` lists everything other
 people made that the site ships, icons and font included, with its license; it is
 published with the site, since those licenses ask for their text in every copy.
 
+Without a bundler every module is a request of its own, and the tours wait for all that
+`app.js` imports. So the planner, the profile, the statistics and the upload dialog load
+later (`ui/screens.js`): a second after the tours are shown, or with the first tap on
+their button. A plan kept from an earlier visit is the exception: its planner loads
+before the tours, as the rider was in it. A screen that arrives late opens only if nothing
+else was tapped or opened meanwhile (`openOnTap`). `frontend/test/startupModules.test.js`
+fails once one of them is imported at the start again. Naming all modules up front
+(`modulepreload`) was measured too and gained nothing in Lighthouse.
+
 MSAL is on 5.x, and `.github/dependabot.yml` still ignores its major updates:
 each changed how the browser receives Entra's answer, and no CI job can sign in
 to the real tenant, so a major move is a decision of its own with a manual
@@ -75,7 +84,7 @@ A failed refresh keeps serving the last good copy for up to a day (#571). See th
 `users` is partitioned by `/id`, `tours`, `tracks` and `plans` by `/userId`, so
 a user's tours, their tracks and their plans live in one partition each (no
 cross-partition queries). `collections` and `collectionRoutes`, for groups of
-tours and multi-day trips, are partitioned the same way. They are created a
+tours and multi-day trips, are partitioned the same way. They were created a
 release before the code that names them: deleting an account purges every
 container it names, so it would fail while one of them is missing. The one exception to "no
 cross-partition queries" is the list of all users that the limits for riders need
@@ -109,6 +118,27 @@ short-lived **SAS URLs** rather than public containers.
   quality does not degrade through chained re-encodes. The thumbnail is 320 px,
   the detail grid tile at typical device pixel ratios (#466); photos from before
   #466 fall back to the full image.
+- Each photo entry keeps facts for picking pictures later: `takenAt` from the
+  original's EXIF, and `width`, `height`, `sharpness` (variance of a Laplacian
+  on a grey copy fitted into 256 × 256) and `look` (a 64-bit difference hash, 16
+  hex characters: near-identical pictures differ in few bits). They are stored
+  now because the original, and with it `takenAt`, is gone after the upload.
+  - `takenAt` has no time zone, because EXIF names none. A time that does not
+    exist (31 June, or the year 0 of a clock never set) is left out.
+  - `functions/src/lib/exifTags.js` looks up the five EXIF fields itself. The
+    `exif-reader` package builds every list a block claims to hold: a 65 KB
+    photo took 6.7 s and 3.2 GB in it, enough to bring an instance down for
+    everybody, and takes 6 ms now.
+  - The other four are measured on the stored full size, not on the original, so
+    the upload and the backfill give one file the same values. The thumbnail
+    would be cheaper, but its JPEG quality hides the difference: a sharp 12 MP
+    test picture measured 230 on the original, 231 on the full size and 84 on
+    the thumbnail.
+  - Cost on a 12 MP photo (a 3.2 MB JPEG, 10 runs of 40 uploads each, before
+    and after): the handler took a median of 153 and 176 ms, 235 and 262 ms of
+    CPU, with a peak memory of 293 and 310 MB. A picture of the same size with
+    more detail took 160 and 196 ms. The entry grows by about 100 bytes.
+  - No response carries them until a page needs them.
 - The 100-megapixel input limit sits far below `sharp`'s ~268 MP default, so a
   decompression bomb is refused before it allocates.
 - A photo `sharp` cannot decode, damaged or over that limit, answers
@@ -348,13 +378,32 @@ which the number of tours per rider bounds.
 - Routes draw on one canvas, not an SVG path per tour that is
   re-projected on every zoom. Pin thumbnails load lazily, and pins are grouped
   on a grid, so a zoom compares each pin only with its neighbours (#580).
-- A tap on a line, or up to 10 px beside it, opens its tour. Leaflet looks for
-  the line under the pointer at most every 32 ms: with 400 tours at the map's
-  budget of 100,000 points a pointer move costs 0.3 to 0.9 ms instead of 0.2,
-  2 to 7 instead of 1 to 1.5 with the CPU slowed six times. It reports the topmost
-  line; the tap takes the nearest, as rides from one home run close together. It
-  waits 0.3 s for a second tap, as a double tap on a line still only zooms.
+- A tap on a line opens its tour, with a mouse up to 6 px beside the line and
+  with a finger up to 20: 8 and 22 px from the middle of a line of the usual
+  width. The nearest line is meant, unless another lies less than 4 px farther
+  off, as rides from one home share their roads: then a small list at the finger
+  asks which one. A pin, or a number on a line, comes before every line. A tap
+  waits 0.3 s for a second one, as a double tap on a line still only zooms.
   While planning, no other tour's line is drawn, so a tap there adds a stop.
+- The app looks for these lines itself (`frontend/src/lib/linePicking.js`):
+  Leaflet reports only the topmost. It keeps every line in units that no zoom
+  changes, cut into sections of 50 points with a box around each. With 200 lines
+  of together 100,000 points crowded around the finger, finding them took 1 ms,
+  3 to 4 with the CPU slowed four times. The first tap after the points arrive
+  also converts them: about 21 ms, and 70 to 100 slowed, once and on top of the
+  0.3 s. Leaflet still turns the cursor into a hand, and looks under the pointer
+  at most every 32 ms.
+- Lines on a canvas cannot take the focus. For the keyboard the list has every
+  line, and in front of the map stands "Lines at the map centre", there only
+  while it has the focus; a cross marks the place.
+- Where every line has its own colour, it also has a number and a white edge,
+  since a colour alone tells some riders nothing. A selected line is drawn wider
+  and the others pale; their numbers turn white instead, and stay readable. A
+  number moves along its line where it would hide another. Selecting in the list
+  moves the map only if the line is not fully in view, and never closer; a tap on
+  the line itself never moves it. With 200 such lines of 500 points a zoom step
+  takes about twice as long as on the map of all tours, which draws no edges.
+- "Reduce motion" makes the map jump to a tour or a line instead of flying there.
 - Search folds each character to one other (accents to the base letter, `_` and
   `-` to a space), so a highlight needs no map of positions. That leaves out ß
   and ae/oe/ue, which change the length. A query matches as one run or by all of
@@ -625,6 +674,94 @@ downloads as GPX and can be saved as a plan.
   Uploading the recording needs no question, but its dialog names the plan it
   replaces.
 
+### Collections
+
+- **Ids only** (`lib/collection.js`). A collection names tours and photos and
+  copies nothing of them, so a renamed tour or a new photo shows at once. A
+  deleted one is left out when the collection is read, and the next save, which
+  sends back what was read, forgets it. Deleting a tour therefore writes to no
+  collection. Until that save the list's `tourCount` and `tourIds` still name it:
+  checking would mean reading all of the rider's tours for the list. The app leaves
+  out what it does not know.
+- **The list names the tours** (`tourIds`), because the panel of a tour says which
+  collections it is in, and the dialog that adds tours ticks where they already are.
+  With 100 collections of 200 tours each, the most there can be, the answer is about
+  840 KB, and 410 KB compressed; with ten of 20 it is about 15 KB. That is accepted
+  for this list only, and it is read once per page load: the ids stay out of any
+  other list, and highlights, texts and dates out of this one.
+- **One container for collections and, later, trips**, told apart by `kind`. Both
+  are listed together and count towards one limit. Readers skip a kind they do not
+  know, and answer 404 for it, so during a deploy an old instance neither breaks on
+  nor overwrites what a new one stored. No existing document changes, so there is
+  no backfill (`COLLECTION_SCHEMA_VERSION`).
+- **Strict on every field**, unlike a plan. Saving replaces the whole document, so
+  an unknown field dropped in silence, or a missing one filled with a default,
+  would lose what the rider wrote.
+- **A revision and a save id.** Collections save by themselves while they are
+  changed, so an answer that got lost is common, and must not look like a change on
+  another device. The document remembers its last ten save ids: one of those sent
+  again is answered with the current state and written once, also when both arrive
+  together. Any other save from an old revision, or one that loses the race to the
+  write (`IfMatch`), answers `409 errors.collectionChanged`.
+- **Creating is repeatable.** The app picks the id, as for plans, but a repeated
+  request is answered with what is stored, not with a conflict.
+- **Changes are operations in the browser** (`frontend/src/lib/collections.js`,
+  `saveQueue.js`). Each names what it is about, never a position, so after a conflict
+  it is applied again to what the other device saved, and what no longer fits is
+  given up and said so. What is not saved stays in the tab (`bb-unsaved-collections`
+  in `sessionStorage`, per rider), as an unsaved plan does.
+- **Its screens load on first opening** (`import()` in `collectionList.js`), and their
+  stylesheets with them, like that of the picture to share: `index.html` links these
+  as `disabled`, which keeps their place in the cascade, and `ui/styles.js` enables
+  them. Only the read of the list is part of the page; what draws the group and a
+  tour's "In: …" loads with the first collection. All of it at once took the signed-in
+  page past Lighthouse's 5 seconds for the largest paint; every module and stylesheet
+  before that paint counts.
+- **The tours wait for the group above them**, one second at most
+  (`whenCollectionsShown`). Shown first, they jumped down by some 270 px when the
+  collections arrived, and a tap meant for one of them opened something else. Both
+  lists are read at the same time, so an account without a collection waits for no
+  more than the slower answer.
+- **Numbers on the map give way.** Of two that would half cover each other only one is
+  drawn, or 40 tours from one home are a heap on a phone. The other comes back with
+  more zoom, and always for the selected tour.
+- **A budget of its own for saves** (300, then one every 12 seconds): saving by
+  itself would use up the 100 uploads an hour a rider needs for rides and photos.
+- **Reading them shares the map's budget** (60, then one a minute). Cosmos
+  bills a query by the documents it loads, not by the few fields the list answers,
+  and a rider's 100 collections can hold tens of megabytes of texts.
+- **Highlights** (`lib/highlights.js`) are suggested on every read and never
+  stored: up to 24 with the chosen ones. The first round takes the sharpest photo
+  of each tour that has none, so no ride is missing; further rounds add the next
+  best, at least 2 km and 20 minutes from those before. Photos whose
+  look differs in fewer than 10 of 64 bits count as the same one. A photo from
+  before these facts were stored is judged by what is known of it and comes last.
+  The cover is the chosen one, else the sharpest wide highlight, else the first.
+- **Links for the highlights and the cover only**, not for every photo of up to
+  200 tours; the rest come with `GET /tours/{tourId}` when a ride is opened.
+
+### Picture to share
+
+- **Made in the browser** (`ui/sharePicture.js` on a canvas, `lib/shareLayout.js`
+  for the places on it). Nothing about it reaches our API, and it needs no map
+  tiles, whose terms and tainted canvas it would otherwise have to deal with. The
+  lines follow OpenStreetMap's roads where planned, so the credit is always drawn.
+- **The homes of all the rider's tours are hidden** (`lib/shareLines.js`), not only
+  those of the tours on the picture: a ride may pass the home another one starts
+  from. While the points of any tour are missing there is no picture with
+  **Hide home** on.
+- **Only the visible length is told.** The full length, climb or riding time beside
+  a line with a gap would tell how much is missing, and so how far away home is.
+- **The circle is moved off the home** by a random number kept in the browser
+  (`ui/shareShift.js`). It stays the same there, because circles that differ from
+  picture to picture would together point at the home. **What is left:** another
+  browser, or cleared browser data, draws another number.
+- **The photo is fetched anew** (`cache: 'no-store'`). The copy the page already
+  shows was loaded without CORS and is cached as `immutable`, so the browser would
+  refuse to let the canvas use it.
+- **Numbers on the lines all or none** (`lib/shareDiscs.js`): some without the others
+  would look like rides that are missing.
+
 ### Place search
 
 - **Why Nominatim's public server.** It is free, and it is OpenStreetMap's own
@@ -686,9 +823,10 @@ downloads as GPX and can be saved as a plan.
 `frontend/src/privacy.html` is the Art. 13 GDPR notice. It covers:
 
 - the controller
-- the data processed, including the GPS position read from a photo's EXIF data,
-  the stops, the searched places and the saved plans of the route planner, and the
-  rider's place among the limited ones
+- the data processed, including the GPS position and the time read from a photo's
+  EXIF data, what is measured on the stored copy, the stops, the searched places
+  and the saved plans of the route planner, and the rider's place among the
+  limited ones
 - the purposes and their legal bases
 - the person who runs BikeBuddy: what the admin page shows them of each rider, and
   that they can also reach the database
@@ -829,6 +967,13 @@ Runbook, from a machine with `az login` to the subscription:
    it read, so a photo added meanwhile fails that tour and a rerun takes it.
    Until it has run, older sizes count as nothing: the quota under-counts,
    never refuses wrongly.
+   Last `image-facts` (`backfillImageFacts.js`), which takes a version-3 tour
+   to 4: it downloads each photo's full size, measures `width`, `height`,
+   `sharpness` and `look` as an upload does, and sets the `images` array under
+   the ETag it read. The dry run downloads and measures too, so it shows what
+   would fail. `takenAt` cannot be added: the original is gone. A photo whose
+   blob is missing keeps its facts unknown, as every photo does until this has
+   run; no reader needs them.
 4. Put the dry-run and apply summaries in the PR or issue that needed the
    backfill: that is the record that it ran.
 

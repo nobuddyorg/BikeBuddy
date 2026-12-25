@@ -15,6 +15,11 @@ interface Lightbox {
     counter: Locator;
     buttons: {
       delete: Locator;
+      /** Instead of Delete, for a photo that was opened from a collection. */
+      star: Locator;
+      useAsCover: Locator;
+      dismiss: Locator;
+      next: Locator;
       close: Locator;
     };
   };
@@ -27,6 +32,10 @@ export function initLightbox(page: Page): Lightbox {
     counter: page.locator('#lightbox-counter'),
     buttons: {
       delete: page.locator('#btn-lightbox-delete'),
+      star: page.locator('#btn-lightbox-star'),
+      useAsCover: page.locator('#btn-lightbox-cover'),
+      dismiss: page.locator('#btn-lightbox-dismiss'),
+      next: page.locator('#btn-lightbox-next'),
       close: page.locator('#btn-close-lightbox'),
     },
   };

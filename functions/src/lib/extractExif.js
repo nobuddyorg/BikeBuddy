@@ -26,20 +26,38 @@ function gpsFromExifTags(tags) {
   return { lat, lon };
 }
 
-// Must read the original upload: the resize re-encodes and drops EXIF.
-async function extractGps(buffer) {
+// A camera whose clock was never set writes the year 0.
+const EXIF_TIME = /^([12]\d{3}):(\d{2}):(\d{2}) (\d{2}:\d{2}:\d{2})$/;
+
+function takenAtFromExif({ DateTimeOriginal = '' }) {
+  const written = EXIF_TIME.exec(DateTimeOriginal);
+  if (!written) return null;
+  const [, year, month, day, time] = written;
+  const takenAt = `${year}-${month}-${day}T${time}`;
+  // Date rolls 31 June over into 1 July, so only a time that comes back unchanged exists.
+  return new Date(`${takenAt}Z`).toJSON()?.startsWith(takenAt) ? { takenAt } : null;
+}
+
+/**
+ * Must read the original upload: the resize re-encodes and drops EXIF. A field the photo does not
+ * tell is left out.
+ *
+ * @param {Buffer} buffer
+ * @returns {Promise<{ lat?: number, lon?: number, takenAt?: string }>}
+ */
+async function extractExif(buffer) {
   const { exif } = await decodeImage(buffer, { read: (image) => image.metadata() });
-  if (!exif) return null;
+  if (!exif) return {};
   let tags;
   try {
     tags = readExifTags(exif);
   } catch (error) {
     const { name, message } = /** @type {Error} */ (error);
-    // A camera's malformed EXIF block only costs the photo its map pin.
+    // A camera's malformed EXIF block only costs the photo its map pin and its time.
     console.warn(`upload: unreadable EXIF (${name}: ${message})`);
-    return null;
+    return {};
   }
-  return gpsFromExifTags(tags);
+  return { ...gpsFromExifTags(tags), ...takenAtFromExif(tags) };
 }
 
-module.exports = { extractGps, gpsFromExifTags, toDecimal };
+module.exports = { extractExif, gpsFromExifTags, toDecimal };

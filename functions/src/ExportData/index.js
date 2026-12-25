@@ -42,15 +42,17 @@ async function wholeAccount({
   toursContainer,
   tracksContainer,
   plansContainer,
+  collectionsContainer,
   gpxContainer,
   imagesContainer,
 }) {
-  const [profile, place, storedTours, tracksByTour, plans] = await Promise.all([
+  const [profile, place, storedTours, tracksByTour, plans, collections] = await Promise.all([
     db.readItem(usersContainer(), { id: userId, partitionKey: userId }),
     exportPlace({ userId, usersContainer }),
     db.queryUserItems(toursContainer(), { userId, query: ALL_OWN_DOCUMENTS_QUERY }),
     readTracksByTour({ userId, toursContainer, tracksContainer }),
     db.queryUserItems(plansContainer(), { userId, query: ALL_OWN_DOCUMENTS_QUERY }),
+    db.queryUserItems(collectionsContainer(), { userId, query: ALL_OWN_DOCUMENTS_QUERY }),
   ]);
   // The export keeps one document per tour: its track goes back in, wherever it is stored.
   const tours = storedTours.map((tour) => ({
@@ -73,6 +75,7 @@ async function wholeAccount({
       place,
       tours: await Promise.all(tours.map((tour) => withSignedLinks(tour, signers))),
       plans: plans.map(toExportDocument),
+      collections: collections.map(toExportDocument),
     },
   };
 }
@@ -88,6 +91,7 @@ async function exportData(
     toursContainer = db.toursContainer,
     tracksContainer = db.tracksContainer,
     plansContainer = db.plansContainer,
+    collectionsContainer = db.collectionsContainer,
     gpxContainer = blobStorage.gpxContainer,
     imagesContainer = blobStorage.imagesContainer,
     now = system.currentTime,
@@ -110,6 +114,7 @@ async function exportData(
         toursContainer,
         tracksContainer,
         plansContainer,
+        collectionsContainer,
         gpxContainer,
         imagesContainer,
       });

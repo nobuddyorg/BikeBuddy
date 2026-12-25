@@ -13,8 +13,8 @@
 | `SKIP_AUTH`                         | `"true"` skips JWT verification (local dev only)                              |
 | `ENTRA_OIDC_METADATA_URL`           | Test issuer's metadata URL; loopback only, refused inside Azure               |
 | `LOAD_PROFILING`                    | `"true"` logs per-request timings and RU for the load-test report             |
-| `UPLOAD_RATE_LIMIT_PER_HOUR`        | Uploads per rider per hour (default 100, #549); local stacks raise it         |
-| `DOWNLOAD_RATE_LIMIT_PER_HOUR`      | Map loads and exports per rider per hour; only local stacks set it            |
+| `UPLOAD_RATE_LIMIT_PER_HOUR`        | Uploads (100, #549) and collection saves (300) per rider and hour             |
+| `DOWNLOAD_RATE_LIMIT_PER_HOUR`      | Map loads, collection reads and exports; only local stacks set it             |
 | `REQUEST_RATE_LIMIT_PER_HOUR`       | All requests of a rider per hour; only local stacks set it                    |
 | `ROUTING_URL`                       | Stand-in routing server for tests; loopback only, else startup fails          |
 | `ROUTING_CLIENT_ID`                 | Optional app name for the public routing server (`X-Client-Id`, `User-Agent`) |
@@ -49,6 +49,13 @@ any other value, or a URL without a User-Agent, is logged as an error at start
 and leaves the search off. Both are empty in `local.settings.json.example`, so a
 local stack answers a search with "not available"; the integration suite sets
 them to its own stub.
+
+Two settings are no app setting but the site's address in `infrastructure/`: the
+`cors` block in `functions.tf` lets the page call the API, and the `cors_rule` in
+`storage.tf` lets it put a photo on a picture to share. Without the second one the
+photos still show in the app, but a picture is made without them; that is also so
+on a local stack until the full-stack suite has given Azurite such a rule
+(`letPagesReadPhotos` in `e2e/tests-fullstack/store.ts`).
 
 Set by the deploy via `infrastructure/` Tofu variables. The deployed app never
 gets `SKIP_AUTH`, and the plan fails while any of the three `ENTRA_*` values

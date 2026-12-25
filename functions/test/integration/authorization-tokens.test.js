@@ -40,6 +40,10 @@ beforeAll(async () => {
   const tourId = await owner.api.createTour({ name: `Token matrix ${randomUUID()}` });
   const image = await owner.api.addPhoto({ tourId, jpeg });
   const plan = await owner.api.createPlan();
+  const collection = await owner.api.createCollection({
+    tourIds: [tourId],
+    cover: { tourId, imageId: image.id },
+  });
   target = {
     tourId,
     imageId: image.id,
@@ -48,6 +52,8 @@ beforeAll(async () => {
     planVersion: plan.updatedAt,
     riderId: owner.userId,
     limitsRevision: 'any',
+    collectionId: collection.id,
+    collectionRevision: collection.revision,
   };
   before = await ownerView(owner.api, target);
 }, 60_000);
@@ -71,6 +77,12 @@ test("the owner's own token reads the seeded plan, alone, listed and exported", 
   expect(before.plan.id).toBe(target.planId);
   expect(before.plans.map(({ id }) => id)).toEqual([target.planId]);
   expect(before.exportedPlans.map(({ id }) => id)).toEqual([target.planId]);
+});
+
+test("the owner's own token reads the seeded collection, alone, listed and exported", () => {
+  expect(before.collection.collection.id).toBe(target.collectionId);
+  expect(before.collections.map(({ id }) => id)).toEqual([target.collectionId]);
+  expect(before.exportedCollections.map(({ id }) => id)).toEqual([target.collectionId]);
 });
 
 test('the flawed tokens are the ones the harness mints', () => {

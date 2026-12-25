@@ -14,15 +14,13 @@ import {
   mapLoadingOverlay,
 } from './dom.js';
 import { apiFetch } from './api.js';
+import { NO_LINES, offerLines, tourEntry, unlessDoubleTap } from './linePicker.js';
 import { renderPins } from './pins.js';
 
 const L = window.L;
 
 export const ALL_TOURS_PADDING_PX = 40;
 export const SINGLE_TOUR_PADDING_PX = 60;
-
-// How long a second tap may follow the first.
-const DOUBLE_TAP_MS = 300;
 
 const ensureMapData = queueMapDataLoads();
 
@@ -36,30 +34,31 @@ export function clearRouteLayer() {
   }
   drawnLines.clear();
   map.getContainer().dataset.routeLines = '0';
+  offerLines(NO_LINES);
 }
 
-// Leaflet reports the topmost line within the tolerance, and another may lie closer.
-function nearestPoints(layerPoint) {
-  const distances = [...drawnLines].map(([points, line]) => ({
-    points,
-    distance: line.closestLayerPoint(layerPoint)?.distance ?? Infinity,
-  }));
-  return distances.reduce((nearest, other) =>
-    other.distance <= nearest.distance ? other : nearest,
-  ).points;
+// The map is a collection's until a tour is opened from it.
+const isCollectionShown = () => state.openCollectionId !== '' && state.selectedTourId === null;
+const isMapTaken = () => state.planning || isCollectionShown();
+
+// A drawn line may be of a track that was fetched again since, or of a tour deleted since.
+function drawnTours() {
+  const partsById = new Map();
+  for (const points of drawnLines.keys()) {
+    const tour = tourOfPoints(state.tours, points);
+    if (!tour || tour.id === state.selectedTourId) continue;
+    partsById.set(tour.id, [...(partsById.get(tour.id) ?? []), points]);
+  }
+  return [...partsById].map(([id, parts]) => ({ id, parts }));
 }
 
-let tapTimer;
-
-// Waits for a second tap: a double tap zooms, on a line as beside it.
-function announceTappedTour({ layerPoint }) {
-  const tour = tourOfPoints(state.tours, nearestPoints(layerPoint));
-  clearTimeout(tapTimer);
-  tapTimer = setTimeout(() => {
-    if (tour && tour.id !== state.selectedTourId) map.fire('routetap', { tourId: tour.id });
-  }, DOUBLE_TAP_MS);
-}
-map.on('dblclick', () => clearTimeout(tapTimer));
+const tourLines = {
+  lines: drawnTours,
+  weight: () => state.lineStyle.weight,
+  entry: tourEntry,
+  onPick: ({ id }) => unlessDoubleTap(() => map.fire('routetap', { tourId: id })),
+  onMiss: () => {},
+};
 
 /** `open` gets the id of the tour whose line was tapped, unless that tour is open already. */
 export function whenRouteTapped(open) {
@@ -76,12 +75,13 @@ function drawRoutes(pointSets) {
   }
   for (const points of wanted) {
     if (drawnLines.has(points)) continue;
-    const line = L.polyline(points, state.lineStyle).on('click', announceTappedTour);
+    const line = L.polyline(points, state.lineStyle);
     drawnLines.set(points, line);
     state.routeLayer.addLayer(line);
   }
   // Lines on the canvas renderer leave no element behind, so a test counts them here.
   map.getContainer().dataset.routeLines = String(wanted.size);
+  offerLines(tourLines);
 }
 
 // Restyles in place, so dragging a slider neither rebuilds the layers nor moves the camera.
@@ -103,7 +103,7 @@ export function fitToPoints(pointSets, paddingPx) {
 export const fitAllTours = () => fitToPoints(routePointSets(state.tours), ALL_TOURS_PADDING_PX);
 
 export function renderRoutes(pointSets, paddingPx) {
-  if (state.planning) return;
+  if (isMapTaken()) return;
   drawRoutes(pointSets);
   fitToPoints(pointSets, paddingPx);
 }
@@ -154,7 +154,7 @@ const fitAllRoutes = (pointSets) => renderRoutes(pointSets, ALL_TOURS_PADDING_PX
 
 export async function renderAllRoutes({ pendingMapResponse } = {}) {
   const { pointSets, loaded, tourOpened } = await loadAllPointSets(pendingMapResponse);
-  if (tourOpened) return;
+  if (tourOpened || isCollectionShown()) return;
   fitAllRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }
@@ -162,7 +162,7 @@ export async function renderAllRoutes({ pendingMapResponse } = {}) {
 // Closing a tour on desktop leaves the camera alone; only "Show all tours" re-fits.
 export async function redrawAllRoutesInPlace() {
   const { pointSets, loaded, tourOpened } = await loadAllPointSets();
-  if (state.planning || tourOpened) return;
+  if (isMapTaken() || tourOpened) return;
   drawRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }
@@ -178,7 +178,7 @@ async function showSelectedTours({ showAll, showPointSets }) {
   const openBefore = state.selectedTourId;
   const requested = selectionKey(state.selectedIds);
   const loaded = await loadMapData();
-  if (state.planning || isTourOpenedSince(openBefore)) return;
+  if (isMapTaken() || isTourOpenedSince(openBefore)) return;
   if (selectionKey(state.selectedIds) !== requested) return;
   const pointSets = routePointSets(state.tours.filter((tour) => state.selectedIds.has(tour.id)));
   showPointSets(pointSets);

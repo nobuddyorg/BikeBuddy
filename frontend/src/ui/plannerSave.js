@@ -12,6 +12,7 @@ import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
 import { confirmDialog } from './confirm.js';
+import { saveFile } from './saveFile.js';
 import { toast } from './toast.js';
 import { loadPlans, showPlans } from './planData.js';
 import { announce, NEW_PLAN_SAVING } from './events.js';
@@ -19,7 +20,8 @@ import { removePlans } from './planRemoval.js';
 import { addPlan, changePlan, CONFLICT } from './planStoring.js';
 import { adoptName, currentName, followStops, renderSuggestion, showName } from './plannerName.js';
 import { deletePlan } from './plannerRequests.js';
-import { openUploadForPlan, uploadGpx } from './uploadModal.js';
+import { loadUpload } from './screens.js';
+import { uploadGpx } from './uploadModal.js';
 import { loadTours } from './sidebar.js';
 import { showTab } from './sidebarTabs.js';
 import { selectNewTour } from './tourPanel.js';
@@ -267,8 +269,9 @@ async function finishRiddenPlan(ridden) {
 
 const riddenPlan = () => ({ ...currentPlan(), id: saved.id, updatedAt: saved.updatedAt });
 
-function uploadRide() {
+async function uploadRide() {
   const plan = riddenPlan();
+  const { openUploadForPlan } = await loadUpload();
   openUploadForPlan({
     planId: plan.id,
     name: plan.name,
@@ -317,15 +320,7 @@ async function askToMarkDone() {
   if (confirmed && isSaved()) await markDone();
 }
 
-function downloadGpx() {
-  const file = gpxFile(currentPlan());
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = file.name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
+const downloadGpx = () => saveFile(gpxFile(currentPlan()));
 
 /**
  * @param {{ draft: () => object, isCalculating: () => boolean, onSaved: () => void,

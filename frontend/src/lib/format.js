@@ -18,14 +18,17 @@ function unitFormat({ locale, unit, fractionDigits, unitDisplay = 'short' }) {
   });
 }
 
+/** @type {Intl.DateTimeFormatOptions} */
+const DATE_PARTS = { day: 'numeric', month: 'short', year: 'numeric' };
+
 export function formatDate(iso, locale) {
   if (!iso) return UNKNOWN;
-  return new Date(iso).toLocaleDateString(locale, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return new Date(iso).toLocaleDateString(locale, DATE_PARTS);
 }
+
+/** Says only once what both have in common. @param {{ from: string, to: string }} days */
+export const formatDateRange = ({ from, to }, locale) =>
+  new Intl.DateTimeFormat(locale, DATE_PARTS).formatRange(new Date(from), new Date(to));
 
 export function formatCount(count, locale) {
   return new Intl.NumberFormat(locale).format(count);

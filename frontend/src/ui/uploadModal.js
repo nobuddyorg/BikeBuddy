@@ -9,7 +9,7 @@ import { getAccessToken, API_BASE } from './api.js';
 import { toast } from './toast.js';
 import { loadTours, refreshTours } from './sidebar.js';
 import { selectNewTour } from './tourPanel.js';
-import { openModal, closeModal, currentOpenModal } from './modal.js';
+import { openModal, closeModal, currentOpenModal, wireDropzone } from './modal.js';
 import {
   showElement,
   hideElement,
@@ -28,6 +28,8 @@ import {
   uploadError,
   uploadHostingLink,
   submitUploadButton,
+  closeUploadButton,
+  gpxFileInput,
 } from './dom.js';
 
 const t = i18n.t;
@@ -97,7 +99,7 @@ export function openUploadForPlan({ planId, name, onUploaded }) {
   openUploadFor({ planId, onUploaded, hint: t('upload.replacesPlan', { name }) }, name);
 }
 
-export function closeUpload() {
+function closeUpload() {
   closeModal(uploadModal);
 }
 
@@ -127,7 +129,7 @@ function selectFile(file) {
 }
 
 // One file keeps the name and description fields; several list the files instead.
-export function selectFiles(files) {
+function selectFiles(files) {
   if (files.length <= 1) {
     selectFile(files[0]);
     return;
@@ -221,7 +223,7 @@ function showBatchOutcome({ summary, stoppedBy }) {
   submitUploadButton.disabled = !hasSendable(batchEntries);
 }
 
-export async function submitUpload(event) {
+async function submitUpload(event) {
   event.preventDefault();
   if (batchEntries.length > 0) {
     await submitBatch();
@@ -271,4 +273,11 @@ export async function submitUpload(event) {
   await onUploaded();
   await loadTours();
   await selectNewTour(created.id);
+}
+
+export function setup() {
+  // No backdrop here: a stray click must not throw typed text away (#778).
+  closeUploadButton.addEventListener('click', closeUpload);
+  uploadForm.addEventListener('submit', submitUpload);
+  wireDropzone({ zone: gpxDropzone, input: gpxFileInput, onFiles: selectFiles });
 }

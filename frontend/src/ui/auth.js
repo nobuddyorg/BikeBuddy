@@ -15,13 +15,24 @@ import { initials } from '../lib/format.js';
 import { parseErrorMessage } from '../lib/upload.js';
 import { clearRouteLayer } from './routes.js';
 import { clearPins } from './pins.js';
-import { discardPlan, discardSavedPlan, keepUnsavedDraft, resumeKeptDraft } from './planner.js';
-import { mayDropPlan } from './plannerSave.js';
+import {
+  discardPlan,
+  discardSavedPlan,
+  keepUnsavedDraft,
+  mayDropPlan,
+  resumeKeptDraft,
+} from './plannerEntry.js';
 import { consumeAdminLink, whenHistorySettled } from './router.js';
 import { renderSidebar, loadTours } from './sidebar.js';
 import { clearSelection } from './selectMode.js';
 import { closeAllModals } from './modal.js';
 import { loadPlans } from './planData.js';
+import {
+  dropUnsavedCollection,
+  forgetCollections,
+  loadCollections,
+  mayDropCollection,
+} from './collectionData.js';
 import { userFromAccount, userFromAuthResult } from '../lib/authConfig.js';
 import { startupStep } from '../lib/authFlow.js';
 import { DEFAULT_TAB } from '../lib/sidebarView.js';
@@ -88,8 +99,10 @@ async function devSignIn() {
   state.loadingTours = true;
   renderNavAuth();
   renderSidebar();
-  resumeKeptDraft();
-  const loading = Promise.all([loadTours(), loadPlans(), openLinkedAdminPage()]);
+  await resumeKeptDraft();
+  // Signed out while the planner loaded.
+  if (!state.user) return;
+  const loading = Promise.all([loadTours(), loadPlans(), loadCollections(), openLinkedAdminPage()]);
   applyProfile(state.user);
   await loading;
 }
@@ -222,7 +235,13 @@ export async function endLocalSession() {
   // With the account or the token gone, a delete could only fail later on.
   discardAllPending();
   clearSignedInState();
+  dropUnsavedWork();
+}
+
+// For the next person at this browser, nothing of it stays.
+function dropUnsavedWork() {
   discardPlan();
+  dropUnsavedCollection();
 }
 
 // While there is still a token to send them with, or a deleted tour is back at the next sign-in.
@@ -234,16 +253,16 @@ async function sendPendingDeletes() {
 }
 
 export async function signOut() {
-  const confirmed = await mayDropPlan();
+  const confirmed = (await mayDropPlan()) && (await mayDropCollection());
   // A session that ended behind the question answered it with no, and is not to be renewed.
   if (confirmed || !state.user) forgetSignedIn();
   if (!confirmed) return;
   // Now, as an answer still on its way could end the session first and keep it for a next sign-in.
-  discardPlan();
+  dropUnsavedWork();
   await sendPendingDeletes();
   if (AUTH_CONFIG.useDevAuth) return endLocalSession();
   // A plan begun meanwhile goes too.
-  discardPlan();
+  dropUnsavedWork();
   await whenHistorySettled();
   try {
     await signOutAtProvider();
@@ -264,6 +283,7 @@ function clearSignedInState() {
   state.selectedTourId = null;
   clearSelection();
   closeAllModals();
+  forgetCollections();
   announce(PLANS_CHANGED);
   clearRouteLayer();
   clearPins();
@@ -302,8 +322,16 @@ async function renderSignedIn() {
   renderNavAuth();
   renderSidebar();
   // Before anything loads, so its rider cannot have begun another plan.
-  resumeKeptDraft();
-  await Promise.all([loadTours(), loadPlans(), refreshUser(), openLinkedAdminPage()]);
+  await resumeKeptDraft();
+  // Signed out while the planner loaded.
+  if (!state.user) return;
+  await Promise.all([
+    loadTours(),
+    loadPlans(),
+    loadCollections(),
+    refreshUser(),
+    openLinkedAdminPage(),
+  ]);
 }
 
 // Token claims can lack the name right after sign-up; a failure keeps the token's values.

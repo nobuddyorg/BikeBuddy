@@ -5,7 +5,8 @@ import { state } from './state.js';
 import { apiRequest, askQuietly } from './api.js';
 import { refreshUser, renderNavAuth, endLocalSession } from './auth.js';
 import { toast } from './toast.js';
-import { openModal, closeModal } from './modal.js';
+import { saveFile } from './saveFile.js';
+import { openModal, closeModal, wireModalClose } from './modal.js';
 import { openAdminPage } from './adminEntry.js';
 import { showSpace } from './spaceBar.js';
 import {
@@ -29,6 +30,11 @@ import {
   deleteAccountHint,
   deleteAccountInput,
   deleteAccountConfirmButton,
+  closeProfileButton,
+  profileNameForm,
+  exportDataButton,
+  deleteAccountButton,
+  closeDeleteAccountButton,
 } from './dom.js';
 
 const t = i18n.t;
@@ -58,7 +64,7 @@ function renderProfile() {
 }
 
 // Saving is offered only for a name that differs from the saved one and is not blank.
-export function updateSaveNameState() {
+function updateSaveNameState() {
   const name = profileNameInput.value.trim();
   saveProfileNameButton.disabled = name === '' || name === (state.user.name || '');
 }
@@ -86,12 +92,12 @@ async function refreshAllowance() {
   renderAllowance();
 }
 
-export async function openAdminPageFromProfile() {
+async function openAdminPageFromProfile() {
   closeProfile();
   await openAdminPage();
 }
 
-export function closeProfile() {
+function closeProfile() {
   closeModal(profileModal);
 }
 
@@ -107,7 +113,7 @@ const patchMe = (changes) =>
     body: JSON.stringify(changes),
   });
 
-export async function saveProfileName(event) {
+async function saveProfileName(event) {
   event.preventDefault();
   hideElement(profileNameError);
   const { response, networkError } = await patchMe({ name: profileNameInput.value.trim() });
@@ -143,7 +149,7 @@ export async function selectLanguage(code) {
 // The API refuses a second export while one runs, and a large account takes seconds.
 let exportRunning = false;
 
-export async function downloadMyData() {
+async function downloadMyData() {
   if (exportRunning) return;
   exportRunning = true;
   try {
@@ -164,16 +170,11 @@ async function requestExport() {
     toast(i18n.tApi(message), { type: 'error' });
     return;
   }
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'bikebuddy-export.json';
-  link.click();
-  URL.revokeObjectURL(url);
+  saveFile(new File([await response.blob()], 'bikebuddy-export.json'));
   toast(t('toast.exportDone'), { type: 'success' });
 }
 
-export function openDeleteAccountModal() {
+function openDeleteAccountModal() {
   deleteAccountInput.value = '';
   deleteAccountHint.textContent = t('confirm.deleteAccountPhraseHint', {
     phrase: DELETE_ACCOUNT_PHRASE,
@@ -182,16 +183,16 @@ export function openDeleteAccountModal() {
   openModal(deleteAccountModal);
 }
 
-export function closeDeleteAccountModal() {
+function closeDeleteAccountModal() {
   closeModal(deleteAccountModal);
 }
 
-export function updateDeleteAccountConfirmState() {
+function updateDeleteAccountConfirmState() {
   deleteAccountConfirmButton.disabled = deleteAccountInput.value !== DELETE_ACCOUNT_PHRASE;
 }
 
 // Only reachable once the typed phrase has enabled the button.
-export async function deleteMyAccount() {
+async function deleteMyAccount() {
   const { response, networkError } = await apiRequest('/api/v1/account', { method: 'DELETE' });
   if (networkError || !response.ok) {
     toast(t('toast.accountDeleteError'), { type: 'error' });
@@ -201,4 +202,20 @@ export async function deleteMyAccount() {
   closeProfile();
   toast(t('toast.accountDeleted'), { type: 'success' });
   await endLocalSession();
+}
+
+export function setup() {
+  wireModalClose({ modal: profileModal, closeButton: closeProfileButton, onClose: closeProfile });
+  wireModalClose({
+    modal: deleteAccountModal,
+    closeButton: closeDeleteAccountButton,
+    onClose: closeDeleteAccountModal,
+  });
+  adminButton.addEventListener('click', openAdminPageFromProfile);
+  profileNameForm.addEventListener('submit', saveProfileName);
+  profileNameInput.addEventListener('input', updateSaveNameState);
+  exportDataButton.addEventListener('click', downloadMyData);
+  deleteAccountButton.addEventListener('click', openDeleteAccountModal);
+  deleteAccountInput.addEventListener('input', updateDeleteAccountConfirmState);
+  deleteAccountConfirmButton.addEventListener('click', deleteMyAccount);
 }

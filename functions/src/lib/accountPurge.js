@@ -51,7 +51,8 @@ async function deleteBlobs({ userId, gpxContainer, imagesContainer }) {
  * failure left.
  *
  * @param {{ userId: string, toursContainer: () => any, tracksContainer: () => any,
- *   plansContainer: () => any, usersContainer: () => any,
+ *   plansContainer: () => any, collectionsContainer: () => any,
+ *   collectionRoutesContainer: () => any, usersContainer: () => any,
  *   gpxContainer: () => Promise<any>, imagesContainer: () => Promise<any> }} account
  */
 async function purgeAccountData({
@@ -59,13 +60,21 @@ async function purgeAccountData({
   toursContainer,
   tracksContainer,
   plansContainer,
+  collectionsContainer,
+  collectionRoutesContainer,
   usersContainer,
   gpxContainer,
   imagesContainer,
 }) {
   await deleteDocuments({
     userId,
-    containers: [toursContainer(), tracksContainer(), plansContainer()],
+    containers: [
+      toursContainer(),
+      tracksContainer(),
+      plansContainer(),
+      collectionsContainer(),
+      collectionRoutesContainer(),
+    ],
     usersContainer,
   });
   await deleteBlobs({ userId, gpxContainer, imagesContainer });

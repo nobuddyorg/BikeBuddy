@@ -10,11 +10,13 @@ const {
   fakeToursContainer,
   fakeTracksContainer,
   fakePlansContainer,
+  fakeCollectionsContainer,
   fakeUsersContainer,
 } = require('../../test/fakes/cosmosContainer');
 const { fakeImagesContainer, fakeGpxContainer } = require('../../test/fakes/blobContainer');
 const { signedInAs, signedOut, fixedClock, NOW } = require('../../test/fakes/collaborators');
 const { planDocument } = require('../../test/fixtures/plans');
+const { collectionDocument } = require('../../test/fixtures/collections');
 const { limitsItem } = require('../../test/fakes/riderStores');
 
 const requestAccepting = (acceptEncoding) => ({
@@ -52,6 +54,12 @@ const TRACK = {
 const OTHER_USERS_TOUR = { id: 't9', userId: 'u2', name: 'Not yours' };
 const PLAN = planDocument({ id: 'p1' });
 const OTHER_USERS_PLAN = planDocument({ id: 'p9', userId: 'u2', name: 'Not yours' });
+// The export holds every kind, whether this version can show it or not.
+const COLLECTIONS = [
+  collectionDocument({ id: 'c1' }),
+  collectionDocument({ id: 'c2', kind: 'trip' }),
+];
+const OTHER_USERS_COLLECTION = collectionDocument({ id: 'c9', userId: 'u2' });
 
 function setUp({
   profiles = [PROFILE, { id: 'u2', name: 'Grace' }, limitsItem({ riderIds: ['u1', 'u2'] })],
@@ -62,6 +70,7 @@ function setUp({
   const tours = fakeToursContainer([TOUR, OTHER_USERS_TOUR]);
   const tracks = fakeTracksContainer([TRACK, { id: 't9', userId: 'u2', heatmapData: [[1, 1]] }]);
   const plans = fakePlansContainer([PLAN, OTHER_USERS_PLAN]);
+  const collections = fakeCollectionsContainer([...COLLECTIONS, OTHER_USERS_COLLECTION]);
   const gpx = fakeGpxContainer();
   const images = fakeImagesContainer();
   const exportSlots = createRiderSlots(1);
@@ -72,17 +81,18 @@ function setUp({
       toursContainer: () => tours,
       tracksContainer: () => tracks,
       plansContainer: () => plans,
+      collectionsContainer: () => collections,
       gpxContainer: async () => gpx,
       imagesContainer: async () => images,
       rateLimiter,
       exportSlots,
       now: fixedClock,
     });
-  return { users, tours, tracks, plans, gpx, images, run };
+  return { users, tours, tracks, plans, collections, gpx, images, run };
 }
 
 describe('GET /api/me/export', () => {
-  it("exports the caller's profile, plans and every tour with links to its files, as a JSON download", async () => {
+  it("exports the caller's profile, plans, collections and every tour with links to its files, as a JSON download", async () => {
     const { run } = setUp();
 
     const response = await run();
@@ -109,6 +119,7 @@ describe('GET /api/me/export', () => {
         },
       ],
       plans: [PLAN],
+      collections: COLLECTIONS,
     });
   });
 
@@ -179,6 +190,7 @@ describe('GET /api/me/export', () => {
       toursContainer: () => tours,
       tracksContainer: () => fakeTracksContainer([TRACK]),
       plansContainer: () => fakePlansContainer(),
+      collectionsContainer: () => fakeCollectionsContainer(),
       gpxContainer: async () => gpx,
       imagesContainer: async () => images,
       rateLimiter: limiterOf(1),
@@ -204,6 +216,7 @@ describe('GET /api/me/export', () => {
       toursContainer: () => tours,
       tracksContainer: () => fakeTracksContainer(),
       plansContainer: () => fakePlansContainer(),
+      collectionsContainer: () => fakeCollectionsContainer(),
       gpxContainer: async () => gpx,
       imagesContainer: async () => images,
       rateLimiter: limiterOf(1),
@@ -229,9 +242,9 @@ describe('GET /api/me/export', () => {
   it('leaves out the system properties Cosmos adds to every document', async () => {
     const { run } = setUp();
 
-    const { user, tours, plans } = (await run()).jsonBody;
+    const { user, tours, plans, collections } = (await run()).jsonBody;
 
-    for (const document of [user, ...tours, ...plans]) {
+    for (const document of [user, ...tours, ...plans, ...collections]) {
       for (const key of ['_rid', '_self', '_etag', '_attachments', '_ts']) {
         expect(document).not.toHaveProperty(key);
       }
@@ -239,7 +252,7 @@ describe('GET /api/me/export', () => {
   });
 
   it("reads only the token user's profile, the limits and the user's partition", async () => {
-    const { users, tours, tracks, plans, run } = setUp();
+    const { users, tours, tracks, plans, collections, run } = setUp();
 
     await run();
 
@@ -247,7 +260,7 @@ describe('GET /api/me/export', () => {
       { operation: 'read', id: 'u1', partitionKey: 'u1' },
       { operation: 'read', id: LIMITS_ID, partitionKey: LIMITS_ID },
     ]);
-    for (const { options } of [...tours.calls, ...tracks.calls, ...plans.calls]) {
+    for (const { options } of [tours, tracks, plans, collections].flatMap(({ calls }) => calls)) {
       expect(options).toEqual({ partitionKey: 'u1', maxItemCount: MAX_ITEMS_PER_REQUEST });
     }
   });
@@ -255,11 +268,12 @@ describe('GET /api/me/export', () => {
   it("never includes another user's data", async () => {
     const { run } = setUp({ authenticate: signedInAs('u2') });
 
-    const { user, tours, plans } = (await run()).jsonBody;
+    const { user, tours, plans, collections } = (await run()).jsonBody;
 
     expect(user).toEqual({ id: 'u2', name: 'Grace' });
     expect(tours.map((tour) => tour.id)).toEqual(['t9']);
     expect(plans.map((plan) => plan.id)).toEqual(['p9']);
+    expect(collections.map(({ id }) => id)).toEqual(['c9']);
   });
 
   it('exports user: null when the profile does not exist yet', async () => {
@@ -272,7 +286,7 @@ describe('GET /api/me/export', () => {
   });
 
   it('returns 401 without reading anything when the caller is not signed in', async () => {
-    const { users, tours, tracks, plans, gpx, images, run } = setUp({
+    const { users, tours, tracks, plans, collections, gpx, images, run } = setUp({
       authenticate: signedOut,
     });
 
@@ -284,6 +298,7 @@ describe('GET /api/me/export', () => {
       ...tours.calls,
       ...tracks.calls,
       ...plans.calls,
+      ...collections.calls,
       ...gpx.calls,
       ...images.calls,
     ]).toEqual([]);

@@ -3,6 +3,7 @@ import {
   formatBytes,
   formatCount,
   formatDate,
+  formatDateRange,
   formatDistance,
   formatElevation,
   formatDuration,
@@ -26,6 +27,23 @@ describe('formatDate', () => {
   it('returns an em dash for empty input', () => {
     expect(formatDate('', EN)).toBe('—');
     expect(formatDate(null, EN)).toBe('—');
+  });
+});
+
+describe('formatDateRange', () => {
+  // The spaces round the dash are thin ones in some versions of the locale data.
+  const range = (from, to, locale) =>
+    formatDateRange({ from, to }, locale).replace(/\s*–\s*/, ' – ');
+
+  it('says only once what both days have in common', () => {
+    expect(range('2026-06-12T10:00:00Z', '2026-06-18T10:00:00Z', EN)).toBe('12 – 18 Jun 2026');
+    expect(range('2025-12-30T10:00:00Z', '2026-01-02T10:00:00Z', DE)).toBe(
+      '30. Dez. 2025 – 2. Jan. 2026',
+    );
+  });
+
+  it('is one date for one day', () => {
+    expect(range('2026-06-12T08:00:00Z', '2026-06-12T10:00:00Z', EN)).toBe('12 Jun 2026');
   });
 });
 

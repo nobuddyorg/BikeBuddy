@@ -1,30 +1,11 @@
 import * as i18n from './ui/i18n.js';
 import { state } from './ui/state.js';
-import {
-  map,
-  isMobileLayout,
-  refreshMapSize,
-  moveMapIntoDetailPanel,
-  restoreMapToAppLayout,
-  whenLayoutChanges,
-} from './ui/map.js';
+import { map, whenLayoutChanges } from './ui/map.js';
+import { collapseMap, isPhoneMapOpen, setupMapExpand } from './ui/mapExpand.js';
 import * as dom from './ui/dom.js';
 import { signIn, signOut, initAuth, relayAuthResponse } from './ui/auth.js';
 import { wakeApi } from './ui/api.js';
 import { hasAuthResponse } from './lib/authFlow.js';
-import {
-  openProfile,
-  openAdminPageFromProfile,
-  saveProfileName,
-  updateSaveNameState,
-  downloadMyData,
-  deleteMyAccount,
-  closeProfile,
-  openDeleteAccountModal,
-  closeDeleteAccountModal,
-  updateDeleteAccountConfirmState,
-} from './ui/profile.js';
-import { openStatsModal, closeStatsModal } from './ui/statsModal.js';
 import {
   closeDetailPanel,
   moveMapToLayout,
@@ -35,7 +16,6 @@ import {
   downloadSelectedGpx,
 } from './ui/tourPanel.js';
 import { deleteSelectedTour } from './ui/tourRemoval.js';
-import { openUpload, closeUpload, submitUpload, selectFiles } from './ui/uploadModal.js';
 import { uploadImages } from './ui/imageUpload.js';
 import {
   closeLightbox,
@@ -57,9 +37,12 @@ import { explainHiddenPins, renderPins } from './ui/pins.js';
 import { renderPlans, setupPlanList } from './ui/planList.js';
 import { setupListControls } from './ui/listControls.js';
 import { setupSidebarTabs } from './ui/sidebarTabs.js';
-import { escapePlanner, setupPlanner } from './ui/planner.js';
+import { setupCollections } from './ui/collectionList.js';
+import { shareTourButton } from './ui/collectionDom.js';
+import { escapePlanner, loadPlanner, setupPlannerEntry } from './ui/plannerEntry.js';
+import { loadProfile } from './ui/profileEntry.js';
+import { loadStats, loadUpload, openOnTap } from './ui/screens.js';
 import { debounce } from './lib/debounce.js';
-import { mapExpandControl, mapExpandTransition } from './lib/layout.js';
 import {
   populateSortSelect,
   setupLanguageSwitcher,
@@ -74,15 +57,16 @@ import {
   trapFocus,
   wireModalClose,
   currentOpenModal,
-  openModalCount,
   wireDropzone,
 } from './ui/modal.js';
 import { toast } from './ui/toast.js';
-import { readInitialUrl, initHistory, openLayers, pushLayer, releaseLayer } from './ui/router.js';
+import { readInitialUrl, initHistory } from './ui/router.js';
 
 const t = i18n.t;
 
 const DEBOUNCE_MS = 200;
+// The tours are painted by then, and the map has its lines.
+const PRELOAD_DELAY_MS = 1000;
 
 function subscribeRenderers() {
   whenAnnounced(TOURS_CHANGED, renderSidebar);
@@ -120,7 +104,7 @@ function wireMapEvents() {
   map.on('moveend', debounce(renderPins, DEBOUNCE_MS));
   whenRouteTapped((tourId) => {
     // The enlarged map hides the panel the tour opens in.
-    if (isMapExpanded()) dom.mapExpandButton.click();
+    collapseMap();
     selectTour(tourId);
   });
   whenLayoutChanges(moveMapToLayout);
@@ -130,35 +114,32 @@ function wireAccount() {
   dom.signInButton.addEventListener('click', signIn);
   dom.sidebarSignInButton.addEventListener('click', signIn);
   dom.signOutButton.addEventListener('click', signOut);
-  dom.profileButton.addEventListener('click', openProfile);
-  dom.adminButton.addEventListener('click', openAdminPageFromProfile);
-  dom.profileNameForm.addEventListener('submit', saveProfileName);
-  dom.profileNameInput.addEventListener('input', updateSaveNameState);
-  dom.exportDataButton.addEventListener('click', downloadMyData);
-  dom.deleteAccountButton.addEventListener('click', openDeleteAccountModal);
-  dom.deleteAccountInput.addEventListener('input', updateDeleteAccountConfirmState);
-  dom.deleteAccountConfirmButton.addEventListener('click', deleteMyAccount);
+  dom.profileButton.addEventListener('click', () =>
+    openOnTap({ name: 'profile', load: loadProfile, open: ({ openProfile }) => openProfile() }),
+  );
 }
 
 function wireStats() {
-  dom.statsButton.addEventListener('click', openStatsModal);
-  dom.statsLongestButton.addEventListener('click', () => {
-    const tourId = dom.statsLongestButton.dataset.tourId;
-    if (!tourId) return;
-    closeStatsModal();
-    selectTour(tourId);
-  });
+  dom.statsButton.addEventListener('click', () =>
+    openOnTap({ name: 'stats', load: loadStats, open: ({ openStatsModal }) => openStatsModal() }),
+  );
 }
+
+const openUpload = () =>
+  openOnTap({ name: 'upload', load: loadUpload, open: (screen) => screen.openUpload() });
 
 function wireTourActions() {
   dom.closeDetailButton.addEventListener('click', closeDetailPanel);
   dom.deleteTourButton.addEventListener('click', deleteSelectedTour);
   dom.editTourButton.addEventListener('click', openEdit);
   dom.downloadGpxButton.addEventListener('click', downloadSelectedGpx);
+  shareTourButton.addEventListener('click', async () => {
+    const { shareSelectedTour } = await import('./ui/shareTour.js');
+    await shareSelectedTour();
+  });
   dom.uploadButton.addEventListener('click', openUpload);
   dom.sidebarUploadButton.addEventListener('click', openUpload);
   dom.editForm.addEventListener('submit', submitEdit);
-  dom.uploadForm.addEventListener('submit', submitUpload);
   dom.showAllButton.addEventListener('click', async () => {
     closeDetailPanel();
     await renderAllRoutes();
@@ -176,57 +157,6 @@ function wireTourActions() {
   });
 }
 
-const isMapExpanded = () => dom.appLayout.classList.contains('map-expanded');
-const isPhoneMapOpen = () => isMobileLayout() && isMapExpanded();
-
-function describeMapExpandButton() {
-  const { icon, labelKey } = mapExpandControl({
-    expanded: isMapExpanded(),
-    mobile: isMobileLayout(),
-  });
-  dom.mapExpandIcon.setAttribute('href', `icons.svg#${icon}`);
-  dom.mapExpandButton.setAttribute('aria-label', t(labelKey));
-  dom.mapExpandButton.title = t(labelKey);
-}
-
-// The expanded map hides .detail-panel, so a map previewed inside it moves out and back.
-function wireMapExpand() {
-  dom.mapExpandButton.addEventListener('click', () => {
-    restoreMapToAppLayout();
-    const expanded = dom.appLayout.classList.toggle('map-expanded');
-    describeMapExpandButton();
-    const { intoDetail, showFab } = mapExpandTransition({
-      expanded,
-      tourOpen: !dom.isHidden(dom.detailPanel),
-      mobile: isMobileLayout(),
-    });
-    if (intoDetail) moveMapIntoDetailPanel();
-    dom.setVisible(dom.mobileMapButton, showFab);
-    // The pressed button is hidden or moved now; the other one is the way back.
-    const showsMapButton = showFab && isMobileLayout();
-    (showsMapButton ? dom.mobileMapButton : dom.mapExpandButton).focus();
-    refreshMapSize();
-    if (!expanded) releaseLayer(closeMobileMap);
-    else if (isMobileLayout()) pushLayer(closeMobileMap);
-  });
-
-  const closeMobileMap = () => {
-    if (isMapExpanded()) dom.mapExpandButton.click();
-  };
-  // A turned phone changes what the button does, and may only now owe the map its Back step, which
-  // comes after those of the dialogs in front of it.
-  whenLayoutChanges(() => {
-    describeMapExpandButton();
-    if (!isPhoneMapOpen() || openLayers().includes(closeMobileMap)) return;
-    pushLayer(closeMobileMap, { below: openModalCount() });
-  });
-  dom.mobileMapButton.addEventListener('click', () => {
-    dom.mapExpandButton.click();
-    // Mobile's map was display:none until now, so its last fitBounds measured a zero-size box.
-    renderSelectedToursRoutes();
-  });
-}
-
 function wireModals() {
   dom.helpButton.addEventListener('click', () => openModal(dom.helpModal));
   dom.brandReloadButton.addEventListener('click', () => window.location.reload());
@@ -235,42 +165,21 @@ function wireModals() {
     closeButton: dom.closeHelpButton,
     onClose: () => closeModal(dom.helpModal),
   });
-  wireModalClose({
-    modal: dom.profileModal,
-    closeButton: dom.closeProfileButton,
-    onClose: closeProfile,
-  });
-  // Form dialogs ignore the backdrop: a stray click must not throw typed text away (#778).
+  // No backdrop here: a stray click must not throw typed text away (#778).
   dom.closeEditButton.addEventListener('click', closeEdit);
-  dom.closeUploadButton.addEventListener('click', closeUpload);
-  wireModalClose({
-    modal: dom.statsModal,
-    closeButton: dom.closeStatsButton,
-    onClose: closeStatsModal,
-  });
-  wireModalClose({
-    modal: dom.deleteAccountModal,
-    closeButton: dom.closeDeleteAccountButton,
-    onClose: closeDeleteAccountModal,
-  });
   wireModalClose({
     modal: dom.lightboxModal,
     closeButton: dom.closeLightboxButton,
     onClose: closeLightbox,
   });
   wireDropzone({ zone: dom.imageDropzone, input: dom.imageFileInput, onFiles: uploadImages });
-  wireDropzone({
-    zone: dom.gpxDropzone,
-    input: dom.gpxFileInput,
-    onFiles: selectFiles,
-  });
   dom.lightboxPreviousButton.addEventListener('click', showPreviousPhoto);
   dom.lightboxNextButton.addEventListener('click', showNextPhoto);
   dom.lightboxRetryButton.addEventListener('click', retryLightboxImage);
 }
 
 function handleEscape(openModalElement) {
-  if (!openModalElement && isPhoneMapOpen()) return dom.mapExpandButton.click();
+  if (!openModalElement && isPhoneMapOpen()) return collapseMap();
   if (!openModalElement) return escapePlanner();
   return closeTopModal();
 }
@@ -292,7 +201,7 @@ wireMapEvents();
 wireAccount();
 wireStats();
 wireTourActions();
-wireMapExpand();
+setupMapExpand();
 wireModals();
 document.addEventListener('keydown', handleModalKey);
 
@@ -302,6 +211,15 @@ function reportUnexpectedError(error) {
   toast(t('toast.unexpectedError'), { type: 'error' });
 }
 window.addEventListener('unhandledrejection', (event) => reportUnexpectedError(event.reason));
+
+// Ahead of their first use, so that a tap opens them at once.
+async function preloadScreens() {
+  const loads = [loadPlanner, loadUpload, loadProfile, loadStats].map((load) => load());
+  for (const { reason } of await Promise.allSettled(loads)) {
+    // A tap tries again, and says so if that fails too.
+    if (reason) console.warn(reason);
+  }
+}
 
 async function start() {
   wakeApi();
@@ -315,11 +233,13 @@ async function start() {
   setupSignedOutLanguage();
   setupSortMenu();
   setupLineStyleMenu();
-  setupPlanner();
+  setupPlannerEntry();
   setupPlanList();
   setupListControls();
   setupSidebarTabs();
+  setupCollections();
   await initAuth();
+  if (state.user) setTimeout(preloadScreens, PRELOAD_DELAY_MS);
 }
 
 function registerServiceWorker() {

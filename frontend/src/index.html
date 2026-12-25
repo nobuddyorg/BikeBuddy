@@ -34,7 +34,8 @@
     <script src="vendor/msal-redirect-bridge.min.js" defer></script>
     <script src="config.js" defer></script>
 
-    <!-- Linked in this order, which is the cascade order; no @import, so they load in parallel. -->
+    <!-- Linked in this order, which is the cascade order; no @import, so they load in parallel.
+         A disabled one is loaded by ui/styles.js, with the screen it is for. -->
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/tours-and-map.css" />
     <link rel="stylesheet" href="css/panels.css" />
@@ -42,6 +43,11 @@
     <link rel="stylesheet" href="css/planner-stops.css" />
     <link rel="stylesheet" href="css/planner-view.css" />
     <link rel="stylesheet" href="css/plans.css" />
+    <link rel="stylesheet" href="css/collections.css" data-screen="collection" disabled />
+    <link rel="stylesheet" href="css/collection-tours.css" data-screen="collection" disabled />
+    <link rel="stylesheet" href="css/collection-dialogs.css" data-screen="collection" disabled />
+    <link rel="stylesheet" href="css/line-selection.css" />
+    <link rel="stylesheet" href="css/share.css" data-screen="share" disabled />
     <link rel="stylesheet" href="css/profile.css" />
     <link rel="stylesheet" href="css/admin.css" />
     <link rel="stylesheet" href="css/photos.css" />
@@ -270,6 +276,18 @@
           <span id="selection-count" class="selection-count"></span>
           <div class="selection-bar-actions">
             <button
+              id="btn-collect-selected"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n-aria-label="collection.addTours"
+              data-i18n-title="collection.addTours"
+            >
+              <span class="btn-icon" aria-hidden="true">
+                <svg><use href="icons.svg#collect" /></svg>
+              </span>
+              <span class="btn-label" data-i18n="collection.addTours"></span>
+            </button>
+            <button
               id="btn-delete-selected"
               class="btn btn-danger"
               data-i18n-aria-label="sidebar.deleteSelected"
@@ -324,6 +342,44 @@
           aria-labelledby="tab-done"
           tabindex="0"
         >
+          <section
+            id="collection-group"
+            class="collection-group hidden"
+            aria-labelledby="collection-group-title"
+          >
+            <div class="collection-group-head">
+              <h3
+                id="collection-group-title"
+                class="collection-group-title"
+                data-i18n="collection.heading"
+              ></h3>
+              <button
+                id="btn-new-collection"
+                type="button"
+                class="btn btn-ghost collection-icon-btn"
+                data-i18n-aria-label="collection.new"
+                data-i18n-title="collection.new"
+              >
+                <svg aria-hidden="true"><use href="icons.svg#plus" /></svg>
+              </button>
+            </div>
+            <ul id="collection-list" class="collection-list"></ul>
+            <button
+              id="btn-show-all-collections"
+              type="button"
+              class="btn btn-ghost btn-full hidden"
+            ></button>
+          </section>
+          <div id="collections-load-error" class="collections-load-error hidden">
+            <p data-i18n="collection.loadListError"></p>
+            <button
+              id="btn-retry-collections"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="sidebar.retry"
+            ></button>
+          </div>
+
           <div id="tour-loading" class="tour-loading hidden">
             <span class="spinner" aria-hidden="true"></span>
             <span data-i18n="sidebar.loading"></span>
@@ -601,8 +657,196 @@
         </div>
       </section>
 
+      <section
+        id="collection-panel"
+        class="collection-panel hidden"
+        aria-labelledby="collection-title"
+      >
+        <button
+          id="btn-close-collection"
+          type="button"
+          class="detail-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <div id="collection-hero" class="collection-hero">
+          <img id="collection-cover" class="collection-cover hidden" alt="" />
+          <h2 id="collection-title" class="detail-title" tabindex="-1"></h2>
+          <p id="collection-dates" class="collection-dates"></p>
+        </div>
+        <div class="collection-facts">
+          <ul id="collection-figures" class="collection-figures"></ul>
+          <div class="collection-actions">
+            <button
+              id="btn-share-collection"
+              type="button"
+              class="btn btn-secondary hidden"
+              data-i18n="share.picture"
+            ></button>
+            <div id="collection-menu" class="collection-menu">
+              <button
+                id="btn-collection-menu"
+                type="button"
+                class="btn btn-ghost collection-icon-btn"
+                aria-expanded="false"
+                data-i18n-aria-label="collection.menuAria"
+                data-i18n-title="collection.menuAria"
+              >
+                <svg aria-hidden="true"><use href="icons.svg#more" /></svg>
+              </button>
+              <ul
+                id="collection-menu-list"
+                class="sort-menu-list hidden"
+                data-i18n-aria-label="collection.menuAria"
+              >
+                <li>
+                  <button
+                    id="btn-edit-collection"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="collection.edit"
+                  ></button>
+                </li>
+                <li>
+                  <button
+                    id="btn-sort-collection"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="collection.sortByDate"
+                  ></button>
+                </li>
+                <li>
+                  <button
+                    id="btn-delete-collection"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="collection.delete"
+                  ></button>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <p id="collection-description" class="detail-description collection-description"></p>
+        <!-- Which tour is selected, and what a move or a removal did. -->
+        <p id="collection-status" class="visually-hidden" role="status"></p>
+        <div id="collection-loading" class="tour-loading hidden">
+          <span class="spinner" aria-hidden="true"></span>
+          <span data-i18n="collection.loading"></span>
+        </div>
+        <div id="collection-load-error" class="empty-state hidden">
+          <p data-i18n="collection.loadError"></p>
+          <button
+            id="btn-retry-collection"
+            type="button"
+            class="btn btn-primary btn-full"
+            data-i18n="sidebar.retry"
+          ></button>
+        </div>
+        <div id="collection-empty" class="empty-state hidden">
+          <p data-i18n="collection.empty"></p>
+          <p data-i18n="collection.emptyHint"></p>
+        </div>
+        <div id="collection-content" class="hidden">
+          <section
+            id="collection-highlights"
+            class="collection-section"
+            aria-labelledby="collection-highlights-title"
+          >
+            <div class="collection-section-head">
+              <h3
+                id="collection-highlights-title"
+                class="images-title"
+                data-i18n="memory.highlights"
+              ></h3>
+              <button
+                id="btn-choose-highlights"
+                type="button"
+                class="btn btn-ghost"
+                data-i18n="memory.choose"
+              ></button>
+            </div>
+            <ul id="collection-highlight-list" class="collection-highlight-list"></ul>
+          </section>
+          <section class="collection-section" aria-labelledby="collection-tours-title">
+            <h3 id="collection-tours-title" class="images-title" data-i18n="collection.tours"></h3>
+            <ol id="collection-tour-list" class="collection-tour-list"></ol>
+          </section>
+        </div>
+        <!-- What saving has to say; it stays in place while it is empty. -->
+        <p id="collection-save-status" class="collection-save-status" role="status"></p>
+      </section>
+      <!-- One menu for every row, placed at the row that opened it. -->
+      <ul id="collection-tour-menu" class="sort-menu-list hidden">
+        <li>
+          <button
+            id="btn-collection-tour-open"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="collection.openTour"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-collection-tour-write"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="collection.writeText"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-collection-tour-share"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="share.picture"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-collection-tour-earlier"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="collection.moveEarlier"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-collection-tour-later"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="collection.moveLater"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-collection-tour-remove"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="collection.removeTour"
+          ></button>
+        </li>
+      </ul>
+
       <div id="map-container" class="map-container">
+        <button
+          id="btn-lines-here"
+          type="button"
+          class="btn btn-secondary lines-here-btn hidden"
+          data-i18n="map.linesAtCentre"
+        ></button>
         <div id="map" role="region" data-i18n-aria-label="map.aria"></div>
+        <div
+          id="line-chooser"
+          class="line-chooser hidden"
+          role="dialog"
+          aria-labelledby="line-chooser-title"
+        >
+          <p id="line-chooser-title" class="line-chooser-title"></p>
+          <ul id="line-chooser-list" class="line-chooser-list"></ul>
+          <button id="btn-line-chooser-all" type="button" class="btn btn-ghost btn-full"></button>
+        </div>
         <div id="map-toolbar" class="map-top-controls">
           <label
             id="filter-in-view-toggle"
@@ -743,6 +987,7 @@
           </div>
         </dl>
         <p id="detail-description" class="detail-description"></p>
+        <p id="detail-collections" class="detail-collections hidden"></p>
 
         <section class="tour-images">
           <h3 class="images-title" data-i18n="detail.photos"></h3>
@@ -773,6 +1018,18 @@
             id="btn-download-gpx"
             class="btn btn-secondary btn-full"
             data-i18n="detail.downloadGpx"
+          ></button>
+          <button
+            id="btn-collect-tour"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-i18n="collection.addTours"
+          ></button>
+          <button
+            id="btn-share-tour"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-i18n="share.picture"
           ></button>
           <button
             id="btn-delete-tour"
@@ -824,6 +1081,10 @@
           <p data-i18n-html="help.a9"></p>
           <h3 data-i18n="help.q7"></h3>
           <p data-i18n-html="help.a7"></p>
+          <div id="help-collections">
+            <h3 data-i18n="help.q10"></h3>
+            <p data-i18n-html="help.a10"></p>
+          </div>
           <h3 class="help-mobile" data-i18n="help.q8"></h3>
           <p class="help-mobile" data-i18n="help.a8"></p>
           <p class="help-privacy">
@@ -1058,6 +1319,32 @@
           ></button>
         </div>
       </div>
+      <div id="lightbox-memory" class="lightbox-memory hidden">
+        <button
+          id="btn-lightbox-star"
+          type="button"
+          class="lightbox-icon-btn"
+          aria-pressed="false"
+          data-i18n-aria-label="memory.star"
+          data-i18n-title="memory.star"
+        >
+          <svg aria-hidden="true">
+            <use id="lightbox-star-icon" href="icons.svg#star" />
+          </svg>
+        </button>
+        <button
+          id="btn-lightbox-cover"
+          type="button"
+          class="btn btn-secondary"
+          data-i18n="memory.useAsCover"
+        ></button>
+        <button
+          id="btn-lightbox-dismiss"
+          type="button"
+          class="btn btn-secondary"
+          data-i18n="memory.dismiss"
+        ></button>
+      </div>
       <div id="lightbox-navbar" class="lightbox-navbar">
         <button
           id="btn-lightbox-prev"
@@ -1111,6 +1398,219 @@
             class="btn btn-primary btn-full"
             data-i18n="edit.save"
           ></button>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="collection-picker-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="collection-picker-title"
+    >
+      <div class="modal">
+        <button
+          id="btn-close-collection-picker"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="collection-picker-title" class="profile-name"></h2>
+        <p id="collection-picker-count" class="collection-picker-count"></p>
+        <ul id="collection-picker-list" class="collection-picker-list"></ul>
+        <form id="collection-picker-new" class="upload-form">
+          <label class="field">
+            <span id="collection-picker-name-label"></span>
+            <input
+              id="collection-picker-name"
+              type="text"
+              maxlength="200"
+              pattern=".*\S.*"
+              autocomplete="off"
+              required
+            />
+          </label>
+          <button
+            id="btn-create-collection"
+            type="submit"
+            class="btn btn-primary btn-full"
+            data-i18n="collection.create"
+          ></button>
+        </form>
+        <p id="collection-picker-status" class="collection-save-status" role="status"></p>
+        <p id="collection-picker-error" class="upload-error hidden" role="alert"></p>
+      </div>
+    </div>
+
+    <div
+      id="collection-edit-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="collection-edit-title"
+    >
+      <div class="modal">
+        <button
+          id="btn-close-collection-edit"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="collection-edit-title" class="profile-name" data-i18n="collection.editTitle"></h2>
+        <form id="collection-edit-form" class="upload-form">
+          <label class="field">
+            <span data-i18n="edit.name"></span>
+            <input
+              id="collection-edit-name"
+              type="text"
+              maxlength="200"
+              pattern=".*\S.*"
+              autocomplete="off"
+              required
+            />
+          </label>
+          <label class="field">
+            <span data-i18n="edit.description"></span>
+            <textarea id="collection-edit-description" rows="4" maxlength="2000"></textarea>
+          </label>
+          <button
+            id="btn-save-collection-edit"
+            type="submit"
+            class="btn btn-primary btn-full"
+            data-i18n="edit.save"
+          ></button>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="tour-text-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tour-text-title"
+      aria-describedby="tour-text-about"
+    >
+      <div class="modal">
+        <button id="btn-close-tour-text" class="modal-close" data-i18n-aria-label="common.close">
+          ✕
+        </button>
+        <h2 id="tour-text-title" class="profile-name" data-i18n="collection.textTitle"></h2>
+        <p id="tour-text-about" class="collection-picker-count"></p>
+        <form id="tour-text-form" class="upload-form">
+          <label class="field">
+            <span data-i18n="collection.textHeading"></span>
+            <input id="tour-text-heading" type="text" maxlength="200" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span data-i18n="collection.text"></span>
+            <textarea id="tour-text-body" rows="5" maxlength="2000"></textarea>
+          </label>
+          <label class="field">
+            <span data-i18n="collection.quote"></span>
+            <textarea id="tour-text-quote" rows="2" maxlength="2000"></textarea>
+          </label>
+          <button
+            id="btn-save-tour-text"
+            type="submit"
+            class="btn btn-primary btn-full"
+            data-i18n="edit.save"
+          ></button>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="highlight-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="highlight-title"
+    >
+      <div class="modal highlight-picker">
+        <button id="btn-close-highlights" class="modal-close" data-i18n-aria-label="common.close">
+          ✕
+        </button>
+        <h2 id="highlight-title" class="profile-name" data-i18n="memory.highlights"></h2>
+        <p id="highlight-hint" class="collection-picker-count" data-i18n="memory.hint"></p>
+        <p id="highlight-none" class="hidden" data-i18n="memory.none"></p>
+        <p id="highlight-status" class="collection-save-status" role="status"></p>
+        <!-- Per tour a heading and its photos. -->
+        <div id="highlight-tours" class="highlight-tours"></div>
+      </div>
+    </div>
+
+    <div
+      id="share-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="share-title"
+    >
+      <div class="modal share-dialog">
+        <button id="btn-close-share" class="modal-close" data-i18n-aria-label="common.close">
+          ✕
+        </button>
+        <h2 id="share-title" class="profile-name" data-i18n="share.picture"></h2>
+        <div class="share-view">
+          <div class="share-frame">
+            <canvas
+              id="share-preview"
+              class="share-preview"
+              role="img"
+              data-i18n-aria-label="share.previewAria"
+            ></canvas>
+          </div>
+          <p id="share-status" class="planner-hint" role="status"></p>
+          <p id="share-error" class="upload-error hidden" role="alert"></p>
+        </div>
+        <form id="share-form" class="share-form">
+          <fieldset id="share-formats" class="share-choices">
+            <legend class="visually-hidden" data-i18n="share.format"></legend>
+            <div class="share-formats">
+              <label>
+                <input type="radio" name="share-format" value="story" checked />
+                <span data-i18n="share.formatStory"></span>
+              </label>
+              <label>
+                <input type="radio" name="share-format" value="post" />
+                <span data-i18n="share.formatPost"></span>
+              </label>
+              <label>
+                <input type="radio" name="share-format" value="square" />
+                <span data-i18n="share.formatSquare"></span>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset id="share-photo-choice" class="share-choices">
+            <legend class="visually-hidden" data-i18n="share.photo"></legend>
+            <!-- "No photo" first, then a radio for each. -->
+            <div id="share-photos" class="share-photos"></div>
+          </fieldset>
+          <fieldset id="share-figure-choice" class="share-choices">
+            <legend class="visually-hidden" data-i18n="share.figures"></legend>
+            <div id="share-figures" class="share-figures"></div>
+          </fieldset>
+          <div class="share-home">
+            <label class="planner-check">
+              <input
+                id="share-hide-home"
+                type="checkbox"
+                checked
+                aria-describedby="share-home-hint"
+              />
+              <span data-i18n="share.hideHome"></span>
+            </label>
+            <label id="share-home-radius-field">
+              <span class="visually-hidden" data-i18n="share.homeRadius"></span>
+              <select id="share-home-radius"></select>
+            </label>
+            <p id="share-home-hint" class="planner-hint" data-i18n="share.hideHomeHint"></p>
+          </div>
+          <button id="btn-share" type="submit" class="btn btn-primary btn-full"></button>
         </form>
       </div>
     </div>

@@ -9,6 +9,11 @@ export const state = {
   plans: [],
   plansLoaded: false,
   plansLoadFailed: false,
+  // As the API lists them: { id, name, tourIds, coverUrl?, updatedAt }, the newest change first.
+  collections: [],
+  collectionsLoadFailed: false,
+  // Also while a tour opened from it lies on top; '' without one.
+  openCollectionId: '',
   // View state only: neither stored nor in the URL.
   sidebarTab: DEFAULT_TAB,
   selectedTourId: null,
@@ -28,6 +33,8 @@ export const state = {
   page: 1,
   // The planner owns the map: tours and pins that finish loading meanwhile are not drawn.
   planning: false,
+  // What was tapped last and still loads (screens.js): it opens unless the rider goes on.
+  awaitedScreen: { name: '' },
   selectMode: false,
   // Checked in the done tab, drawn on the map; the planned tab's are not.
   selectedIds: new Set(),
