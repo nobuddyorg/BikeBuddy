@@ -26,9 +26,10 @@ const buttonsOf = (stop: Locator) => stop.getByRole('button');
 
 staticTest.use({ mockAccount: { tours: [], plans: [LONG] } });
 
-for (const { layout, viewport } of [
-  { layout: 'a low desktop window', viewport: { width: 1280, height: 600 } },
-  { layout: 'a phone', viewport: { width: 390, height: 844 } },
+// `centred` leaves the places used clear of the bar above the list and of the figures below it.
+for (const { layout, viewport, centred } of [
+  { layout: 'a low desktop window', viewport: { width: 1280, height: 600 }, centred: 7 },
+  { layout: 'a phone', viewport: { width: 390, height: 844 }, centred: 6 },
 ]) {
   staticTest.describe(`a long list of stops in ${layout}`, () => {
     staticTest.use({ viewport });
@@ -37,13 +38,13 @@ for (const { layout, viewport } of [
       const { locators } = on(page).planner;
       await page.goto('/');
       await on(page).plans.do.open(LONG.name);
-      await locators.stops.nth(7).scrollIntoViewIfNeeded();
+      await locators.stops.nth(centred).scrollIntoViewIfNeeded();
       const before = await boxOf(locators.stops.nth(6));
 
       await on(page).planner.do.moveStopUp(7);
 
       await expect(locators.stopPlaces.nth(6)).toHaveText('Village 8');
-      await expect(buttonsOf(locators.stops.nth(6)).first()).toBeFocused();
+      await expect(locators.stopMains.nth(6)).toBeFocused();
       expect((await boxOf(locators.stops.nth(6))).y).toBeCloseTo(before.y, 0);
 
       await on(page).planner.do.removeStop(7);
@@ -55,10 +56,54 @@ for (const { layout, viewport } of [
       await on(page).planner.do.removeStop(7);
       await expect(buttonsOf(locators.stops.nth(6)).last()).toBeFocused();
       await on(page).planner.do.moveStopUp(1);
-      await expect(buttonsOf(locators.stops.first())).toBeFocused();
+      await expect(locators.stopMains.first()).toBeFocused();
     });
   });
 }
+
+staticTest.describe('a long list of plans on a phone', () => {
+  const PLANS = Array.from({ length: 14 }, (_, index) =>
+    mockPlan({
+      id: `33333333-3333-4333-8333-${String(index).padStart(12, '0')}`,
+      name: `Ride ${index}`,
+    }),
+  );
+  staticTest.use({
+    viewport: { width: 390, height: 844 },
+    mockAccount: { tours: [], plans: PLANS },
+  });
+
+  staticTest('has the focus on the plan just closed, where it was', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).tabs.do.showPlanned();
+    const row = on(page).plans.locators.rows.last();
+    await row.scrollIntoViewIfNeeded();
+    const before = await boxOf(row);
+    await row.click();
+    await expect(on(page).planner()).toBeVisible();
+
+    await on(page).planner.do.close();
+
+    await expect(row).toBeFocused();
+    await expect.poll(async () => (await boxOf(row)).y).toBeCloseTo(before.y, 0);
+  });
+
+  staticTest('has a plan in view that its save moved to the top', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).tabs.do.showPlanned();
+    await on(page).plans.locators.rows.last().click();
+    await on(page).planner.do.setName('Renamed');
+    await on(page).planner.do.save();
+    await expect(on(page).planner.locators.title).toHaveText('Renamed');
+
+    await on(page).planner.do.close();
+
+    await expect(on(page).plans.row('Renamed')).toBeFocused();
+    // Only the step back in the history takes the page to where it stood.
+    await expect.poll(() => page.evaluate(() => history.state === null)).toBe(true);
+    await expect(on(page).plans.row('Renamed')).toBeInViewport({ ratio: 1 });
+  });
+});
 
 staticTest('the tenth stop is announced with the limit', async ({ on, page }) => {
   const { locators } = on(page).planner;

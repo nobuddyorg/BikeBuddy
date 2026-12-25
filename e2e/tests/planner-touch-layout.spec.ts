@@ -89,9 +89,9 @@ for (const { layout, viewport } of [
         locators.save.name,
       ];
 
-      // Close, new plan, search, 2 places, 3 on the stops, map centre, save, download, upload,
-      // ridden and delete; 2 checkboxes; 3 fields.
-      expect(controls).toHaveLength(14 + 2 + 3);
+      // Close, new plan, search, 2 places, 2 on each stop, map centre, reverse, save, download,
+      // save as new, upload, ridden and delete; 2 checkboxes; 3 fields.
+      expect(controls).toHaveLength(17 + 2 + 3);
       expect(await tooSmall(controls)).toEqual([]);
     });
 
@@ -112,6 +112,8 @@ for (const { layout, viewport } of [
       await page.goto('/');
       await on(page).plans.do.open(PLAN.name);
       await expect(locators.result.root).toBeVisible();
+      // Until scrolled to, the figures stand at the lower edge.
+      await locators.save.name.scrollIntoViewIfNeeded();
 
       const gaps = {
         'stops to settings': await gapBetween(locators.buttons.addMapCentre, locators.roundTrip),

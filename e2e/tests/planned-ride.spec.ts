@@ -76,6 +76,11 @@ staticTest(
     await openPlan(page, on);
 
     await on(page).planner.do.uploadRide();
+    await expect(upload.locators.planHint).toHaveText(
+      english['upload.replacesPlan'].replace('{name}', PLAN.name),
+    );
+    await expect(upload()).toHaveAccessibleDescription(/Swabian Alb/);
+    await on(page).a11y.check('upload of the ride of a plan');
     await expect(upload.locators.name).toHaveValue(PLAN.name);
     await upload.do.pickFile(RECORDING);
     await upload.do.submit();
@@ -119,6 +124,8 @@ staticTest(
 
     await on(page).main.do.openUpload();
     await expect(upload.locators.name).toHaveValue('');
+    await expect(upload.locators.planHint).toBeHidden();
+    await expect(upload()).toHaveAccessibleDescription('');
     await upload.do.pickFile(RECORDING);
     await upload.do.submit();
 

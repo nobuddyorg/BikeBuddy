@@ -100,6 +100,8 @@ staticTest.describe('BikeBuddy static UI', () => {
   staticTest('upload modal opens, rejects a non-GPX file, and closes', async ({ on, page }) => {
     await on(page).main.do.openUpload();
     await expect(on(page).modal.upload()).toBeVisible();
+    // The file first, and no keyboard over it on a phone.
+    await expect(on(page).modal.upload.locators.dropzone).toBeFocused();
 
     await on(page).modal.upload.do.pickFile({
       name: 'notes.txt',

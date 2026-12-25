@@ -1,3 +1,4 @@
+import { boxOf } from '../geometry';
 import { expect, mockPhoto, mockTour, staticTest } from '../fixtures/api-mocks';
 
 // The full-stack photo-pins spec runs at desktop width only; the toggle must work on a phone too.
@@ -34,5 +35,10 @@ staticTest('toggle is visible and reveals pins on the mobile map view', async ({
   await expect(on(page).map.locators.pins.toggle).toBeVisible();
   await on(page).map.do.showPins();
   await expect(on(page).map.locators.pins.markers).toHaveCount(2);
+  const [one, other] = await Promise.all(
+    [0, 1].map((index) => boxOf(on(page).map.locators.pins.markers.nth(index))),
+  );
+  // Side by side, neither photo covers the other.
+  expect(Math.abs(one.x - other.x)).toBeGreaterThanOrEqual(one.width);
   await on(page).a11y.check('mobile map with photo pins');
 });

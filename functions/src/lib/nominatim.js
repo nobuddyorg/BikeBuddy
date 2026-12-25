@@ -3,7 +3,13 @@
 
 const { setTimeout } = require('node:timers/promises');
 
-const { toHits, lacksSettlement, atTownHall, toPlaces } = require('./nominatimPlaces');
+const {
+  toHits,
+  toSearchHits,
+  lacksSettlement,
+  atTownHall,
+  toPlaces,
+} = require('./nominatimPlaces');
 
 const REQUEST_TIMEOUT_MS = 5000;
 // Nominatim's usage policy: at most one request a second, and answers are kept.
@@ -59,6 +65,7 @@ const searchPath = ({ text, near, language }) =>
     q: text.replace(/\s+/g, ' '),
     limit: String(SEARCH_LIMIT),
     extratags: '1',
+    namedetails: '1',
     'accept-language': language,
     ...(near && { viewbox: viewboxAround(roundedTo(NEAR_DECIMALS, near)) }),
   });
@@ -181,7 +188,7 @@ function createNominatimClient({
   /** @param {TextSearch} search */
   const searchPlaces = (search) =>
     placesFrom(searchPath({ ...search, text: search.text.toLowerCase() }), async () =>
-      settled(await ask(searchPath(search), toHits)),
+      settled(await ask(searchPath(search), toSearchHits)),
     );
 
   /** @param {PositionLookup} lookup */
@@ -192,7 +199,7 @@ function createNominatimClient({
       isFinal: true,
     }));
     // The stop stays where the rider put it; only its name is Nominatim's.
-    return places.map((place) => ({ ...place, ...lookup.at }));
+    return places.map(({ name, detail }) => ({ name, detail, ...lookup.at }));
   }
 
   /** @type {FindPlaces} */

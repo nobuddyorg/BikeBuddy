@@ -1,39 +1,44 @@
-import {
-  MAX_STOPS,
-  addStop,
-  removeStop,
-  replaceStop,
-  moveStopUp,
-  canPreferCurves,
-  stopLabel,
-  stopPlace,
-  nameStop,
-} from '../lib/planner.js';
 import { debounce } from '../lib/debounce.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
-import { map, isMobileLayout, refreshMapSize } from './map.js';
-import { clearRouteLayer, renderSelectedToursRoutes, toursAfterPlanning } from './routes.js';
+import { TOURS_LOADED, whenAnnounced } from './events.js';
+import { map, isMobileLayout, refreshMapSize, showsInitialView } from './map.js';
+import {
+  clearRouteLayer,
+  fitAllTours,
+  loadMapData,
+  renderSelectedToursRoutes,
+  toursAfterPlanning,
+} from './routes.js';
 import { clearPins } from './pins.js';
 import { selectTour } from './tourPanel.js';
-import { openLayers, pushLayer, releaseLayer } from './router.js';
+import { openLayers, pushLayer, releaseLayer, whenHistorySettled } from './router.js';
 import { currentOpenModal } from './modal.js';
-import { drawStops, showPoints, drawPlannedRoute, clearPlannerMap, toStop } from './plannerMap.js';
-import { focusStop, renderStopRows, showStopPlaces } from './plannerStops.js';
+import { showPoints, drawPlannedRoute, fadePlannedRoute, clearPlannerMap } from './plannerMap.js';
+import {
+  currentStops,
+  curvesOffered,
+  endSelection,
+  forgetStopNames,
+  leaveStops,
+  nameStops,
+  renderStops,
+  setupStopEditing,
+  stopPoints,
+  takeStops,
+  tapMap,
+} from './plannerEditing.js';
 import { showFigures, showProblem } from './plannerResult.js';
 import { fetchPlan, requestRoute } from './plannerRequests.js';
-import {
-  setupPlannerSearch,
-  setSearchEnabled,
-  clearSearch,
-  focusAfterPick,
-} from './plannerSearch.js';
+import { clearSearch } from './plannerSearch.js';
 import {
   setupPlannerSave,
   renderSaveControls,
   showSavedPlan,
   isSaved,
+  savedPlanId,
+  hasChangesTo,
   isUnsaved,
   mayDropPlan,
   saveState,
@@ -47,14 +52,12 @@ import {
   resetSettings,
   setupPlannerSettings,
 } from './plannerSettings.js';
-import { createStopNaming } from './stopNames.js';
 
 const t = i18n.t;
 
 // Long enough to place or drag a few stops before the shared routing server is asked.
 const PLAN_DELAY_MS = 600;
 
-let stops = [];
 let route = null;
 // Counts every change to the wish: an answer to an older one is dropped.
 let revision = 0;
@@ -64,21 +67,12 @@ let calculating = false;
 let openingPlanId = '';
 let showToursAgain = renderSelectedToursRoutes;
 
-const isFull = () => stops.length === MAX_STOPS;
-const curvesOffered = () => canPreferCurves(stops.length);
-const draft = () => ({ stops, route, ...plannerSettings() });
-const stopPoints = () => stops.map(({ lat, lon }) => [lat, lon]);
-const labelOf = (index) =>
-  stopLabel({ index, count: stops.length, roundTrip: plannerSettings().roundTrip });
-
-function labelText(index) {
-  const { key, params } = labelOf(index);
-  return t(key, params);
-}
+const draft = () => ({ stops: currentStops(), route, ...plannerSettings() });
 
 function showRoute(planned) {
   route = planned;
-  drawPlannedRoute(planned?.points ?? []);
+  if (calculating) fadePlannedRoute();
+  else drawPlannedRoute(planned?.points ?? []);
   showFigures({ route, calculating });
   renderSaveControls();
 }
@@ -90,7 +84,7 @@ const plan = debounce(async () => {
   awaitingAnswer = true;
   const { curvy, motorwayKm, roundTrip } = plannerSettings();
   const { answer: planned = null, problem = '' } = await requestRoute({
-    stops: stops.map(({ lat, lon }) => ({ lat, lon })),
+    stops: currentStops().map(({ lat, lon }) => ({ lat, lon })),
     motorwayKm,
     curvy: curvesOffered() && curvy,
     roundTrip,
@@ -107,86 +101,16 @@ const plan = debounce(async () => {
 
 function wishChanged() {
   revision += 1;
-  calculating = stops.length >= 2;
+  calculating = currentStops().length >= 2;
   showProblem('');
   showRoute(null);
   plan();
 }
 
-function renderStops() {
-  renderStopRows({
-    stops: stops.map((stop, index) => ({ stop, label: labelText(index) })),
-    onMoveUp: (index) => changeStops(moveStopUp(stops, index)),
-    onRemove: (index) => changeStops(removeStop(stops, index)),
-  });
-  drawStops(
-    stops.map((stop, index) => ({ stop, label: labelOf(index) })),
-    (index, stop) => changeStops(replaceStop(stops, { index, stop })),
-  );
-  dom.setVisible(dom.plannerFull, isFull());
-  dom.plannerAddCentreButton.disabled = isFull();
-  setSearchEnabled(!isFull());
-  dom.setVisible(dom.plannerHint, stops.length < 2);
-  dom.plannerCurvyInput.disabled = !curvesOffered();
-  dom.setVisible(dom.plannerCurvyHint, !curvesOffered());
-  dom.plannerCurvyInput.setAttribute(
-    'aria-describedby',
-    curvesOffered() ? '' : dom.plannerCurvyHint.id,
-  );
-}
-
-function changeStops(changed) {
-  if (changed === stops) return;
-  stops = changed;
-  dom.plannerStopStatus.textContent = '';
-  renderStops();
-  wishChanged();
-  stopNaming.nameNext();
-}
-
-const stopNaming = createStopNaming({
-  currentStops: () => (state.planning ? stops : []),
-  onNamed: (named) => {
-    stops = nameStop(stops, named);
-    if (!state.planning) return;
-    showStopPlaces(stops);
-    renderSaveControls();
-  },
-});
-
-// Only for a screen reader: the new row is out of its sight.
-function announceStop(index) {
-  const place = stopPlace(stops[index], i18n.intlLocale());
-  const added = t('planner.stopAdded', { place, stop: labelText(index) });
-  dom.plannerStopStatus.textContent = isFull() ? `${added} ${t('planner.full')}` : added;
-}
-
-function appendStop(stop) {
-  if (isFull()) return;
-  changeStops(addStop(stops, stop));
-  announceStop(stops.length - 1);
-}
-
-const addStopAt = (position) => appendStop(toStop(position));
-const addClickedStop = (event) => addStopAt(event.latlng);
-
-function addMapCentre() {
-  addStopAt(map.getCenter());
-  // The tenth stop disables the button that had the focus.
-  if (isFull()) focusStop(stops.length - 1);
-}
-
-function addPlace({ lat, lon, name }) {
-  appendStop({ lat, lon, name });
-  clearSearch();
-  focusAfterPick();
-  showPoints(stopPoints());
-}
-
 // A route from before is drawn as it was; only a missing one costs a request.
 function renderPlan() {
   renderStops();
-  stopNaming.nameNext();
+  nameStops();
   if (!route) {
     wishChanged();
     return;
@@ -194,6 +118,27 @@ function renderPlan() {
   calculating = false;
   showProblem('');
   showRoute(route);
+}
+
+/** Answers the way back to the answer, or the search for one, that is there now. */
+function rememberAnswer() {
+  const before = { route, revision, calculating, problem: dom.plannerError.textContent };
+  return () => {
+    ({ revision, calculating } = before);
+    renderStops();
+    nameStops();
+    showProblem(before.problem);
+    showRoute(before.route);
+    plan();
+  };
+}
+
+/** A new plan starts among the rider's tours, which is also where a search then looks first. */
+async function showOwnRegion() {
+  const isUnplaced = () => state.planning && currentStops().length === 0 && showsInitialView();
+  if (!isUnplaced()) return;
+  await loadMapData();
+  if (isUnplaced()) fitAllTours();
 }
 
 function openPlanner() {
@@ -205,18 +150,19 @@ function openPlanner() {
   clearPins();
   dom.appLayout.classList.add('planning');
   dom.showElement(dom.plannerPanel);
-  // Two quick taps are two stops, not a zoom.
+  // tapMap zooms itself, as it has a stop to take back.
   map.doubleClickZoom.disable();
-  map.on('click', addClickedStop);
+  map.on('click', tapMap);
   refreshMapSize();
   renderPlan();
   pushLayer(closePlanner);
   dom.plannerTitle.focus();
+  showOwnRegion();
 }
 
 function dropPlan() {
   revision += 1;
-  stops = [];
+  takeStops([]);
   route = null;
   resetSettings();
   showSavedPlan(null);
@@ -224,7 +170,8 @@ function dropPlan() {
 
 function takePlan(plan, stored = plan) {
   revision += 1;
-  stops = plan.stops;
+  clearPlannerMap();
+  takeStops(plan.stops);
   route = plan.route ?? null;
   showSettings(plan);
   showSavedPlan(plan, stored);
@@ -237,8 +184,12 @@ async function startNewPlan() {
   dom.plannerTitle.focus();
 }
 
-/** Opens a saved plan with its stored route, so it costs no route request. */
+/** Opens a saved plan with its stored route, so it costs no route request; one half changed goes on. */
 export async function openPlan(planId) {
+  if (hasChangesTo(planId)) {
+    openPlanner();
+    return;
+  }
   if (!(await mayDropPlan())) return;
   openingPlanId = planId;
   const layersBefore = openLayers();
@@ -284,8 +235,9 @@ export function resumeKeptDraft() {
 
 function stopPlanning() {
   state.planning = false;
+  leaveStops();
   revision += 1;
-  map.off('click', addClickedStop);
+  map.off('click', tapMap);
   map.doubleClickZoom.enable();
   clearPlannerMap();
   clearSearch();
@@ -299,36 +251,47 @@ function stopPlanning() {
 // left without stops; any other plan stays for its rider to go on with.
 function keepOnlyUnsaved() {
   if (!state.planning) {
-    if (!state.user || stops.length === 0 || (isSaved() && !isUnsaved())) dropPlan();
-    dom.planRouteButton.textContent = t(stops.length > 0 ? 'planner.resume' : 'planner.open');
+    if (!state.user || currentStops().length === 0 || (isSaved() && !isUnsaved())) dropPlan();
+    dom.planRouteButton.textContent = t(
+      currentStops().length > 0 ? 'planner.resume' : 'planner.open',
+    );
   }
   keepDraftIfHidden(unsavedDraft);
+}
+
+// A save moves a plan up the list, while a phone's page goes back to where it stood, but only later.
+async function focusPlanRow(planId) {
+  dom.focusTourRow(planId);
+  await whenHistorySettled();
+  requestAnimationFrame(() => document.activeElement.scrollIntoView({ block: 'nearest' }));
 }
 
 // Back closes it through here too.
 function closePlanner() {
   if (!state.planning) return;
   if (!state.user) keepUnsavedDraft();
+  const planId = savedPlanId();
   stopPlanning();
   keepOnlyUnsaved();
   if (state.selectedTourId) {
     selectTour(state.selectedTourId);
     return;
   }
-  dom.planRouteButton.focus();
+  if (planId) focusPlanRow(planId);
+  else dom.planRouteButton.focus();
   // The phone's map is off-screen again and loads its routes when it opens (#580).
   if (!isMobileLayout()) showToursAgain();
 }
 
-// Escape empties the search first.
+// Escape empties the search first, then lets go of the selected stop.
 export function escapePlanner() {
-  if (!clearSearch()) closePlanner();
+  if (!clearSearch() && !endSelection()) closePlanner();
 }
 
 function forgetPlan() {
   openingPlanId = '';
   dropPlan();
-  stopNaming.forget();
+  forgetStopNames();
   if (state.planning) stopPlanning();
   keepOnlyUnsaved();
 }
@@ -366,11 +329,17 @@ export function setupPlanner() {
     onSaved: keepOnlyUnsaved,
     leavePlan,
   });
-  setupPlannerSearch({ onPick: addPlace });
+  setupStopEditing({
+    changed: wishChanged,
+    named: renderSaveControls,
+    route: () => route,
+    rememberAnswer,
+  });
   keepDraftWhileAway(unsavedDraft);
+  // The planner can be open before a cold backend has answered with the tours.
+  whenAnnounced(TOURS_LOADED, showOwnRegion);
   dom.planRouteButton.addEventListener('click', openPlanner);
   dom.closePlannerButton.addEventListener('click', closePlanner);
-  dom.plannerAddCentreButton.addEventListener('click', addMapCentre);
   dom.newPlanButton.addEventListener('click', startNewPlan);
   dom.plannerRetryButton.addEventListener('click', () => {
     dom.plannerTitle.focus();

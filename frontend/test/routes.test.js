@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { hasNoPoints, routePointSets, segmentsOf, selectionKey } from '../src/lib/routes.js';
+import {
+  hasNoPoints,
+  routePointSets,
+  segmentsOf,
+  selectionKey,
+  tourOfPoints,
+} from '../src/lib/routes.js';
 
 describe('routePointSets', () => {
   it('keeps one point list per tour, empty when not loaded', () => {
@@ -37,6 +43,33 @@ describe('routePointSets', () => {
     expect(routePointSets([tour])[0]).toBe(first);
     tour.heatmapData = [[1, 1]];
     expect(routePointSets([tour])[0]).not.toBe(first);
+  });
+});
+
+describe('tourOfPoints', () => {
+  it('finds the tour any of the drawn point sets belongs to', () => {
+    const other = { id: 'other', heatmapData: [[1, 1]] };
+    const twoRides = {
+      id: 'two',
+      heatmapData: [
+        [1, 1],
+        [2, 2],
+      ],
+      segmentStarts: [1],
+    };
+    const [first, second] = routePointSets([twoRides]);
+
+    expect(tourOfPoints([other, twoRides], first)).toBe(twoRides);
+    expect(tourOfPoints([other, twoRides], second)).toBe(twoRides);
+    expect(tourOfPoints([other], first)).toBeUndefined();
+  });
+
+  it('still knows the drawn points after the tour got its track again', () => {
+    const tour = { id: 'refetched', heatmapData: [[1, 1]] };
+    const [drawn] = routePointSets([tour]);
+    tour.heatmapData = [[1, 1]];
+
+    expect(tourOfPoints([tour], drawn)).toBe(tour);
   });
 });
 

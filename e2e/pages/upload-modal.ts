@@ -21,6 +21,8 @@ interface UploadModal {
   };
   /** Raw locators. */
   locators: {
+    /** Says that the ride replaces its plan, when it is uploaded for one. */
+    planHint: Locator;
     name: Locator;
     description: Locator;
     file: Locator;
@@ -30,6 +32,8 @@ interface UploadModal {
     /** One row per file of a batch, each with its own status. */
     batchRows: Locator;
     error: Locator;
+    /** How far the upload of a single file is. */
+    progress: Locator;
     buttons: {
       submit: Locator;
       close: Locator;
@@ -40,6 +44,7 @@ interface UploadModal {
 export function initUploadModal(page: Page): UploadModal {
   const root = page.locator('#upload-modal');
   const locators = {
+    planHint: page.locator('#upload-plan-hint'),
     name: page.locator('#upload-name'),
     description: page.locator('#upload-description'),
     file: page.locator('#upload-file'),
@@ -47,6 +52,7 @@ export function initUploadModal(page: Page): UploadModal {
     dropzoneFilename: page.locator('#dropzone-filename'),
     batchRows: page.locator('#upload-batch').getByTestId('upload-batch-row'),
     error: page.locator('#upload-error'),
+    progress: page.locator('#upload-progress'),
     buttons: {
       submit: page.locator('#btn-submit-upload'),
       close: page.locator('#btn-close-upload'),

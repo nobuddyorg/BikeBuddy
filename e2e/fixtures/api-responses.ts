@@ -45,6 +45,7 @@ interface PlannedRoute {
 interface FoundPlace {
   name: string;
   detail: string;
+  kind?: 'castle' | 'mountain' | 'pass' | 'viewpoint';
   lat: number;
   lon: number;
 }
@@ -62,9 +63,9 @@ export interface MockPlan {
   updatedAt: string;
 }
 
-// A 1x1 transparent PNG: a pin or thumbnail only needs a loadable src.
+// A 3x1 transparent PNG: wide like a photo, so what shows it as a square has to crop it.
 const PIXEL_PNG =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAABCAQAAACx6dw/AAAAC0lEQVR42mNgAAMAAAcAASEi2xMAAAAASUVORK5CYII=';
 
 export const DEV_USER = {
   id: 'local-dev-user',
@@ -178,6 +179,21 @@ export const FOUND_PLACES: FoundPlace[] = [
     lon: 7.9221,
   },
 ];
+
+/** Its name in the rider's language, its local one in the detail. */
+export const FOUND_CASTLE: FoundPlace = {
+  name: 'Hohkönigsburg, Orschweiler',
+  detail: 'Château du Haut-Kœnigsbourg, Unterelsass, Groß-Osten, Frankreich',
+  kind: 'castle',
+  lat: 48.2494,
+  lon: 7.3439,
+};
+export const FOUND_STREET: FoundPlace = {
+  name: 'Rue du Haut-Kœnigsbourg, Colmar',
+  detail: 'Oberelsass, Groß-Osten, Frankreich',
+  lat: 48.0866,
+  lon: 7.3616,
+};
 
 export const placesAnswer = (places: FoundPlace[]) => ({ places });
 

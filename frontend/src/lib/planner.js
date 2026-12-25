@@ -5,18 +5,32 @@ export const MAX_STOPS = 10;
 
 /** @typedef {{ lat: number, lon: number, name?: string }} Stop */
 
-/** @param {Stop[]} stops @param {Stop} stop */
-export const addStop = (stops, stop) => (stops.length < MAX_STOPS ? [...stops, stop] : stops);
-
 /** @param {Stop[]} stops @param {number} index */
 export const removeStop = (stops, index) => stops.filter((_, position) => position !== index);
 
 /** @param {Stop[]} stops @param {{ index: number, stop: Stop }} change */
 export const replaceStop = (stops, { index, stop }) => stops.with(index, stop);
 
-/** Swaps a stop with the one before it. @param {Stop[]} stops @param {number} index */
-export const moveStopUp = (stops, index) =>
-  index === 0 ? stops : stops.with(index, stops[index - 1]).with(index - 1, stops[index]);
+/**
+ * Takes an entry out and puts it in again at another place, the others closing up.
+ *
+ * @template Entry
+ * @param {Entry[]} stops
+ * @param {{ from: number, to: number }} move
+ */
+export const moveStop = (stops, { from, to }) =>
+  from === to ? stops : stops.toSpliced(from, 1).toSpliced(to, 0, stops[from]);
+
+/** @param {Stop[]} stops @param {{ index: number, stop: Stop }} addition */
+export const insertStop = (stops, { index, stop }) =>
+  stops.length < MAX_STOPS ? stops.toSpliced(index, 0, stop) : stops;
+
+/** The other way round; a round trip keeps its start. @param {{ stops: Stop[], roundTrip: boolean }} plan */
+export const reverseStops = ({ stops, roundTrip }) =>
+  roundTrip ? [...stops.slice(0, 1), ...stops.slice(1).toReversed()] : stops.toReversed();
+
+/** A round trip to a single place is the same either way. @param {{ count: number, roundTrip: boolean }} plan */
+export const canReverse = ({ count, roundTrip }) => count >= (roundTrip ? 3 : 2);
 
 /** @param {Stop[]} stops */
 export const unnamedStops = (stops) => stops.filter(({ name }) => !name);

@@ -5,14 +5,17 @@ import { state } from './state.js';
 import { map, mapBoundsPlain } from './map.js';
 import { setVisible, pinToggle } from './dom.js';
 import { openLightbox } from './lightbox.js';
+import { toast } from './toast.js';
 
 const t = i18n.t;
 const L = window.L;
 
-const PIN_GROUP_THRESHOLD_PX = 24;
-const PIN_FAN_RADIUS_PX = 16;
+const PIN_GROUP_THRESHOLD_PX = 34;
+const PIN_FAN_RADIUS_PX = 23;
 const PIN_MIN_ZOOM = 7;
-const PIN_SIZE_PX = 28;
+const PIN_SIZE_PX = 40;
+// The height .photo-pin::after shows below the photo.
+const PIN_POINTER_PX = 8;
 // Pins just off-screen are placed too, so a short pan shows them before the next render (#580).
 const PIN_VIEW_MARGIN = 0.25;
 
@@ -32,8 +35,8 @@ function photoPinIcon({ thumbUrl, url }) {
   return L.divIcon({
     className: 'photo-pin',
     html: image,
-    iconSize: [PIN_SIZE_PX, PIN_SIZE_PX],
-    iconAnchor: [PIN_SIZE_PX / 2, PIN_SIZE_PX / 2],
+    iconSize: [PIN_SIZE_PX, PIN_SIZE_PX + PIN_POINTER_PX],
+    iconAnchor: [PIN_SIZE_PX / 2, PIN_SIZE_PX + PIN_POINTER_PX],
   });
 }
 
@@ -64,7 +67,10 @@ function createPinMarker(photo, position) {
 // Grouped in screen pixels, so pins separate and re-collapse as the user zooms.
 function pinPositions(photos) {
   const zoom = map.getZoom();
-  const points = photos.map((photo) => ({ ...map.project([photo.lat, photo.lon], zoom), photo }));
+  const points = photos.map((photo) => ({
+    ...map.project([photo.lat, photo.lon], zoom),
+    photo,
+  }));
   return groupByProximity(points, PIN_GROUP_THRESHOLD_PX).flatMap((group) => {
     const offsets = fanOffsets(group.length, PIN_FAN_RADIUS_PX);
     return group.map((point, index) => {
@@ -75,6 +81,11 @@ function pinPositions(photos) {
       };
     });
   });
+}
+
+/** Without a word, a switch that shows nothing looks broken. */
+export function explainHiddenPins() {
+  if (state.showPins && map.getZoom() < PIN_MIN_ZOOM) toast(t('toast.pinsZoomIn'));
 }
 
 // Below PIN_MIN_ZOOM unrelated tours' photos crowd into one fan, so pins are hidden.

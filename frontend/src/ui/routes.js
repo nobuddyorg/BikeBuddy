@@ -1,5 +1,5 @@
 import { queueMapDataLoads } from '../lib/mapData.js';
-import { hasNoPoints, routePointSets, selectionKey } from '../lib/routes.js';
+import { hasNoPoints, routePointSets, selectionKey, tourOfPoints } from '../lib/routes.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
 import { isMobileLayout, listFollowsMap, map, rememberCamera, whenCameraFree } from './map.js';
@@ -21,6 +21,9 @@ const L = window.L;
 export const ALL_TOURS_PADDING_PX = 40;
 export const SINGLE_TOUR_PADDING_PX = 60;
 
+// How long a second tap may follow the first.
+const DOUBLE_TAP_MS = 300;
+
 const ensureMapData = queueMapDataLoads();
 
 // One line per point set while it is drawn, so a render adds and removes only what changed (#580).
@@ -35,6 +38,34 @@ export function clearRouteLayer() {
   map.getContainer().dataset.routeLines = '0';
 }
 
+// Leaflet reports the topmost line within the tolerance, and another may lie closer.
+function nearestPoints(layerPoint) {
+  const distances = [...drawnLines].map(([points, line]) => ({
+    points,
+    distance: line.closestLayerPoint(layerPoint)?.distance ?? Infinity,
+  }));
+  return distances.reduce((nearest, other) =>
+    other.distance <= nearest.distance ? other : nearest,
+  ).points;
+}
+
+let tapTimer;
+
+// Waits for a second tap: a double tap zooms, on a line as beside it.
+function announceTappedTour({ layerPoint }) {
+  const tour = tourOfPoints(state.tours, nearestPoints(layerPoint));
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => {
+    if (tour && tour.id !== state.selectedTourId) map.fire('routetap', { tourId: tour.id });
+  }, DOUBLE_TAP_MS);
+}
+map.on('dblclick', () => clearTimeout(tapTimer));
+
+/** `open` gets the id of the tour whose line was tapped, unless that tour is open already. */
+export function whenRouteTapped(open) {
+  map.on('routetap', ({ tourId }) => open(tourId));
+}
+
 function drawRoutes(pointSets) {
   const wanted = new Set(pointSets.filter((points) => points.length > 1));
   if (!state.routeLayer) state.routeLayer = L.layerGroup().addTo(map);
@@ -45,7 +76,7 @@ function drawRoutes(pointSets) {
   }
   for (const points of wanted) {
     if (drawnLines.has(points)) continue;
-    const line = L.polyline(points, { ...state.lineStyle, interactive: false });
+    const line = L.polyline(points, state.lineStyle).on('click', announceTappedTour);
     drawnLines.set(points, line);
     state.routeLayer.addLayer(line);
   }
@@ -67,6 +98,9 @@ export function fitToPoints(pointSets, paddingPx) {
     map.fitBounds(L.latLngBounds(allPoints), { padding: [paddingPx, paddingPx], ...moveOptions });
   });
 }
+
+/** Moves the map to all tours whose points have been loaded. */
+export const fitAllTours = () => fitToPoints(routePointSets(state.tours), ALL_TOURS_PADDING_PX);
 
 export function renderRoutes(pointSets, paddingPx) {
   if (state.planning) return;
@@ -92,14 +126,20 @@ export async function loadMapData(pendingMapResponse) {
   }
 }
 
+// The map shows that tour by now, and must not leave it for others.
+const isTourOpenedSince = (openBefore) =>
+  state.selectedTourId !== null && state.selectedTourId !== openBefore;
+
 async function loadAllPointSets(pendingMapResponse) {
   const openBefore = state.selectedTourId;
   showElement(mapLoadingOverlay);
   const loaded = await loadMapData(pendingMapResponse);
   hideElement(mapLoadingOverlay);
-  // The map shows that tour by now, and must not leave it for the overview.
-  const tourOpened = state.selectedTourId !== null && state.selectedTourId !== openBefore;
-  return { pointSets: routePointSets(state.tours), loaded, tourOpened };
+  return {
+    pointSets: routePointSets(state.tours),
+    loaded,
+    tourOpened: isTourOpenedSince(openBefore),
+  };
 }
 
 function showOverlays({ pointSets, loaded }) {
@@ -135,9 +175,11 @@ async function showSelectedTours({ showAll, showPointSets }) {
     if (state.selectedIds.size !== 0) await showSelectedTours({ showAll, showPointSets });
     return;
   }
+  const openBefore = state.selectedTourId;
   const requested = selectionKey(state.selectedIds);
   const loaded = await loadMapData();
-  if (state.planning || selectionKey(state.selectedIds) !== requested) return;
+  if (state.planning || isTourOpenedSince(openBefore)) return;
+  if (selectionKey(state.selectedIds) !== requested) return;
   const pointSets = routePointSets(state.tours.filter((tour) => state.selectedIds.has(tour.id)));
   showPointSets(pointSets);
   showOverlays({ pointSets, loaded });

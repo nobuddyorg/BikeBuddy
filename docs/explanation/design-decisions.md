@@ -72,7 +72,10 @@ A failed refresh keeps serving the last good copy for up to a day (#571). See th
 
 `users` is partitioned by `/id`, `tours`, `tracks` and `plans` by `/userId`, so
 a user's tours, their tracks and their plans live in one partition each (no
-cross-partition queries).
+cross-partition queries). `collections` and `collectionRoutes`, for groups of
+tours and multi-day trips, are partitioned the same way. They are created a
+release before the code that names them: deleting an account purges every
+container it names, so it would fail while one of them is missing.
 A tour's points (`heatmapData`) are the large part, so they live apart from the
 tour, in the `tracks` container under the tour's id (#615): every query over the
 tours reads small documents, and only the detail view (one point read) and the
@@ -266,9 +269,21 @@ which the number of tours per rider bounds.
   filter is on: its list follows the map, so a refit would change the list the
   rider is ticking in. For the same reason closing the planner then brings back
   the view from before planning.
-- Routes draw on one canvas (`preferCanvas`), not an SVG path per tour that is
+- Routes draw on one canvas, not an SVG path per tour that is
   re-projected on every zoom. Pin thumbnails load lazily, and pins are grouped
   on a grid, so a zoom compares each pin only with its neighbours (#580).
+- A tap on a line, or up to 10 px beside it, opens its tour. Leaflet looks for
+  the line under the pointer at most every 32 ms: with 400 tours at the map's
+  budget of 100,000 points a pointer move costs 0.3 to 0.9 ms instead of 0.2,
+  2 to 7 instead of 1 to 1.5 with the CPU slowed six times. It reports the topmost
+  line; the tap takes the nearest, as rides from one home run close together. It
+  waits 0.3 s for a second tap, as a double tap on a line still only zooms.
+  While planning, no other tour's line is drawn, so a tap there adds a stop.
+- Search folds each character to one other (accents to the base letter, `_` and
+  `-` to a space), so a highlight needs no map of positions. That leaves out ß
+  and ae/oe/ue, which change the length. A query matches as one run or by all of
+  its words, over name and description together; letters scattered over a name
+  rank last.
 - A render keeps the lines of the tracks it drew before and only adds or
   removes the rest: each track's segments are kept per points array, which a
   refetch replaces. The in-view list drops a tour wholly outside the view by
@@ -368,6 +383,9 @@ downloads as GPX and can be saved as a plan.
   published to end users to announce themselves in its GitHub Discussions and
   to send `X-Client-Id`; `ROUTING_CLIENT_ID` in `infrastructure/functions.tf`
   does the latter, and a fork must put its own site there.
+- **Why at most 10 stops.** The server refuses more in one request ("Exceeded
+  max locations: 10"), and splitting a ride into several would work around the
+  limit of a service we use for free.
 - **Why our API calls it, not the browser.** FOSSGIS sees neither the rider's
   IP address nor their account, only signed-in riders can use it, and the pace
   and the per-rider limit below can be enforced. The CSP needs no new host
@@ -422,8 +440,41 @@ downloads as GPX and can be saved as a plan.
   to fix (`400 errors.routeNotFound`); any other refusal is logged as an outage.
   A request without any answer is given up in the browser after a minute, as the
   plan can neither be saved nor be calculated anew until it ends.
+- **The figures are one sticky line**, in the place of "Looking for a route" and
+  of the error, not a block after the settings: what a change costs is the
+  reason for making it, and on a phone that block was always out of view. The
+  sentence about the motorway limit would take the line two more rows there, so
+  it stands below, and in the line the kilometres turn red.
+- **The old line stays on the map, pale, while a route is calculated**, as it is
+  the guide for the next stop. It is a drawing only: nothing saves, exports or
+  sorts a stop in by a route the plan no longer has.
+- **A double tap zooms** (`tapMap` in `ui/plannerEditing.js`). The first tap adds
+  its stop at once, as waiting for a second one would delay every stop; the
+  second takes it back, before the 600 ms are over that a route request waits. A
+  search that was running goes on, so zooming in meanwhile costs no request.
+- **An empty planner opens on the rider's tours**, whose map data a phone
+  otherwise loads with its map: a place search prefers what is near the map's
+  centre.
 - **The GPX** holds a track, not a `<rte>`, so a satnav follows the line instead
   of calculating a route of its own.
+
+### The list of stops
+
+- **Pointer events, no library** (`ui/plannerStopDrag.js`). Browsers' own drag
+  and drop does not work with a finger. The rows stay in the DOM's order until
+  the release and only move by `transform`, so nothing that arrives meanwhile
+  meets a half-changed list. Only the grip has `touch-action: none`: a finger
+  on the rest of the row scrolls the page.
+- **Without dragging** (WCAG 2.5.7), a tap selects a stop. The arrows for it
+  stand above the list, not in the row, which would take them away from under
+  the finger with every step. The same bar replaces the stop: whatever place is
+  found or tapped next takes its place in the list.
+- **A new stop is the destination**, unless the tap is on the route: then it goes
+  between the two stops it lies between (`lib/routeSection.js`). A place found
+  by search is never sorted in by a guess at the best order; it is one drag away.
+- **Undo** covers what a slip can lose: a stop removed, replaced, or dragged off
+  by its pin. A changed order is dragged back. The notices go away with the plan
+  they belong to.
 
 ### Saved plans
 
@@ -451,6 +502,10 @@ downloads as GPX and can be saved as a plan.
   done tab is named after the rides where "done" alone would mislead: "Ridden" in English, where "Done"
   reads as a button; "Completati" and "Concluídos", as "Fatti" and "Feitos" also
   mean facts and deeds; "Erledigt" in German, as "Gefahren" also means dangers.
+- **A suggested name follows the stops** (`ui/plannerName.js`), as a plan saved
+  without a name would otherwise be called the wrong way round once it is reversed.
+  A name the rider typed stays, and so does that of a stored plan nobody has
+  changed when the names of its places arrive late: it would count as unsaved.
 - **No backfill.** Plans are a new document type with a version of their own
   (`PLAN_SCHEMA_VERSION`); no existing document changes.
 - **100 plans per rider**, about 10 MB at the most points a route can have.
@@ -488,6 +543,8 @@ downloads as GPX and can be saved as a plan.
   leaves a plan too many, never a lost ride.
   **Mark as ridden** asks first instead of offering Undo: undoing would have to
   delete the new tour, and a failure there would leave a ride that never was.
+  Uploading the recording needs no question, but its dialog names the plan it
+  replaces.
 
 ### Place search
 
@@ -528,6 +585,19 @@ downloads as GPX and can be saved as a plan.
   Nominatim implements that query's `[amenity=townhall]`, but documents only
   keywords such as `[pub]`. Places that only share a name all stay, told apart by
   their county.
+- **Recognising the place.** Nominatim names a place in the rider's language, so
+  who searches for "koenigsbourg" in German finds the "Hohkönigsburg". The detail
+  therefore starts with the local name (`namedetails.name`) where the result does
+  not already say it; one without any Latin letter is left out, as all seven
+  languages use Latin letters. `kind` names what riders aim for and a name often
+  does not say: castle, mountain, mountain pass, viewpoint. It is a fixed key that the
+  frontend translates, never OpenStreetMap's text. Both only help to choose: a
+  stop keeps the name alone, and a tapped position is named without them.
+- **Hits left out of a search**: church districts
+  (`boundary=religious_administration`), which nobody rides to, and those that
+  would read exactly like a better one in name, detail and kind, such as further
+  stretches of a road. So of two villages with one name in one county only the
+  first is offered; the other can be tapped on the map. Later hits move up.
 - **In an outage**, or switched off, the API answers
   `503 errors.placesUnavailable`, and tapping the map still works. A stop whose
   name was not found shows its coordinates.

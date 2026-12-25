@@ -128,6 +128,7 @@ export const deleteAccountButton = byId('btn-delete-account');
 export const uploadModal = byId('upload-modal');
 export const closeUploadButton = byId('btn-close-upload');
 export const uploadForm = byId('upload-form');
+export const uploadPlanHint = byId('upload-plan-hint');
 export const uploadNameInput = byId('upload-name');
 export const uploadDescriptionInput = byId('upload-description');
 export const gpxDropzone = byId('dropzone');
@@ -176,6 +177,14 @@ export const plannerSearchButton = byId('btn-planner-search');
 export const plannerSearchStatus = byId('planner-search-status');
 export const plannerPlaces = byId('planner-places');
 export const plannerStops = byId('planner-stops');
+export const plannerOrderHint = byId('planner-order-hint');
+export const plannerFind = byId('planner-find');
+export const plannerSelected = byId('planner-selected');
+export const plannerSelectedText = byId('planner-selected-text');
+export const plannerStopUpButton = byId('btn-planner-stop-up');
+export const plannerStopDownButton = byId('btn-planner-stop-down');
+export const plannerSelectedDoneButton = byId('btn-planner-selected-done');
+export const plannerReverseButton = byId('btn-planner-reverse');
 export const plannerFull = byId('planner-full');
 export const plannerStopStatus = byId('planner-stop-status');
 export const plannerAddCentreButton = byId('btn-planner-add-centre');
@@ -184,17 +193,20 @@ export const plannerMotorwayValue = byId('planner-motorway-value');
 export const plannerRoundTripInput = byId('planner-round-trip');
 export const plannerCurvyInput = byId('planner-curvy');
 export const plannerCurvyHint = byId('planner-curvy-hint');
+export const plannerOutcome = byId('planner-outcome');
 export const plannerBusy = byId('planner-busy');
 export const plannerResult = byId('planner-result');
 export const plannerDistance = byId('planner-distance');
 export const plannerDuration = byId('planner-duration');
 export const plannerMotorway = byId('planner-motorway-used');
+export const plannerMotorwayFigure = byId('planner-motorway-figure');
 export const plannerOverLimit = byId('planner-over-limit');
 export const plannerRetryButton = byId('btn-planner-retry');
 export const plannerError = byId('planner-error');
 export const plannerSaveForm = byId('planner-save');
 export const plannerNameInput = byId('planner-name');
 export const plannerSaveButton = byId('btn-planner-save');
+export const plannerSaveAsNewButton = byId('btn-planner-save-as-new');
 export const plannerDownloadButton = byId('btn-planner-download');
 export const plannerSaveStatus = byId('planner-save-status');
 export const plannerSaveError = byId('planner-save-error');
@@ -241,6 +253,16 @@ export const statsEmpty = byId('stats-empty');
 export const statsPerYear = byId('stats-per-year');
 
 // textContent only: names are user-supplied or come from OpenStreetMap.
+/** @param {string} name a symbol of icons.svg */
+export function createIcon(name) {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(icon.namespaceURI, 'use');
+  use.setAttribute('href', `icons.svg#${name}`);
+  icon.append(use);
+  return icon;
+}
+
 export function createTextSpan(className, text) {
   const span = document.createElement('span');
   span.className = className;

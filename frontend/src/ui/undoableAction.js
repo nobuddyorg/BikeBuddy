@@ -57,11 +57,12 @@ export async function commitAllPending({ waitAtMostMs }) {
   while (pendingActions.hasPending() && !timeIsUp);
 }
 
-// The request waits for the Undo window, so Undo needs no server-side restore.
+// The request waits for the Undo window, so Undo needs no server-side restore. Returns how to take
+// the notice away early.
 export function scheduleUndoable({ message, commit, revert, keys = [] }) {
   const action = pendingActions.schedule({ keys, commit, delayMs: UNDO_GRACE_MS });
   // Hovering or focusing the toast holds the delete with it, so Undo cannot run out mid-reach.
-  toast(message, {
+  return toast(message, {
     type: 'success',
     durationMs: UNDO_GRACE_MS,
     onHold: action.pause,

@@ -51,8 +51,8 @@ import {
   PHOTO_LOCATIONS_CHANGED,
   GALLERY_CHANGED,
 } from './ui/events.js';
-import { renderAllRoutes, renderSelectedToursRoutes } from './ui/routes.js';
-import { renderPins } from './ui/pins.js';
+import { renderAllRoutes, renderSelectedToursRoutes, whenRouteTapped } from './ui/routes.js';
+import { explainHiddenPins, renderPins } from './ui/pins.js';
 import { renderPlans, setupPlanList } from './ui/planList.js';
 import { setupListControls } from './ui/listControls.js';
 import { setupSidebarTabs } from './ui/sidebarTabs.js';
@@ -117,6 +117,11 @@ function wireMapEvents() {
   map.on('moveend', renderInViewList);
   // Pins are placed for the view alone (#580), so a pan needs them as much as a zoom.
   map.on('moveend', debounce(renderPins, DEBOUNCE_MS));
+  whenRouteTapped((tourId) => {
+    // The enlarged map hides the panel the tour opens in.
+    if (isMapExpanded()) dom.mapExpandButton.click();
+    selectTour(tourId);
+  });
   whenLayoutChanges(moveMapToLayout);
 }
 
@@ -165,6 +170,7 @@ function wireTourActions() {
   dom.pinToggleCheckbox.addEventListener('change', () => {
     state.showPins = dom.pinToggleCheckbox.checked;
     renderPins();
+    explainHiddenPins();
   });
 }
 

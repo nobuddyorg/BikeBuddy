@@ -333,15 +333,34 @@
   font-variant-numeric: tabular-nums;
 }
 
-.photo-pin img {
-  width: 28px;
-  height: 28px;
+/* Leaflet gives every image in a marker its natural width; this outranks it. */
+.leaflet-container .leaflet-marker-pane .photo-pin img {
+  display: block;
+  width: 40px;
+  height: 40px;
   object-fit: cover;
-  border-radius: 50%;
-  border: 2px solid #fff;
+  border-radius: 9px;
+  border: 3px solid #fff;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   background: var(--color-surface-2);
+}
+
+/* A forced palette would paint the frame black. */
+.photo-pin {
+  forced-color-adjust: none;
+}
+
+/* Its tip is where the photo was taken. */
+.photo-pin::after {
+  content: '';
+  position: absolute;
+  top: 39px;
+  left: 12px;
+  width: 16px;
+  height: 9px;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
 .map-empty-overlay {
@@ -390,4 +409,13 @@
   padding: 16px 24px;
   color: var(--color-text-muted);
   font-size: 13px;
+}
+
+/* As large as the app's own controls; Leaflet's are 30px. */
+@media (pointer: coarse) {
+  .leaflet-touch .leaflet-control-zoom a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
 }

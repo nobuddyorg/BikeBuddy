@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="css/tours-and-map.css" />
     <link rel="stylesheet" href="css/panels.css" />
     <link rel="stylesheet" href="css/planner.css" />
+    <link rel="stylesheet" href="css/planner-stops.css" />
     <link rel="stylesheet" href="css/planner-view.css" />
     <link rel="stylesheet" href="css/plans.css" />
     <link rel="stylesheet" href="css/profile.css" />
@@ -378,7 +379,34 @@
         </div>
         <div class="planner-group">
           <p id="planner-hint" class="planner-hint" data-i18n="planner.hint"></p>
-          <div>
+          <div id="planner-find" class="planner-find">
+            <div id="planner-selected" class="planner-selected hidden">
+              <p id="planner-selected-text" class="planner-selected-text" role="status"></p>
+              <button
+                id="btn-planner-stop-up"
+                type="button"
+                class="btn btn-secondary planner-selected-button"
+                data-i18n-aria-label="planner.moveUp"
+              >
+                ↑
+              </button>
+              <button
+                id="btn-planner-stop-down"
+                type="button"
+                class="btn btn-secondary planner-selected-button"
+                data-i18n-aria-label="planner.moveDown"
+              >
+                ↓
+              </button>
+              <button
+                id="btn-planner-selected-done"
+                type="button"
+                class="btn btn-ghost planner-selected-button"
+                data-i18n-aria-label="planner.keepStop"
+              >
+                ✕
+              </button>
+            </div>
             <form id="planner-search" class="planner-search" role="search">
               <input
                 id="planner-search-input"
@@ -404,19 +432,28 @@
               data-i18n-aria-label="planner.resultsAria"
             ></ul>
           </div>
+          <p id="planner-full" class="planner-hint hidden" data-i18n="planner.full"></p>
           <ol
             id="planner-stops"
             class="planner-stops"
             data-i18n-aria-label="planner.stopsAria"
           ></ol>
-          <p id="planner-full" class="planner-hint hidden" data-i18n="planner.full"></p>
+          <p id="planner-order-hint" class="planner-hint hidden" data-i18n="planner.orderHint"></p>
           <p id="planner-stop-status" class="visually-hidden" role="status"></p>
-          <button
-            id="btn-planner-add-centre"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="planner.addCentre"
-          ></button>
+          <div class="planner-stop-actions">
+            <button
+              id="btn-planner-add-centre"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="planner.addCentre"
+            ></button>
+            <button
+              id="btn-planner-reverse"
+              type="button"
+              class="btn btn-secondary hidden"
+              data-i18n="planner.reverse"
+            ></button>
+          </div>
         </div>
         <div class="planner-group">
           <label class="planner-check">
@@ -453,37 +490,32 @@
             ></p>
           </div>
         </div>
-        <!-- Not groups: a live region stays in place while it is empty. -->
-        <div class="planner-busy" role="status">
-          <p id="planner-busy" class="hidden">
-            <span class="spinner" aria-hidden="true"></span>
-            <span data-i18n="planner.busy"></span>
-          </p>
-        </div>
-        <div class="planner-answer" role="status">
-          <div id="planner-result" class="planner-group hidden">
-            <dl class="detail-meta">
-              <div>
-                <dt data-i18n="detail.distance"></dt>
-                <dd id="planner-distance"></dd>
-              </div>
-              <div>
-                <dt data-i18n="planner.ridingTime"></dt>
-                <dd id="planner-duration"></dd>
-              </div>
-              <div>
-                <dt data-i18n="planner.onMotorway"></dt>
-                <dd id="planner-motorway-used"></dd>
-              </div>
-            </dl>
-            <p
-              id="planner-over-limit"
-              class="planner-hint hidden"
-              data-i18n="planner.overLimit"
-            ></p>
+        <div id="planner-outcome" class="planner-outcome">
+          <!-- A live region stays in place while it is empty. -->
+          <div class="planner-live" role="status">
+            <div id="planner-result" class="hidden">
+              <dl class="planner-figures">
+                <div>
+                  <dt class="visually-hidden" data-i18n="detail.distance"></dt>
+                  <dd id="planner-distance"></dd>
+                </div>
+                <div>
+                  <dt class="visually-hidden" data-i18n="planner.ridingTime"></dt>
+                  <dd id="planner-duration"></dd>
+                </div>
+                <div id="planner-motorway-figure" class="planner-figure-aside">
+                  <dt data-i18n="planner.onMotorway"></dt>
+                  <dd id="planner-motorway-used"></dd>
+                </div>
+              </dl>
+            </div>
           </div>
-        </div>
-        <div class="planner-group">
+          <div class="planner-live" role="status">
+            <p id="planner-busy" class="planner-busy hidden">
+              <span class="spinner" aria-hidden="true"></span>
+              <span data-i18n="planner.busy"></span>
+            </p>
+          </div>
           <p id="planner-error" class="upload-error hidden" role="alert"></p>
           <button
             id="btn-planner-retry"
@@ -491,6 +523,9 @@
             class="btn btn-secondary hidden"
             data-i18n="sidebar.retry"
           ></button>
+        </div>
+        <div role="status">
+          <p id="planner-over-limit" class="planner-hint hidden" data-i18n="planner.overLimit"></p>
         </div>
         <div class="planner-group">
           <form id="planner-save" class="planner-save hidden">
@@ -510,6 +545,12 @@
                 type="button"
                 class="btn btn-secondary"
                 data-i18n="detail.downloadGpx"
+              ></button>
+              <button
+                id="btn-planner-save-as-new"
+                type="button"
+                class="btn btn-secondary btn-full hidden"
+                data-i18n="planner.saveAsNew"
               ></button>
             </div>
             <p id="planner-save-status" class="planner-hint planner-save-status" role="status"></p>
@@ -870,6 +911,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="upload-modal-title"
+      aria-describedby="upload-plan-hint"
     >
       <div class="modal">
         <button id="btn-close-upload" class="modal-close" data-i18n-aria-label="common.close">
@@ -877,6 +919,13 @@
         </button>
         <h2 id="upload-modal-title" class="profile-name" data-i18n="upload.title"></h2>
         <form id="upload-form" class="upload-form">
+          <p id="upload-plan-hint" class="hidden"></p>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button">
+            <input id="upload-file" type="file" accept=".gpx" multiple hidden />
+            <p class="dropzone-text pointer-fine-only" data-i18n-html="upload.dropText"></p>
+            <p class="dropzone-text pointer-coarse-only" data-i18n-html="upload.dropTextTouch"></p>
+            <p id="dropzone-filename" class="dropzone-filename hidden"></p>
+          </div>
           <!-- One file only: a batch names each tour from its file (#782). -->
           <div id="upload-single-fields" class="upload-single-fields">
             <label class="field">
@@ -898,18 +947,17 @@
               ></textarea>
             </label>
           </div>
-          <div id="dropzone" class="dropzone" tabindex="0" role="button">
-            <input id="upload-file" type="file" accept=".gpx" multiple hidden />
-            <p class="dropzone-text pointer-fine-only" data-i18n-html="upload.dropText"></p>
-            <p class="dropzone-text pointer-coarse-only" data-i18n-html="upload.dropTextTouch"></p>
-            <p id="dropzone-filename" class="dropzone-filename hidden"></p>
-          </div>
           <ul
             id="upload-batch"
             class="upload-batch hidden"
             data-i18n-aria-label="upload.batchFilesAria"
           ></ul>
-          <div id="upload-progress" class="progress hidden">
+          <div
+            id="upload-progress"
+            class="progress hidden"
+            role="progressbar"
+            aria-labelledby="upload-modal-title"
+          >
             <div id="upload-progress-bar" class="progress-bar"></div>
           </div>
           <p id="upload-error" class="upload-error hidden" role="alert"></p>
@@ -1023,6 +1071,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
+      aria-describedby="confirm-modal-message"
     >
       <div class="modal confirm-modal">
         <button id="btn-close-confirm" class="modal-close" data-i18n-aria-label="common.close">
@@ -1047,6 +1096,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-account-modal-title"
+      aria-describedby="delete-account-modal-warning"
     >
       <div class="modal">
         <button
@@ -1061,7 +1111,7 @@
           class="profile-name"
           data-i18n="confirm.deleteAccountTitle"
         ></h2>
-        <p data-i18n="confirm.deleteAccount"></p>
+        <p id="delete-account-modal-warning" data-i18n="confirm.deleteAccount"></p>
         <label class="field">
           <span id="delete-account-hint"></span>
           <input id="delete-account-input" type="text" autocomplete="off" />

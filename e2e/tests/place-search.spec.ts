@@ -3,7 +3,9 @@ import { expect, json, staticTest } from '../fixtures/api-mocks';
 import {
   PLACES_RATE_LIMITED,
   PLACES_UNAVAILABLE,
+  FOUND_CASTLE,
   FOUND_PLACES,
+  FOUND_STREET,
   placesAnswer,
 } from '../fixtures/api-responses';
 import {
@@ -99,6 +101,31 @@ staticTest.describe('searching for a place', () => {
     // A place that was found has its name: none is asked for.
     expect(lookups.map(({ text }) => text)).toEqual([SEARCH_TEXT, SEARCH_TEXT]);
     await on(page).a11y.check('named stops with a route');
+  });
+
+  staticTest('tells a castle from the streets named after it', async ({ on, page }) => {
+    await page.route(PLACES_URL, async (route) => {
+      const { text } = route.request().postDataJSON() as Lookup;
+      if (!text) return route.fallback();
+      return json(route, { body: placesAnswer([FOUND_CASTLE, FOUND_STREET]) });
+    });
+    const { locators } = on(page).planner;
+    await openPlanner(page, on);
+
+    await on(page).planner.do.searchPlace('koenigsbourg');
+
+    await expect(locators.search.places).toHaveText([
+      `${FOUND_CASTLE.name}Castle · ${FOUND_CASTLE.detail}`,
+      `${FOUND_STREET.name}${FOUND_STREET.detail}`,
+    ]);
+    await expect(locators.search.places.first()).toHaveAccessibleName(
+      /Hohkönigsburg.*Castle.*Château du Haut-Kœnigsbourg/,
+    );
+    await on(page).a11y.check('a castle found');
+    await on(page).planner.do.pickPlace(0);
+
+    // Kind and local name only help to choose.
+    await expect(locators.stopPlaces).toHaveText([FOUND_CASTLE.name]);
   });
 
   staticTest('works with the keyboard alone', async ({ on, page }) => {

@@ -55,7 +55,7 @@ Live at [nobuddy.org/BikeBuddy](https://nobuddy.org/BikeBuddy/). How to use it: 
 
 - **Your rides on one map:** upload one or many GPX files, search and sort them, and see distance, moving time, climb and yearly statistics.
 - **Photos:** attach pictures to a tour; geotagged ones appear on the map where they were taken.
-- **Motorbike route planner:** pick stops by place search or on the map, limit the motorway kilometres, prefer curvy roads, and close the loop with a round trip.
+- **Motorbike route planner:** pick stops by place search or on the map, drag them into order, limit the motorway kilometres, prefer curvy roads, and close the loop with a round trip.
 - **Planned and ridden:** save plans to your account, change them later, download them as GPX, and turn them into tours after the ride.
 - **Your data:** export everything or delete your account at any time.
 - **Seven languages, light and dark**, on desktop and phone.

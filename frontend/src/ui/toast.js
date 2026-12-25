@@ -86,6 +86,7 @@ function holdWhileAttended({ toastElement, timer, onHold, onRelease }) {
 /**
  * Only its own buttons dismiss a toast: a near miss on Undo must not take Undo away with it.
  * An action's shortcut ({ keys, hint }) is only announced here; the caller listens for the keys.
+ * Returns how to take it away early.
  * onHold/onRelease run as attention to the toast starts and ends, e.g. to hold a pending delete.
  */
 export function toast(
@@ -132,4 +133,5 @@ export function toast(
 
   releaseHolds = holdWhileAttended({ toastElement, timer, onHold, onRelease });
   toastContainer.appendChild(toastElement);
+  return remove;
 }

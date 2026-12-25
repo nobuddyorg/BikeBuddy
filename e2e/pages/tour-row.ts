@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { initConfirmModal } from './confirm-modal';
+import { touchGesture, type Point } from './touch-gesture';
 
 // ui/rowGestures.js's LONG_PRESS_MS (500) plus 250 ms for a busy runner's timer drift.
 const LONG_PRESS_HOLD_MS = 500 + 250;
@@ -12,9 +13,6 @@ const SWIPE_STEP_MS = 16;
 // Chromium's velocity tracker treats a pointer still for over 40 ms as stopped.
 const RELEASE_AFTER_STOP_MS = 200;
 const RESTING_TRANSFORM = /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/;
-
-type Point = { x: number; y: number };
-type TouchType = 'touchStart' | 'touchMove' | 'touchEnd';
 
 export interface TourRow {
   /** Points to self (the list item). */
@@ -43,25 +41,6 @@ export interface TourRow {
     /** The description around a search hit, shown when only the description matched. */
     excerpt: Locator;
   };
-}
-
-// Raw CDP touch, not the mouse: gestures branch on pointer type, and a mouse hides ghost clicks.
-async function touchGesture(
-  page: Page,
-  perform: (
-    send: (touch: { type: TouchType; at?: Point; atMs?: number }) => Promise<void>,
-  ) => Promise<void>,
-) {
-  const session = await page.context().newCDPSession(page);
-  const startSeconds = Date.now() / 1000;
-  await perform(async ({ type, at, atMs = 0 }) => {
-    await session.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: at ? [at] : [],
-      timestamp: startSeconds + atMs / 1000,
-    });
-  });
-  await session.detach();
 }
 
 async function centreOf(target: Locator): Promise<Point> {

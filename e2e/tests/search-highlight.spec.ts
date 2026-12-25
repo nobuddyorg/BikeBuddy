@@ -15,6 +15,8 @@ staticTest.use({
         name: 'Isar Radweg',
         description: DESCRIPTION,
       }),
+      mockTour({ id: '44444444-4444-4444-8444-444444444444', name: 'Rhön Hochstraße' }),
+      mockTour({ id: '55555555-5555-4555-8555-555555555555', name: '2026-05-03_track_0931' }),
     ],
   },
 });
@@ -53,4 +55,25 @@ staticTest('letters scattered across a description match nothing', async ({ on, 
   await on(page).list.do.search('rivbrew');
 
   await expect(on(page).list.locators.rows).toHaveCount(0);
+});
+
+for (const { query, name, marks } of [
+  { query: 'rhon', name: 'Rhön Hochstraße', marks: ['Rhön'] },
+  { query: 'track 0931', name: '2026-05-03_track_0931', marks: ['track_0931'] },
+  { query: 'umrundung see', name: 'Starnberger See Umrundung', marks: ['See', 'Umrundung'] },
+]) {
+  staticTest(`"${query}" finds and marks "${name}"`, async ({ on, page }) => {
+    await on(page).list.do.search(query);
+
+    await expect(on(page).list.locators.rows).toHaveCount(1);
+    await expect(on(page).list.row(name).locators.nameMarks).toHaveText(marks);
+  });
+}
+
+staticTest('marks a word in the name and one in the description', async ({ on, page }) => {
+  await on(page).list.do.search('coffee isar');
+
+  const row = on(page).list.row('Isar Radweg');
+  await expect(row.locators.nameMarks).toHaveText(['Isar']);
+  await expect(row.locators.excerpt.locator('mark')).toHaveText('coffee');
 });

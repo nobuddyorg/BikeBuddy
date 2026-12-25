@@ -41,7 +41,9 @@ The sidebar has two tabs: **Planned** holds your [saved plans](#open-change-or-f
 above the tabs work on both lists, and each tab shows how many entries it has, or how many a search leaves.
 
 - **Search**: type in the sidebar search box — fuzzy matching on the tour name, and exact
-  substrings of the description (the matching part is shown under the row).
+  substrings of the description (the matching part is shown under the row). Accents, `_`, `-`
+  and the order of the words do not matter: `rhon` finds _Rhön_, `track 0931` finds
+  _2026-05-03_track_0931_.
 - **Sort**: use the dropdown — by date, name, or length, ascending or descending. A
   plan's date is the day you last changed it.
 - **Delete several**: click **Select**, tick what should go and click **Delete**. On a
@@ -52,7 +54,7 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 ## Read the map
 
 - Each tour draws as a line showing where you rode.
-- Click a tour to focus it; **Back to all tours** restores every route on the map,
+- Click a tour in the list, or its line on the map, to focus it; **Back to all tours** restores every route on the map,
   and **Fit all tours** zooms the map out to all of them. Deleting a tour leaves
   the map where it is.
 - **Line style** (top right of the map) sets the colour, width and opacity of
@@ -67,9 +69,19 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 1. Click **Plan a route** in the sidebar.
 2. Set your start, stops and destination (2 to 10 in all): type a place or
    address and press **Search**, then pick a result; tap the map; or use **Add
-   map centre**. Drag a stop to move it; ↑ and ✕ in the list reorder and remove
-   stops. By keyboard, tab to the map and move it with the arrow keys: a cross
-   marks its centre.
+   map centre**. A tap on the route puts the stop in between; anywhere else it
+   becomes the new destination. A double tap zooms in and adds nothing. By
+   keyboard, tab to the map and move it with the arrow keys: a cross marks its
+   centre.
+   - **Change the order**: drag a stop in the list by the dots at its left; with a
+     mouse, anywhere on it. By keyboard, press ↑ or ↓ on the stop. **Reverse
+     route** turns all of them round; a round trip keeps its start.
+   - **Replace a stop**: tap it in the list, then find another place or tap the
+     map. The arrows above the list move it instead, without dragging, and ✕
+     beside them leaves it as it is. A number on the map can also be dragged to
+     another place.
+   - **Remove a stop**: ✕ in its row. **Undo**, or Ctrl+Z, brings back a stop that
+     was removed or replaced.
 3. Turn on **Round trip, back to the start** to add the way home from your last
    stop. It takes other roads than the way out where it can; for some
    destinations it still repeats most of them.
@@ -82,14 +94,21 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
    It applies to the way out, and only without stops in between; with them, you
    choose the curves by where you place them.
 6. Click **Save plan** to keep it in your account; without a name of your own it
-   gets the suggested one. **Download GPX** gives you the file for your satnav,
+   gets the suggested one, which follows the stops when you change them.
+   **Download GPX** gives you the file for your satnav,
    named after the plan.
 
 ![Route planner with four stops, the motorway limit, and the planned route on the map](../assets/screenshots/plan-route.png)
 
 The route follows every change; a round trip takes a few seconds longer to
-find. Riding times do not include traffic. If a place is not found, add its town
-or county, or tap the map instead.
+find. Until the new route is there, the old one stays on the map, pale; a stop
+tapped on it meanwhile goes last. Distance, riding time and motorway kilometres
+stay in view at the lower edge; the motorway part turns red if it is more than
+you allowed. Riding times do not include traffic.
+
+Search results are in your language; the line below the name says if it is a
+castle, mountain, mountain pass or viewpoint, and what the place is called
+locally. If a place is not found, add its town or county, or tap the map instead.
 
 ## Open, change or finish a saved plan
 
@@ -101,18 +120,21 @@ up to 100.
 - **Change**: open the plan, change it and click **Save plan** again. If you
   changed or deleted it on another device in the meantime, BikeBuddy tells you;
   saving once more keeps your version as a new plan.
-- **After the ride**: open the plan and click **Upload the ride** to add the
+- **Keep a variant**: open the plan, change it and its name, and click **Save as
+  a new plan**. The plan you started from stays as it was.
+- **After the ride**: open the plan and click **Upload recording** to add the
   recording from your satnav as a tour. Without a recording, **Mark as ridden**
   adds the planned route itself, with today's date and no riding time; it asks
   first, as this cannot be undone. Either way the plan leaves **Planned** and
   the tour is under **Ridden**. If you change the plan while the ride is still
   being added, your changes stay open as a new plan; if you save them, the plan
   stays in **Planned**.
-- **Delete**: open the plan and click **Delete plan**; you can undo it for a few
-  seconds.
+- **Delete**: open the plan and click **Delete plan**. It asks first, and you can
+  still undo it for a few seconds.
 
 **New plan** starts an empty one. If you close the planner without saving, your
-draft stays: **Continue planning** brings it back. It also survives a reload and
+draft stays: **Continue planning** brings it back, and so does a tap on its plan
+in the list. It also survives a reload and
 the change to another app on your phone, in the same browser tab; it is gone once
 you sign out, which asks first, or close the tab. If your session ends while you plan, the route
 stays on screen, and it is back after you sign in again in that tab.
@@ -143,8 +165,9 @@ the distance and rides of each year. **Longest ride** opens that tour.
 ## Photo pins
 
 Toggle **Photo pins** (top right of the map, next to **In view**) to show
-geotagged photos where they were taken. Photos taken at the same spot fan out
-so each is clickable. Default off.
+geotagged photos where they were taken: the pointer of each pin marks the place.
+Photos taken at the same spot fan out so each is clickable. Default off. On a
+map zoomed far out there are no pins: zoom in to see them.
 
 ## Edit or delete a tour
 

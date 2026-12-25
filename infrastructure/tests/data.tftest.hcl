@@ -93,3 +93,60 @@ run "plans_are_partitioned_like_tours" {
     error_message = "A plan's points and stops are never queried; indexing them would only raise the write RU."
   }
 }
+
+run "collections_are_partitioned_like_tours" {
+  command = plan
+  assert {
+    condition     = azurerm_cosmosdb_sql_container.collections.name == "collections"
+    error_message = "The Functions code opens the collections container by that name."
+  }
+  assert {
+    condition = (
+      azurerm_cosmosdb_sql_container.collections.partition_key_paths ==
+      azurerm_cosmosdb_sql_container.tours.partition_key_paths
+    )
+    error_message = "A collection sits in its rider's partition (/userId), like a tour."
+  }
+  assert {
+    condition = toset([
+      for path in azurerm_cosmosdb_sql_container.collections.indexing_policy[0].excluded_path : path.path
+      ]) == toset([
+      "/days/*",
+      "/stays/*",
+      "/ideas/*",
+      "/tourIds/*",
+      "/highlights/*",
+      "/texts/*",
+      "/dismissedImages/*",
+      "/recentSaveIds/*",
+      "/retiredRouteIds/*",
+    ])
+    error_message = "What a collection holds is never queried; indexing it would only raise the write RU."
+  }
+}
+
+run "collection_routes_are_partitioned_like_tours" {
+  command = plan
+  assert {
+    condition     = azurerm_cosmosdb_sql_container.collection_routes.name == "collectionRoutes"
+    error_message = "The Functions code opens the collectionRoutes container by that name."
+  }
+  assert {
+    condition = (
+      azurerm_cosmosdb_sql_container.collection_routes.partition_key_paths ==
+      azurerm_cosmosdb_sql_container.tours.partition_key_paths
+    )
+    error_message = "A day's route sits in its rider's partition (/userId), like its trip."
+  }
+  assert {
+    condition = toset([
+      for path in azurerm_cosmosdb_sql_container.collection_routes.indexing_policy[0].excluded_path : path.path
+      ]) == toset([
+      "/points/*",
+      "/outline/*",
+      "/profile/*",
+      "/checkpoints/*",
+    ])
+    error_message = "A route's points are never queried; indexing them would only raise the write RU."
+  }
+}

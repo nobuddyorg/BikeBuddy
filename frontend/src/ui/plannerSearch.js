@@ -3,6 +3,7 @@ import * as dom from './dom.js';
 import { map, isMobileLayout } from './map.js';
 import { toStop } from './plannerMap.js';
 import { lookUpPlaces } from './plannerRequests.js';
+import { scrollArea } from './plannerScroll.js';
 
 const t = i18n.t;
 
@@ -18,6 +19,12 @@ function showStatus(message, { listed = false } = {}) {
   dom.plannerSearchStatus.classList.toggle('visually-hidden', listed);
 }
 
+/** What tells the place from others of its name, such as "Castle · Château de …, Alsace". */
+function detailText({ kind, detail }) {
+  const kindName = kind ? t(`planner.placeKind.${kind}`) : '';
+  return [kindName, detail].filter(Boolean).join(' · ');
+}
+
 function placeRow(place, onPick) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -25,7 +32,7 @@ function placeRow(place, onPick) {
   button.dataset.testid = 'planner-place';
   button.append(
     dom.createTextSpan('planner-place-name', place.name),
-    dom.createTextSpan('planner-place-detail', place.detail),
+    dom.createTextSpan('planner-place-detail', detailText(place)),
   );
   button.addEventListener('click', () => onPick(place));
   const row = document.createElement('li');
@@ -50,14 +57,26 @@ export function clearSearch() {
   return wasInUse;
 }
 
+// Whoever has gone on to the stops meanwhile stays there.
+function isWaitingAtSearch() {
+  const area = scrollArea();
+  const form = dom.plannerSearchForm.getBoundingClientRect();
+  return (
+    dom.plannerSearchForm.contains(document.activeElement) &&
+    form.bottom > area.top &&
+    form.top < area.bottom
+  );
+}
+
 function showPlaces(places, onPick) {
   if (places.length === 0) {
     showStatus(t('planner.searchNone'));
     return;
   }
+  const goesToPlaces = isMobileLayout() && isWaitingAtSearch();
   showStatus(t('planner.searchFound', { count: places.length }), { listed: true });
   dom.plannerPlaces.replaceChildren(...places.map((place) => placeRow(place, onPick)));
-  if (!isMobileLayout()) return;
+  if (!goesToPlaces) return;
   if (document.activeElement === dom.plannerSearchButton) {
     dom.plannerPlaces.querySelector('button').focus();
   }

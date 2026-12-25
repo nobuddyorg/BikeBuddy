@@ -205,7 +205,7 @@ staticTest.describe('the planned tab', () => {
     await on(page).planner.do.close();
 
     await expectShown(page, { on, tab: 'planned' });
-    await expect(on(page).planner.locators.buttons.open).toBeFocused();
+    await expect(on(page).plans.row(PLAN.name)).toBeFocused();
   });
 
   staticTest('follows a saved plan, even over an open tour', async ({ on, page }) => {
