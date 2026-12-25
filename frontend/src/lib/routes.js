@@ -9,11 +9,15 @@ export function routePointSets(tours) {
 // Per track array, so each render hands the map the same sets and it keeps their lines (#580); a
 // refetch assigns a new array.
 const segmentsByTrack = new WeakMap();
+// A line stays on the map while a refetch gives its tour another track.
+const tourIdByPoints = new WeakMap();
 
 function segmentsOfTour(tour) {
   const points = tour.heatmapData || [];
   if (!segmentsByTrack.has(points)) {
-    segmentsByTrack.set(points, segmentsOf(points, tour.segmentStarts || []));
+    const segments = segmentsOf(points, tour.segmentStarts || []);
+    segmentsByTrack.set(points, segments);
+    segments.forEach((segment) => tourIdByPoints.set(segment, tour.id));
   }
   return segmentsByTrack.get(points);
 }
@@ -25,7 +29,7 @@ export function segmentsOf(points, segmentStarts) {
 }
 
 export function tourOfPoints(tours, points) {
-  return tours.find((tour) => segmentsOfTour(tour).includes(points));
+  return tours.find((tour) => tour.id === tourIdByPoints.get(points));
 }
 
 export function hasNoPoints(pointSets) {

@@ -1,18 +1,31 @@
 import type { Page } from '@playwright/test';
-import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
-import type { On } from '../fixtures/planner-journeys';
+import { expect, json, mockTour, staticTest } from '../fixtures/api-mocks';
+import { tourDetail } from '../fixtures/api-responses';
+import { gate, type On } from '../fixtures/planner-journeys';
 
 // A line on the map tells which tour it is: a tap opens that tour.
 
 const NORTH = 'Northern Ridge';
 const SOUTH = 'Southern Ridge';
 const FAR_SOUTH = 'Lake Shore';
+const FAR_SOUTH_ID = '33333333-3333-4333-8333-333333333333';
+
+// A tap waits this long for a second one.
+const PAST_DOUBLE_TAP_MS = 1000;
+// The signed photo URLs of the map's answer are taken for expired by then.
+const MAP_ANSWER_AGED_MS = 46 * 60_000;
 
 const lineAt = (latitude: number): [number, number][] => [
   [latitude, 8],
   [latitude, 9],
   [latitude, 10],
 ];
+
+const LAKE_TOUR = mockTour({
+  id: FAR_SOUTH_ID,
+  name: FAR_SOUTH,
+  heatmapData: lineAt(49.8),
+});
 
 // The ridges run a few pixels apart, within a finger's width of each other.
 staticTest.use({
@@ -28,11 +41,7 @@ staticTest.use({
         name: SOUTH,
         heatmapData: lineAt(50),
       }),
-      mockTour({
-        id: '33333333-3333-4333-8333-333333333333',
-        name: FAR_SOUTH,
-        heatmapData: lineAt(49.8),
-      }),
+      LAKE_TOUR,
     ],
   },
 });
@@ -74,13 +83,70 @@ staticTest.describe('on a desktop', () => {
     await expect(on(page).map()).toHaveAttribute('data-route-lines', '2');
   });
 
+  staticTest('a double click zooms in and opens nothing', async ({ on, page }) => {
+    const overview = Number(await on(page).map.do.settle());
+    await page.clock.install();
+
+    await on(page).map.do.doubleClickLine('south');
+    await page.clock.runFor(PAST_DOUBLE_TAP_MS);
+
+    await expect(on(page).map()).toHaveAttribute('data-zoom', String(overview + 1));
+    await expect(on(page).detail()).toBeHidden();
+  });
+
+  staticTest('a line still opens its tour once that got its track again', async ({ on, page }) => {
+    const detail = gate();
+    await page.route(`**/api/v1/tours/${FAR_SOUTH_ID}`, async (route) => {
+      await detail.opened;
+      return json(route, { body: tourDetail({ ...LAKE_TOUR, name: 'Renamed elsewhere' }) });
+    });
+    await on(page).list.row(FAR_SOUTH).do.click();
+    await on(page).detail.do.close();
+    detail.open();
+    await expect(on(page).list.row('Renamed elsewhere')()).toBeVisible();
+
+    await on(page).map.do.clickLine('south');
+
+    await expect(on(page).detail.locators.name).toHaveText('Renamed elsewhere');
+  });
+
+  staticTest('a selection drawn late leaves the map to the open tour', async ({ on, page }) => {
+    const routes = gate();
+    const spot = await on(page).map.do.lineSpot('south');
+    await page.route('**/api/v1/map', async (route) => {
+      await routes.opened;
+      return route.fallback();
+    });
+    await page.clock.install();
+    await page.clock.fastForward(MAP_ANSWER_AGED_MS);
+    await on(page).list.do.enterSelectMode();
+    await on(page).list.row(NORTH).do.click();
+    await on(page).list.row(SOUTH).do.click();
+    await page.mouse.click(spot.x, spot.y);
+    await page.clock.runFor(PAST_DOUBLE_TAP_MS);
+    await expect(on(page).detail.locators.name).toHaveText(FAR_SOUTH);
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+    const zoom = await on(page).map.do.settle();
+
+    const arrival = page.waitForEvent('requestfinished', (request) =>
+      request.url().endsWith('/api/v1/map'),
+    );
+    routes.open();
+    await arrival;
+
+    expect(await on(page).map.do.settle()).toBe(zoom);
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+  });
+
   staticTest('the line of the open tour leaves it open', async ({ on, page }) => {
     await on(page).map.do.clickLine('south');
     await expect(on(page).detail.locators.name).toHaveText(FAR_SOUTH);
     await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
     await on(page).detail.locators.buttons.edit.focus();
+    await page.clock.install();
 
     await on(page).map.do.clickLine('south');
+    await page.clock.runFor(PAST_DOUBLE_TAP_MS);
 
     await expect(on(page).detail.locators.name).toHaveText(FAR_SOUTH);
     await expect(on(page).detail.locators.name).not.toBeFocused();
@@ -99,8 +165,10 @@ staticTest.describe('on a desktop', () => {
   staticTest('in the planner a tap there adds a stop', async ({ on, page }) => {
     const spot = await on(page).map.do.lineSpot('south');
     await on(page).planner.do.open();
+    await page.clock.install();
 
     await page.mouse.click(spot.x, spot.y);
+    await page.clock.runFor(PAST_DOUBLE_TAP_MS);
 
     await expect(on(page).planner.locators.stops).toHaveCount(1);
     await expect(on(page).detail()).toBeHidden();

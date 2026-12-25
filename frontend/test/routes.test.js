@@ -63,6 +63,14 @@ describe('tourOfPoints', () => {
     expect(tourOfPoints([other, twoRides], second)).toBe(twoRides);
     expect(tourOfPoints([other], first)).toBeUndefined();
   });
+
+  it('still knows the drawn points after the tour got its track again', () => {
+    const tour = { id: 'refetched', heatmapData: [[1, 1]] };
+    const [drawn] = routePointSets([tour]);
+    tour.heatmapData = [[1, 1]];
+
+    expect(tourOfPoints([tour], drawn)).toBe(tour);
+  });
 });
 
 describe('segmentsOf', () => {

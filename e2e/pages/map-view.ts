@@ -23,7 +23,9 @@ interface MapView {
     lineSpot(end: LineEnd): Promise<Point>;
     /** Clicks that line. */
     clickLine(end: LineEnd): Promise<void>;
-    /** The same with a finger, which needs `hasTouch`. */
+    /** Two clicks as quick as a double click. */
+    doubleClickLine(end: LineEnd): Promise<void>;
+    /** The same as clickLine with a finger, which needs `hasTouch`. */
     touchLine(end: LineEnd): Promise<void>;
   };
   /** Raw locators. */
@@ -147,6 +149,10 @@ export function initMapView(page: Page): MapView {
     clickLine: async (end: LineEnd) => {
       const { x, y } = await interactions.lineSpot(end);
       await page.mouse.click(x, y);
+    },
+    doubleClickLine: async (end: LineEnd) => {
+      const { x, y } = await interactions.lineSpot(end);
+      await page.mouse.dblclick(x, y);
     },
     touchLine: async (end: LineEnd) => {
       const { x, y } = await interactions.lineSpot(end);
