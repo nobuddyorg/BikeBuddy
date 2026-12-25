@@ -5,6 +5,7 @@ const {
   MILTENBERG_SEARCH,
   RUEDESHEIM_AM_RHEIN_SEARCH,
   RUEDESHEIM_AM_RHEIN_TOWN_HALL,
+  KOENIGSBOURG_SEARCH,
   AM_THORWENGERT,
   NOTHING_THERE,
 } = require('../../test/fixtures/nominatimAnswers');
@@ -71,6 +72,7 @@ describe('the request to Nominatim', () => {
       q: 'Miltenberg',
       limit: '10',
       extratags: '1',
+      namedetails: '1',
       'accept-language': 'de',
     });
   });
@@ -128,6 +130,29 @@ describe('the answer from Nominatim', () => {
         detail: 'Miltenberg-Nord, Landkreis Miltenberg, Bayern, Deutschland',
         ...TAPPED,
       },
+    ]);
+  });
+
+  it('names a tapped castle without what only a search tells of it', async () => {
+    const [castle] = KOENIGSBOURG_SEARCH;
+    const reversed = { ...castle, namedetails: undefined };
+    const { findPlaces } = setUp({ respond: answering(reversed) });
+
+    expect(await findPlaces(LOOKUP)).toStrictEqual([
+      {
+        name: 'Hohkönigsburg, Orschweiler',
+        detail: 'Unterelsass, Groß-Osten, Frankreich',
+        ...TAPPED,
+      },
+    ]);
+  });
+
+  it('leaves out the area of a church, but not where it is all there is at a position', async () => {
+    const [, parishes] = KOENIGSBOURG_SEARCH;
+
+    expect(await setUp({ respond: answering([parishes]) }).findPlaces(SEARCH)).toEqual([]);
+    expect(await setUp({ respond: answering(parishes) }).findPlaces(LOOKUP)).toMatchObject([
+      { name: 'Communauté de paroisses du Haut-Kœnigsbourg, Kinzheim' },
     ]);
   });
 

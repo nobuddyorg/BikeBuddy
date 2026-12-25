@@ -528,6 +528,19 @@ downloads as GPX and can be saved as a plan.
   Nominatim implements that query's `[amenity=townhall]`, but documents only
   keywords such as `[pub]`. Places that only share a name all stay, told apart by
   their county.
+- **Recognising the place.** Nominatim names a place in the rider's language, so
+  who searches for "koenigsbourg" in German finds the "Hohkönigsburg". The detail
+  therefore starts with the local name (`namedetails.name`) where the result does
+  not already say it; one without any Latin letter is left out, as all seven
+  languages use Latin letters. `kind` names what riders aim for and a name often
+  does not say: castle, mountain, mountain pass, viewpoint. It is a fixed key that the
+  frontend translates, never OpenStreetMap's text. Both only help to choose: a
+  stop keeps the name alone, and a tapped position is named without them.
+- **Hits left out of a search**: church districts
+  (`boundary=religious_administration`), which nobody rides to, and those that
+  would read exactly like a better one in name, detail and kind, such as further
+  stretches of a road. So of two villages with one name in one county only the
+  first is offered; the other can be tapped on the map. Later hits move up.
 - **In an outage**, or switched off, the API answers
   `503 errors.placesUnavailable`, and tapping the map still works. A stop whose
   name was not found shows its coordinates.

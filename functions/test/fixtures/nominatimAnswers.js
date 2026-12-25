@@ -1,8 +1,9 @@
 'use strict';
 
-// Nominatim answers in `jsonv2` with address details and extra tags, shortened to the fields
-// BikeBuddy reads. AM_THORWENGERT and Rüdesheim am Rhein are recorded, as are the positions in the
-// town of Miltenberg; the others follow their shape, with rounded positions and boxes.
+// Nominatim answers in `jsonv2` with address details, extra tags and name details, shortened to the
+// fields BikeBuddy reads. AM_THORWENGERT, Rüdesheim am Rhein and KOENIGSBOURG_SEARCH are recorded,
+// as are the positions in the town of Miltenberg; the others follow their shape, with rounded
+// positions and boxes.
 // Data © OpenStreetMap contributors, ODbL 1.0.
 
 const BAVARIA = { state: 'Bayern', country: 'Deutschland' };
@@ -176,6 +177,81 @@ const RHEINGAUER_STRASSE_IN_WIESBADEN = {
 };
 const STREET_SEARCH = [RHEINGAUER_STRASSE_IN_ELTVILLE, RHEINGAUER_STRASSE_IN_WIESBADEN];
 
+const LOWER_ALSACE = { county: 'Unterelsass', state: 'Groß-Osten', country: 'Frankreich' };
+const HAUT_KOENIGSBOURG = {
+  name: 'Hohkönigsburg',
+  category: 'historic',
+  type: 'castle',
+  addresstype: 'historic',
+  lat: '48.2493820',
+  lon: '7.3439412',
+  boundingbox: ['48.2490104', '48.2497566', '7.3424818', '7.3461306'],
+  address: { village: 'Orschweiler', municipality: 'Schlettstadt-Erstein', ...LOWER_ALSACE },
+  extratags: { historic: 'castle', tourism: 'attraction' },
+  namedetails: { name: 'Château du Haut-Kœnigsbourg', 'name:de': 'Hohkönigsburg' },
+};
+const HAUT_KOENIGSBOURG_PARISHES = {
+  name: 'Communauté de paroisses du Haut-Kœnigsbourg',
+  category: 'boundary',
+  type: 'religious_administration',
+  addresstype: 'religious_administration',
+  lat: '48.2656501',
+  lon: '7.3759016',
+  boundingbox: ['48.2238004', '48.3072057', '7.2900666', '7.4283318'],
+  address: { village: 'Kinzheim', municipality: 'Schlettstadt-Erstein', ...LOWER_ALSACE },
+  extratags: { religion: 'christian', denomination: 'catholic' },
+  namedetails: { name: 'Communauté de paroisses du Haut-Kœnigsbourg' },
+};
+const RUE_DU_HAUT_KOENIGSBOURG = {
+  name: 'Rue du Haut-Kœnigsbourg',
+  category: 'highway',
+  type: 'residential',
+  addresstype: 'residential',
+  lat: '48.0866224',
+  lon: '7.3615707',
+  boundingbox: ['48.0860669', '48.0871788', '7.3614264', '7.3617115'],
+  address: {
+    road: 'Rue du Haut-Kœnigsbourg',
+    town: 'Colmar',
+    municipality: 'Colmar-Rappoltsweiler',
+    ...LOWER_ALSACE,
+    county: 'Oberelsass',
+  },
+  extratags: { surface: 'asphalt' },
+  namedetails: { name: 'Rue du Haut-Kœnigsbourg' },
+};
+const ROUTE_DU_HAUT_KOENIGSBOURG = {
+  name: 'Route du Haut-Kœnigsbourg',
+  category: 'highway',
+  type: 'primary',
+  addresstype: 'primary',
+  lat: '48.2523115',
+  lon: '7.4312580',
+  boundingbox: ['48.2510573', '48.2534993', '7.4293345', '7.4331397'],
+  address: {
+    road: 'Route du Haut-Kœnigsbourg',
+    town: 'Schlettstadt',
+    municipality: 'Schlettstadt-Erstein',
+    ...LOWER_ALSACE,
+  },
+  extratags: { lanes: '2' },
+  namedetails: { ref: 'D 424', name: 'Route du Haut-Kœnigsbourg' },
+};
+/** "koenigsbourg" asked in German: a castle, a church district, a street, and a road in two parts. */
+const KOENIGSBOURG_SEARCH = [
+  HAUT_KOENIGSBOURG,
+  HAUT_KOENIGSBOURG_PARISHES,
+  RUE_DU_HAUT_KOENIGSBOURG,
+  ROUTE_DU_HAUT_KOENIGSBOURG,
+  {
+    ...ROUTE_DU_HAUT_KOENIGSBOURG,
+    lat: '48.2546733',
+    lon: '7.4272484',
+    boundingbox: ['48.2543236', '48.2550230', '7.4266145', '7.4278823'],
+    extratags: { lanes: '1', oneway: 'yes' },
+  },
+];
+
 /** Recorded: a position in Miltenberg at zoom 16. */
 const AM_THORWENGERT = {
   lat: '49.7033541',
@@ -207,6 +283,7 @@ module.exports = {
   RUEDESHEIM_SEARCH,
   FELDBERG_SEARCH,
   STREET_SEARCH,
+  KOENIGSBOURG_SEARCH,
   AM_THORWENGERT,
   NOTHING_THERE,
 };

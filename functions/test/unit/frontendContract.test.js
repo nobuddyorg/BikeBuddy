@@ -12,6 +12,7 @@ const {
   MAX_ROUTE_STOPS,
   MAX_MOTORWAY_KM,
 } = require('../../src/lib/validation');
+const { PLACE_KINDS } = require('../../src/lib/nominatimPlaces');
 const { placeLookupSchema } = require('../../src/lib/placeLookupSchema');
 const { MAX_PLANS_PER_USER, planSchema } = require('../../src/lib/plan');
 const { MAX_TOUR_IMAGES } = require('../../src/UploadImage');
@@ -48,6 +49,14 @@ describe('API error bodies', () => {
     const literalMessage = /(?<![.\w])(?:error\(\s*\d{3}\s*,|badRequest\()\s*['"`]/;
     const offenders = sourceFiles(SOURCE).filter((file) => literalMessage.test(readText(file)));
     expect(offenders.map((file) => path.relative(SOURCE, file))).toEqual([]);
+  });
+});
+
+describe('the kinds of places', () => {
+  test.each(localeCodes())('each have a word in %s.json', (code) => {
+    const keys = Object.keys(locale(code)).filter((key) => key.startsWith('planner.placeKind.'));
+
+    expect(keys).toEqual(PLACE_KINDS.map((kind) => `planner.placeKind.${kind}`));
   });
 });
 

@@ -1,6 +1,13 @@
 'use strict';
 
-const { toHits, lacksSettlement, atTownHall, toPlaces } = require('./nominatimPlaces');
+const {
+  PLACE_KINDS,
+  toHits,
+  toSearchHits,
+  lacksSettlement,
+  atTownHall,
+  toPlaces,
+} = require('./nominatimPlaces');
 const {
   MILTENBERG_SEARCH,
   RUEDESHEIM_AM_RHEIN_SEARCH,
@@ -8,21 +15,24 @@ const {
   RUEDESHEIM_SEARCH,
   FELDBERG_SEARCH,
   STREET_SEARCH,
+  KOENIGSBOURG_SEARCH,
   AM_THORWENGERT,
   NOTHING_THERE,
 } = require('../../test/fixtures/nominatimAnswers');
 
 const placesFrom = (answer) => toPlaces(toHits(answer));
+const placesFound = (answer) => toPlaces(toSearchHits(answer));
 
 const boxAround = (lat, lon) => [lat - 0.1, lat + 0.1, lon - 0.1, lon + 0.1].map(String);
 
+/** Each in a county of its own, so that no two read alike. */
 const hitAt = (lat, lon, details = {}) => ({
   name: 'Neustadt',
   category: 'place',
   lat: String(lat),
   lon: String(lon),
   boundingbox: boxAround(lat, lon),
-  address: {},
+  address: { county: `County ${lat} ${lon}` },
   ...details,
 });
 const boundaryAt = (lat, lon, details = {}) =>
@@ -33,7 +43,9 @@ const linkedAt = (lat, lon, linkedPlace, details = {}) =>
 
 const positionsOf = (hits) => placesFrom(hits).map(({ lat, lon }) => [lat, lon]);
 const nameOf = (hit) => placesFrom([hitAt(50, 8, hit)])[0].name;
-const detailOf = (address) => placesFrom([hitAt(50, 8, { address })])[0].detail;
+const detailOf = (address, details = {}) =>
+  placesFrom([hitAt(50, 8, { address, ...details })])[0].detail;
+const kindOf = (hit) => placesFrom([hitAt(50, 8, hit)])[0].kind;
 
 describe('a recorded kind of answer', () => {
   it('gives Miltenberg once, at the town rather than in the woods, before its county', () => {
@@ -76,6 +88,30 @@ describe('a recorded kind of answer', () => {
     expect(placesFrom(STREET_SEARCH).map(({ name, detail }) => [name, detail])).toEqual([
       ['Rheingauer Straße, Eltville am Rhein', 'Rheingau-Taunus-Kreis, Hessen, Deutschland'],
       ['Rheingauer Straße, Wiesbaden', 'Rheingauviertel, Hessen, Deutschland'],
+    ]);
+  });
+
+  it('says that the Hohkönigsburg is a castle and what it is called on the spot', () => {
+    expect(placesFound(KOENIGSBOURG_SEARCH)).toStrictEqual([
+      {
+        name: 'Hohkönigsburg, Orschweiler',
+        detail: 'Château du Haut-Kœnigsbourg, Unterelsass, Groß-Osten, Frankreich',
+        kind: 'castle',
+        lat: 48.249382,
+        lon: 7.3439412,
+      },
+      {
+        name: 'Rue du Haut-Kœnigsbourg, Colmar',
+        detail: 'Oberelsass, Groß-Osten, Frankreich',
+        lat: 48.0866224,
+        lon: 7.3615707,
+      },
+      {
+        name: 'Route du Haut-Kœnigsbourg, Schlettstadt',
+        detail: 'Unterelsass, Groß-Osten, Frankreich',
+        lat: 48.2523115,
+        lon: 7.431258,
+      },
     ]);
   });
 
@@ -315,6 +351,140 @@ describe('the text of a place', () => {
   });
 });
 
+describe('the local name in the detail', () => {
+  const localNameIn = (namedetails, hit = {}) =>
+    detailOf({ state: 'Bayern' }, { namedetails, ...hit });
+
+  it('comes first', () => {
+    expect(localNameIn({ name: 'Bad Neustadt' })).toBe('Bad Neustadt, Bayern');
+  });
+
+  it.each([
+    ['is the name shown', { name: 'Neustadt' }],
+    ['has no Latin letter', { name: '富士山' }],
+    ['is missing beside a road number', { ref: 'B 3' }],
+    ['is missing', null],
+  ])('is left out when it %s', (_label, namedetails) => {
+    expect(localNameIn(namedetails)).toBe('Bayern');
+  });
+
+  it('is left out for a house, which has none', () => {
+    const address = { road: 'Hauptstraße', house_number: '5', state: 'Bayern' };
+
+    expect(detailOf(address, { name: '', namedetails: {} })).toBe('Bayern');
+  });
+
+  it('is left out when the locality after the name says it', () => {
+    expect(detailOf({ town: 'Sélestat' }, { namedetails: { name: 'Sélestat' } })).toBe('');
+  });
+
+  it('is kept in full where the detail is cut', () => {
+    const detail = detailOf({ county: 'c'.repeat(200) }, { namedetails: { name: 'Fuji-san' } });
+
+    expect(detail).toBe(`Fuji-san, ${'c'.repeat(190)}`);
+  });
+
+  it('stays with a town that is merged with its settlement', () => {
+    const boundary = boundaryAt(50, 8, { address: {}, namedetails: { name: 'Neustadt (Hessen)' } });
+
+    expect(placesFrom([boundary, hitAt(50.05, 8.05)])).toStrictEqual([
+      { name: 'Neustadt', detail: 'Neustadt (Hessen)', lat: 50.05, lon: 8.05 },
+    ]);
+  });
+});
+
+describe('the kind of a place', () => {
+  // Pairs the public server answers with.
+  it.each([
+    ['historic', 'castle', 'castle'],
+    ['natural', 'peak', 'mountain'],
+    ['natural', 'volcano', 'mountain'],
+    ['mountain_pass', 'yes', 'pass'],
+    ['tourism', 'viewpoint', 'viewpoint'],
+  ])('of %s=%s is %s', (category, type, kind) => {
+    expect(kindOf({ category, type })).toBe(kind);
+  });
+
+  it('is a castle too where only an extra tag says so', () => {
+    const extratags = { historic: 'castle' };
+
+    expect(kindOf({ category: 'tourism', type: 'attraction', extratags })).toBe('castle');
+    expect(kindOf({ category: 'tourism', type: 'viewpoint', extratags })).toBe('viewpoint');
+  });
+
+  it.each([
+    ['a town', { category: 'place', type: 'town', extratags: null }],
+    ['a street', { category: 'highway', type: 'primary', extratags: { lanes: '2' } }],
+    ['a ruin', { category: 'historic', type: 'ruins', extratags: { historic: 'ruins' } }],
+  ])('is absent for %s', (_label, hit) => {
+    expect(placesFrom([hitAt(50, 8, hit)])[0]).not.toHaveProperty('kind');
+  });
+
+  it('is one of four', () => {
+    expect(PLACE_KINDS).toEqual(['castle', 'mountain', 'pass', 'viewpoint']);
+  });
+});
+
+describe('hits that read alike', () => {
+  const HERE = { address: { county: 'The county' } };
+
+  it('appear once, at the better rank', () => {
+    const answer = [hitAt(50, 8, HERE), hitAt(60, 20), hitAt(51, 9, HERE)];
+
+    expect(positionsOf(answer)).toEqual([
+      [50, 8],
+      [60, 20],
+    ]);
+  });
+
+  it.each([
+    ['name', { name: 'Altstadt' }],
+    ['detail', { address: { county: 'Another county' } }],
+    ['kind', { category: 'natural', type: 'peak' }],
+  ])('all stay when their %s differs', (_label, difference) => {
+    expect(placesFrom([hitAt(50, 8, HERE), hitAt(51, 9, { ...HERE, ...difference })])).toHaveLength(
+      2,
+    );
+  });
+
+  it('leave room for later ones among the best five', () => {
+    const repeats = [1, 2, 3, 4].map((step) => hitAt(50 + step, 8, HERE));
+    const others = [60, 61, 62, 63].map((lat) => hitAt(lat, 20));
+
+    expect(placesFrom([hitAt(50, 8, HERE), ...repeats, ...others])).toHaveLength(5);
+  });
+});
+
+describe('the area of a church', () => {
+  const parish = (lat, lon) => boundaryAt(lat, lon, { type: 'religious_administration' });
+
+  it('is no answer to a search and leaves room for a later hit', () => {
+    const others = [51, 52, 53, 54, 55].map((lat) => hitAt(lat, 8));
+
+    expect(placesFound([parish(50, 8), ...others]).map(({ lat }) => lat)).toEqual([
+      51, 52, 53, 54, 55,
+    ]);
+  });
+
+  it('does not take the place of the town of its name', () => {
+    expect(placesFound([parish(50, 8), hitAt(50.05, 8.05)])).toMatchObject([
+      { lat: 50.05, lon: 8.05 },
+    ]);
+  });
+
+  it.each([
+    ['another boundary', { category: 'boundary', type: 'administrative' }],
+    ['a church', { category: 'amenity', type: 'place_of_worship' }],
+    ['anything else of that type', { category: 'office', type: 'religious_administration' }],
+  ])('is not taken for %s', (_label, hit) => {
+    expect(placesFound([hitAt(50, 8, hit)])).toHaveLength(1);
+  });
+
+  it('still names a tapped position', () => {
+    expect(placesFrom([parish(50, 8)])).toHaveLength(1);
+  });
+});
+
 describe('which hits count', () => {
   it.each([
     ['no name', { name: '' }],
@@ -363,7 +533,7 @@ describe('the town hall of a town without a settlement', () => {
   });
 
   it('gives its position to the best hit alone', () => {
-    const hits = [...FOREST_CENTRED, ...toHits([hitAt(60, 20)])];
+    const hits = [...FOREST_CENTRED, ...toHits([hitAt(60, 20, { address: {} })])];
 
     expect(toPlaces(atTownHall(hits, RUEDESHEIM_AM_RHEIN_TOWN_HALL))).toStrictEqual([
       {

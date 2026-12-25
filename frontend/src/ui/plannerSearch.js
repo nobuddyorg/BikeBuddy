@@ -18,6 +18,12 @@ function showStatus(message, { listed = false } = {}) {
   dom.plannerSearchStatus.classList.toggle('visually-hidden', listed);
 }
 
+/** What tells the place from others of its name, such as "Castle · Château de …, Alsace". */
+function detailText({ kind, detail }) {
+  const kindName = kind ? t(`planner.placeKind.${kind}`) : '';
+  return [kindName, detail].filter(Boolean).join(' · ');
+}
+
 function placeRow(place, onPick) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -25,7 +31,7 @@ function placeRow(place, onPick) {
   button.dataset.testid = 'planner-place';
   button.append(
     dom.createTextSpan('planner-place-name', place.name),
-    dom.createTextSpan('planner-place-detail', place.detail),
+    dom.createTextSpan('planner-place-detail', detailText(place)),
   );
   button.addEventListener('click', () => onPick(place));
   const row = document.createElement('li');

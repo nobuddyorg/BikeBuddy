@@ -45,6 +45,7 @@ interface PlannedRoute {
 interface FoundPlace {
   name: string;
   detail: string;
+  kind?: 'castle' | 'mountain' | 'pass' | 'viewpoint';
   lat: number;
   lon: number;
 }
@@ -178,6 +179,21 @@ export const FOUND_PLACES: FoundPlace[] = [
     lon: 7.9221,
   },
 ];
+
+/** Its name in the rider's language, its local one in the detail. */
+export const FOUND_CASTLE: FoundPlace = {
+  name: 'Hohkönigsburg, Orschweiler',
+  detail: 'Château du Haut-Kœnigsbourg, Unterelsass, Groß-Osten, Frankreich',
+  kind: 'castle',
+  lat: 48.2494,
+  lon: 7.3439,
+};
+export const FOUND_STREET: FoundPlace = {
+  name: 'Rue du Haut-Kœnigsbourg, Colmar',
+  detail: 'Oberelsass, Groß-Osten, Frankreich',
+  lat: 48.0866,
+  lon: 7.3616,
+};
 
 export const placesAnswer = (places: FoundPlace[]) => ({ places });
 
