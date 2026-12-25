@@ -121,6 +121,19 @@ describe('where a day ends', () => {
     expect(nightsAt(trip)).toHaveLength(2);
   });
 
+  it('makes one run of nights at a place too, but not of days that lead home', () => {
+    const inn = { end: { kind: 'place', ...HARBOUR } };
+    const trip = withDays({ [d1]: inn, [d2]: inn, [d3]: inn, [d5]: { end: { kind: 'start' } } });
+
+    for (const dayId of [d1, d2, d3]) expect(runDayIds(trip, dayId)).toEqual([d1, d2, d3]);
+    expect(restDayIds(trip, d1)).toEqual([d3]);
+    expect([d5, d6].map((dayId) => runDayIds(trip, dayId))).toEqual([[d5], [d6]]);
+    for (const elsewhere of [{ lat: 43.2 }, { lon: 5.8 }]) {
+      const next = { end: { ...inn.end, ...elsewhere } };
+      expect(runDayIds(withDays({ [d1]: inn, [d2]: next }), d1)).toEqual([d1]);
+    }
+  });
+
   it('is the same place at the same coordinates, whatever they are called', () => {
     const at = (position) =>
       withDays({ [d1]: { stops: [], end: { kind: 'place', name: 'x', ...position } } });

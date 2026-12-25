@@ -316,6 +316,13 @@ describe('a day moved', () => {
     expect(moved(dayId, toIndex)).toEqual(expected);
   });
 
+  it('takes the nights in a row at a place without a hotel along too', () => {
+    const inn = { end: { kind: 'place', name: 'Colmar', lat: 48.08, lon: 7.36 } };
+    const trip = withDays({ [d2]: inn, [d3]: inn, [d4]: inn });
+
+    expect(moved(d2, 0, trip)).toEqual(['d2', 'd3', 'd4', 'd1', 'd5', 'd6']);
+  });
+
   it('changes no end', () => {
     expect(moveDay(TRIP_BODY, { dayId: d1, toIndex: 5 })).toMatchObject({ ends: [] });
   });

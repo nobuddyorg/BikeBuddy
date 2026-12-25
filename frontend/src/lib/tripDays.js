@@ -121,30 +121,43 @@ export const dayNumbers = (trip) =>
 export const dayColours = (trip) =>
   new Map(routedDays(trip).map(({ id }, index) => [id, lineColour(index)]));
 
+/** The place of a night away from home; '' while it is open. @param {Day} day */
+const nightPlace = ({ end: { stayId, lat, lon, kind } }) =>
+  kind === 'place' ? `${lat},${lon}` : (stayId ?? '');
+
+/** The days in a row that end at the same stay or place: they belong together. @param {Trip} trip */
+export function nightRuns(trip) {
+  /** @type {Day[][]} */
+  const runs = [];
+  for (const day of activeDays(trip)) {
+    const tonight = nightPlace(day);
+    const run = runs.at(-1);
+    if (run && tonight && tonight === nightPlace(run[0])) run.push(day);
+    else runs.push([day]);
+  }
+  return runs;
+}
+
+const idsOf = (/** @type {Day[]} */ days) => days.map(({ id }) => id);
+
 /** @param {Trip} trip @returns {Run[]} */
 export function nightsAt(trip) {
   const dates = dayDates(trip);
-  /** @type {{ stayId: string, dayIds: string[] }[]} */
-  const runs = [];
-  /** @type {string | undefined} */
-  let nightBefore;
-  for (const day of activeDays(trip)) {
-    const tonight = stayIdOf(day);
-    if (tonight && tonight !== nightBefore) runs.push({ stayId: tonight, dayIds: [] });
-    if (tonight) runs[runs.length - 1].dayIds.push(day.id);
-    nightBefore = tonight;
-  }
-  return runs.map(({ stayId, dayIds }) => ({
-    stayId,
-    dayIds,
-    arrives: dates.get(dayIds[0]) ?? '',
-    nights: dayIds.length,
-  }));
+  return nightRuns(trip)
+    .filter(([first]) => stayIdOf(first))
+    .map((days) => ({
+      stayId: stayIdOf(days[0]),
+      dayIds: idsOf(days),
+      arrives: dates.get(days[0].id) ?? '',
+      nights: days.length,
+    }));
 }
 
-/** The nights in a row a day belongs to: only its own if it does not end at a stay. @param {Trip} trip @param {string} dayId */
+/** The nights in a row a day belongs to: only its own at home or if it is skipped. @param {Trip} trip @param {string} dayId */
 export const runDayIds = (trip, dayId) =>
-  nightsAt(trip).find(({ dayIds }) => dayIds.includes(dayId))?.dayIds ?? [dayId];
+  nightRuns(trip)
+    .map(idsOf)
+    .find((dayIds) => dayIds.includes(dayId)) ?? [dayId];
 
 /** The rest days in the run of this day, for the stepper. @param {Trip} trip @param {string} dayId */
 export const restDayIds = (trip, dayId) =>

@@ -1,6 +1,6 @@
 // @ts-check
 
-import { inheritedSettings, nightsAt, restDayIds, runDayIds } from './tripDays.js';
+import { inheritedSettings, nightRuns, restDayIds, runDayIds } from './tripDays.js';
 import { dayAfter, variantOf } from './tripDayOperations.js';
 import { proposed } from './tripOperations.js';
 import { hasId } from './tripParts.js';
@@ -126,9 +126,9 @@ export function setRestDays(trip, { dayId, count, newId }) {
 export const addLoopDay = (trip, { dayId, newDayId }) =>
   addDaysAt(trip, { dayId, newDayIds: [newDayId] });
 
-/** The days as they move together: the nights in a row at a stay are one. @param {Trip} trip @returns {Day[][]} */
+/** The days as they move together: the nights in a row at one place are one. @param {Trip} trip @returns {Day[][]} */
 function blocksOf(trip) {
-  const runs = nightsAt(trip);
+  const lastIds = new Map(nightRuns(trip).map((run) => [run[0].id, run[run.length - 1].id]));
   /** @type {Day[][]} */
   const blocks = [];
   /** @type {string | undefined} */
@@ -137,7 +137,7 @@ function blocksOf(trip) {
     if (lastId) blocks[blocks.length - 1].push(day);
     else {
       blocks.push([day]);
-      lastId = runs.find(({ dayIds }) => dayIds[0] === day.id)?.dayIds.at(-1);
+      lastId = lastIds.get(day.id);
     }
     if (day.id === lastId) lastId = undefined;
   }

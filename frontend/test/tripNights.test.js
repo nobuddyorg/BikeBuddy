@@ -92,6 +92,14 @@ describe('another hotel', () => {
 });
 
 describe('an end that is no hotel', () => {
+  it('gets one for all its nights in a row, as an itinerary is read with a rest day', () => {
+    const place = { kind: 'place', name: 'Colmar', lat: 48.08, lon: 7.36 };
+    const read = applied(TRIP_BODY, setEnd(TRIP_BODY, { dayId: d2, end: place, scope: 'run' }));
+    const booked = applied(read, setNight(read, { dayId: d2, stay: stay(X), scope: 'run' }));
+
+    expect(outline(booked).slice(1, 4)).toEqual([`d2: b c > ${X}`, `d3:  > ${X}`, `d4: e > ${X}`]);
+  });
+
   it('leaves the booking to cancel, and an idea as no alternative to anything', () => {
     const place = { kind: 'place', name: 'Camp', lat: 48, lon: 8 };
     const camp = applied(TRIP_BODY, setEnd(TRIP_BODY, { dayId: d2, end: place, scope: 'run' }));
