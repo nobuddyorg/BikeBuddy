@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, json, staticTest } from '../fixtures/api-mocks';
+import { expect, json, mockCollection, staticTest } from '../fixtures/api-mocks';
 import {
   ALPS,
   FOREST,
@@ -192,6 +192,38 @@ for (const language of ['en', 'de', 'fr']) {
     });
   });
 }
+
+staticTest.describe('with long names, on the narrowest phone', () => {
+  const NAMES = [
+    'Vosges and Black Forest, the long way round over every pass',
+    'Donaudampfschifffahrtsgesellschaftskapitänsausfahrt',
+    'A8',
+  ];
+  staticTest.use({
+    viewport: { width: 320, height: 640 },
+    hasTouch: true,
+    isMobile: true,
+    mockAccount: {
+      ...account(),
+      collections: NAMES.map((name, index) =>
+        mockCollection({ id: `collection-${index}`, name, tourIds: [RHINE.id] }),
+      ),
+    },
+  });
+
+  staticTest('a tour names its collections side by side', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row(RHINE.name).do.tap();
+    const { ofTour, linksOfTour } = on(page).collections.locators;
+    await expect(linksOfTour).toHaveCount(NAMES.length);
+
+    expect(await tooSmall(linksOfTour)).toEqual([]);
+    expect(await ofTour.evaluate((line) => line.scrollWidth - line.clientWidth)).toBe(0);
+    const [first, second, third] = await Promise.all((await linksOfTour.all()).map(boxOf));
+    expect(first.y + first.height).toBeLessThanOrEqual(second.y);
+    expect(second.y + second.height).toBeLessThanOrEqual(third.y);
+  });
+});
 
 staticTest('leave room between the buttons of the lightbox', async ({ on, page }) => {
   await openAlps(page, on);

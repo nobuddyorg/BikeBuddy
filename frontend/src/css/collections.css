@@ -127,16 +127,29 @@
   min-height: 44px;
 }
 
+/* Each name is as high and wide as a thumb, though it reads as text. */
 .detail-collections {
-  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: -12px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
-/* Its line is as high as a thumb, though it reads as text. */
+.detail-collection-names {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  min-width: 0;
+  white-space: normal;
+}
+
 .link-button {
+  min-width: 44px;
   min-height: 44px;
-  margin-block: -12px;
   padding: 0;
+  overflow-wrap: anywhere;
   border: none;
   background: none;
   color: var(--color-primary-text);
