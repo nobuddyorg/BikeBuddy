@@ -10,6 +10,7 @@ const {
   atTownHall,
   toPlaces,
 } = require('./nominatimPlaces');
+const { toStays, nearestStays } = require('./nominatimStays');
 
 const REQUEST_TIMEOUT_MS = 5000;
 // Nominatim's usage policy: at most one request a second, and answers are kept.
@@ -19,10 +20,12 @@ const MAX_CACHED_ANSWERS = 500;
 
 // Twice what the rider sees, since a town often comes as several hits.
 const SEARCH_LIMIT = 10;
-const VIEW_LATITUDE_DEGREES = 0.7;
-const VIEW_LONGITUDE_DEGREES = 1;
 // About 11 km: the rough map area is enough to rank by.
-const NEAR_DECIMALS = 1;
+const NEAR_VIEW = { latitudeDegrees: 0.7, longitudeDegrees: 1, decimals: 1 };
+// About 10 km in each direction, around a position to about a kilometre.
+const STAYS_VIEW = { latitudeDegrees: 0.1, longitudeDegrees: 0.15, decimals: 2 };
+// The most Nominatim gives: it does not say which of them are the nearest.
+const STAYS_LIMIT = 40;
 // About 11 m.
 const POSITION_DECIMALS = 4;
 // A street with its town; closer zooms name single buildings.
@@ -37,7 +40,9 @@ class PlacesUnavailableError extends Error {}
  * @typedef {{ lat: number, lon: number }} Position
  * @typedef {{ text: string, near?: Position, language: string }} TextSearch
  * @typedef {{ at: Position, language: string }} PositionLookup
- * @typedef {(lookup: TextSearch | PositionLookup) => Promise<import('./nominatimPlaces').Place[]>} FindPlaces
+ * @typedef {{ stays: true, at: Position, language: string }} StaysLookup
+ * @typedef {(lookup: TextSearch | PositionLookup | StaysLookup) =>
+ *   Promise<(import('./nominatimPlaces').Place | import('./nominatimStays').Stay)[]>} FindPlaces
  */
 
 const roundedTo = (decimals, { lat, lon }) => ({
@@ -45,16 +50,18 @@ const roundedTo = (decimals, { lat, lon }) => ({
   lon: Number(lon.toFixed(decimals)),
 });
 
-/** Longitude before latitude, two opposite corners. */
-const viewboxAround = ({ lat, lon }) =>
-  [
-    lon - VIEW_LONGITUDE_DEGREES,
-    lat - VIEW_LATITUDE_DEGREES,
-    lon + VIEW_LONGITUDE_DEGREES,
-    lat + VIEW_LATITUDE_DEGREES,
+/** The map area around a position: longitude before latitude, two opposite corners. */
+function viewboxAround(position, { latitudeDegrees, longitudeDegrees, decimals }) {
+  const { lat, lon } = roundedTo(decimals, position);
+  return [
+    lon - longitudeDegrees,
+    lat - latitudeDegrees,
+    lon + longitudeDegrees,
+    lat + latitudeDegrees,
   ]
-    .map((degrees) => degrees.toFixed(NEAR_DECIMALS))
+    .map((degrees) => degrees.toFixed(decimals))
     .join(',');
+}
 
 const requestPath = (endpoint, parameters) =>
   `/${endpoint}?${new URLSearchParams({ format: 'jsonv2', addressdetails: '1', ...parameters })}`;
@@ -67,12 +74,24 @@ const searchPath = ({ text, near, language }) =>
     extratags: '1',
     namedetails: '1',
     'accept-language': language,
-    ...(near && { viewbox: viewboxAround(roundedTo(NEAR_DECIMALS, near)) }),
+    ...(near && { viewbox: viewboxAround(near, NEAR_VIEW) }),
   });
 
 /** `[key=value]` asks for objects of that kind near what the rest of the text names. */
 const townHallPath = (town) =>
   requestPath('search', { q: `[amenity=townhall] ${town}`, limit: '1' });
+
+/** Hotels in a small area and nowhere else. @param {StaysLookup} lookup */
+const staysPath = ({ at, language }) =>
+  requestPath('search', {
+    q: '[tourism=hotel]',
+    limit: String(STAYS_LIMIT),
+    extratags: '1',
+    namedetails: '1',
+    'accept-language': language,
+    viewbox: viewboxAround(at, STAYS_VIEW),
+    bounded: '1',
+  });
 
 /** @param {PositionLookup} lookup */
 function reversePath({ at, language }) {
@@ -202,9 +221,19 @@ function createNominatimClient({
     return places.map(({ name, detail }) => ({ name, detail, ...lookup.at }));
   }
 
+  /** @param {StaysLookup} lookup */
+  async function staysNear(lookup) {
+    const path = staysPath(lookup);
+    const stays = cache.recall(path) ?? (await ask(path, toStays));
+    cache.remember(path, stays);
+    return nearestStays(stays, lookup.at);
+  }
+
   /** @type {FindPlaces} */
-  const findPlaces = async (lookup) =>
-    'at' in lookup ? namePosition(lookup) : searchPlaces(lookup);
+  async function findPlaces(lookup) {
+    if ('stays' in lookup) return staysNear(lookup);
+    return 'at' in lookup ? namePosition(lookup) : searchPlaces(lookup);
+  }
 
   return { findPlaces };
 }

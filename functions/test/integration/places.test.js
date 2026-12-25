@@ -67,6 +67,24 @@ describe('POST /api/places/lookup', () => {
     ]);
   });
 
+  it('finds the hotels nearby, the nearest first, with what is known of them', async () => {
+    const response = await lookUp({ stays: true, at: NAMED_POSITION, language: 'de' });
+
+    expect(response.status).toBe(200);
+    const { places } = await response.json();
+    expect(places.map(({ name }) => name)).toEqual([
+      'Hotel at the Bridge, Miltenberg',
+      'Hotel on the Hill, Miltenberg',
+    ]);
+    expect(places[0]).toMatchObject({
+      phone: '+49 000 000000',
+      website: 'https://bridge.example/',
+      checkInFromMinute: 900,
+      checkInUntilMinute: 1230,
+      checkOutUntilMinute: 660,
+    });
+  });
+
   it.each([
     ['a text nobody knows', { text: UNKNOWN_TEXT, language: 'de' }],
     ['a position without a name', { at: UNNAMED_POSITION, language: 'de' }],

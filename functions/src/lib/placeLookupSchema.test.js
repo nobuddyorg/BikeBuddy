@@ -12,6 +12,7 @@ describe('placeLookupSchema', () => {
     ['a text', SEARCH],
     ['a text near a position', { ...SEARCH, near: MILTENBERG }],
     ['a position', { at: MILTENBERG, language: 'en' }],
+    ['places to sleep around a position', { stays: true, at: MILTENBERG, language: 'en' }],
   ])('takes %s', (_label, body) => {
     expect(placeLookupSchema.parse(body)).toStrictEqual(body);
   });
@@ -46,6 +47,7 @@ describe('placeLookupSchema', () => {
     ['a language the app does not speak', { ...SEARCH, language: 'xx' }],
     ['a map centre off the globe', { ...SEARCH, near: { lat: 91, lon: 0 } }],
     ['a position off the globe', { at: { lat: 0, lon: 181 }, language: 'de' }],
+    ['places to sleep nowhere in particular', { stays: true, language: 'de' }],
     ['no body', undefined],
     ['a JSON null', null],
   ])('refuses %s', (_label, body) => {

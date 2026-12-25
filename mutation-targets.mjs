@@ -60,6 +60,7 @@ export const FUNCTIONS_TARGETS = [
   'src/lib/motorwayAllowance.js',
   'src/lib/nominatim.js',
   'src/lib/nominatimPlaces.js',
+  'src/lib/nominatimStays.js',
   'src/lib/oidcMetadataUrl.js',
   'src/lib/ownedCollection.js',
   'src/lib/ownedPlan.js',

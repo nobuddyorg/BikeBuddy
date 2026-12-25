@@ -273,6 +273,30 @@ const AM_THORWENGERT = {
   boundingbox: ['49.7020306', '49.7037174', '9.2638377', '9.2654811'],
 };
 
+const hotelAt = (lat, lon, { name, ...tags }) => ({
+  name,
+  category: 'tourism',
+  type: 'hotel',
+  addresstype: 'tourism',
+  lat: String(lat),
+  lon: String(lon),
+  boundingbox: [lat - 0.0001, lat + 0.0001, lon - 0.0001, lon + 0.0001].map(String),
+  address: { road: 'Hauptstraße', house_number: '5', ...MILTENBERG_ADDRESS },
+  extratags: tags,
+  namedetails: { name },
+});
+/** Invented houses around Miltenberg, not the nearest first, as Nominatim gives them. */
+const HOTELS_AROUND_MILTENBERG = [
+  hotelAt(49.75, 9.3, { name: 'Hotel on the Hill' }),
+  hotelAt(49.704, 9.265, {
+    name: 'Hotel at the Bridge',
+    phone: '+49 000 000000; +49 000 000001',
+    website: 'https://bridge.example/',
+    check_in: '15:00-20:30',
+    check_out: '11:00',
+  }),
+];
+
 /** A position no OpenStreetMap object covers, answered with a 200. */
 const NOTHING_THERE = { error: 'Unable to geocode' };
 
@@ -285,5 +309,6 @@ module.exports = {
   STREET_SEARCH,
   KOENIGSBOURG_SEARCH,
   AM_THORWENGERT,
+  HOTELS_AROUND_MILTENBERG,
   NOTHING_THERE,
 };

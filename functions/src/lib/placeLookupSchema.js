@@ -14,8 +14,9 @@ const textSearchSchema = z.object({
   language: languageSchema,
 });
 const positionSchema = z.object({ at: stopSchema, language: languageSchema });
+const staysSchema = positionSchema.extend({ stays: z.literal(true) });
 
-/** Either a text to search for, `near` the map's centre, or a position to name. */
-const placeLookupSchema = z.union([textSearchSchema, positionSchema]);
+/** A text to search for, `near` the map's centre; places to sleep around a position; or one to name. */
+const placeLookupSchema = z.union([textSearchSchema, staysSchema, positionSchema]);
 
 module.exports = { placeLookupSchema };

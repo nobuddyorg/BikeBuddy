@@ -50,6 +50,9 @@ function localNameOf({ namedetails }) {
 const houseName = ({ road, house_number: houseNumber }) =>
   road && houseNumber ? `${road} ${houseNumber}` : '';
 
+/** @param {Address} address */
+const streetOf = (address) => houseName(address) || address.road;
+
 const ownName = ({ name, address }) => name || houseName(address ?? {});
 
 /** @returns {Position} */
@@ -139,7 +142,7 @@ const joined = (parts) => [...new Set(parts)].filter(Boolean).join(', ').slice(0
 function toPlace({ name, localName, kind, lat, lon, address }) {
   const locality = localityOf(address);
   const { suburb, county, state, country } = address;
-  const details = [localName, suburb, county, state, country].filter(
+  const details = [localName, streetOf(address), suburb, county, state, country].filter(
     (part) => part !== name && part !== locality,
   );
   return {
