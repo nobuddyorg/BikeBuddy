@@ -108,9 +108,23 @@ function tripRouteStore({
     );
   }
 
-  async function isFull() {
+  async function countRoutes() {
     const [count] = await db.queryUserItems(container, { userId, query: COUNT_QUERY });
-    return count >= MAX_ROUTES_PER_USER;
+    return count;
+  }
+
+  const isFull = async () => (await countRoutes()) >= MAX_ROUTES_PER_USER;
+
+  /**
+   * Requests at the same moment each find room before the others store: so the route just stored goes
+   * again if they were too many together. Whether it did.
+   *
+   * @param {string} fingerprint
+   */
+  async function takeBackOverLimit(fingerprint) {
+    if ((await countRoutes()) <= MAX_ROUTES_PER_USER) return false;
+    await deleteRoutes(container, { userId, ids: [dayRouteId({ collectionId, fingerprint })] });
+    return true;
   }
 
   /** Deletes the routes no trip names any more, reading every trip; whether one more fits then. */
@@ -157,7 +171,7 @@ function tripRouteStore({
     return undefined;
   }
 
-  return { read, findSame, isFull, makeRoom, store };
+  return { read, findSame, isFull, makeRoom, store, takeBackOverLimit };
 }
 
 module.exports = {

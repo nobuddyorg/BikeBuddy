@@ -763,7 +763,9 @@ downloads as GPX and can be saved as a plan.
 - **300 routes per rider, cleaned up only then** (`lib/dayRouteStore.js`). Deleting a
   route as soon as no day names it would lose what an undo needs a moment later. At the
   limit those no trip names go, but for the last hour's, which an unfinished import may
-  still be about to name. The clean-up reads every trip of the rider, so for a
+  still be about to name. Requests at the same moment each find room before the others
+  store, so one that stored a route counts again and takes it back if they were too many
+  together; the limit of 100 collections and trips is only counted then. The clean-up reads every trip of the rider, so for a
   calculated day it runs only once the request has its turn at the routing server, and
   each time it takes from the budget of the map, the other read of a whole account.
 - **A rider's own line is taken as it is.** The browser sends it once under an id the

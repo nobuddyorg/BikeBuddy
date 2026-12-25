@@ -160,6 +160,17 @@ describe('the store of the routes of a trip', () => {
     expect(collections.calls).toEqual([]);
   });
 
+  it('takes a route back that is the 301st, and no other', async () => {
+    const mine = routeOf('mine', { ageMs: 0 });
+    const over = setUp({ routes: [mine, ...unused(300)] });
+    const within = setUp({ routes: [mine, ...unused(299)] });
+
+    expect(await over.store.takeBackOverLimit('mine')).toBe(true);
+    expect(await within.store.takeBackOverLimit('mine')).toBe(false);
+    expect(over.idsLeft()).toEqual(unused(300).map(({ id }) => id));
+    expect(within.idsLeft()).toHaveLength(300);
+  });
+
   it('makes room by deleting what no trip names any more, but for the last hour', async () => {
     const inUse = ROUTE_IDS.map((id) => routeOf(id));
     const fresh = [

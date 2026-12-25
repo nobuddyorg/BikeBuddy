@@ -79,7 +79,10 @@ async function answerNewRoute(store, { fingerprint, make, ...rider }) {
   const refusal = await refuseWithoutRoom(store, rider);
   if (refusal) return refusal;
   const stored = await store.store({ fingerprint, route: await make() });
-  return stored ? routeResponse(stored) : collectionNotFound();
+  if (!stored) return collectionNotFound();
+  return (await store.takeBackOverLimit(fingerprint))
+    ? error(409, ERROR_KEYS.collectionRouteLimit)
+    : routeResponse(stored);
 }
 
 /** The copy of a route the rider has already, or their own line: nothing is asked of anybody. */

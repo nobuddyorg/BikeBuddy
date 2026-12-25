@@ -316,6 +316,21 @@ describe('POST /api/collections/{collectionId}/routes', () => {
     expect((await setUp({ routes: newRoutes(299), readCapacity: 0 }).run()).status).toBe(200);
   });
 
+  it('keeps none over the limit of the lines sent at the same moment', async () => {
+    const { run, stored } = setUp({ routes: newRoutes(299) });
+    const lines = newRoutes(5).map((_, index) => ({
+      ...LINE,
+      lineId: `33333333-0000-4000-8000-00000000000${index}`,
+    }));
+
+    const answers = await Promise.all(lines.map((line) => run(line)));
+
+    const refused = answers.filter(({ status }) => status === 409);
+    expect(refused.length).toBeGreaterThanOrEqual(4);
+    expect(refused[0]).toEqual(refusal(409, 'collectionRouteLimit'));
+    expect(stored.all()).toHaveLength(304 - refused.length);
+  });
+
   describe('when the rider has 300 routes', () => {
     it('refuses another one before asking the routing server', async () => {
       const { findRoutes, run, written } = setUp({ routes: newRoutes(300) });
