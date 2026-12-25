@@ -145,7 +145,10 @@ export async function uploadGpx(ride) {
   try {
     return await sendGpx(ride);
   } catch (error) {
-    if (error.message === TOUR_MAY_BE_STORED) refreshTours();
+    // The error thrown here already sends the rider to the list, so a failure needs no second one.
+    if (error.message === TOUR_MAY_BE_STORED) {
+      refreshTours().catch((reason) => console.warn(reason));
+    }
     throw error;
   }
 }

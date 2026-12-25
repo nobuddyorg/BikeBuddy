@@ -67,14 +67,9 @@ async function showFetchedTours() {
   if (retryHadFocus && !state.toursLoadFailed) focusRowAt(tourList, 0);
 }
 
-/** Reads the list again behind whatever is on screen; if that fails, the tours stay as they were. */
+/** Reads the list again behind whatever is on screen; if that fails, it rejects and changes nothing. */
 export async function refreshTours() {
-  try {
-    state.tours = await readTours();
-  } catch {
-    toast(t('toast.toursLoadError'), { type: 'error' });
-    return;
-  }
+  state.tours = await readTours();
   state.toursLoadFailed = false;
   renderSidebar();
   const mapShowsTours = !isMobileLayout() && !state.planning && !state.selectedTourId;

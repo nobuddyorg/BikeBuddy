@@ -47,13 +47,18 @@ staticTest('without a connection the list stays as it was', async ({ on, page })
   await on(page).main.do.openUpload();
   await upload.do.pickFile(RECORDING);
   await page.route('**/api/v1/tours', (route) => route.abort());
+  const listRequest = page.waitForEvent('requestfailed', {
+    predicate: (request) => request.method() === 'GET' && request.url().endsWith('/api/v1/tours'),
+  });
 
   await upload.do.submit();
 
+  await listRequest;
   await expect(upload.locators.error).toHaveText(english['errors.tourUploadNetwork']);
-  await expect(on(page).main.locators.alerts).toHaveText(english['toast.toursLoadError']);
   await expect(on(page).list.row(ALPINE.name)()).toBeVisible();
   await expect(on(page).list.locators.loadError).toBeHidden();
+  // The dialog says it already; a toast would lie over its text or its button.
+  await expect(on(page).main.locators.toasts).toHaveCount(0);
 });
 
 staticTest('a plan marked as ridden says so too', async ({ on, page, planApi }) => {
