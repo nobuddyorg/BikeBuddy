@@ -267,16 +267,10 @@ export function rowIndex(list, ids) {
   );
 }
 
-// The row that took that place, else the last row, else the search that left none, else the empty
-// list's upload, else the tab in front of them.
+// The row that took that place, else the last row, else the empty list's upload, else the tab in
+// front of them. Not the search: a delete would leave Ctrl+Z to its text.
 export function focusRowAt(list, index) {
   const rows = rowContents(list);
-  const candidates = [
-    rows[index],
-    rows.at(-1),
-    tourSearchInput.value && tourSearchInput,
-    sidebarUploadButton,
-    selectedTab(),
-  ];
+  const candidates = [rows[index], rows.at(-1), sidebarUploadButton, selectedTab()];
   candidates.find((candidate) => candidate && isRendered(candidate))?.focus();
 }

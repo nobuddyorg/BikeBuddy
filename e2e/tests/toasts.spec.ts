@@ -87,6 +87,20 @@ staticTest.describe('Undo from the keyboard', () => {
     });
   }
 
+  staticTest('it also takes back the only match of a search', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.do.search('Alps');
+    await expect(on(page).list.locators.names).toHaveText(['Alps crossing']);
+    await on(page).list.row('Alps crossing').do.click();
+    await on(page).detail.do.deleteTour();
+    await expect(on(page).tabs.locators.done).toBeFocused();
+
+    await page.keyboard.press('Control+z');
+
+    await expect(on(page).list.row('Alps crossing').locators.content).toBeFocused();
+    await expect(on(page).list.locators.search).toHaveValue('Alps');
+  });
+
   staticTest('it leaves the focus in an open dialog', async ({ on, page }) => {
     await page.goto('/');
     await on(page).list.row('Alps crossing').do.click();
