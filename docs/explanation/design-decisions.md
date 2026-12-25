@@ -289,6 +289,14 @@ switch to pause new riders and one per rider for more space.
 - **Changes are made for the limits the admin saw.** `PATCH /admin/limits` sends
   back the `revision` it was shown, made of the limits themselves, so another
   change in between answers 409 while a rider joining does not.
+- **Whoever is refused is signed out at once**, only in this browser, with a dialog
+  that stays. Their token is kept in that dialog alone, for the one thing they may
+  still want: `DELETE /account`, as Microsoft keeps the sign-in account they just
+  made. Only the two error keys do this. Any other 403 on `GET /me`, such as Azure's
+  own for a stopped app, ends no session and offers no deletion to a rider.
+- **The admin's page is a dialog with an address** (`#/admin`), so Back, Escape and
+  a bookmark work without a router. Its code loads when it is opened, as hardly
+  anybody does, and the riders' names leave the page when it closes.
 
 **The exception to "no cross-partition queries".** `users` is partitioned by id,
 so "everybody" is a query across all partitions. `db.listUsers` is that query, and

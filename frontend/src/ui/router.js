@@ -4,6 +4,7 @@ import { parseAppUrl, buildAppUrl } from '../lib/url.js';
 // One entry per pushState, so popstate knows how many layers to close to reach its depth.
 const layerStack = [];
 let pendingTourId = '';
+let adminPageAsked = false;
 // A step back of our own lands only later: its popstate must close nothing, and an entry
 // pushed before that would be skipped.
 let ownBackPending = false;
@@ -15,6 +16,7 @@ function currentUrl() {
       search: state.search,
       inView: state.filterInView,
       tourId: state.selectedTourId,
+      adminPage: state.adminPage,
     },
     location.pathname,
   );
@@ -44,12 +46,20 @@ export function readInitialUrl() {
   if (parsed.search) state.search = parsed.search;
   if (parsed.inView) state.filterInView = true;
   pendingTourId = parsed.tourId;
+  adminPageAsked = parsed.adminPage;
 }
 
 export function consumeDeepLinkTourId() {
   const tourId = pendingTourId;
   pendingTourId = '';
   return tourId;
+}
+
+/** Whether the page was loaded on the admin page's address; asked once. */
+export function consumeAdminLink() {
+  const asked = adminPageAsked;
+  adminPageAsked = false;
+  return asked;
 }
 
 // Filter and selection changes replace the entry; only opening a layer adds one.

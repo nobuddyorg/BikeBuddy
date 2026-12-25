@@ -43,6 +43,7 @@
     <link rel="stylesheet" href="css/planner-view.css" />
     <link rel="stylesheet" href="css/plans.css" />
     <link rel="stylesheet" href="css/profile.css" />
+    <link rel="stylesheet" href="css/admin.css" />
     <link rel="stylesheet" href="css/photos.css" />
     <link rel="stylesheet" href="css/feedback.css" />
     <link rel="stylesheet" href="css/responsive.css" />
@@ -230,6 +231,17 @@
             <li data-i18n="signedOut.pointData"></li>
           </ul>
           <p data-i18n="signedOut.signInNote"></p>
+          <p>
+            <span data-i18n="signedOut.limits"></span>
+            <a
+              id="link-hosting-signin"
+              class="hosting-link"
+              href="https://github.com/nobuddyorg/BikeBuddy/blob/main/docs/how-to/host-your-own.md"
+              target="_blank"
+              rel="noopener"
+              data-i18n="hosting.link"
+            ></a>
+          </p>
           <button
             class="btn btn-primary btn-full"
             id="btn-login-sidebar"
@@ -732,6 +744,14 @@
             <p class="dropzone-text pointer-coarse-only" data-i18n="detail.dropPhotosTouch"></p>
           </div>
           <p id="image-error" class="upload-error hidden" role="alert"></p>
+          <a
+            id="link-hosting-photos"
+            class="hosting-link hidden"
+            href="https://github.com/nobuddyorg/BikeBuddy/blob/main/docs/how-to/host-your-own.md"
+            target="_blank"
+            rel="noopener"
+            data-i18n="hosting.link"
+          ></a>
         </section>
 
         <div class="detail-actions">
@@ -828,6 +848,13 @@
           <dd id="profile-email">—</dd>
           <dt data-i18n="profile.memberSince"></dt>
           <dd id="profile-since">—</dd>
+          <dt id="profile-space-label" class="hidden" data-i18n="profile.space"></dt>
+          <dd id="profile-space" class="hidden">
+            <span id="profile-space-used"></span>
+            <div class="progress" aria-hidden="true">
+              <div id="profile-space-bar" class="progress-bar"></div>
+            </div>
+          </dd>
           <dt data-i18n="profile.language"></dt>
           <dd>
             <div id="lang-switcher" class="lang-switcher">
@@ -875,6 +902,12 @@
           ></button>
         </form>
         <div class="profile-actions">
+          <!-- Shown to the admin; what the page shows is the server's decision. -->
+          <button
+            id="btn-admin"
+            class="btn btn-secondary btn-full hidden"
+            data-i18n="admin.title"
+          ></button>
           <button
             id="btn-logout"
             class="btn btn-secondary btn-full"
@@ -956,6 +989,14 @@
             <div id="upload-progress-bar" class="progress-bar"></div>
           </div>
           <p id="upload-error" class="upload-error hidden" role="alert"></p>
+          <a
+            id="link-hosting-upload"
+            class="hosting-link hidden"
+            href="https://github.com/nobuddyorg/BikeBuddy/blob/main/docs/how-to/host-your-own.md"
+            target="_blank"
+            rel="noopener"
+            data-i18n="hosting.link"
+          ></a>
           <button
             id="btn-submit-upload"
             type="submit"
@@ -1161,6 +1202,101 @@
         </button>
         <p id="stats-empty" class="stats-empty hidden" data-i18n="stats.noRides"></p>
         <ul id="stats-per-year" class="stats-per-year"></ul>
+      </div>
+    </div>
+
+    <div
+      id="refusal-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="refusal-modal-title"
+      aria-describedby="refusal-reason"
+    >
+      <div class="modal refusal-modal">
+        <button id="btn-close-refusal" class="modal-close" data-i18n-aria-label="common.close">
+          ✕
+        </button>
+        <h2 id="refusal-modal-title" class="profile-name" data-i18n="refused.title"></h2>
+        <p id="refusal-reason"></p>
+        <p data-i18n="refused.hostOwn"></p>
+        <a
+          id="link-hosting-refusal"
+          class="hosting-link"
+          href="https://github.com/nobuddyorg/BikeBuddy/blob/main/docs/how-to/host-your-own.md"
+          target="_blank"
+          rel="noopener"
+          data-i18n="hosting.link"
+        ></a>
+        <p id="refusal-account" data-i18n="refused.signInAccount"></p>
+        <p id="refusal-status" role="status"></p>
+        <p id="refusal-error" class="upload-error hidden" role="alert"></p>
+        <button
+          id="btn-refusal-delete"
+          class="btn btn-danger-quiet btn-full"
+          data-i18n="refused.deleteAccount"
+        ></button>
+      </div>
+    </div>
+
+    <!-- Filled by ui/admin.js, which loads only when the page is opened (#/admin). -->
+    <div
+      id="admin-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="admin-modal-title"
+    >
+      <div class="modal admin-modal">
+        <button id="btn-close-admin" class="modal-close" data-i18n-aria-label="common.close">
+          ✕
+        </button>
+        <h2 id="admin-modal-title" class="profile-name" tabindex="-1" data-i18n="admin.title"></h2>
+        <div id="admin-loading" class="tour-loading">
+          <span class="spinner" aria-hidden="true"></span>
+          <span data-i18n="admin.loading"></span>
+        </div>
+        <div id="admin-problem" class="hidden">
+          <p id="admin-problem-text" role="alert"></p>
+          <button
+            id="btn-admin-retry"
+            class="btn btn-primary btn-full"
+            data-i18n="sidebar.retry"
+          ></button>
+        </div>
+        <div id="admin-content" class="hidden">
+          <section aria-labelledby="admin-limits-title">
+            <h3 id="admin-limits-title" data-i18n="admin.limits"></h3>
+            <form id="admin-limits-form" class="admin-limits">
+              <label class="field">
+                <span data-i18n="admin.riderLimit"></span>
+                <input id="admin-rider-limit" type="number" min="1" max="100" step="1" required />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.spaceLimit"></span>
+                <input id="admin-space-limit" type="number" min="50" max="5120" step="1" required />
+              </label>
+              <p class="admin-hint" data-i18n="admin.limitsHint"></p>
+              <button
+                id="btn-admin-save-limits"
+                type="submit"
+                class="btn btn-primary"
+                data-i18n="admin.saveLimits"
+              ></button>
+            </form>
+            <label class="switch-row admin-pause">
+              <span data-i18n="admin.pause"></span>
+              <input id="admin-pause" class="switch" type="checkbox" role="switch" />
+            </label>
+          </section>
+          <section aria-labelledby="admin-riders-title">
+            <div class="admin-riders-head">
+              <h3 id="admin-riders-title" data-i18n="admin.riders"></h3>
+              <p id="admin-places"></p>
+            </div>
+            <ul id="admin-riders" class="rider-list"></ul>
+          </section>
+        </div>
       </div>
     </div>
 

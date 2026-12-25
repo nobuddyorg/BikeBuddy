@@ -40,7 +40,7 @@ export function createTokenSource({ acquireSilently, needsInteraction, onSession
   };
 }
 
-function withBearer(options, token) {
+export function withBearer(options, token) {
   const headers = { ...(options.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
   return { ...options, headers };

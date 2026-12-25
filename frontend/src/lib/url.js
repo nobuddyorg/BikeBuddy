@@ -2,6 +2,7 @@
 
 import { DEFAULT_SORT } from './tours.js';
 
+const ADMIN_HASH = '#/admin';
 const TOUR_HASH_PATTERN = /^#\/tour\/([^/?#]+)$/;
 
 // A malformed escape in a hand-edited or truncated link opens no tour instead of failing startup.
@@ -21,16 +22,21 @@ export function parseAppUrl(search, hash) {
     sort: params.get('sort') || '',
     search: params.get('q') || '',
     inView: params.get('inView') === '1',
+    adminPage: hash === ADMIN_HASH,
   };
 }
 
-export function buildAppUrl({ tourId, sort, search, inView }, path) {
+function hashOf({ tourId, adminPage }) {
+  if (adminPage) return ADMIN_HASH;
+  return tourId ? `#/tour/${encodeURIComponent(tourId)}` : '';
+}
+
+export function buildAppUrl({ tourId, sort, search, inView, adminPage }, path) {
   const params = new URLSearchParams();
   if (sort && sort !== DEFAULT_SORT) params.set('sort', sort);
   if (search) params.set('q', search);
   if (inView) params.set('inView', '1');
   const query = params.toString();
   const queryString = query ? `?${query}` : '';
-  const hash = tourId ? `#/tour/${encodeURIComponent(tourId)}` : '';
-  return `${path}${queryString}${hash}`;
+  return `${path}${queryString}${hashOf({ tourId, adminPage })}`;
 }

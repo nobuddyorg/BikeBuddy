@@ -6,7 +6,7 @@ import {
   onlyAccount,
   requireCached,
 } from '../lib/authFlow.js';
-import { createAuthedFetch, createTokenSource } from '../lib/session.js';
+import { createAuthedFetch, createTokenSource, withBearer } from '../lib/session.js';
 import { announce, SESSION_EXPIRED } from './events.js';
 
 const msal = window.msal;
@@ -111,6 +111,18 @@ export async function apiRequest(path, options = {}) {
     console.error(networkError);
     return { networkError };
   }
+}
+
+/**
+ * The request that deletes the account, for a rider this browser is about to sign out: it takes
+ * its token along. Without one the API answers 401, which the caller shows.
+ */
+export async function prepareAccountDeletion() {
+  const token = await getAccessToken().catch((error) => {
+    console.warn(error);
+    return '';
+  });
+  return () => fetch(`${API_BASE}/api/v1/account`, withBearer({ method: 'DELETE' }, token));
 }
 
 export function apiFetch(path, options = {}) {

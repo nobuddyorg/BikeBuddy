@@ -14,6 +14,9 @@ import {
   type MockTour,
 } from './api-responses';
 import { createPlanApi, type PlanApi, type PlanBody } from './plan-api';
+import type { RiderApi } from './rider-api';
+
+type LimitsChange = Parameters<RiderApi['changeLimits']>[0];
 
 export { PLANNED_ROUTE, ROUTE_NOT_FOUND, mockPhoto, mockPlan, mockTour } from './api-responses';
 
@@ -52,6 +55,26 @@ async function mockPlans(page: Page, planApi: PlanApi) {
     return json(
       route,
       planApi.change(planId, request.postDataJSON() as PlanBody & { updatedAt: string }),
+    );
+  });
+}
+
+/** The dev user, with what a spec changes about them; every other test's is no admin. */
+export const mockMe = (page: Page, changes: Partial<typeof DEV_USER>) =>
+  page.route('**/api/v1/me', (route) => json(route, { body: { ...DEV_USER, ...changes } }));
+
+/** The admin's page as the API answers it to the admin. */
+export async function mockRiders(page: Page, riderApi: RiderApi) {
+  await page.route('**/api/v1/admin/riders', (route) => json(route, riderApi.list()));
+  await page.route('**/api/v1/admin/limits', (route) =>
+    json(route, riderApi.changeLimits(route.request().postDataJSON() as LimitsChange)),
+  );
+  await page.route('**/api/v1/admin/riders/*', (route) => {
+    const request = route.request();
+    const riderId = decodeURIComponent(new URL(request.url()).pathname.split('/').pop() ?? '');
+    return json(
+      route,
+      riderApi.changeRider(riderId, request.postDataJSON() as { moreSpace: boolean }),
     );
   });
 }

@@ -10,6 +10,7 @@ interface ProfileModal {
     /** Filters the language menu by `search`, then picks the locale `code` (e.g. 'de'). */
     switchLanguage(language: { search: string; code: string }): Promise<void>;
     exportData(): Promise<void>;
+    openAdminPage(): Promise<void>;
     logout(): Promise<void>;
     deleteAccount(): Promise<void>;
     openDeleteAccount(): Promise<void>;
@@ -23,6 +24,8 @@ interface ProfileModal {
     title: Locator;
     email: Locator;
     since: Locator;
+    /** How much of the rider's space is used. */
+    space: Locator;
     nameInput: Locator;
     nameError: Locator;
     /** Opens the privacy notice in a new tab. */
@@ -35,6 +38,8 @@ interface ProfileModal {
     };
     buttons: {
       saveName: Locator;
+      /** The admin page, for the admin only. */
+      admin: Locator;
       logout: Locator;
       exportData: Locator;
       deleteAccount: Locator;
@@ -61,6 +66,7 @@ export function initProfileModal(page: Page): ProfileModal {
     title: page.locator('#profile-modal-title'),
     email: page.locator('#profile-email'),
     since: page.locator('#profile-since'),
+    space: page.locator('#profile-space-used'),
     nameInput: page.locator('#profile-name-input'),
     nameError: page.locator('#profile-name-error'),
     privacyLink: page.locator('#link-privacy-profile'),
@@ -72,6 +78,7 @@ export function initProfileModal(page: Page): ProfileModal {
     },
     buttons: {
       saveName: page.locator('#btn-save-profile-name'),
+      admin: page.locator('#btn-admin'),
       logout: page.locator('#btn-logout'),
       exportData: page.locator('#btn-export-data'),
       deleteAccount: page.locator('#btn-delete-account'),
@@ -96,6 +103,7 @@ export function initProfileModal(page: Page): ProfileModal {
       await locators.lang.option(code).click();
     },
     exportData: async () => locators.buttons.exportData.click(),
+    openAdminPage: async () => locators.buttons.admin.click(),
     logout: async () => locators.buttons.logout.click(),
     deleteAccount: async () => {
       await locators.buttons.deleteAccount.click();

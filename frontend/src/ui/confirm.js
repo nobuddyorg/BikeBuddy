@@ -19,7 +19,7 @@ function finish(result) {
 }
 
 // Escape and Back cancel through this, so the pending promise always settles.
-export const cancelConfirm = () => finish(false);
+const cancelConfirm = () => finish(false);
 
 confirmOkButton.addEventListener('click', () => finish(true));
 confirmCancelButton.addEventListener('click', cancelConfirm);

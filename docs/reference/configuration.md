@@ -69,7 +69,8 @@ deployment's settings, and no endpoint can set it. To set it:
    database, the container `users`, **Items**.
 3. Open the item with your name and e-mail address, add the line
    `"role": "admin",` and choose **Update**.
-4. Reload BikeBuddy. This first visit also puts the space limit for the other
+4. Reload BikeBuddy. Your account (the avatar, top right) now has the button
+   **Riders and limits**; its page's address is `#/admin`. This first visit also puts the space limit for the other
    riders into force.
 
 Removing the line ends the role with the next request.

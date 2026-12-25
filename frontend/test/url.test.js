@@ -32,6 +32,7 @@ describe('parseAppUrl', () => {
       sort: 'name-asc',
       search: 'alps',
       inView: true,
+      adminPage: false,
     });
   });
 
@@ -46,7 +47,13 @@ describe('parseAppUrl', () => {
       sort: 'date-asc',
       search: '',
       inView: false,
+      adminPage: false,
     });
+  });
+
+  it("knows the admin page's address, and only that", () => {
+    expect(parseAppUrl('', '#/admin')).toMatchObject({ adminPage: true, tourId: '' });
+    expect(parseAppUrl('', '#/admin/riders').adminPage).toBe(false);
   });
 });
 
@@ -79,8 +86,19 @@ describe('buildAppUrl', () => {
     expect(url).toBe(`${path}#/tour/a%20b`);
   });
 
+  it('names the admin page while it is open, in front of a tour', () => {
+    const url = buildAppUrl({ tourId: 'abc', sort: 'date-desc', adminPage: true }, path);
+    expect(url).toBe(`${path}#/admin`);
+  });
+
   it('round-trips through parseAppUrl', () => {
-    const original = { tourId: 'tour-1', sort: 'length-desc', search: 'coast run', inView: true };
+    const original = {
+      tourId: 'tour-1',
+      sort: 'length-desc',
+      search: 'coast run',
+      inView: true,
+      adminPage: false,
+    };
     const url = buildAppUrl(original, path);
     const [rest, hash] = url.split('#');
     const [, query] = rest.split('?');
