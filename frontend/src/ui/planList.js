@@ -6,8 +6,7 @@ import * as dom from './dom.js';
 import { state } from './state.js';
 import { loadPlans } from './planData.js';
 import { removePlans } from './planRemoval.js';
-import { openPlan } from './planner.js';
-import { detachPlan } from './plannerSave.js';
+import { detachPlan, openPlan } from './plannerEntry.js';
 import { confirmDialog } from './confirm.js';
 import { clearSelection, enterSelectMode, isSelecting, togglePlanSelection } from './selectMode.js';
 import { createListRow, createNoMatchRow, showRows } from './listRow.js';
@@ -28,8 +27,11 @@ function rowMeta({ distanceKm, durationSeconds, updatedAt }) {
 
 async function openFromRow(row, planId) {
   row.setAttribute('aria-busy', 'true');
-  await openPlan(planId);
-  row.removeAttribute('aria-busy');
+  try {
+    await openPlan(planId);
+  } finally {
+    row.removeAttribute('aria-busy');
+  }
 }
 
 async function confirmRemoval({ plans, ...question }) {

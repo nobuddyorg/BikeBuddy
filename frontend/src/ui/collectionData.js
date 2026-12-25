@@ -25,7 +25,10 @@ async function readList() {
   // One deleted within the Undo window is gone for the rider, whatever the server still says.
   const pending = pendingKeys();
   const listed = answer?.collections ?? state.collections;
-  state.collections = listed.filter(({ id }) => !pending.has(collectionKey(id)));
+  // A page left open while BikeBuddy moves on may be told of kinds it cannot show.
+  state.collections = listed.filter(
+    ({ id, kind }) => kind === 'collection' && !pending.has(collectionKey(id)),
+  );
   announce(COLLECTIONS_CHANGED);
 }
 

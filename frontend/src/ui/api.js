@@ -70,7 +70,8 @@ async function acquireSilently({ forceRefresh }) {
   if (!account) return '';
   requireCached(msalClient.getAllAccounts(), account);
   const answer = await msalClient.acquireTokenSilent({ ...LOGIN_REQUEST, account, forceRefresh });
-  return accessTokenFor(account, answer);
+  // Signed out while the token was on its way: nothing is sent with it any more.
+  return account ? accessTokenFor(account, answer) : '';
 }
 
 /**

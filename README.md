@@ -64,7 +64,7 @@ Live at [nobuddy.org/BikeBuddy](https://nobuddy.org/BikeBuddy/). How to use it: 
 
 ## Host your own copy
 
-Places and space on nobuddy.org are limited, but the code is free: with a GitHub
+Accounts and space on nobuddy.org are limited, but the code is free: with a GitHub
 and an Azure account you can run BikeBuddy for yourself and your friends, for
 about €2 a month. [Host your own copy](docs/how-to/host-your-own.md) goes through
 it from the first click to the running site. An admin page then shows you your

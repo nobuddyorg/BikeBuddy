@@ -24,15 +24,20 @@ const english = messagesIn('en');
 const ALB = mockPlan({ id: '33333333-3333-4333-8333-333333333333', name: 'Swabian Alb' });
 const TOUR = mockTour({ id: '11111111-1111-4111-8111-111111111111', name: 'Evening ride' });
 
+const ALB_URL = `**/api/v1/plans/${ALB.id}`;
+
 /** Answers opening ALB only after `before`; resolves once the page has that answer. */
 async function openSlowly(page: Page, before: Promise<void>) {
-  const url = `**/api/v1/plans/${ALB.id}`;
-  await page.route(url, async (route) => {
+  await page.route(ALB_URL, async (route) => {
     await before;
     return route.fallback();
   });
-  return page.waitForResponse(url);
+  return page.waitForResponse(ALB_URL);
 }
+
+/** Taps ALB until it is asked for: a rider gone on while the planner loads is in screens-late.spec.ts. */
+const pickAlb = (page: Page, on: On) =>
+  Promise.all([page.waitForRequest(ALB_URL), on(page).plans.do.pick(ALB.name)]);
 
 staticTest.use({ mockAccount: { tours: [TOUR], plans: [ALB] } });
 
@@ -42,7 +47,7 @@ staticTest.describe('a saved plan that arrives late', () => {
     const { locators } = on(page).planner;
     await page.goto('/');
     const arrived = openSlowly(page, answer.opened);
-    await on(page).plans.do.pick(ALB.name);
+    await pickAlb(page, on);
     await on(page).planner.do.open();
     await on(page).planner.do.tapMap(START);
     await on(page).planner.do.tapMap(DESTINATION);
@@ -64,7 +69,7 @@ staticTest.describe('a saved plan that arrives late', () => {
     const answer = gate();
     await page.goto('/');
     const arrived = openSlowly(page, answer.opened);
-    await on(page).plans.do.pick(ALB.name);
+    await pickAlb(page, on);
     await on(page).main.do.openHelp();
 
     answer.open();
@@ -89,7 +94,7 @@ staticTest.describe('a saved plan that arrives late', () => {
       const answer = gate();
       await page.goto('/');
       const arrived = openSlowly(page, answer.opened);
-      await on(page).plans.do.pick(ALB.name);
+      await pickAlb(page, on);
       await turnAway(page, on);
 
       answer.open();
@@ -107,7 +112,7 @@ staticTest.describe('a saved plan that arrives late', () => {
       const answer = gate();
       await page.goto('/');
       const arrived = openSlowly(page, answer.opened);
-      await on(page).plans.do.pick(ALB.name);
+      await pickAlb(page, on);
       await on(page).tabs.do.showDone();
       await on(page).list.row(TOUR.name).do.tap();
 

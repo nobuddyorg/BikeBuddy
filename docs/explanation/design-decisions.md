@@ -22,6 +22,15 @@ vendored code. `frontend/src/third-party-notices.txt` lists everything other
 people made that the site ships, icons and font included, with its license; it is
 published with the site, since those licenses ask for their text in every copy.
 
+Without a bundler every module is a request of its own, and the tours wait for all that
+`app.js` imports. So the planner, the profile, the statistics and the upload dialog load
+later (`ui/screens.js`): a second after the tours are shown, or with the first tap on
+their button. A plan kept from an earlier visit is the exception: its planner loads
+before the tours, as the rider was in it. A screen that arrives late opens only if nothing
+else was tapped or opened meanwhile (`openOnTap`). `frontend/test/startupModules.test.js`
+fails once one of them is imported at the start again. Naming all modules up front
+(`modulepreload`) was measured too and gained nothing in Lighthouse.
+
 MSAL is on 5.x, and `.github/dependabot.yml` still ignores its major updates:
 each changed how the browser receives Entra's answer, and no CI job can sign in
 to the real tenant, so a major move is a decision of its own with a manual
@@ -720,8 +729,21 @@ downloads as GPX and can be saved as a plan.
   it is applied again to what the other device saved, and what no longer fits is
   given up and said so. What is not saved stays in the tab (`bb-unsaved-collections`
   in `sessionStorage`, per rider), as an unsaved plan does.
-- **Its screens load on first opening** (`import()` in `collectionList.js`): only the
-  group in the list and the read of it are part of the page.
+- **Its screens load on first opening** (`import()` in `collectionList.js`), and their
+  stylesheets with them, like that of the picture to share: `index.html` links these
+  as `disabled`, which keeps their place in the cascade, and `ui/styles.js` enables
+  them. Only the read of the list is part of the page; what draws the group and a
+  tour's "In: …" loads with the first collection. All of it at once took the signed-in
+  page past Lighthouse's 5 seconds for the largest paint; every module and stylesheet
+  before that paint counts.
+- **The tours wait for the group above them**, one second at most
+  (`whenCollectionsShown`). Shown first, they jumped down by some 270 px when the
+  collections arrived, and a tap meant for one of them opened something else. Both
+  lists are read at the same time, so an account without a collection waits for no
+  more than the slower answer.
+- **Numbers on the map give way.** Of two that would half cover each other only one is
+  drawn, or 40 tours from one home are a heap on a phone. The other comes back with
+  more zoom, and always for the selected tour.
 - **A budget of its own for saves** (300, then one every 12 seconds): saving by
   itself would use up the 100 uploads an hour a rider needs for rides and photos.
 - **Reading them shares the map's budget** (60, then one a minute). Cosmos

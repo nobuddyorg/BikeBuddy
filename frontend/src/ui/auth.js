@@ -15,8 +15,13 @@ import { initials } from '../lib/format.js';
 import { parseErrorMessage } from '../lib/upload.js';
 import { clearRouteLayer } from './routes.js';
 import { clearPins } from './pins.js';
-import { discardPlan, discardSavedPlan, keepUnsavedDraft, resumeKeptDraft } from './planner.js';
-import { mayDropPlan } from './plannerSave.js';
+import {
+  discardPlan,
+  discardSavedPlan,
+  keepUnsavedDraft,
+  mayDropPlan,
+  resumeKeptDraft,
+} from './plannerEntry.js';
 import { consumeAdminLink, whenHistorySettled } from './router.js';
 import { renderSidebar, loadTours } from './sidebar.js';
 import { clearSelection } from './selectMode.js';
@@ -94,7 +99,9 @@ async function devSignIn() {
   state.loadingTours = true;
   renderNavAuth();
   renderSidebar();
-  resumeKeptDraft();
+  await resumeKeptDraft();
+  // Signed out while the planner loaded.
+  if (!state.user) return;
   const loading = Promise.all([loadTours(), loadPlans(), loadCollections(), openLinkedAdminPage()]);
   applyProfile(state.user);
   await loading;
@@ -315,7 +322,9 @@ async function renderSignedIn() {
   renderNavAuth();
   renderSidebar();
   // Before anything loads, so its rider cannot have begun another plan.
-  resumeKeptDraft();
+  await resumeKeptDraft();
+  // Signed out while the planner loaded.
+  if (!state.user) return;
   await Promise.all([
     loadTours(),
     loadPlans(),

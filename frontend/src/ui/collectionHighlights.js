@@ -67,7 +67,8 @@ export function renderHighlights({ collectionId, view }) {
   );
   const photos = panelPhotos({ highlights, tours, atLeast: TILES });
   const names = photos.map((photo) => photoName(view, photo));
-  const key = JSON.stringify([photos, names]);
+  // Another collection may show the very same photos, whose stars are then its own.
+  const key = JSON.stringify([collectionId, photos, names]);
   if (key === builtFrom) return;
   builtFrom = key;
   const actions = photoActions(collectionId);

@@ -15,7 +15,7 @@ import * as i18n from './i18n.js';
 import { saveLineStyle } from './lineStyleStorage.js';
 import { state } from './state.js';
 import { redrawRoutes } from './routes.js';
-import { selectLanguage } from './profile.js';
+import { loadProfile } from './profileEntry.js';
 import { wirePopover } from './popover.js';
 import {
   setVisible,
@@ -92,7 +92,10 @@ function createLanguageOption(locale) {
       ['lang-code', locale.short],
     ]),
   );
-  option.addEventListener('click', () => selectLanguage(locale.code));
+  option.addEventListener('click', async () => {
+    const { selectLanguage } = await loadProfile();
+    await selectLanguage(locale.code);
+  });
   item.appendChild(option);
   return item;
 }

@@ -47,7 +47,12 @@ describe('discSpots', () => {
 
 describe('spreadDiscs', () => {
   const spots = (...xs) => part(...xs.map((x) => [x, 0]));
-  const spread = (...lines) => spreadDiscs({ spots: lines, room: 30 }).map(({ x }) => x);
+  const placed = (...lines) =>
+    spreadDiscs({ spots: lines, room: 30 }).map(({ place: { x }, isCrowded }) => ({
+      x,
+      isCrowded,
+    }));
+  const spread = (...lines) => placed(...lines).map(({ x }) => x);
 
   it('gives every line its best place while there is room', () => {
     expect(spread(spots(0, 100), spots(30, 200))).toEqual([0, 30]);
@@ -61,6 +66,25 @@ describe('spreadDiscs', () => {
 
   it('takes the place with the most room where none has enough', () => {
     expect(spread(spots(0), spots(5, 20, 10))).toEqual([0, 20]);
+  });
+
+  it('is crowded where even the most room is less than half', () => {
+    expect(placed(spots(0), spots(5, 15, 10))).toEqual([
+      { x: 0, isCrowded: false },
+      { x: 15, isCrowded: false },
+    ]);
+    expect(placed(spots(0), spots(5, 14, 10))).toEqual([
+      { x: 0, isCrowded: false },
+      { x: 14, isCrowded: true },
+    ]);
+  });
+
+  it('leaves the room of a crowded number to the next', () => {
+    expect(placed(spots(0), spots(10), spots(20))).toEqual([
+      { x: 0, isCrowded: false },
+      { x: 10, isCrowded: true },
+      { x: 20, isCrowded: false },
+    ]);
   });
 
   it('is nothing for no lines', () => {

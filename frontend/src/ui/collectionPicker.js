@@ -17,6 +17,7 @@ import {
 } from './collectionSaving.js';
 import { showSummary, summaryOf } from './collectionSummaries.js';
 import { createThumb } from './collectionThumb.js';
+import { toast } from './toast.js';
 
 const t = i18n.t;
 
@@ -51,9 +52,9 @@ function renderTick(checkbox) {
   checkbox.indeterminate = held === 'some';
 }
 
-function removeTours(collectionId) {
+function removeTours(collectionId, chosenIds) {
   const { document: before } = heldCollection(collectionId).queue.status();
-  const removed = tourIds.filter((tourId) => before.tourIds.includes(tourId));
+  const removed = chosenIds.filter((tourId) => before.tourIds.includes(tourId));
   changeCollection(collectionId, { kind: 'removeRides', tourIds: removed });
   scheduleUndoable({
     message: t('collection.removed', { name: before.name }),
@@ -67,37 +68,52 @@ function removeTours(collectionId) {
   });
 }
 
-function addTours(collectionId) {
-  if (!changeCollection(collectionId, { kind: 'addRides', tourIds })) {
-    showProblem(tooMany());
+/** @returns {string} the problem, if there is one */
+function addTours(collectionId, chosenIds) {
+  const isAdded = changeCollection(collectionId, { kind: 'addRides', tourIds: chosenIds });
+  return isAdded ? '' : tooMany();
+}
+
+// The dialog may be closed by now, or be about other tours.
+function reportAddition({ problem, name, isShown }) {
+  if (!isShown) {
+    if (problem) toast(t('toast.problemWith', { name, problem }), { type: 'error' });
+    else toast(t('collection.added', { name }), { type: 'success' });
+    return;
+  }
+  if (problem) {
+    showProblem(problem);
     return;
   }
   hasAdded = true;
-  say(t('collection.added', { name: summaryOf(collectionId).name }));
+  say(t('collection.added', { name }));
 }
 
-async function toggle(checkbox) {
+/** A tick counts from the press on, however long the collection takes to be read. */
+async function toggle({ checkbox, name }) {
   const { value: collectionId, checked } = checkbox;
+  const chosenIds = tourIds;
+  const isShown = () => isOpen() && tourIds === chosenIds;
   showProblem('');
-  if (!heldCollection(collectionId)) {
-    const { answer, problem } = await holdCollection(collectionId);
-    if (!isOpen()) return;
-    if (!answer) {
-      showProblem(problem);
-      renderTick(checkbox);
-      return;
-    }
+  const { problem = '' } = heldCollection(collectionId) ? {} : await holdCollection(collectionId);
+  if (!state.user) return;
+  if (problem || checked) {
+    reportAddition({
+      problem: problem || addTours(collectionId, chosenIds),
+      name,
+      isShown: isShown(),
+    });
+  } else {
+    removeTours(collectionId, chosenIds);
   }
-  if (checked) addTours(collectionId);
-  else removeTours(collectionId);
-  renderTick(checkbox);
+  if (isShown()) renderTick(checkbox);
 }
 
 function createChoice({ id, name, coverUrl, tourIds: held }) {
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.value = id;
-  checkbox.addEventListener('change', () => toggle(checkbox));
+  checkbox.addEventListener('change', () => toggle({ checkbox, name }));
   renderTick(checkbox);
   const label = document.createElement('label');
   label.className = 'collection-choice';
@@ -221,7 +237,8 @@ function describe() {
 export function openCollectionPicker(choice) {
   ({ tourIds, onCreated, onAdded = NOTHING_ADDED } = choice);
   hasAdded = false;
-  showProblem('');
+  const isListMissing = tourIds.length > 0 && state.collectionsLoadFailed;
+  showProblem(isListMissing ? t('collection.loadListError') : '');
   describe();
   // As they are now: a list that sorted itself anew would move the next line from under the finger.
   const choices = tourIds.length > 0 ? state.collections.map(createChoice) : [];

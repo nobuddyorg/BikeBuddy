@@ -6,8 +6,7 @@ import { loadMapData, redrawSelectedToursInPlace, renderAllRoutes } from './rout
 import { announce, TOURS_LOADED } from './events.js';
 import { isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
-import { openCollection } from './collectionList.js';
-import { renderCollections } from './collectionRows.js';
+import { openCollection, renderCollections, whenCollectionsShown } from './collectionList.js';
 import { collectSelectedButton } from './collectionDom.js';
 import { renderTourList } from './tourList.js';
 import { renderSidebarTabs } from './sidebarTabs.js';
@@ -53,7 +52,9 @@ async function readTours() {
 async function fetchTours() {
   state.toursLoadFailed = false;
   try {
-    state.tours = await readTours();
+    const tours = await readTours();
+    await whenCollectionsShown();
+    state.tours = tours;
   } catch {
     state.tours = [];
     state.toursLoadFailed = true;
@@ -86,7 +87,8 @@ async function openDeepLink() {
   const { tourId, collectionId } = consumeDeepLink();
   // Opened behind the planner, it would take the phone's map and the next Back step; after a tour
   // uploaded while the list loaded, that tour's place.
-  if (state.planning || state.selectedTourId) return;
+  const isPlannerNext = state.planning || state.awaitedScreen.name === 'planner';
+  if (isPlannerNext || state.selectedTourId) return;
   if (collectionId) await openCollection(collectionId);
   if (!tourId) return;
   if (state.tours.some((tour) => tour.id === tourId)) await selectTour(tourId);

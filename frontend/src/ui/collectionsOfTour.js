@@ -1,7 +1,6 @@
 // "In: Alps 2026" in the panel of a tour.
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { COLLECTIONS_CHANGED, whenAnnounced } from './events.js';
 import { setVisible } from './dom.js';
 import { tourCollections } from './collectionDom.js';
 
@@ -18,15 +17,15 @@ function createButton({ id, name }) {
   return button;
 }
 
-/** Names the collections of the open tour; a press on one is collectionList.js's. */
+/** Names the collections of the open tour, as often as the sidebar is drawn; a press on one is collectionList.js's. */
 export function renderCollectionsOfTour() {
   const collections = state.collections.filter(({ tourIds }) =>
     tourIds.includes(state.selectedTourId),
   );
   setVisible(tourCollections, collections.length > 0);
   const [before, after] = i18n.t('collection.partOf', { names: PLACEHOLDER }).split(PLACEHOLDER);
-  const names = collections.flatMap((collection) => [createButton(collection), ', ']).slice(0, -1);
-  tourCollections.replaceChildren(before, ...names, after);
+  const names = document.createElement('span');
+  names.className = 'detail-collection-names';
+  names.append(...collections.map(createButton));
+  tourCollections.replaceChildren(before, names, after);
 }
-
-whenAnnounced(COLLECTIONS_CHANGED, renderCollectionsOfTour);

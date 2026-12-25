@@ -52,18 +52,20 @@ const roomAround = (spot, taken) =>
 
 /**
  * One place for each line, so that no number hides another where that can be helped: the first with
- * enough room, else the one with the most.
+ * enough room, else the one with the most. Crowded is a number that would be half hidden even there.
  *
  * @param {{ spots: Point[][], room: number }} lines `room` between two numbers, in the unit of the spots
- * @returns {Point[]}
+ * @returns {{ place: Point, isCrowded: boolean }[]}
  */
 export function spreadDiscs({ spots, room }) {
   /** @type {Point[]} */
   const taken = [];
-  for (const candidates of spots) {
+  return spots.map((candidates) => {
     const rooms = candidates.map((spot) => roomAround(spot, taken));
-    const index = rooms.findIndex((space) => space >= room);
-    taken.push(candidates[index === -1 ? rooms.indexOf(Math.max(...rooms)) : index]);
-  }
-  return taken;
+    const most = Math.max(...rooms);
+    const place = candidates[rooms.findIndex((space) => space >= Math.min(room, most))];
+    const isCrowded = most < room / 2;
+    if (!isCrowded) taken.push(place);
+    return { place, isCrowded };
+  });
 }

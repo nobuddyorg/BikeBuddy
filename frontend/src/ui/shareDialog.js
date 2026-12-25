@@ -20,6 +20,7 @@ import {
   loadTitleFont,
   pictureFile,
 } from './sharePicture.js';
+import { loadStyles } from './styles.js';
 
 /** @typedef {{ tourId: string, imageId: string, url: string, thumbUrl: string }} Picture */
 /**
@@ -202,6 +203,7 @@ function closeShareDialog() {
  *   answers them, a single one without its number on the line; `photos` to choose from, the best first
  */
 export async function openShareDialog(wanted) {
+  await loadStyles('share');
   content = wanted;
   resetChoices(content);
   report({ error: '', status: '' });

@@ -39,7 +39,8 @@ let layer = null;
 let selectedId = '';
 // The rider sees the line where the finger is, so the map stays there.
 let tappedId = '';
-let listeners = { onSelect: () => {}, onMenu: () => {} };
+const NOBODY = { onSelect: () => {}, onMenu: () => {} };
+let listeners = NOBODY;
 
 // Lines on the canvas leave no element behind, so a test reads them here.
 function recordLines() {
@@ -116,7 +117,11 @@ function placeDiscs() {
     spots: numbered.map(({ spots }) => spots),
     room: DISC_ROOM_PX / pxPerWorldUnit(),
   });
-  numbered.forEach(({ discs: [disc] }, index) => disc.setLatLng(map.unproject(places[index], 0)));
+  numbered.forEach(({ discs: [disc] }, index) => {
+    const { place, isCrowded } = places[index];
+    disc.setLatLng(map.unproject(place, 0));
+    disc.getElement().classList.toggle('crowded', isCrowded);
+  });
 }
 map.on('zoomend', placeDiscs);
 
@@ -159,6 +164,8 @@ export function hideLines() {
   layer = null;
   drawn = new Map();
   selectedId = '';
+  // A tap may still wait for a second one, or the chooser for an answer.
+  listeners = NOBODY;
   recordLines();
 }
 

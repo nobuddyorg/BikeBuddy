@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { initProfileModal } from './profile-modal';
+import { initStatsModal } from './stats-modal';
 import { initTourList } from './tour-list';
 import { initUploadModal } from './upload-modal';
 
@@ -113,12 +114,24 @@ export function initMainPage(page: Page): MainPage {
     },
   };
 
+  // Its first opening may have to load it, and a file can be put into a dialog that is not there yet.
+  const openUpload = async () => {
+    await locators.buttons.upload.click();
+    await expect(initUploadModal(page)()).toBeVisible();
+  };
+
   const interactions = {
-    openUpload: async () => locators.buttons.upload.click(),
-    openProfile: async () => locators.buttons.profile.click(),
+    openUpload,
+    openProfile: async () => {
+      await locators.buttons.profile.click();
+      await expect(initProfileModal(page)()).toBeVisible();
+    },
     openHelp: async () => locators.buttons.help.click(),
     reloadByLogo: async () => page.locator('#btn-brand-reload').click(),
-    openStats: async () => locators.buttons.stats.click(),
+    openStats: async () => {
+      await locators.buttons.stats.click();
+      await expect(initStatsModal(page)()).toBeVisible();
+    },
     // Sign Out lives inside the profile modal.
     logout: async () => {
       await locators.buttons.profile.click();
@@ -141,7 +154,7 @@ export function initMainPage(page: Page): MainPage {
     },
     scrolledBy: async () => page.evaluate(() => window.scrollY),
     uploadGpx: async ({ name, gpx }: { name: string; gpx: string }) => {
-      await locators.buttons.upload.click();
+      await openUpload();
       const upload = initUploadModal(page);
       await upload.do.setName(name);
       await upload.do.pickFile({

@@ -14,6 +14,7 @@ const SOUTH = 'Southern Ridge';
 // A tap waits this long for a second one.
 const PAST_DOUBLE_TAP_MS = 1000;
 const MIN_TARGET_PX = 44;
+const HALF_A_DISC_PX = 13;
 // WCAG 1.4.11: what tells a line's number from the map.
 const AA_NON_TEXT = 3;
 
@@ -231,6 +232,42 @@ staticTest.describe('eight rides on one road', () => {
   });
 });
 
+staticTest.describe('many tours of a collection on one road', () => {
+  const tours = Array.from({ length: 30 }, (_, index) => ({
+    ...rideAt({ digit: 1, name: `Commute ${index + 1}`, latitude: 50 }),
+    id: `commute-${index}`,
+  }));
+  const commutes = mockCollection({
+    id: idOf(9),
+    name: 'To work',
+    tourIds: tours.map(({ id }) => id),
+  });
+  staticTest.use({ mockAccount: { tours, collections: [commutes] } });
+
+  staticTest('no number hides behind another, but the chosen one', async ({ on, page }) => {
+    const { collection, collections, map } = on(page);
+    await page.goto('/');
+    await collections.row(commutes.name).click();
+    await expect(map()).toHaveAttribute('data-lines', '30');
+    await map.do.settle();
+    const shown = map.locators.discs.filter({ visible: true });
+
+    const middles = await Promise.all(
+      (await shown.all()).map(async (disc) => {
+        const { x, width } = await boxOf(disc);
+        return x + width / 2;
+      }),
+    );
+    expect(middles.length).toBeGreaterThan(1);
+    const sorted = [...middles].sort((one, other) => one - other);
+    const gaps = sorted.slice(1).map((middle, index) => middle - sorted[index]);
+    expect(Math.min(...gaps)).toBeGreaterThan(HALF_A_DISC_PX);
+
+    await collection.locators.tours.last().click();
+    await expect(shown.filter({ hasText: '30' })).toBeVisible();
+  });
+});
+
 staticTest.describe('the lines of a collection', () => {
   staticTest.use({ mockAccount: { tours: RIDES, collections: [JOURNEY] } });
 
@@ -299,6 +336,33 @@ staticTest.describe('the lines of a collection', () => {
     await map.do.clickCentre(CLEAR_OF_DISCS);
     await lineChooser.do.choose(BACK);
     await expect(collection.locators.tourMenu.open).toBeFocused();
+  });
+
+  staticTest('Back ends a question about its lines', async ({ on, page }) => {
+    const { collection, lineChooser, map } = on(page);
+    await openCollection(page, on);
+    await map.do.clickCentre(CLEAR_OF_DISCS);
+    await expect(lineChooser()).toBeVisible();
+
+    await page.goBack();
+
+    await expect(collection()).toBeHidden();
+    await expect(lineChooser()).toBeHidden();
+  });
+
+  staticTest('Back at once after a second tap opens no menu', async ({ on, page }) => {
+    const { collection, map } = on(page);
+    await openCollection(page, on);
+    await collection.tour(SOUTH).click();
+    await expect(map()).toHaveAttribute('data-selected-line', idOf(4));
+    await page.clock.install();
+    await map.do.clickLine('south');
+
+    await page.goBack();
+    await expect(collection()).toBeHidden();
+    await page.clock.runFor(PAST_DOUBLE_TAP_MS);
+
+    await expect(collection.locators.tourMenu.root).toBeHidden();
   });
 
   staticTest('Escape lets go, after what is in front', async ({ on, page }) => {

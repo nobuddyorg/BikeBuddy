@@ -26,6 +26,9 @@ const ROUND: [number, number][] = [
   ...straight([south, west], HOME),
 ];
 
+// Half of a line with its edge, 8.5 pixels, and what rounding adds: its round end reaches that far in.
+const HALF_LINE_PX = 10;
+
 const PHOTO_URL = 'http://127.0.0.1:10000/devstoreaccount1/tour-images/photo.jpg';
 const PHOTO = { ...mockPhoto({ id: 'photo-1' }), url: PHOTO_URL };
 
@@ -86,7 +89,7 @@ staticTest('nothing is drawn around any home', async ({ on, page }) => {
   for (const kilometres of [10, 5] as const) {
     await share.do.chooseRadius(kilometres);
     // The circle's centre is moved by up to two fifths, so that much round home is always hidden.
-    const hidden = Math.floor(0.6 * kilometres * pixelsPerKm) - 6;
+    const hidden = Math.floor(0.6 * kilometres * pixelsPerKm) - HALF_LINE_PX;
     expect(hidden).toBeGreaterThan(10);
     await expect.poll(() => share.picture.drawnAround(home, hidden)).toBe(0);
     await expect.poll(() => share.picture.drawnAround(neighbour, hidden)).toBe(0);

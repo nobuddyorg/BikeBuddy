@@ -127,16 +127,29 @@
   min-height: 44px;
 }
 
+/* Each name is as high and wide as a thumb, though it reads as text. */
 .detail-collections {
-  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: -12px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
-/* Its line is as high as a thumb, though it reads as text. */
+.detail-collection-names {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  min-width: 0;
+  white-space: normal;
+}
+
 .link-button {
+  min-width: 44px;
   min-height: 44px;
-  margin-block: -12px;
   padding: 0;
+  overflow-wrap: anywhere;
   border: none;
   background: none;
   color: var(--color-primary-text);
@@ -146,43 +159,6 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-}
-
-/* Too long for one line with "Add to collection": the cross goes up beside the count. */
-@media (min-width: 769px) and (min-height: 501px) {
-  .selection-bar:has(#btn-collect-selected:not(.hidden)) .selection-bar-actions {
-    flex: 1 0 100%;
-  }
-
-  .selection-bar-actions #btn-collect-selected:not(.hidden) {
-    flex: 1 1 auto;
-  }
-
-  #btn-collect-selected:not(.hidden) ~ #btn-cancel-select {
-    position: absolute;
-    top: 6px;
-    right: 16px;
-    padding-inline: 8px;
-    margin-right: -8px;
-  }
-}
-
-/* A phone held sideways has no height for a second line, which would also hide a focused row. */
-@media (min-width: 769px) and (max-height: 500px) {
-  .selection-bar {
-    padding-block: 8px;
-  }
-
-  .selection-bar-actions .btn-label {
-    display: none;
-  }
-
-  .selection-bar-actions .btn {
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-  }
 }
 
 /* An open collection */

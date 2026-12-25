@@ -2,7 +2,8 @@ import type { Locator } from '@playwright/test';
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
 import { boxOf } from '../geometry';
 
-// Every dialog has one capped width and keeps 16px to the viewport edge (#773).
+// Every dialog has one capped width and keeps 16px to the viewport edge (#773), but for the account
+// on a phone (account-on-a-phone.spec.ts).
 
 const DIALOG_MAX_WIDTH_PX = 440;
 const EDGE_MARGIN_PX = 16;

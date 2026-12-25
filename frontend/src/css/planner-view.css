@@ -45,6 +45,7 @@
   }
 
   .planner-panel {
+    flex: 1;
     width: 100%;
     border-right: none;
     overflow: visible;
