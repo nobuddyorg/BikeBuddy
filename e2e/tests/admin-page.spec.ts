@@ -92,6 +92,27 @@ test('changes the limits and pauses new riders', async ({ on, page, riderApi }) 
   });
 });
 
+test('reopened while a save is on its way, shows what was saved', async ({ on, page }) => {
+  await openFromProfile({ on, page });
+  const { admin } = on(page);
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/v1/admin/limits', async (route) => {
+    await released;
+    await route.fallback();
+  });
+  await admin.do.setLimits({ riders: '30', megabytes: '250' });
+  await admin.do.saveLimits();
+  await admin.do.close();
+
+  await on(page).main.do.openProfile();
+  await on(page).modal.profile.do.openAdminPage();
+  release();
+
+  await expect(admin.locators.places).toHaveText('3 of 30 places taken');
+  await expect(admin.locators.riderLimit).toHaveValue('30');
+});
+
 test('sends no limit out of bounds', async ({ on, page, riderApi }) => {
   await openFromProfile({ on, page });
 

@@ -37,31 +37,31 @@ for a client that accepts brotli or gzip (#578). The admin's routes are newer
 and have no such alias (`versionedRoute`): the Functions host refuses a route
 of its own that starts with `admin`.
 
-| Route                                     | Function                                                                      |
-| ----------------------------------------- | ----------------------------------------------------------------------------- |
-| `GET /health`                             | Health — public liveness probe, no auth                                       |
-| `GET /me`                                 | GetMe — returns/creates the caller's user doc, with their space and `isAdmin` |
-| `PATCH /me`                               | UpdateProfile — the caller's display name                                     |
-| `GET /me/export`                          | ExportData — the caller's user doc, tours and plans as JSON, with file links  |
-| `DELETE /account`                         | DeleteAccount — the caller's data, then queues the user                       |
-| `GET /tours`                              | GetTours — list (no `heatmapData`); pages with `?limit`                       |
-| `GET /tours/{tourId}`                     | GetTour — detail incl. `heatmapData` + image SAS URLs                         |
-| `GET /map`                                | GetMapData — all tours' points + geotagged photo pins; `?limit`               |
-| `POST /tours`                             | UploadTour — parse GPX, downsample, store                                     |
-| `PATCH /tours/{tourId}`                   | EditTour — name, description, date                                            |
-| `DELETE /tours/{tourId}`                  | DeleteTour — the document, then its GPX and photo blobs                       |
-| `POST /tours/{tourId}/images`             | UploadImage — resize, extract GPS, store                                      |
-| `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage                                                                   |
-| `POST /routes/plan`                       | PlanRoute — a motorbike route through 2–10 stops; stores nothing              |
-| `GET /plans`                              | GetPlans — the caller's saved plans, last changed first (no stops or points)  |
-| `GET /plans/{planId}`                     | GetPlan — one plan with its stops, settings and route                         |
-| `POST /plans`                             | CreatePlan — save a plan                                                      |
-| `PUT /plans/{planId}`                     | UpdatePlan — replace a plan, unless it changed since it was opened            |
-| `DELETE /plans/{planId}`                  | DeletePlan                                                                    |
-| `POST /places/lookup`                     | LookUpPlaces — places for a search text, or the name of a position            |
-| `GET /admin/riders`                       | GetRiders — the limits, and each rider's name and used space; admin only      |
-| `PATCH /admin/limits`                     | UpdateLimits — number of riders, space, pause; admin only                     |
-| `PATCH /admin/riders/{riderId}`           | UpdateRider — more space for one rider, on or off; admin only                 |
+| Route                                     | Function                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| `GET /health`                             | Health — public liveness probe, no auth                                        |
+| `GET /me`                                 | GetMe — returns/creates the caller's user doc, with their space and `isAdmin`  |
+| `PATCH /me`                               | UpdateProfile — the caller's display name                                      |
+| `GET /me/export`                          | ExportData — the caller's user doc, place, tours and plans as JSON, with links |
+| `DELETE /account`                         | DeleteAccount — the caller's data, then queues the user                        |
+| `GET /tours`                              | GetTours — list (no `heatmapData`); pages with `?limit`                        |
+| `GET /tours/{tourId}`                     | GetTour — detail incl. `heatmapData` + image SAS URLs                          |
+| `GET /map`                                | GetMapData — all tours' points + geotagged photo pins; `?limit`                |
+| `POST /tours`                             | UploadTour — parse GPX, downsample, store                                      |
+| `PATCH /tours/{tourId}`                   | EditTour — name, description, date                                             |
+| `DELETE /tours/{tourId}`                  | DeleteTour — the document, then its GPX and photo blobs                        |
+| `POST /tours/{tourId}/images`             | UploadImage — resize, extract GPS, store                                       |
+| `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage                                                                    |
+| `POST /routes/plan`                       | PlanRoute — a motorbike route through 2–10 stops; stores nothing               |
+| `GET /plans`                              | GetPlans — the caller's saved plans, last changed first (no stops or points)   |
+| `GET /plans/{planId}`                     | GetPlan — one plan with its stops, settings and route                          |
+| `POST /plans`                             | CreatePlan — save a plan                                                       |
+| `PUT /plans/{planId}`                     | UpdatePlan — replace a plan, unless it changed since it was opened             |
+| `DELETE /plans/{planId}`                  | DeletePlan                                                                     |
+| `POST /places/lookup`                     | LookUpPlaces — places for a search text, or the name of a position             |
+| `GET /admin/riders`                       | GetRiders — the limits, and each rider's name and used space; admin only       |
+| `PATCH /admin/limits`                     | UpdateLimits — number of riders, space, pause; admin only                      |
+| `PATCH /admin/riders/{riderId}`           | UpdateRider — more space for one rider, on or off; admin only                  |
 
 Every route except `/health` authenticates through `authMiddleware`; the
 tour-scoped ones load the tour through `loadOwnedTour`, the plan-scoped ones the

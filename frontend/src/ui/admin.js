@@ -230,7 +230,8 @@ export async function showAdminPage() {
   showOnly(adminLoading);
   openModal(adminModal, closeAdminPage);
   adminTitle.focus();
-  await loadOverview();
+  // After a change still on its way from before the page was closed.
+  await inTurn(loadOverview);
 }
 
 wireModalClose({ modal: adminModal, closeButton: closeAdminButton, onClose: closeAdminPage });
