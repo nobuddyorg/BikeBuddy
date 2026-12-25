@@ -56,8 +56,14 @@ const ideaAt =
 /** Which places are ahead of the day, and how far off it starts. @param {Place[]} places @param {Reached} [reached] */
 function wayFrom(places, reached) {
   if (!reached || places.length === 0) return { ahead: places, gapKm: 0 };
-  const km = distanceKm(reached.place, places[0]);
-  if (km <= NEAR_KM) return { ahead: places.slice(1), gapKm: 0 };
+  const [start, ...ahead] = places;
+  const km = distanceKm(reached.place, start);
+  if (km <= NEAR_KM) {
+    const last = ahead.at(-1);
+    // A round trip leads back to the hotel the day starts at, not to where the file has its start.
+    const isRound = last !== undefined && distanceKm(start, last) <= SAME_PLACE_KM;
+    return { ahead: isRound ? ahead.with(-1, reached.place) : ahead, gapKm: 0 };
+  }
   // One place alone is where the day ends.
   return { ahead: places, gapKm: places.length > 1 ? km : 0 };
 }
