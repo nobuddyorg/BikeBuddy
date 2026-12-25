@@ -350,7 +350,7 @@
   "privacy.retentionUntilDeleted": "Je ritten, foto's en opgeslagen plannen worden bewaard tot je ze of je account verwijdert. Wat je verwijdert, is meteen weg.",
   "privacy.retentionAccount": "Als je je account verwijdert, worden al je BikeBuddy-gegevens meteen verwijderd. Je aanmeldaccount wordt binnen een dag verwijderd; Microsoft Entra bewaart het daarna nog tot 30 dagen voordat het definitief verdwijnt. BikeBuddy bewaart je account-ID nog ongeveer twee dagen om de verwijdering af te ronden.",
   "privacy.retentionBackups": "Back-ups kunnen verwijderde gegevens iets langer bevatten: de database bewaart 7 dagen aan back-ups en verwijderde bestanden blijven 14 dagen herstelbaar.",
-  "privacy.retentionLogs": "De technische logboeken van BikeBuddy worden na 30 dagen verwijderd.",
+  "privacy.retentionLogs": "De technische logboeken van BikeBuddy worden na 90 dagen verwijderd.",
   "privacy.browserHeading": "Wat er in je browser wordt opgeslagen",
   "privacy.browserText": "BikeBuddy bewaart je aanmeldsessie, je taal en je lijnstijl voor de kaart in de lokale opslag van je browser, zodat ze na herladen blijven, en slaat de bestanden van de app in de cache op zodat die sneller start. Een routeplan dat nog niet is opgeslagen, bewaart het in dit browsertabblad, zodat het na herladen of het einde van je sessie blijft; het is weg zodra je je afmeldt of het tabblad sluit. Er worden geen trackingcookies geplaatst.",
   "privacy.rightsHeading": "Je rechten",

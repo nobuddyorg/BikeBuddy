@@ -544,9 +544,11 @@ downloads as GPX and can be saved as a plan.
   are, and GitHub, for Pages and for the daily deletion job, which reads the
   account ID
 - retention, including Entra's 30-day recycle bin, the 7- and 14-day backups,
-  the 30 days of the technical logs, which can hold the account ID (a unit test
-  holds the number to `infrastructure/monitoring.tf`), and the two days or so a
-  deletion stays queued
+  the 90 days of the technical logs, which can hold the account ID, and the two
+  days or so a deletion stays queued. The 90 days are
+  [Azure's default for the Application Insights tables](https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-configure#log-tables-with-90-day-default-retention);
+  the 30 days in `infrastructure/monitoring.tf` apply to the workspace's other
+  tables
 - what the browser stores
 - the rider's rights
 

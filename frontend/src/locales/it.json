@@ -350,7 +350,7 @@
   "privacy.retentionUntilDeleted": "I tuoi giri, le tue foto e i tuoi percorsi salvati vengono conservati finché non elimini loro o il tuo account. Ciò che elimini viene rimosso subito.",
   "privacy.retentionAccount": "Eliminare il tuo account rimuove subito tutti i tuoi dati di BikeBuddy. Il tuo account di accesso viene eliminato entro un giorno; Microsoft Entra lo conserva poi fino a 30 giorni prima di rimuoverlo definitivamente. BikeBuddy conserva l'ID del tuo account per circa altri due giorni, per completare l'eliminazione.",
   "privacy.retentionBackups": "I backup possono contenere dati eliminati per un po' più di tempo: il database conserva 7 giorni di backup e i file eliminati restano recuperabili per 14 giorni.",
-  "privacy.retentionLogs": "I log tecnici di BikeBuddy vengono eliminati dopo 30 giorni.",
+  "privacy.retentionLogs": "I log tecnici di BikeBuddy vengono eliminati dopo 90 giorni.",
   "privacy.browserHeading": "Cosa viene salvato nel tuo browser",
   "privacy.browserText": "BikeBuddy salva la tua sessione di accesso, la tua lingua e lo stile delle linee della mappa nella memoria locale del browser, così restano dopo un ricaricamento, e mette in cache i file dell'app perché si avvii più in fretta. Conserva un percorso non ancora salvato in questa scheda del browser, così resta dopo un ricaricamento o la fine della sessione; sparisce appena esci dall'account o chiudi la scheda. Non usa cookie di tracciamento.",
   "privacy.rightsHeading": "I tuoi diritti",

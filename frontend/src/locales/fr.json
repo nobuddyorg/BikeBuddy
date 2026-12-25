@@ -350,7 +350,7 @@
   "privacy.retentionUntilDeleted": "Tes sorties, tes photos et tes itinéraires enregistrés sont conservés jusqu'à ce que tu les supprimes ou que tu supprimes ton compte. Ce que tu supprimes est effacé immédiatement.",
   "privacy.retentionAccount": "Supprimer ton compte efface immédiatement toutes tes données BikeBuddy. Ton compte de connexion est supprimé dans la journée ; Microsoft Entra le conserve ensuite jusqu'à 30 jours avant de l'effacer définitivement. BikeBuddy garde l'identifiant de ton compte environ deux jours de plus, le temps d'achever la suppression.",
   "privacy.retentionBackups": "Les sauvegardes peuvent garder des données supprimées un peu plus longtemps : la base de données conserve 7 jours de sauvegardes et les fichiers supprimés restent récupérables pendant 14 jours.",
-  "privacy.retentionLogs": "Les journaux techniques de BikeBuddy sont supprimés au bout de 30 jours.",
+  "privacy.retentionLogs": "Les journaux techniques de BikeBuddy sont supprimés au bout de 90 jours.",
   "privacy.browserHeading": "Ce qui est enregistré dans ton navigateur",
   "privacy.browserText": "BikeBuddy enregistre ta session de connexion, ta langue et ton style de ligne de la carte dans le stockage local de ton navigateur, pour qu'ils restent après un rechargement, et met en cache les fichiers de l'application pour qu'elle démarre plus vite. Il garde un itinéraire non enregistré dans cet onglet du navigateur, pour qu'il survive à un rechargement ou à la fin de ta session ; il disparaît dès que tu te déconnectes ou que tu fermes l'onglet. Il ne dépose aucun cookie de pistage.",
   "privacy.rightsHeading": "Tes droits",

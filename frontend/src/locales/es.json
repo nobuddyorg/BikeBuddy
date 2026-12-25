@@ -350,7 +350,7 @@
   "privacy.retentionUntilDeleted": "Tus rutas, fotos y planes guardados se conservan hasta que los borres a ellos o tu cuenta. Lo que borras se elimina al instante.",
   "privacy.retentionAccount": "Al borrar tu cuenta se eliminan al instante todos tus datos de BikeBuddy. Tu cuenta de inicio de sesión se borra en un día; después, Microsoft Entra la conserva hasta 30 días antes de eliminarla definitivamente. BikeBuddy conserva el ID de tu cuenta unos dos días más para completar el borrado.",
   "privacy.retentionBackups": "Las copias de seguridad pueden conservar datos borrados algo más de tiempo: la base de datos guarda 7 días de copias y los archivos borrados se pueden recuperar durante 14 días.",
-  "privacy.retentionLogs": "Los registros técnicos de BikeBuddy se eliminan después de 30 días.",
+  "privacy.retentionLogs": "Los registros técnicos de BikeBuddy se eliminan después de 90 días.",
   "privacy.browserHeading": "Qué se guarda en tu navegador",
   "privacy.browserText": "BikeBuddy guarda tu sesión, tu idioma y tu estilo de línea del mapa en el almacenamiento local de tu navegador para que se mantengan al recargar, y guarda en caché los archivos de la app para que arranque más rápido. Conserva un plan de ruta sin guardar en esta pestaña del navegador para que no se pierda al recargar ni al terminar tu sesión; desaparece en cuanto cierras la sesión o la pestaña. No usa cookies de seguimiento.",
   "privacy.rightsHeading": "Tus derechos",

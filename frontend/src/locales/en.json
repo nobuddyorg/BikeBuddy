@@ -350,7 +350,7 @@
   "privacy.retentionUntilDeleted": "Your rides, photos and saved plans are kept until you delete them or your account. What you delete is removed at once.",
   "privacy.retentionAccount": "Deleting your account removes all your BikeBuddy data at once. Your sign-in account is deleted within a day; Microsoft Entra then keeps it for up to 30 days before removing it for good. BikeBuddy keeps your account ID for about two days longer, to complete the deletion.",
   "privacy.retentionBackups": "Backups can hold deleted data a little longer: the database keeps 7 days of backups, and deleted files stay recoverable for 14 days.",
-  "privacy.retentionLogs": "BikeBuddy's technical logs are deleted after 30 days.",
+  "privacy.retentionLogs": "BikeBuddy's technical logs are deleted after 90 days.",
   "privacy.browserHeading": "What is stored in your browser",
   "privacy.browserText": "BikeBuddy keeps your sign-in session, your language and your map line style in your browser's local storage, so they survive a reload, and caches the app's files so it starts faster. It keeps an unsaved route plan in this browser tab, so the plan survives a reload or the end of your session; it is gone once you sign out or close the tab. It sets no tracking cookies.",
   "privacy.rightsHeading": "Your rights",
