@@ -6,7 +6,7 @@ const distance = (/** @type {Point} */ one, /** @type {Point} */ other) =>
   Math.hypot(one.x - other.x, one.y - other.y);
 
 /** @param {Point} point @param {Point} from @param {Point} to */
-function distanceToSegment(point, from, to) {
+export function distanceToSegment(point, from, to) {
   const along = { x: to.x - from.x, y: to.y - from.y };
   const squared = along.x ** 2 + along.y ** 2;
   // Two equal points of the line have no direction.
