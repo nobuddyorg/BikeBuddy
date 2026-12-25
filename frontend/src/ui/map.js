@@ -7,8 +7,14 @@ const INITIAL_VIEW = { center: [48.5, 10.5], zoom: 6 };
 // A pixel is 1.6 km there, and a new size shifts the centre by that rounding.
 const RESIZING_MOVES_METRES = 10_000;
 
+// Around a line, for a finger.
+const TAP_TOLERANCE_PX = 10;
+
 // One canvas for every route: SVG keeps a DOM path per tour and re-projects each on every zoom.
-export const map = L.map('map', { ...INITIAL_VIEW, preferCanvas: true });
+export const map = L.map('map', {
+  ...INITIAL_VIEW,
+  renderer: L.canvas({ tolerance: TAP_TOLERANCE_PX }),
+});
 
 // Before the language is loaded: applyI18n then puts it on, as on the rest of the page.
 for (const [button, key] of [

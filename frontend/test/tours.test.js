@@ -83,6 +83,11 @@ describe('fuzzyMatchIndices', () => {
     expect(fuzzyMatchIndices('ALP', 'Alps Tour').indices).toEqual([0, 1, 2]);
   });
 
+  it('looks for the space of a query too', () => {
+    expect(fuzzyMatchIndices('b r', 'Beach Ride').indices).toEqual([0, 5, 6]);
+    expect(fuzzyMatchIndices('b r', 'Bear').matched).toBe(false);
+  });
+
   it('treats a missing text as empty', () => {
     expect(fuzzyMatchIndices('a', undefined).matched).toBe(false);
   });
@@ -149,7 +154,56 @@ describe('matchScore', () => {
   });
 });
 
+describe('matchScore on names as riders and satnavs write them', () => {
+  const marked = (query, text) =>
+    matchScore(query, text)
+      .indices.map((index) => text[index])
+      .join('');
+
+  it('finds a name whatever its accents, and marks the original letters', () => {
+    expect(marked('rhon', 'Rhön Hochstraße')).toBe('Rhön');
+    expect(marked('RHÖN', 'Tour Rhon')).toBe('Rhon');
+    expect(marked('pfalz', 'Große Pfälzer Runde')).toBe('Pfälz');
+    expect(marked('col de la gineste', 'Çol de là Ginesté')).toBe('Çol de là Ginesté');
+  });
+
+  it('keeps the positions behind a letter whose lower case is longer', () => {
+    expect(marked('tour', 'İİ Tour')).toBe('Tour');
+  });
+
+  it('takes underscores and hyphens for spaces, on either side', () => {
+    expect(marked('track 0931', '2026-05-03_track_0931')).toBe('track_0931');
+    expect(marked('05-03_track', '2026 05 03 track')).toBe('05 03 track');
+    expect(matchScore('track', '2026_track').score).toBe(matchScore('track', '2026 track').score);
+  });
+
+  it('finds the words in any order and marks each, below a run and above a scatter', () => {
+    const { score } = matchScore('wispertal rheingau', 'Rheingau und Wispertal');
+    expect(marked('wispertal  rheingau', 'Rheingau und Wispertal')).toBe('WispertalRheingau');
+    expect(score).toBeLessThan(matchScore('hein', 'Rheingau und Wispertal').score);
+    expect(score).toBeGreaterThan(matchScore('rhgau', 'Rheingau und Wispertal').score);
+  });
+
+  it('is a miss when one word is nowhere, and marks the others', () => {
+    expect(matchScore('wispertal taunus', 'Rheingau und Wispertal')).toEqual({
+      matched: false,
+      score: 0,
+      indices: [13, 14, 15, 16, 17, 18, 19, 20, 21],
+    });
+  });
+
+  it('takes a query of separators alone for an empty one', () => {
+    expect(matchScore(' -_', 'Beach Ride')).toEqual({ matched: true, score: 0, indices: [] });
+  });
+});
+
 describe('substringMatch', () => {
+  it('finds the words in any order, whatever their accents', () => {
+    expect(substringMatch('brücke cafe', 'Café an der Brucke').indices).toEqual([
+      12, 13, 14, 15, 16, 17, 0, 1, 2, 3,
+    ]);
+  });
+
   it('matches and marks a contiguous run, ignoring case and padding', () => {
     expect(substringMatch(' LAKE ', 'Coffee at the lake')).toEqual({
       matched: true,
@@ -203,6 +257,21 @@ describe('descriptionExcerpt', () => {
     });
   });
 
+  it('starts at the first of the words found and marks those the cut leaves', () => {
+    const excerpt = descriptionExcerpt('stop cafe', `Café stop ${'x'.repeat(40)} stop`);
+    expect(excerpt.text).toBe(`Café stop ${'x'.repeat(24)}…`);
+    expect(excerpt.indices).toEqual([0, 1, 2, 3, 5, 6, 7, 8]);
+    expect(descriptionExcerpt('cafe late', `Café ${'x'.repeat(40)} late`).indices).toEqual([
+      0, 1, 2, 3,
+    ]);
+  });
+
+  it('marks nothing at the first letter behind the cut', () => {
+    const text = `ab${'x'.repeat(30)}cd`;
+    expect(descriptionExcerpt('cd ab', text).indices).toEqual([0, 1]);
+    expect(descriptionExcerpt('xc ab', text).indices).toEqual([0, 1, 31]);
+  });
+
   it('is empty for a miss, an empty query or no description', () => {
     const empty = { text: '', indices: [] };
     expect(descriptionExcerpt('zzz', 'At the lake')).toEqual(empty);
@@ -250,6 +319,16 @@ describe('visibleTours', () => {
       },
     ];
     expect(visibleIds({ tours: withDesc, sort: 'date-desc', search: 'beach' })).toEqual(['b', 'd']);
+  });
+
+  it('finds a tour by one word of its name and one of its description', () => {
+    const named = [
+      { id: 'both', name: 'Rheingau', description: 'Pause at the lake' },
+      { id: 'one', name: 'Rheingau', description: 'Home by night' },
+    ];
+    expect(visibleIds({ tours: named, sort: 'date-desc', search: 'lake rheingau' })).toEqual([
+      'both',
+    ]);
   });
 
   it('does not mutate the input array', () => {

@@ -1,7 +1,7 @@
 import { expect, json, mockPlan, mockTour, staticTest } from '../fixtures/api-mocks';
 import { FAILED } from '../fixtures/api-responses';
 import { gate, messagesIn, planRouteFromHere } from '../fixtures/planner-journeys';
-import { boxOf } from '../geometry';
+import { boxOf, takesEveryTap } from '../geometry';
 
 // What search, selection and pages of the sidebar's lists do beyond the happy path.
 
@@ -267,5 +267,44 @@ staticTest.describe('on a phone held sideways', () => {
     await buttons.sortOptions.last().click();
 
     await expect(sort).toHaveValue('length-asc');
+  });
+});
+
+staticTest.describe('a full page that turns', () => {
+  staticTest.use({ mockAccount: { tours: tours(20) } });
+
+  for (const { layout, viewport } of [
+    { layout: 'the list of a desktop', viewport: { width: 1280, height: 700 } },
+    { layout: 'the page of a phone', viewport: { width: 390, height: 664 } },
+  ]) {
+    staticTest(`starts at its first row, in ${layout}`, async ({ on, page }) => {
+      const { pager, rows } = on(page).list.locators;
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      await rows.last().scrollIntoViewIfNeeded();
+      await pager.next.scrollIntoViewIfNeeded();
+
+      await on(page).list.do.nextPage();
+
+      await expect(pager.previous).toBeFocused();
+      await expect(on(page).list.locators.names.first()).toHaveText('Ride 20');
+      expect(await takesEveryTap(rows.first())).toBe(true);
+      await rows.last().scrollIntoViewIfNeeded();
+      await on(page).list.do.previousPage();
+      await expect(pager.next).toBeFocused();
+      expect(await takesEveryTap(rows.first())).toBe(true);
+    });
+  }
+
+  staticTest('stays put where its first row shows already', async ({ on, page }) => {
+    await page.setViewportSize({ width: 390, height: 1100 });
+    await page.goto('/');
+    await on(page).main.do.scrollWithWheel(40);
+    const scrolled = await on(page).main.do.scrolledBy();
+
+    await on(page).list.do.nextPage();
+
+    await expect(on(page).list.locators.names.first()).toHaveText('Ride 20');
+    expect(await on(page).main.do.scrolledBy()).toBe(scrolled);
   });
 });

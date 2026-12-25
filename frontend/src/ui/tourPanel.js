@@ -12,7 +12,7 @@ import { state } from './state.js';
 import { apiRequest } from './api.js';
 import { toast } from './toast.js';
 import {
-  redrawAllRoutesInPlace,
+  redrawSelectedToursInPlace,
   renderRoutes,
   renderSelectedToursRoutes,
   SINGLE_TOUR_PADDING_PX,
@@ -134,7 +134,7 @@ export function closeDetailPanel() {
   announce(TOURS_CHANGED);
   syncUrl();
   // Mobile's map is off-screen; it draws fresh when reopened.
-  if (!wasMobile) redrawAllRoutesInPlace();
+  if (!wasMobile) redrawSelectedToursInPlace();
   refreshMapSize();
   if (focusWasInPanel) focusTourRow(closedTourId);
 }

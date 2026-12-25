@@ -269,9 +269,21 @@ which the number of tours per rider bounds.
   filter is on: its list follows the map, so a refit would change the list the
   rider is ticking in. For the same reason closing the planner then brings back
   the view from before planning.
-- Routes draw on one canvas (`preferCanvas`), not an SVG path per tour that is
+- Routes draw on one canvas, not an SVG path per tour that is
   re-projected on every zoom. Pin thumbnails load lazily, and pins are grouped
   on a grid, so a zoom compares each pin only with its neighbours (#580).
+- A tap on a line, or up to 10 px beside it, opens its tour. Leaflet looks for
+  the line under the pointer at most every 32 ms: with 400 tours at the map's
+  budget of 100,000 points a pointer move costs 0.3 to 0.9 ms instead of 0.2,
+  2 to 7 instead of 1 to 1.5 with the CPU slowed six times. It reports the topmost
+  line; the tap takes the nearest, as rides from one home run close together. It
+  waits 0.3 s for a second tap, as a double tap on a line still only zooms.
+  While planning, no other tour's line is drawn, so a tap there adds a stop.
+- Search folds each character to one other (accents to the base letter, `_` and
+  `-` to a space), so a highlight needs no map of positions. That leaves out ß
+  and ae/oe/ue, which change the length. A query matches as one run or by all of
+  its words, over name and description together; letters scattered over a name
+  rank last.
 - A render keeps the lines of the tracks it drew before and only adds or
   removes the rest: each track's segments are kept per points array, which a
   refetch replaces. The in-view list drops a tour wholly outside the view by

@@ -1,4 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
+import type { Point } from './touch-gesture';
+
+type LineEnd = 'north' | 'south';
 
 interface MapView {
   /** Points to self (the Leaflet map; carries data-tiles, data-zoom and data-route-lines). */
@@ -18,6 +21,14 @@ interface MapView {
     paintedPixels(): Promise<number>;
     /** From 0 to 255, how opaque the strongest line on that canvas is. */
     lineStrength(): Promise<number>;
+    /** Where on the page the middle of the northernmost or southernmost line is drawn. */
+    lineSpot(end: LineEnd): Promise<Point>;
+    /** Clicks that line. */
+    clickLine(end: LineEnd): Promise<void>;
+    /** Two clicks as quick as a double click. */
+    doubleClickLine(end: LineEnd): Promise<void>;
+    /** The same as clickLine with a finger, which needs `hasTouch`. */
+    touchLine(end: LineEnd): Promise<void>;
   };
   /** Raw locators. */
   locators: {
@@ -123,6 +134,39 @@ export function initMapView(page: Page): MapView {
           0,
         );
       }),
+    lineSpot: async (end: LineEnd) => {
+      await interactions.settle();
+      return root.locator('canvas').evaluate((canvas: HTMLCanvasElement, wanted) => {
+        const { width, height } = canvas;
+        const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height);
+        const paintedIn = (row: number) =>
+          Array.from({ length: width }, (_, column) => column).filter(
+            (column) => data[(row * width + column) * 4 + 3] > 0,
+          );
+        const rows = Array.from({ length: height }, (_, row) => row).filter(
+          (row) => paintedIn(row).length > 0,
+        );
+        const row = wanted === 'north' ? rows[0] : rows[rows.length - 1];
+        const columns = paintedIn(row);
+        const box = canvas.getBoundingClientRect();
+        return {
+          x: box.x + (columns[Math.floor(columns.length / 2)] * box.width) / width,
+          y: box.y + (row * box.height) / height,
+        };
+      }, end);
+    },
+    clickLine: async (end: LineEnd) => {
+      const { x, y } = await interactions.lineSpot(end);
+      await page.mouse.click(x, y);
+    },
+    doubleClickLine: async (end: LineEnd) => {
+      const { x, y } = await interactions.lineSpot(end);
+      await page.mouse.dblclick(x, y);
+    },
+    touchLine: async (end: LineEnd) => {
+      const { x, y } = await interactions.lineSpot(end);
+      await page.touchscreen.tap(x, y);
+    },
   };
   return Object.assign(() => root, { locators, do: interactions });
 }

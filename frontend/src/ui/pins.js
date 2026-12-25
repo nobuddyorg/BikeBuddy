@@ -5,6 +5,7 @@ import { state } from './state.js';
 import { map, mapBoundsPlain } from './map.js';
 import { setVisible, pinToggle } from './dom.js';
 import { openLightbox } from './lightbox.js';
+import { toast } from './toast.js';
 
 const t = i18n.t;
 const L = window.L;
@@ -80,6 +81,11 @@ function pinPositions(photos) {
       };
     });
   });
+}
+
+/** Without a word, a switch that shows nothing looks broken. */
+export function explainHiddenPins() {
+  if (state.showPins && map.getZoom() < PIN_MIN_ZOOM) toast(t('toast.pinsZoomIn'));
 }
 
 // Below PIN_MIN_ZOOM unrelated tours' photos crowd into one fan, so pins are hidden.

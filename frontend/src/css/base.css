@@ -86,8 +86,10 @@ body {
   line-height: 1.5;
 }
 
-/* Panes scroll, the page doesn't; also stops .app-layout's margin collapsing through body. */
+/* Panes scroll, the page doesn't. */
 body {
+  /* Keeps .app-layout's margin inside: collapsed through body, it makes the page too tall. */
+  display: flow-root;
   overflow: hidden;
 }
 
