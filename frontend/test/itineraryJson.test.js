@@ -135,6 +135,17 @@ describe('jsonAsLines', () => {
       'hotel: {"name":"Inn"}',
     ]);
     expect(asLines([{ start: ['Trier', 'Metz'] }])).toEqual(['Day 1: Trier > Metz']);
+    expect(asLines([{ stops: ['Trier', 'Metz', 'Toul'], to: 'Metz' }])).toEqual([
+      'Day 1: Trier > Metz > Toul > Metz',
+    ]);
+    expect(asLines([{ stops: ['Trier', 'Metz'], end: 5, start: null }])).toEqual([
+      'Day 1: Trier > Metz',
+      ...['end: 5', 'start: null'],
+    ]);
+    expect(asLines([{ stops: ['Trier', 'Metz'], restart: 'Toul', weekend: 'Toul' }])).toEqual([
+      'Day 1: Trier > Metz',
+      ...['restart: Toul', 'weekend: Toul'],
+    ]);
   });
 
   it.each(['time', 'departure_time', 'duration', 'Hours', 'weather', 'type', 'kind'])(
@@ -152,7 +163,12 @@ describe('jsonAsLines', () => {
       'Day 1: Rest in Metz',
       `${key}: Rest day`,
     ]);
-    expect(asLines([{ theme: 'rest', from: 'Trier', to: 'Metz' }])[0]).toBe('Day 1: Trier > Metz');
+    for (const other of ['theme', 'weather']) {
+      expect(asLines([{ [other]: 'rest', town: 'Metz' }])[0]).toBe('Day 1: Metz');
+    }
+    for (const longer of [`sub${key}`, `${key}s`]) {
+      expect(asLines([{ from: 'Metz', [longer]: 'rest' }])[0]).toBe('Day 1: Metz > rest');
+    }
   });
 
   it.each([
@@ -173,6 +189,9 @@ describe('jsonAsLines', () => {
       'Day 1: Trier > Metz',
       `distance: ${distance}`,
     ]);
+    expect(asLines([{ distance: 'far, 188', route: ['Trier', 'Metz'] }])[1]).toBe(
+      'distance: far, 188',
+    );
     const read = readItinerary(JSON.stringify([{ from: 'Trier', to: 'Metz', distance }]));
     expect(read).toMatchObject({ days: [{ km: 188 }], unread: [distance] });
   });
