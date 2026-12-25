@@ -540,16 +540,35 @@ downloads as GPX and can be saved as a plan.
 - **How much slower.** Either choice, curvy or least repeated, is made among the
   routes within the motorway limit that take at most 1.35 times as long as the
   quickest of them.
+- **A day of a trip** (`lib/planDay.js`) goes by the same rules, but the rider says
+  where its motorway is: at the start, at the end, or at both ends, with the whole
+  allowance for each. At the end the quickest way is cut from behind and the way up to
+  the cut asked for anew; the stops before the cut go into that request, so none is
+  lost. For both ends the quickest way is cut twice, and one request goes from one cut
+  over the stops to the other. If the quickest way needs no more motorway than both
+  ends allow together, it is taken as it is. A transfer day is the quickest way,
+  whatever its motorway. A loop with one stop is planned like a round trip, without
+  the same road twice; one with more stops is one request over all of them.
+- **Heights** come with the route (`elevation_interval`, every 100 m), so they need no
+  other service and no further request. They are cut and joined with the line, each at
+  its distance along the ride. The climb leaves out what is only noise, by the rule for
+  uploaded tours (`gainAndLoss` in `lib/parseGpx.js`). Where the server knows no height
+  the profile has a gap, and without any there is no climb instead of a climb of 0.
+- **Every place of a day keeps a point on the line** (`checkpoints`). Distance and
+  time are counted from the start through all the pieces, so the last checkpoint is the
+  whole day, and the line is thinned around the places, never over them.
 - **Pace.** Each instance starts at most one request a second to the public
   server, and refuses a request that would wait more than ten seconds. A plan
   takes one to five requests, a round trip two to ten (usually six in our
-  runs), so it takes several seconds. Several instances together can exceed
+  runs), so it takes several seconds. A day of a trip takes as many, and once: it is
+  stored then. Several instances together can exceed
   that pace; at this scale one is the rule. The panel waits 600 ms after the
   last change before it asks, and has one request in flight at a time, so
   changes made while it waits cost one more plan, not one each.
 - **Per rider**: one plan at a time, so one rider cannot fill the queue all
   share, and 60 plans in a burst, then one every 30 seconds, since every moved
-  stop plans again. A round trip counts as one plan. Both are kept in each
+  stop plans again. A round trip counts as one plan, and so does a day of a trip that is
+  not stored yet, or a request for the roads between two places. Both are kept in each
   instance's memory, like the upload rate limit, so a rider could get more
   across several instances.
 - **In an outage** (the server is down, refuses us, or takes more than ten
@@ -680,11 +699,11 @@ downloads as GPX and can be saved as a plan.
   840 KB, and 410 KB compressed; with ten of 20 it is about 15 KB. That is accepted
   for this list only, and it is read once per page load: the ids stay out of any
   other list, and highlights, texts and dates out of this one.
-- **One container for collections and, later, trips**, told apart by `kind`. Both
+- **One container for collections and trips**, told apart by `kind`. Both
   are listed together and count towards one limit. Readers skip a kind they do not
   know, and answer 404 for it, so during a deploy an old instance neither breaks on
-  nor overwrites what a new one stored. No existing document changes, so there is
-  no backfill (`COLLECTION_SCHEMA_VERSION`).
+  nor overwrites what a new one stored. No existing document changed when trips came,
+  so there is no backfill (`COLLECTION_SCHEMA_VERSION`).
 - **Strict on every field**, unlike a plan. Saving replaces the whole document, so
   an unknown field dropped in silence, or a missing one filled with a default,
   would lose what the rider wrote.
@@ -717,6 +736,37 @@ downloads as GPX and can be saved as a plan.
   The cover is the chosen one, else the sharpest wide highlight, else the first.
 - **Links for the highlights and the cover only**, not for every photo of up to
   200 tours; the rest come with `GET /tours/{tourId}` when a ride is opened.
+
+### Trips
+
+- **A trip is one document** (`lib/tripSchema.js`): days, stops, hotels and ideas are
+  read, changed and saved together, and 100,000 characters of text are the limit of
+  all. How a trip is read, that is which days are ridden and from where to where, is
+  one rule in two places (`lib/trip.js` and `frontend/src/lib/tripDays.js`), which the
+  same examples test (`test/fixtures/trips.js`).
+- **Routes are stored apart**, one item for each different route of a trip
+  (`collectionRoutes`), as tracks are apart from tours. The document stays small to
+  save, and opening a trip reads the routes without their points: one point read and one
+  query, 360 KB for 28 long days, where the points would add 2.6 MB.
+- **A fingerprint tells which route a day needs** (`lib/routeFingerprint.js`): a hash of
+  the places, the motorway, the kind of road and what to avoid, and of nothing else. So
+  renaming, moving a date or putting in a rest day calculates nothing, taking a change
+  back finds the old route, and days that ask for the same share it. Only the server
+  works it out: every save answers which route each day is to have, and the app asks for
+  those it lacks, one by one. `ROUTE_RULES` is raised when the rules change; stored
+  routes are then no longer named and calculated anew when a day is opened.
+- **The server calculates from its own copy of the trip.** The request names the day
+  only, so a stored route is always that of the stored day.
+- **A copy of a trip takes its routes over**: the same fingerprint in another trip of
+  the same rider is copied instead of asked for. It counts as a save, not as a route plan.
+- **300 routes per rider, cleaned up only then** (`lib/dayRouteStore.js`). Deleting a
+  route as soon as no day names it would lose what an undo needs a moment later. At the
+  limit those no trip names go, but for the last hour's, which an unfinished import may
+  still be about to name. The clean-up reads every trip of the rider, so for a
+  calculated day it runs only once the request has its turn at the routing server.
+- **A rider's own line is taken as it is.** The browser sends it once under an id the
+  day then names; the first line stored under an id stays. Its time is an estimate from
+  its length, and nothing asks the routing server about it.
 
 ### Picture to share
 
@@ -792,6 +842,17 @@ downloads as GPX and can be saved as a plan.
   would read exactly like a better one in name, detail and kind, such as further
   stretches of a road. So of two villages with one name in one county only the
   first is offered; the other can be tapped on the map. Later hits move up.
+- **Hotels nearby** (`lib/nominatimStays.js`) are one search for `[tourism=hotel]`,
+  bounded to about 10 km around the position, never one per house or per page. The answer
+  is sorted by distance here, because Nominatim does not, and cut to twelve; it gives at most
+  40, so in the middle of a large town a nearer one can be missing. Guest houses
+  carry another tag and would need a second request, so they are found only by name. Phone,
+  website and check-in hours are OpenStreetMap's `phone`, `website`, `check_in` and
+  `check_out`; what a trip could not store, such as an `http:` link or "after 3 pm", is left
+  out. It is asked for by a tap only, shares pace, cache and limits with the search, and is
+  off with it.
+- **The detail names the street** of a place, with the number where it is known, since two
+  hotels of one name in one town are told apart by nothing else.
 - **In an outage**, or switched off, the API answers
   `503 errors.placesUnavailable`, and tapping the map still works. A stop whose
   name was not found shows its coordinates.
