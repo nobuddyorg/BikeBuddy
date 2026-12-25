@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDayRoutes, routeWishes } from '../src/lib/tripRoutes.js';
+import { createDayRoutes, missingRoutes, routeWishes } from '../src/lib/tripRoutes.js';
 import { IDS, smallTrip } from './smallTrip.js';
 
 const { RIDE_OUT, RIDE_HOME, LINE } = IDS;
@@ -99,5 +99,24 @@ describe('the routes that are known', () => {
       durationSeconds: 5400,
       points: [[1, 2]],
     });
+  });
+});
+
+describe('what the API is asked for', () => {
+  const [bare, whole] = [{ routeId: 'r' }, { routeId: 'r', points: [] }];
+  const missing = (dayRoute, selectedDayId = '') =>
+    missingRoutes(new Map([['day', dayRoute]]), { selectedDayId });
+
+  it('is each route that is not known, once its change is saved', () => {
+    expect(missing({ routeId: 'r' })).toEqual([{ dayId: 'day', routeId: 'r' }]);
+    expect(missing({ routeId: '' })).toEqual([]);
+    expect(missing({ routeId: 'r', route: bare })).toEqual([]);
+  });
+
+  it('is the points of the selected day as well', () => {
+    expect(missing({ routeId: 'r', route: bare }, 'day')).toEqual([{ dayId: 'day', routeId: 'r' }]);
+    expect(missing({ routeId: 'r', route: bare }, 'other')).toEqual([]);
+    expect(missing({ routeId: 'r', route: whole }, 'day')).toEqual([]);
+    expect(missing({ routeId: '', route: bare }, 'day')).toEqual([]);
   });
 });

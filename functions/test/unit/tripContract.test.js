@@ -5,6 +5,7 @@
 const path = require('node:path');
 const { collectionSaveSchema, newCollectionSchema } = require('../../src/lib/collection');
 const { MAX_ROUTE_POINTS } = require('../../src/lib/plannedRouteResponse');
+const { dayRoutesOf } = require('../../src/lib/routeFingerprint');
 const { readDays } = require('../../src/lib/trip');
 const tripSchema = require('../../src/lib/tripSchema');
 const { DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH } = require('../../src/lib/validation');
@@ -204,6 +205,43 @@ test.each([
   }));
 
   expect(readByApp).toEqual(readByApi);
+});
+
+// Else the app would show the route of a day as it was before the change.
+test('a route that the app takes for known is the one the API names', async () => {
+  const { createDayRoutes } = await rules('tripRoutes');
+  const [first, second] = TRIP_BODY.days;
+  const changes = [
+    { curvy: true },
+    { transfer: true },
+    { motorwayKm: 0 },
+    { motorwayKm: 30 },
+    { motorwayKm: 30, motorwayAt: 'end' },
+    { avoid: [PLACE] },
+    { stops: [] },
+    { stops: [], lineId: TRIP_LINE_ID },
+    { stops: [], lineId: id(3) },
+    { end: { kind: 'place', ...PLACE } },
+    { title: 'Another name', departMinute: 500, breakMinutes: 5 },
+  ];
+  const trips = [
+    TRIP_BODY,
+    { ...TRIP_BODY, startDate: undefined },
+    { ...TRIP_BODY, start: PLACE },
+    { ...TRIP_BODY, stays: TRIP_BODY.stays.map((stay) => ({ ...stay, wakeUpAt: HARBOUR })) },
+    { ...TRIP_BODY, days: [second, first, ...TRIP_BODY.days.slice(2)] },
+    ...changes.map((change) => withDays(TRIP_BODY, { [d2]: change })),
+  ];
+  const known = createDayRoutes();
+  known.learnTrip(TRIP_BODY, { dayRoutes: dayRoutesOf(TRIP_BODY) });
+
+  for (const trip of trips) {
+    const named = new Map(dayRoutesOf(trip).map(({ dayId, routeId }) => [dayId, routeId]));
+    const taken = [...known.routesOf(trip)].filter(([, { routeId }]) => routeId);
+    expect(taken.map(([dayId]) => [dayId, named.get(dayId)])).toEqual(
+      taken.map(([dayId, { routeId }]) => [dayId, routeId]),
+    );
+  }
 });
 
 describe('a trip in a file from somebody else', () => {

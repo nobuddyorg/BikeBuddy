@@ -5,7 +5,8 @@ import { DEFAULT_SORT } from './tours.js';
 const ADMIN_HASH = '#/admin';
 const TOUR_HASH_PATTERN = /^#\/tour\/([^/?#]+)$/;
 // A collection or a trip, and of a trip the open day.
-const COLLECTION_HASH_PATTERN = /^#\/collection\/([^/?#]+)(?:\/day\/([^/?#]+))?$/;
+const COLLECTION_HASH_PATTERN = /^#\/collection\/([^/?#]+)(?:\/day\/[^/?#]+)?$/;
+const DAY_HASH_PATTERN = /^#\/collection\/[^/?#]+\/day\/([^/?#]+)$/;
 
 // A malformed escape in a hand-edited or truncated link opens nothing instead of failing startup.
 function decodedId(encoded) {
@@ -16,18 +17,18 @@ function decodedId(encoded) {
   }
 }
 
-/** @param {RegExp} pattern @param {string} hash @returns {string[]} one for each group that is there */
-const idsIn = (pattern, hash) =>
-  (pattern.exec(hash) ?? []).slice(1).flatMap((encoded) => (encoded ? [decodedId(encoded)] : []));
+/** @param {RegExp} pattern @param {string} hash */
+function idIn(pattern, hash) {
+  const match = pattern.exec(hash);
+  return match ? decodedId(match[1]) : '';
+}
 
 export function parseAppUrl(search, hash) {
   const params = new URLSearchParams(search);
-  const [tourId = ''] = idsIn(TOUR_HASH_PATTERN, hash);
-  const [collectionId = '', dayId = ''] = idsIn(COLLECTION_HASH_PATTERN, hash);
   return {
-    tourId,
-    collectionId,
-    dayId,
+    tourId: idIn(TOUR_HASH_PATTERN, hash),
+    collectionId: idIn(COLLECTION_HASH_PATTERN, hash),
+    dayId: idIn(DAY_HASH_PATTERN, hash),
     sort: params.get('sort') || '',
     search: params.get('q') || '',
     inView: params.get('inView') === '1',

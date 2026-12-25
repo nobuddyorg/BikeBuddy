@@ -132,6 +132,33 @@ describe('a hint', () => {
     expect(hintsOf(withDay(0, { stops: [] }), { loads })[0][1]).toBe('Fewer curves');
   });
 
+  it('names the day it is about, whatever else is known of it and others', () => {
+    const { days, stays } = smallTrip();
+    const inn = { ...stays[1], name: 'Inn', status: 'booked' };
+    const last = { ...days[3], end: { kind: 'stay', stayId: OTHER_HOTEL }, lineId: undefined };
+    const trip = smallTrip({ days: days.with(3, last), stays: [stays[0], inn] });
+    const loads = new Map([
+      [RIDE_OUT, []],
+      [
+        RIDE_HOME,
+        [
+          { kind: 'afterSunset', minutes: 5 },
+          { kind: 'afterCheckIn', minutes: 30 },
+        ],
+      ],
+    ]);
+    const late = { kind: 'otherDate', bookedFrom: '2027-06-07', arrives: '2027-06-06' };
+    const fits = [
+      { stayId: HOTEL, dayId: '', booking: { kind: 'notBooked' } },
+      { stayId: OTHER_HOTEL, dayId: RIDE_HOME, booking: late },
+    ];
+
+    expect(hintsOf(trip, { loads, fits }).map(([text]) => text)).toEqual([
+      `Inn: you arrive ${lasting(1800)} after check-in ends.`,
+      'Inn: booked from Mon 7 Jun, you arrive on Sun 6 Jun.',
+    ]);
+  });
+
   it('gives up curves that are the day’s alone', () => {
     const loads = loadOf({ kind: 'uneven', seconds: 18_000, medianSeconds: 7200 });
     const { defaults } = smallTrip();
@@ -177,11 +204,11 @@ describe('a hint', () => {
     ]);
   });
 
-  it('is a sentence without a place that has no name', () => {
+  it('is a sentence for a hotel without a name too', () => {
     const hint = { kind: 'toCancel', stayId: OTHER_HOTEL, dialog: 'moveNight' };
     const known = { trip: smallTrip(), loads: new Map(), fits: [] };
 
-    expect(words.hint(hint, known).text).toBe(' is still to be cancelled.');
+    expect(words.hint(hint, known).text).toBe('The hotel is still to be cancelled.');
   });
 });
 

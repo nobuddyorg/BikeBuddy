@@ -372,6 +372,8 @@
   "stay.pasteUnclear": "Compruébalo: aquí el texto no es claro.",
   "stay.pasteNothing": "No se encontraron datos de reserva en este texto.",
   "stay.pasteTake": "Usar estos datos",
+  "stay.unnamed": "El hotel",
+  "trip.did.description": "Descripción cambiada",
   "stay.arriveFits": "Llegas hacia las {time}. Encaja.",
   "stay.arriveUnknown": "Llegas hacia las {time}.",
   "stay.arriveEarly": "Llegas hacia las {time}, {duration} antes de la entrada.",

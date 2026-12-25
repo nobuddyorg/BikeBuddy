@@ -103,11 +103,11 @@ export function createTripWords({ translate, locale }) {
 
     /** What reading a file, a text or plans had to change. @param {Notice} notice @param {Trip} trip the trip it became */
     notice({ kind, dayId, ...values }, trip) {
-      const { km, count } = /** @type {{ km?: number, count?: number }} */ (values);
+      const { km, ...others } = /** @type {any} */ (values);
       return translate(`trip.notice.${kind}`, {
         number: Number(dayNumbers(trip).get(dayId)),
-        ...(km !== undefined && { distance: formatDistance(km, locale) }),
-        ...(count !== undefined && { count }),
+        distance: formatDistance(km, locale),
+        ...others,
       });
     },
 
@@ -124,8 +124,8 @@ export function createTripWords({ translate, locale }) {
       const load = loads.get(String(dayId))?.find((one) => one.kind === kind);
       const booking = fits.find((fit) => fit.stayId === stayId)?.booking;
       const text = translate(`trip.hint.${kind}`, {
-        place: endPlace(trip, end)?.name ?? '',
-        ...(dayId && { number: Number(dayNumbers(trip).get(dayId)) }),
+        place: endPlace(trip, end)?.name || translate('stay.unnamed'),
+        number: Number(dayNumbers(trip).get(String(dayId))),
         ...(load && {
           duration: load.seconds ? formatDuration(load.seconds, locale) : minutesLong(load.minutes),
         }),

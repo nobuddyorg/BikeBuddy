@@ -372,6 +372,8 @@
   "stay.pasteUnclear": "Please check: the text can be read in two ways here.",
   "stay.pasteNothing": "No booking details were found in this text.",
   "stay.pasteTake": "Use these details",
+  "stay.unnamed": "The hotel",
+  "trip.did.description": "Description changed",
   "stay.arriveFits": "You arrive at about {time}. That fits.",
   "stay.arriveUnknown": "You arrive at about {time}.",
   "stay.arriveEarly": "You arrive at about {time}, {duration} before check-in.",

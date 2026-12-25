@@ -372,6 +372,8 @@
   "stay.pasteUnclear": "Controleer dit: de tekst is hier niet duidelijk.",
   "stay.pasteNothing": "In deze tekst zijn geen boekingsgegevens gevonden.",
   "stay.pasteTake": "Gegevens overnemen",
+  "stay.unnamed": "Het hotel",
+  "trip.did.description": "Beschrijving gewijzigd",
   "stay.arriveFits": "Je komt rond {time} aan. Dat past.",
   "stay.arriveUnknown": "Je komt rond {time} aan.",
   "stay.arriveEarly": "Je komt rond {time} aan, {duration} voor het inchecken.",

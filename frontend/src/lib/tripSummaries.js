@@ -7,6 +7,15 @@ import { addDays } from './localDates.js';
 /** @param {{ startDate: string, dayCount: number }} trip */
 export const lastDate = ({ startDate, dayCount }) => addDays(startDate, dayCount - 1);
 
+/** "3 – 8 Jun 2027", for a trip with a date. @param {{ startDate: string, dayCount: number }} trip @param {string} locale */
+export const formatTripDates = (trip, locale) =>
+  new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).formatRange(new Date(trip.startDate), new Date(lastDate(trip)));
+
 /** @param {TripSummary} trip @param {string} today */
 const isOver = ({ startDate, dayCount }, today) =>
   startDate !== undefined && lastDate({ startDate, dayCount }) < today;

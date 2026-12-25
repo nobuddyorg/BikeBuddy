@@ -34,7 +34,10 @@ describe('parseAppUrl', () => {
       dayId: '',
     });
     expect(parseAppUrl('', '#/collection/trip-1/day/').collectionId).toBe('');
-    expect(parseAppUrl('', '#/collection/trip-1/day/d1/stops').collectionId).toBe('');
+    const others = ['#/collection/trip-1/day/d1/stops', '#x#/collection/trip-1/day/d1'];
+    for (const hash of others) {
+      expect(parseAppUrl('', hash)).toMatchObject({ collectionId: '', dayId: '' });
+    }
   });
 
   it('opens no collection for a malformed escape or a longer hash', () => {

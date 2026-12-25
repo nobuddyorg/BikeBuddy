@@ -60,13 +60,12 @@ export function createDayRoutes() {
     learnRoute,
 
     /** What the API answered of the trip as it was sent or read. @param {Trip} trip @param {{ dayRoutes: { dayId: string, routeId: string }[], routes?: Route[] }} answer */
-    learnTrip(trip, { dayRoutes, routes = [] }) {
+    learnTrip(trip, { dayRoutes, routes }) {
       const wishes = routeWishes(trip);
       for (const { dayId, routeId } of dayRoutes) {
-        const wish = wishes.get(dayId);
-        if (wish) idByWish.set(wish, routeId);
+        idByWish.set(String(wishes.get(dayId)), routeId);
       }
-      routes.forEach(learnRoute);
+      routes?.forEach(learnRoute);
     },
 
     /** By day, for the days that have a route. @param {Trip} trip @returns {Map<string, DayRoute>} */
@@ -74,3 +73,16 @@ export function createDayRoutes() {
       new Map([...routeWishes(trip)].map(([dayId, wish]) => [dayId, dayRoute(wish)])),
   };
 }
+
+/**
+ * What to ask the API for: the days without a route, and of the selected one its points, as the others
+ * have an outline that is enough for the map. A day whose change is not saved yet has to wait for that.
+ *
+ * @param {Map<string, DayRoute>} dayRoutes @param {{ selectedDayId: string }} selection
+ * @returns {import('./routeQueue.js').Wish[]}
+ */
+export const missingRoutes = (dayRoutes, { selectedDayId }) =>
+  [...dayRoutes].flatMap(([dayId, { routeId, route }]) => {
+    const isEnough = route && (route.points || dayId !== selectedDayId);
+    return routeId && !isEnough ? [{ dayId, routeId }] : [];
+  });

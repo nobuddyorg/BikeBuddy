@@ -372,6 +372,8 @@
   "stay.pasteUnclear": "Bitte prüfen, der Text ist hier nicht eindeutig.",
   "stay.pasteNothing": "In diesem Text wurden keine Buchungsdaten gefunden.",
   "stay.pasteTake": "Angaben übernehmen",
+  "stay.unnamed": "Das Hotel",
+  "trip.did.description": "Beschreibung geändert",
   "stay.arriveFits": "Du kommst gegen {time} an. Das passt.",
   "stay.arriveUnknown": "Du kommst gegen {time} an.",
   "stay.arriveEarly": "Du kommst gegen {time} an, {duration} vor dem Check-in.",
