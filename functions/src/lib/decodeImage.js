@@ -32,7 +32,7 @@ async function decodeImage(buffer, { read, maxInputPixels = MAX_INPUT_PIXELS }) 
   } catch (error) {
     const { message } = /** @type {Error} */ (error);
     // sharp has no error codes: only the text tells a full server from a bad photo.
-    if (/memory/i.test(message)) throw error;
+    if (/memory|creating thread/i.test(message)) throw error;
     throw new UnreadableImageError(message, { cause: error });
   }
 }

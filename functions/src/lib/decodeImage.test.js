@@ -33,12 +33,15 @@ describe('decodeImage', () => {
     expect(await decodeImage(buffer, { read: readMetadata, maxInputPixels: 64 })).toBeDefined();
   });
 
-  it('passes on that the server ran out of memory, which is no fault of the image', async () => {
-    const outOfMemory = new Error('VipsJpeg: Insufficient Memory (case 4)');
+  it.each([
+    'VipsJpeg: Insufficient Memory (case 4)',
+    'glib: Error creating thread: Resource temporarily unavailable',
+  ])('passes on that the server ran short, which is no fault of the image: %s', async (message) => {
+    const shortage = new Error(message);
     const read = async () => {
-      throw outOfMemory;
+      throw shortage;
     };
 
-    await expect(decodeImage(await plainJpeg(), { read })).rejects.toBe(outOfMemory);
+    await expect(decodeImage(await plainJpeg(), { read })).rejects.toBe(shortage);
   });
 });
