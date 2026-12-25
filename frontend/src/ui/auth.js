@@ -249,12 +249,16 @@ async function sendPendingDeletes() {
 }
 
 export async function signOut() {
-  if (!(await mayDropPlan())) return;
-  forgetSignedIn();
+  const confirmed = await mayDropPlan();
+  // A session that ended behind the question answered it with no, and is not to be renewed.
+  if (confirmed || !state.user) forgetSignedIn();
+  if (!confirmed) return;
   // Now, as an answer still on its way could end the session first and keep it for a next sign-in.
   discardPlan();
   await sendPendingDeletes();
   if (AUTH_CONFIG.useDevAuth) return endLocalSession();
+  // A plan begun meanwhile goes too.
+  discardPlan();
   await whenHistorySettled();
   try {
     await signOutAtProvider();

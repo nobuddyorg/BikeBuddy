@@ -5,6 +5,7 @@ import type { PlanApi } from '../fixtures/plan-api';
 import { fakeEntra, type FakeEntra } from '../fixtures/fake-entra';
 import { acceptRide } from '../fixtures/ride-upload';
 import {
+  PLAN_URL,
   gate,
   loseAnswersToChanges,
   loseAnswersToNewPlans,
@@ -22,7 +23,7 @@ const english = messagesIn('en');
 const ALB = mockPlan({ id: '33333333-3333-4333-8333-333333333333', name: 'Swabian Alb' });
 
 staticTest.use({
-  allowedConsoleErrors: { matching: [/status of 401/] },
+  allowedConsoleErrors: { matching: [/status of 401/, /status of 400 .*oauth2\/v2\.0\/token/] },
   mockAccount: { tours: [], plans: [ALB] },
 });
 
@@ -396,6 +397,37 @@ staticTest(
   },
 );
 
+staticTest(
+  'a session that ends behind the question of the sign-out stays ended',
+  async ({ on, page }) => {
+    const answer = gate();
+    await planRouteFromHere(page, on);
+    await page.route(PLAN_URL, async (route) => {
+      await answer.opened;
+      return json(route, { status: 401, body: { error: 'errors.unauthorized' } });
+    });
+    const asked = page.waitForRequest(PLAN_URL);
+    await on(page).planner.do.makeRoundTrip();
+    await asked;
+    await on(page).main.do.logout();
+    await expect(on(page).modal.confirm()).toBeVisible();
+    entra.refreshTokens = 'expired';
+    entra.session = 'hidden-from-iframes';
+
+    answer.open();
+    await expect(on(page).main.locators.buttons.login).toBeVisible();
+    await expect(on(page).modal.confirm()).toBeHidden();
+    // The rider has not agreed to drop it.
+    await expect(on(page).planner.locators.stops).toHaveCount(2);
+    await page.unroute(PLAN_URL);
+    await page.reload();
+
+    await expect(on(page).main.locators.alerts).toContainText(english['errors.unauthorized']);
+    await expect(on(page).main.locators.buttons.login).toBeVisible();
+    await expect(on(page).main.locators.userMenu).toBeHidden();
+  },
+);
+
 staticTest('a plan stored while its session ended is there once', async ({ on, page, planApi }) => {
   const answer = gate();
   await planRouteFromHere(page, on);
@@ -430,6 +462,26 @@ staticTest('a plan stored while its session ended is there once', async ({ on, p
 staticTest.describe('with a tour open before', () => {
   const ALPINE = mockTour({ id: '11111111-1111-4111-8111-111111111111', name: 'Alpine Loop' });
   staticTest.use({ mockAccount: { tours: [ALPINE], plans: [ALB] } });
+
+  staticTest('a plan begun while the sign-out waits goes too', async ({ on, page }) => {
+    const answer = gate();
+    await page.route(`**/api/v1/tours/${ALPINE.id}`, async (route) => {
+      if (route.request().method() === 'DELETE') await answer.opened;
+      return route.fallback();
+    });
+    await on(page).list.row(ALPINE.name).do.click();
+    await on(page).detail.do.deleteTour();
+    await on(page).main.do.logout();
+    await expect(on(page).modal.profile.locators.buttons.logout).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await planRouteFromHere(page, on);
+
+    answer.open();
+
+    await expect.poll(() => entra.logoutVisits).toBe(1);
+    await expect(on(page).main.locators.buttons.login).toBeVisible();
+    expect(await keptPlan(page)).toBeNull();
+  });
 
   for (const { device, viewport } of [
     { device: 'desktop', viewport: { width: 1280, height: 720 } },
