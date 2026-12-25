@@ -216,7 +216,7 @@
   "admin.limitsSaved": "Limiti salvati.",
   "admin.pause": "Sospendi i nuovi membri",
   "admin.riders": "Membri",
-  "admin.placesTaken": "{taken} posti su {limit} occupati",
+  "admin.placesTaken": "{taken} su {limit} posti occupati",
   "admin.joined": "Dal {date}",
   "admin.noName": "Ancora senza nome",
   "admin.badge": "Admin",
