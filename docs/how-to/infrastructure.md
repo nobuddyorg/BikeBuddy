@@ -38,8 +38,8 @@ A new scanner exception goes in `.trivyignore.yaml` with its reason and in
 ## Destroy guards
 
 The resource group, the Cosmos account, its database and its `users`, `tours`,
-`tracks`, `plans` and `deletions` containers, the storage account and its `gpx-files` and
-`tour-images` containers carry `lifecycle { prevent_destroy = true }` (#543).
+`tracks`, `plans`, `collections`, `collectionRoutes` and `deletions` containers, the storage
+account and its `gpx-files` and `tour-images` containers carry `lifecycle { prevent_destroy = true }` (#543).
 The app created `tour-images` before OpenTofu managed it, so
 `./buddy.sh infrastructure provision` imports it into state once, before its
 apply (#568). A change that would

@@ -72,7 +72,10 @@ A failed refresh keeps serving the last good copy for up to a day (#571). See th
 
 `users` is partitioned by `/id`, `tours`, `tracks` and `plans` by `/userId`, so
 a user's tours, their tracks and their plans live in one partition each (no
-cross-partition queries).
+cross-partition queries). `collections` and `collectionRoutes`, for groups of
+tours and multi-day trips, are partitioned the same way. They are created a
+release before the code that names them: deleting an account purges every
+container it names, so it would fail while one of them is missing.
 A tour's points (`heatmapData`) are the large part, so they live apart from the
 tour, in the `tracks` container under the tour's id (#615): every query over the
 tours reads small documents, and only the detail view (one point read) and the

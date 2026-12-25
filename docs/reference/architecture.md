@@ -14,16 +14,16 @@ Azure Functions (Node 24, Flex Consumption)   ── auth: Entra External ID (OI
 
 ## Components
 
-| Component | Tech                                        | Notes                                                                                     |
-| --------- | ------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Frontend  | Static HTML/CSS/JS on GitHub Pages          | No bundler; Leaflet and MSAL vendored in `frontend/src/vendor/`.                          |
-| API       | Azure Functions, Node 24, Flex Consumption  | One folder per function in `functions/src/<Name>/`.                                       |
-| Database  | Cosmos DB Serverless                        | `users` and `deletions` partitioned by `/id`, `tours`, `tracks` and `plans` by `/userId`. |
-| Files     | Azure Blob Storage (LRS)                    | Images resized (≤2000px) with `sharp`; served via short-lived SAS URLs.                   |
-| Auth      | Microsoft Entra External ID                 | OIDC; token validated in `authMiddleware.js`.                                             |
-| Routing   | FOSSGIS's public Valhalla server            | Third party; called only by `lib/valhalla.js`, for the route planner.                     |
-| Places    | OpenStreetMap Foundation's Nominatim server | Third party; called only by `lib/nominatim.js`, for the planner's place search.           |
-| Infra     | OpenTofu (`infrastructure/`)                | Remote azurerm state.                                                                     |
+| Component | Tech                                        | Notes                                                                                                                        |
+| --------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Frontend  | Static HTML/CSS/JS on GitHub Pages          | No bundler; Leaflet and MSAL vendored in `frontend/src/vendor/`.                                                             |
+| API       | Azure Functions, Node 24, Flex Consumption  | One folder per function in `functions/src/<Name>/`.                                                                          |
+| Database  | Cosmos DB Serverless                        | `users` and `deletions` partitioned by `/id`, `tours`, `tracks`, `plans`, `collections` and `collectionRoutes` by `/userId`. |
+| Files     | Azure Blob Storage (LRS)                    | Images resized (≤2000px) with `sharp`; served via short-lived SAS URLs.                                                      |
+| Auth      | Microsoft Entra External ID                 | OIDC; token validated in `authMiddleware.js`.                                                                                |
+| Routing   | FOSSGIS's public Valhalla server            | Third party; called only by `lib/valhalla.js`, for the route planner.                                                        |
+| Places    | OpenStreetMap Foundation's Nominatim server | Third party; called only by `lib/nominatim.js`, for the planner's place search.                                              |
+| Infra     | OpenTofu (`infrastructure/`)                | Remote azurerm state.                                                                                                        |
 
 ## Functions (API)
 
