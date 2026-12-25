@@ -22,6 +22,12 @@ function showError(message) {
   setVisible(refusalError, message !== '');
 }
 
+// The access token goes with the dialog.
+function closeRefusal() {
+  deleteAccount = undefined;
+  closeModal(refusalModal);
+}
+
 /** For somebody without a place: `deleteSignInAccount` still works once they are signed out here. */
 export function showRefusal({ reason, deleteSignInAccount }) {
   deleteAccount = deleteSignInAccount;
@@ -30,7 +36,7 @@ export function showRefusal({ reason, deleteSignInAccount }) {
   showError('');
   setVisible(refusalAccount, true);
   setVisible(refusalDeleteButton, true);
-  openModal(refusalModal);
+  openModal(refusalModal, closeRefusal);
 }
 
 async function requestDeletion() {
@@ -61,5 +67,5 @@ async function deleteSignInAccountPressed() {
 }
 
 // Not closed by the backdrop: a stray click must not take the way to delete the account away.
-closeRefusalButton.addEventListener('click', () => closeModal(refusalModal));
+closeRefusalButton.addEventListener('click', closeRefusal);
 refusalDeleteButton.addEventListener('click', deleteSignInAccountPressed);
