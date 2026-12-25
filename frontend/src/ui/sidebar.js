@@ -87,7 +87,8 @@ async function openDeepLink() {
   const { tourId, collectionId } = consumeDeepLink();
   // Opened behind the planner, it would take the phone's map and the next Back step; after a tour
   // uploaded while the list loaded, that tour's place.
-  if (state.planning || state.selectedTourId) return;
+  const isPlannerNext = state.planning || state.awaitedScreen.name === 'planner';
+  if (isPlannerNext || state.selectedTourId) return;
   if (collectionId) await openCollection(collectionId);
   if (!tourId) return;
   if (state.tours.some((tour) => tour.id === tourId)) await selectTour(tourId);

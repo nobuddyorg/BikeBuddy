@@ -26,8 +26,9 @@ Without a bundler every module is a request of its own, and the tours wait for a
 `app.js` imports. So the planner, the profile, the statistics and the upload dialog load
 later (`ui/screens.js`): a second after the tours are shown, or with the first tap on
 their button. A plan kept from an earlier visit is the exception: its planner loads
-before the tours, as the rider was in it. `frontend/test/startupModules.test.js` fails
-once one of them is imported at the start again. Naming all modules up front
+before the tours, as the rider was in it. A screen that arrives late opens only if nothing
+else was tapped or opened meanwhile (`openOnTap`). `frontend/test/startupModules.test.js`
+fails once one of them is imported at the start again. Naming all modules up front
 (`modulepreload`) was measured too and gained nothing in Lighthouse.
 
 MSAL is on 5.x, and `.github/dependabot.yml` still ignores its major updates:

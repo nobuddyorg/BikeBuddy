@@ -13,8 +13,9 @@ import {
 } from './routes.js';
 import { clearPins } from './pins.js';
 import { selectTour } from './tourPanel.js';
-import { openLayers, pushLayer, releaseLayer, whenHistorySettled } from './router.js';
-import { currentOpenModal } from './modal.js';
+import { pushLayer, releaseLayer, whenHistorySettled } from './router.js';
+import { currentOpenModal, openModalCount } from './modal.js';
+import { followRider } from './screens.js';
 import { showPoints, drawPlannedRoute, fadePlannedRoute, clearPlannerMap } from './plannerMap.js';
 import {
   currentStops,
@@ -157,8 +158,9 @@ export function openPlanner() {
   map.on('click', tapMap);
   refreshMapSize();
   renderPlan();
-  pushLayer(closePlanner);
-  dom.plannerTitle.focus();
+  // Brought back late, it may find a dialog open already.
+  pushLayer(closePlanner, { below: openModalCount() });
+  if (!currentOpenModal()) dom.plannerTitle.focus();
   showOwnRegion();
 }
 
@@ -194,15 +196,9 @@ export async function openPlan(planId) {
   }
   if (!(await mayDropPlan())) return;
   openingPlanId = planId;
-  const layersBefore = openLayers();
-  const tabBefore = state.sidebarTab;
+  const hasGoneOn = followRider();
   const { answer, status, problem } = await fetchPlan(planId);
-  // The other tab, a selection, a tour or a dialog begun while waiting is where the rider is now.
-  const wentElsewhere =
-    state.selectMode ||
-    state.sidebarTab !== tabBefore ||
-    openLayers().some((layer) => !layersBefore.includes(layer));
-  if (openingPlanId !== planId || wentElsewhere) return;
+  if (openingPlanId !== planId || hasGoneOn()) return;
   if (status === 404) {
     toast(problem, { type: 'error' });
     await loadPlans();
@@ -222,17 +218,28 @@ const unsavedDraft = () => (isUnsaved() ? { ...draft(), ...saveState() } : null)
 /** Keeps the plan, on screen or closed, for its rider's next sign-in. */
 export const keepUnsavedDraft = () => keepDraft(unsavedDraft());
 
+function takeKeptPlan() {
+  const kept = takeDraft();
+  if (!kept || isUnsaved()) return null;
+  takePlan(kept, kept.saved);
+  return kept;
+}
+
 /** Brings back the plan that was unsaved when the page was left or its rider's session ended. */
 export function resumeKeptDraft() {
-  const kept = takeDraft();
-  if (!kept || isUnsaved()) return;
-  takePlan(kept, kept.saved);
+  const kept = takeKeptPlan();
+  if (!kept) return;
   if (!kept.closed) {
     if (state.planning) renderPlan();
     else openPlanner();
     showPoints([...stopPoints(), ...(route?.points ?? [])]);
   }
   keepOnlyUnsaved();
+}
+
+/** The same, but behind the planner's button: by now the rider may be anywhere. */
+export function holdKeptDraft() {
+  if (takeKeptPlan()) keepOnlyUnsaved();
 }
 
 function stopPlanning() {

@@ -41,7 +41,7 @@ import { setupCollections } from './ui/collectionList.js';
 import { shareTourButton } from './ui/collectionDom.js';
 import { escapePlanner, loadPlanner, setupPlannerEntry } from './ui/plannerEntry.js';
 import { loadProfile } from './ui/profileEntry.js';
-import { loadStats, loadUpload } from './ui/screens.js';
+import { loadStats, loadUpload, openOnTap } from './ui/screens.js';
 import { debounce } from './lib/debounce.js';
 import {
   populateSortSelect,
@@ -114,14 +114,19 @@ function wireAccount() {
   dom.signInButton.addEventListener('click', signIn);
   dom.sidebarSignInButton.addEventListener('click', signIn);
   dom.signOutButton.addEventListener('click', signOut);
-  dom.profileButton.addEventListener('click', async () => (await loadProfile()).openProfile());
+  dom.profileButton.addEventListener('click', () =>
+    openOnTap({ name: 'profile', load: loadProfile, open: ({ openProfile }) => openProfile() }),
+  );
 }
 
 function wireStats() {
-  dom.statsButton.addEventListener('click', async () => (await loadStats()).openStatsModal());
+  dom.statsButton.addEventListener('click', () =>
+    openOnTap({ name: 'stats', load: loadStats, open: ({ openStatsModal }) => openStatsModal() }),
+  );
 }
 
-const openUpload = async () => (await loadUpload()).openUpload();
+const openUpload = () =>
+  openOnTap({ name: 'upload', load: loadUpload, open: (screen) => screen.openUpload() });
 
 function wireTourActions() {
   dom.closeDetailButton.addEventListener('click', closeDetailPanel);

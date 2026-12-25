@@ -33,6 +33,8 @@ export const state = {
   page: 1,
   // The planner owns the map: tours and pins that finish loading meanwhile are not drawn.
   planning: false,
+  // What was tapped last and still loads (screens.js): it opens unless the rider goes on.
+  awaitedScreen: { name: '' },
   selectMode: false,
   // Checked in the done tab, drawn on the map; the planned tab's are not.
   selectedIds: new Set(),
