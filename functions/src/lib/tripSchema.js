@@ -3,9 +3,10 @@
 
 const { z } = require('zod');
 const {
-  NAME_MAX_LENGTH,
   MAX_MOTORWAY_KM,
+  textSchema,
   nameSchema,
+  titleSchema,
   descriptionSchema,
   stopSchema,
 } = require('./validation');
@@ -27,7 +28,6 @@ const MAX_LINK_LENGTH = 500;
 const FIRST_DATE = '2000-01-01';
 const LAST_DATE = '2100-12-31';
 
-const textSchema = z.string().trim().max(NAME_MAX_LENGTH);
 const minuteSchema = z.int().min(0).max(LAST_MINUTE_OF_DAY);
 const dateSchema = z.iso.date().refine((date) => date >= FIRST_DATE && date <= LAST_DATE);
 const nightsSchema = z.int().min(1).max(MAX_TRIP_DAYS);
@@ -46,23 +46,23 @@ function isSafeLink(link) {
   const { username, password } = new URL(link);
   return username === '' && password === '';
 }
-const websiteSchema = z.string().trim().max(MAX_LINK_LENGTH).refine(isSafeLink);
+const websiteSchema = textSchema.max(MAX_LINK_LENGTH).refine(isSafeLink);
 
 const position = stopSchema.shape;
 const positionSchema = z.strictObject(position);
 // Nameless until its name is looked up.
-const placeSchema = z.strictObject({ name: textSchema, ...position });
+const placeSchema = z.strictObject({ name: titleSchema, ...position });
 
 const endSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('stay'), stayId: z.uuid() }),
   z.strictObject({ kind: z.literal('start') }),
-  z.strictObject({ kind: z.literal('place'), name: textSchema, ...position }),
+  z.strictObject({ kind: z.literal('place'), name: titleSchema, ...position }),
   z.strictObject({ kind: z.literal('open') }),
 ]);
 
 const tripStopSchema = z.strictObject({
   id: z.uuid(),
-  name: textSchema,
+  name: titleSchema,
   ...position,
   visitMinutes: z.int().min(0).max(MAX_VISIT_MINUTES).optional(),
   through: flagSchema,
@@ -76,7 +76,7 @@ const rideFields = {
 };
 const daySchema = z.strictObject({
   id: z.uuid(),
-  title: textSchema,
+  title: titleSchema,
   note: descriptionSchema,
   end: endSchema,
   ...rideFields,
@@ -90,8 +90,8 @@ const daySchema = z.strictObject({
 });
 const staySchema = z.strictObject({
   id: z.uuid(),
-  name: textSchema,
-  address: textSchema,
+  name: titleSchema,
+  address: titleSchema,
   ...position,
   note: descriptionSchema,
   status: z.enum(['idea', 'booked', 'toCancel', 'cancelled']),

@@ -27,6 +27,14 @@ describe('validation helpers', () => {
       expect(result.data.description).toBe('<script>x</script>');
     });
 
+    it('mends a text that was cut within an emoji, which no document can hold', () => {
+      const { data } = tourMetaSchema.safeParse({
+        name: 'Alps 🏍'.slice(0, -1),
+        description: '🏍 all of it',
+      });
+      expect(data).toEqual({ name: 'Alps \ufffd', description: '🏍 all of it' });
+    });
+
     it('limits the trimmed name to 200 characters', () => {
       expect(tourMetaSchema.safeParse({ name: 'a'.repeat(201) }).success).toBe(false);
       expect(tourMetaSchema.safeParse({ name: ` ${'a'.repeat(200)} ` }).success).toBe(true);

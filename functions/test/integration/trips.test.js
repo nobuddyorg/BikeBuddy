@@ -85,6 +85,12 @@ describe('a trip', () => {
     expect((await read(id)).collection).toMatchObject({ kind: 'trip', revision: 2 });
   });
 
+  test('with a text cut within an emoji is stored, though the database takes no half one', async () => {
+    const { id } = await rider.api.createTrip({ name: 'Alps 🏍'.slice(0, -1) });
+
+    expect((await read(id)).collection.name).toBe('Alps \ufffd');
+  });
+
   test('with a night at a hotel it has not answers 400 and is not stored', async () => {
     const response = await rider.api.sendJson('/collections', {
       method: 'POST',

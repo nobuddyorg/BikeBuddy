@@ -2,7 +2,7 @@
 'use strict';
 
 const { z } = require('zod');
-const { nameSchema, descriptionSchema, NAME_MAX_LENGTH } = require('./validation');
+const { nameSchema, titleSchema, descriptionSchema } = require('./validation');
 const { COLLECTION_SCHEMA_VERSION } = require('./schemaVersion');
 const { tripFields, isConsistentTrip, textsOfTrip } = require('./tripSchema');
 
@@ -26,7 +26,7 @@ const itself = (value) => value;
 const pictureSchema = z.strictObject({ tourId: z.uuid(), imageId: z.uuid() });
 const tourTextSchema = z.strictObject({
   tourId: z.uuid(),
-  title: z.string().trim().max(NAME_MAX_LENGTH),
+  title: titleSchema,
   text: descriptionSchema,
   quote: descriptionSchema,
 });

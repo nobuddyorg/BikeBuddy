@@ -125,7 +125,7 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   tab and this rider only, like an unsaved plan. Signing out asks first, and removes
   them.
 - User text (tour, plan, collection and stop names, descriptions, texts, profile names) is stored as typed,
-  only trimmed (#574). XSS is prevented where it is shown: the page writes it
+  only trimmed (#574), and with a mark in the place of half an emoji, which the database refuses. XSS is prevented where it is shown: the page writes it
   through `textContent` or `value`, and the frontend ESLint config fails on every
   HTML-parsing sink (`innerHTML` other than clearing, `insertAdjacentHTML`,
   Leaflet's string tooltips and popups, ...). `e2e/tests/tour-name-markup.spec.ts`

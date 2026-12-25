@@ -116,6 +116,25 @@ describe('the schema of a trip', () => {
     expect(ideas[0]).toMatchObject({ name: 'Museum', note: 'Monday' });
   });
 
+  it('mends every text cut within an emoji, which would otherwise never be saved', () => {
+    const cut = 'https://a.example/🏍'.slice(0, -1);
+    const texts = JSON.stringify(
+      collectionSchema.parse(
+        tripWith({
+          name: cut,
+          description: cut,
+          start: { ...PLACE, name: cut },
+          ...withDay({ title: cut, note: cut, end: { kind: 'place', ...PLACE, name: cut } }),
+          ...withStay({ name: cut, address: cut, note: cut, website: cut }),
+          ideas: [{ ...IDEA, name: cut, note: cut }],
+        }),
+      ),
+    );
+
+    expect(texts.split('https://a.example/\ufffd')).toHaveLength(13);
+    expect(texts).not.toContain(String.raw`\ud83c`);
+  });
+
   it.each([
     'name',
     'description',
