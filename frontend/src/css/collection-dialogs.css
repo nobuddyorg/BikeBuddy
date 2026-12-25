@@ -1,0 +1,195 @@
+/* The dialogs of a collection, and what the lightbox offers for its photos. */
+
+.collection-picker-count {
+  margin: -12px 0 12px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.collection-picker-list {
+  max-height: 38vh;
+  margin-bottom: 16px;
+  overflow-y: auto;
+  border-block: 1px solid var(--color-border);
+  list-style: none;
+  text-align: left;
+}
+
+.collection-picker-list:empty {
+  display: none;
+}
+
+.collection-picker-list li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.collection-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 4px;
+  cursor: pointer;
+}
+
+.collection-choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-primary-strong);
+}
+
+.collection-choice:has(:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.collection-picker-list + .upload-form {
+  margin-top: 0;
+}
+
+#collection-picker-modal .collection-save-status:not(:empty) {
+  margin-top: 12px;
+}
+
+:is(#collection-picker-modal, #collection-edit-modal, #tour-text-modal) .field input {
+  min-height: 44px;
+}
+
+#btn-create-collection[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.highlight-picker {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100vw - 32px));
+  overflow: hidden;
+}
+
+.highlight-tours {
+  min-height: 0;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.highlight-tours section + section {
+  margin-top: 20px;
+}
+
+.highlight-tour-name {
+  margin: 0 4px 8px;
+  font-size: 14px;
+}
+
+.highlight-tours .collection-highlight-list {
+  /* Room for the outline of a focused photo at the edge. */
+  padding: 0 4px 4px;
+}
+
+.highlight-tours .collection-photo {
+  position: relative;
+}
+
+.highlight-mark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  color: #fff;
+}
+
+.highlight-tours .collection-photo[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--color-primary-strong);
+}
+
+@media (min-width: 600px) {
+  .highlight-tours .collection-highlight-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Below the photo, so that nothing covers it. */
+.lightbox-memory {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.lightbox-memory:has(+ .lightbox-navbar.hidden) {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+
+.lightbox-memory .lightbox-icon-btn {
+  position: static;
+}
+
+.lightbox-memory .btn {
+  min-height: 44px;
+}
+
+.lightbox-memory [aria-pressed='true'] {
+  color: var(--color-primary-text);
+}
+
+.lightbox-memory [aria-disabled='true'] {
+  border-color: transparent;
+  background: none;
+  cursor: default;
+}
+
+/* The photos of a collection, in its panel and in the dialog */
+.collection-highlight-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+}
+
+.collection-highlight {
+  position: relative;
+}
+
+.collection-photo {
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+}
+
+.collection-photo .image-thumb {
+  display: block;
+}
+
+.highlight-star {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* On a dark disc, as a photo can have any colour. */
+.highlight-star svg,
+.highlight-mark {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 50%;
+  background: rgb(15 17 23 / 55%);
+}
+
+.highlight-star:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+  border-radius: 50%;
+}

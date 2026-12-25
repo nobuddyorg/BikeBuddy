@@ -664,6 +664,13 @@ downloads as GPX and can be saved as a plan.
   write (`IfMatch`), answers `409 errors.collectionChanged`.
 - **Creating is repeatable.** The app picks the id, as for plans, but a repeated
   request is answered with what is stored, not with a conflict.
+- **Changes are operations in the browser** (`frontend/src/lib/collections.js`,
+  `saveQueue.js`). Each names what it is about, never a position, so after a conflict
+  it is applied again to what the other device saved, and what no longer fits is
+  given up and said so. What is not saved stays in the tab (`bb-unsaved-collections`
+  in `sessionStorage`, per rider), as an unsaved plan does.
+- **Its screens load on first opening** (`import()` in `collectionList.js`): only the
+  group in the list and the read of it are part of the page.
 - **A budget of its own for saves** (300, then one every 12 seconds): saving by
   itself would use up the 100 uploads an hour a rider needs for rides and photos.
 - **Reading them shares the map's budget** (60, then one a minute). Cosmos

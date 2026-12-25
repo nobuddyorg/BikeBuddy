@@ -13,6 +13,7 @@ import {
   lightboxNavbar,
   lightboxDeleteButton,
 } from './dom.js';
+import * as memoryDom from './collectionDom.js';
 import { openModal, closeModal } from './modal.js';
 import { confirmDeletePhoto, scheduleImageRemoval } from './photoRemoval.js';
 import { refreshSelectedTourImages } from './tourData.js';
@@ -26,6 +27,8 @@ const SWIPE_THRESHOLD_PX = 50;
 // Photos carry their tourId: a pin opened on the full map can show several tours' photos.
 let photos = [];
 let currentIndex = 0;
+// Set while the photos are a collection's: it can only choose among them, never delete one.
+let memory;
 
 const currentPhoto = () => photos[currentIndex];
 
@@ -40,7 +43,20 @@ function renderLightbox() {
     total: photos.length,
   });
   setVisible(lightboxNavbar, photos.length > 1);
-  setVisible(lightboxDeleteButton, Boolean(photo.tourId));
+  setVisible(lightboxDeleteButton, Boolean(photo.tourId) && !memory);
+  setVisible(memoryDom.lightboxMemory, Boolean(memory));
+  if (memory) renderMemory(photo);
+}
+
+function renderMemory(photo) {
+  const isChosen = memory.isChosen(photo);
+  const isCover = memory.isCover(photo);
+  memoryDom.lightboxStarButton.setAttribute('aria-pressed', String(isChosen));
+  memoryDom.lightboxStarButton.title = t(isChosen ? 'memory.unstar' : 'memory.star');
+  memoryDom.lightboxStarIcon.setAttribute('href', `icons.svg#${isChosen ? 'star-filled' : 'star'}`);
+  memoryDom.lightboxCoverButton.textContent = t(isCover ? 'memory.cover' : 'memory.useAsCover');
+  // `disabled` would take the focus off the button just pressed.
+  memoryDom.lightboxCoverButton.setAttribute('aria-disabled', String(isCover));
 }
 
 function step(offset) {
@@ -52,7 +68,20 @@ function step(offset) {
 export const showPreviousPhoto = () => step(-1);
 export const showNextPhoto = () => step(1);
 
-export function openLightbox(images, index) {
+/**
+ * @typedef {{
+ *   isChosen: (photo: object) => boolean,
+ *   isCover: (photo: object) => boolean,
+ *   toggleStar: (photo: object) => void,
+ *   useAsCover: (photo: object) => void,
+ *   dismiss: (photo: object) => void,
+ *   refresh: (photos: object[], shown: object) => Promise<object[]>,
+ * }} Memory what a collection does with its photos; `refresh` answers them all, `shown` with a new link
+ */
+
+/** @param {object[]} images @param {number} index @param {Memory} [fromCollection] */
+export function openLightbox(images, index, fromCollection) {
+  memory = fromCollection;
   photos = images;
   currentIndex = index;
   renderLightbox();
@@ -63,13 +92,22 @@ export function closeLightbox() {
   closeModal(lightboxModal);
   lightboxImage.src = '';
   photos = [];
+  memory = undefined;
+}
+
+async function refreshPhotos() {
+  if (memory) return memory.refresh(photos, currentPhoto());
+  const tour = await refreshSelectedTourImages();
+  if (!tour) return [];
+  announce(GALLERY_CHANGED);
+  return imagesOfTour(tour);
 }
 
 export async function retryLightboxImage() {
-  const tour = await refreshSelectedTourImages();
-  if (!tour) return;
-  announce(GALLERY_CHANGED);
-  photos = imagesOfTour(tour);
+  const refreshed = await refreshPhotos();
+  // Closed meanwhile, or without an answer.
+  if (refreshed.length === 0 || photos.length === 0) return;
+  photos = refreshed;
   currentIndex = clampIndex(currentIndex, photos.length);
   renderLightbox();
 }
@@ -81,6 +119,10 @@ async function deleteCurrentPhoto() {
   if (!confirmed) return;
 
   scheduleImageRemoval(photo, photo.tourId);
+  leaveOutCurrentPhoto();
+}
+
+function leaveOutCurrentPhoto() {
   photos.splice(currentIndex, 1);
   if (photos.length === 0) {
     closeLightbox();
@@ -134,3 +176,17 @@ bindSwipe();
 // Overlay clicks close the dialog elsewhere, but the photo covers the overlay here.
 lightboxImage.addEventListener('click', closeLightbox);
 lightboxDeleteButton.addEventListener('click', deleteCurrentPhoto);
+
+memoryDom.lightboxStarButton.addEventListener('click', () => {
+  memory.toggleStar(currentPhoto());
+  renderLightbox();
+});
+memoryDom.lightboxCoverButton.addEventListener('click', () => {
+  if (memory.isCover(currentPhoto())) return;
+  memory.useAsCover(currentPhoto());
+  renderLightbox();
+});
+memoryDom.lightboxDismissButton.addEventListener('click', () => {
+  memory.dismiss(currentPhoto());
+  leaveOutCurrentPhoto();
+});

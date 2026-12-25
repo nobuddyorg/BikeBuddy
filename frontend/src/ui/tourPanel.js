@@ -20,6 +20,7 @@ import {
 import { routePointSets } from '../lib/routes.js';
 import { renderPins } from './pins.js';
 import { ensureDetail } from './tourData.js';
+import { renderCollectionsOfTour } from './collectionsOfTour.js';
 import { resetImageSection, renderGallery } from './gallery.js';
 import { announce, TOUR_CLOSED, TOURS_CHANGED } from './events.js';
 import { showTab } from './sidebarTabs.js';
@@ -259,6 +260,7 @@ function renderDetailMeta(tour) {
 
 function renderDetailPanel(tour) {
   renderDetailMeta(tour);
+  renderCollectionsOfTour();
   resetImageSection();
   showElement(detailPanel);
   if (isMobileLayout()) moveMapIntoDetailPanel();

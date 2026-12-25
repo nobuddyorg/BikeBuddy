@@ -175,6 +175,31 @@ Open a tour, then use **Edit** (name, date and description) or **Delete Tour** i
 the detail panel. An edit changes only what you changed in the form, so a name or
 description you wrote on another device in the meantime stays.
 
+## Collections
+
+A collection groups tours that belong together, such as a holiday. The tours stay
+in your list as they are, and one tour can be in several collections.
+
+- **Make one:** click **Select**, tick the tours, then **Add to collection** and
+  type a name. Or open a tour and click **Add to collection** there. Once you have
+  one, the **+** beside **Collections** starts an empty one.
+- **Open it** from the top of the **Ridden** tab, or from **In: …** in the panel of
+  one of its tours. You see all its tours on the map, each in its own colour and
+  with its number, and their sums.
+- **Pick a tour** in the list or on the map: its line stands out. Click it again for
+  its menu: open the tour, write something about it, move it, or remove it from the
+  collection.
+- **Order:** by date, until you drag a tour by its grip or use **Move earlier** and
+  **Move later**. **Sort by date** in the collection's menu goes back.
+- **Highlights** are suggested from the photos of the tours. The star keeps a photo;
+  opened large, it can also become the cover, or go with **Not this one**.
+- **Rename, describe or delete** the collection in its menu. Deleting it never
+  deletes a tour or a photo, and **Undo** brings it back for a few seconds.
+
+Everything saves by itself. Without a connection the app says so and keeps trying;
+if your session ends, the changes are saved after you sign in again in the same tab.
+Changes from another device are put together with yours.
+
 ## Select and delete several at once
 
 Click **Select** in the sidebar (the checklist icon on a phone) to enter selection mode, check

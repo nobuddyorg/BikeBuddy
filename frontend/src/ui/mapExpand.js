@@ -10,6 +10,7 @@ import {
   whenLayoutChanges,
 } from './map.js';
 import { openModalCount } from './modal.js';
+import { state } from './state.js';
 import { renderSelectedToursRoutes } from './routes.js';
 import { openLayers, pushLayer, releaseLayer } from './router.js';
 
@@ -42,6 +43,7 @@ export function setupMapExpand() {
     const { intoDetail, showFab } = mapExpandTransition({
       expanded,
       tourOpen: !dom.isHidden(dom.detailPanel),
+      collectionOpen: state.openCollectionId !== '',
       mobile: isMobileLayout(),
     });
     if (intoDetail) moveMapIntoDetailPanel();

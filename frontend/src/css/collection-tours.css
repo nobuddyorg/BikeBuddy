@@ -1,0 +1,252 @@
+/* The rides of an open collection, what saving says below them, and where all of it goes on a phone. */
+
+.collection-tour-list {
+  margin: 8px -16px 0;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.collection-tour {
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.collection-tour-line {
+  display: flex;
+  align-items: center;
+  padding-right: 5px;
+}
+
+.collection-tour-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 0 8px 16px;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.collection-tour-main:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .collection-tour-main:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+/* As wide as a thumb, though its dots stand near the edge. */
+.collection-tour-grip {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  width: 44px;
+  margin: -8px -10px -8px -16px;
+  color: var(--color-text-muted);
+  cursor: grab;
+  /* A finger here moves the ride, not the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.collection-tour-grip svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* The same mark as on the line. */
+.collection-disc {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  outline-offset: 2px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.collection-tour-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.collection-tour-name {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.collection-tour-meta {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The bar at the edge is what tells it apart without colours. */
+.collection-tour.selected {
+  position: relative;
+  background: var(--color-surface-2);
+}
+
+.collection-tour.selected::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 4px solid var(--color-primary-strong);
+}
+
+/* In line with the name above it. */
+.collection-tour-written {
+  padding: 0 16px 12px 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.collection-tour-written > * + * {
+  margin-top: 6px;
+}
+
+.collection-tour-written h4 {
+  font-size: 14px;
+}
+
+.collection-tour-written p {
+  white-space: pre-line;
+}
+
+.collection-tour-written blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-style: italic;
+  white-space: pre-line;
+}
+
+/* The selected ride shows all of it. */
+.collection-tour:not(.selected) .collection-tour-written :is(p, blockquote) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.collection-tour-list.reordering .collection-tour {
+  transition: transform 0.15s;
+}
+
+.collection-tour-list.reordering .collection-tour-main {
+  cursor: grabbing;
+}
+
+.collection-tour-list.reordering .dragged {
+  position: relative;
+  z-index: 1;
+  outline: 1px solid var(--color-primary-strong);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  transition: none;
+}
+
+.collection-tour-list.reordering .collection-tour-main {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection-tour-list.reordering .collection-tour {
+    transition: none;
+  }
+}
+
+/* At the lower edge, whatever is scrolled to. */
+.collection-panel > .collection-save-status {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: auto;
+}
+
+.collection-panel > .collection-save-status:not(:empty) {
+  padding: 10px 16px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.collection-save-status {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* Three columns leave a sliver of map: an open tour takes the collection's place, as the list's. */
+@media (min-width: 769px) and (max-width: 1099px) {
+  .app-layout:has(.detail-panel:not(.hidden)) .collection-panel {
+    display: none;
+  }
+}
+
+/* The phone shows map and rides together, and the page scrolls, not the panel. */
+@media (max-width: 768px) {
+  .app-layout:has(.collection-panel:not(.hidden)) {
+    padding-bottom: 0;
+  }
+
+  html:has(.collection-panel:not(.hidden)) {
+    scroll-padding: var(--navbar-height) 0 48px;
+  }
+
+  .collection-panel {
+    width: 100%;
+    overflow: visible;
+    border-right: none;
+    flex: 1;
+  }
+
+  .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded)
+    > .map-container:not(.in-detail) {
+    display: block;
+    flex: none;
+    order: -1;
+    height: 45vh;
+  }
+
+  /* Nothing is on it. */
+  .app-layout:has(.collection-panel:not(.hidden) #collection-empty:not(.hidden))
+    > .map-container:not(.in-detail) {
+    display: none;
+  }
+
+  /* An open tour covers it. */
+  .app-layout:has(.detail-panel:not(.hidden)) .collection-panel {
+    visibility: hidden;
+  }
+}
+
+/* The map stays put while the rides scroll below it. */
+@media (max-width: 768px) and (min-height: 480px) {
+  html:has(.collection-panel:not(.hidden)) {
+    scroll-padding-top: calc(var(--navbar-height) + 45vh);
+  }
+
+  .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded)
+    > .map-container:not(.in-detail) {
+    position: sticky;
+    top: var(--navbar-height);
+    z-index: 3;
+  }
+}

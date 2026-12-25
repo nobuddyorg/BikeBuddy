@@ -7,6 +7,8 @@ import { announce, TOURS_LOADED } from './events.js';
 import { isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
 import { openCollection } from './collectionList.js';
+import { renderCollections } from './collectionRows.js';
+import { collectSelectedButton } from './collectionDom.js';
 import { renderTourList } from './tourList.js';
 import { renderSidebarTabs } from './sidebarTabs.js';
 import { consumeDeepLink, syncUrl } from './router.js';
@@ -131,6 +133,8 @@ export function renderListControls() {
   selectionCount.textContent = t('sidebar.selectedCount', { count: size });
   if (state.selectMode) listStatus.textContent = selectionCount.textContent;
   deleteSelectedButton.disabled = size === 0;
+  setVisible(collectSelectedButton, !isPlanned);
+  collectSelectedButton.disabled = size === 0;
 }
 
 function renderShowAllButton(hasTours) {
@@ -154,10 +158,15 @@ export function renderSidebar() {
   setVisible(tourList, hasTours);
   // Outside its panel, but the done tab's: plans are not on the map.
   setVisible(inViewToggle, hasTours && state.sidebarTab === 'done');
-  // An open tour covers this button without taking it from the keyboard; the expanded map owns it.
-  const listIsShown = isHidden(detailPanel) && !appLayout.classList.contains('map-expanded');
+  // An open tour covers this button without taking it from the keyboard; the expanded map owns it,
+  // and an open collection has its map above it.
+  const listIsShown =
+    isHidden(detailPanel) &&
+    state.openCollectionId === '' &&
+    !appLayout.classList.contains('map-expanded');
   setVisible(mobileMapButton, hasTours && listIsShown);
   renderShowAllButton(hasTours);
   renderListControls();
+  renderCollections();
   renderTourList({ signedIn, loading, failed, hasTours });
 }

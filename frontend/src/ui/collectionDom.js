@@ -5,28 +5,90 @@ const byId = (id) => document.getElementById(id);
 // Ways into a collection
 export const collectSelectedButton = byId('btn-collect-selected');
 export const collectTourButton = byId('btn-collect-tour');
+export const tourCollections = byId('detail-collections');
 
 // The group on top of the ridden tab
 export const collectionGroup = byId('collection-group');
 export const newCollectionButton = byId('btn-new-collection');
+export const collectionList = byId('collection-list');
+export const showAllCollectionsButton = byId('btn-show-all-collections');
 export const collectionsLoadError = byId('collections-load-error');
 export const retryCollectionsButton = byId('btn-retry-collections');
 
 // Collection panel
 export const collectionPanel = byId('collection-panel');
 export const closeCollectionButton = byId('btn-close-collection');
+export const collectionHero = byId('collection-hero');
+export const collectionCover = byId('collection-cover');
 export const collectionTitle = byId('collection-title');
+export const collectionDates = byId('collection-dates');
+export const collectionFigures = byId('collection-figures');
+export const collectionDescription = byId('collection-description');
 export const shareCollectionButton = byId('btn-share-collection');
+export const collectionMenu = byId('collection-menu');
+export const collectionMenuButton = byId('btn-collection-menu');
+export const collectionMenuList = byId('collection-menu-list');
+export const editCollectionButton = byId('btn-edit-collection');
+export const sortCollectionButton = byId('btn-sort-collection');
+export const deleteCollectionButton = byId('btn-delete-collection');
+export const collectionSaveStatus = byId('collection-save-status');
+export const collectionStatus = byId('collection-status');
+export const collectionLoading = byId('collection-loading');
+export const collectionLoadError = byId('collection-load-error');
+export const retryCollectionButton = byId('btn-retry-collection');
+export const collectionEmpty = byId('collection-empty');
+export const collectionContent = byId('collection-content');
+export const collectionHighlights = byId('collection-highlights');
 export const chooseHighlightsButton = byId('btn-choose-highlights');
+export const collectionHighlightList = byId('collection-highlight-list');
+export const collectionTourList = byId('collection-tour-list');
+
+// The menu of a tour in a collection
+export const collectionTourMenu = byId('collection-tour-menu');
+export const openCollectionTourButton = byId('btn-collection-tour-open');
+export const writeCollectionTourButton = byId('btn-collection-tour-write');
+export const shareCollectionTourButton = byId('btn-collection-tour-share');
+export const moveCollectionTourEarlierButton = byId('btn-collection-tour-earlier');
+export const moveCollectionTourLaterButton = byId('btn-collection-tour-later');
+export const removeCollectionTourButton = byId('btn-collection-tour-remove');
 
 // Dialogs of a collection
 export const collectionPickerModal = byId('collection-picker-modal');
 export const closeCollectionPickerButton = byId('btn-close-collection-picker');
+export const collectionPickerTitle = byId('collection-picker-title');
+export const collectionPickerCount = byId('collection-picker-count');
 export const collectionPickerList = byId('collection-picker-list');
+export const newCollectionForm = byId('collection-picker-new');
+export const newCollectionLabel = byId('collection-picker-name-label');
+export const newCollectionNameInput = byId('collection-picker-name');
+export const createCollectionButton = byId('btn-create-collection');
+export const collectionPickerStatus = byId('collection-picker-status');
+export const collectionPickerError = byId('collection-picker-error');
+export const collectionEditModal = byId('collection-edit-modal');
+export const closeCollectionEditButton = byId('btn-close-collection-edit');
+export const collectionEditForm = byId('collection-edit-form');
+export const collectionEditNameInput = byId('collection-edit-name');
+export const collectionEditDescriptionInput = byId('collection-edit-description');
+export const tourTextModal = byId('tour-text-modal');
+export const closeTourTextButton = byId('btn-close-tour-text');
+export const tourTextAbout = byId('tour-text-about');
+export const tourTextForm = byId('tour-text-form');
+export const tourTextHeadingInput = byId('tour-text-heading');
+export const tourTextBodyInput = byId('tour-text-body');
+export const tourTextQuoteInput = byId('tour-text-quote');
 export const highlightModal = byId('highlight-modal');
 export const closeHighlightsButton = byId('btn-close-highlights');
+export const highlightStatus = byId('highlight-status');
+export const highlightHint = byId('highlight-hint');
 export const highlightNone = byId('highlight-none');
 export const highlightTours = byId('highlight-tours');
+
+// What the lightbox offers instead of Delete when it was opened from a collection
+export const lightboxMemory = byId('lightbox-memory');
+export const lightboxStarButton = byId('btn-lightbox-star');
+export const lightboxStarIcon = byId('lightbox-star-icon');
+export const lightboxCoverButton = byId('btn-lightbox-cover');
+export const lightboxDismissButton = byId('btn-lightbox-dismiss');
 
 // Lines on the map
 export const linesHereButton = byId('btn-lines-here');
