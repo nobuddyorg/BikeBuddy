@@ -69,6 +69,8 @@ staticTest.describe('on a phone', () => {
     staticTest(`the keyboard follows the map, closed by ${closeKey}`, async ({ on, page }) => {
       await page.goto('/');
       const { mobileMapFab, mapExpand } = on(page).main.locators.buttons;
+      // Hidden until the tours are there, and a hidden button takes no focus.
+      await expect(mobileMapFab).toBeVisible();
       await mobileMapFab.focus();
       await page.keyboard.press('Enter');
       await expect(mapExpand).toBeFocused();
