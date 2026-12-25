@@ -129,21 +129,22 @@ staticTest.describe('deleting a plan', () => {
     await expect(rows).toContainText([HARZ.name]);
   });
 
-  staticTest('asks first about changes Undo would not bring back', async ({ on, page }) => {
+  staticTest('asks first, by the name it is stored under', async ({ on, page }) => {
     const { confirm } = on(page).modal;
     const { rows } = on(page).plans.locators;
     await page.goto('/');
     await on(page).plans.do.open(ALB.name);
     await on(page).planner.do.setName('Alb by night');
 
-    await on(page).planner.do.deletePlan();
-    await expect(confirm.locators.message).toHaveText(english['planner.discardMessage']);
+    await on(page).planner.do.askToDeletePlan();
+    await expect(confirm.locators.message).toHaveText(
+      english['confirm.deletePlanMessage'].replace('{name}', ALB.name),
+    );
     await confirm.do.dismiss();
     await expect(confirm()).toBeHidden();
     await expect(on(page).planner.locators.save.name).toHaveValue('Alb by night');
 
     await on(page).planner.do.deletePlan();
-    await confirm.do.confirm();
     await expect(on(page).planner()).toBeHidden();
     await expect(rows).toContainText([HARZ.name]);
     await expect(rows).toHaveCount(1);

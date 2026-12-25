@@ -30,6 +30,8 @@ import {
   renderSaveControls,
   showSavedPlan,
   isSaved,
+  savedPlanId,
+  hasChangesTo,
   isUnsaved,
   mayDropPlan,
   saveState,
@@ -151,8 +153,12 @@ async function startNewPlan() {
   dom.plannerTitle.focus();
 }
 
-/** Opens a saved plan with its stored route, so it costs no route request. */
+/** Opens a saved plan with its stored route, so it costs no route request; one half changed goes on. */
 export async function openPlan(planId) {
+  if (hasChangesTo(planId)) {
+    openPlanner();
+    return;
+  }
   if (!(await mayDropPlan())) return;
   openingPlanId = planId;
   const layersBefore = openLayers();
@@ -226,13 +232,15 @@ function keepOnlyUnsaved() {
 function closePlanner() {
   if (!state.planning) return;
   if (!state.user) keepUnsavedDraft();
+  const planId = savedPlanId();
   stopPlanning();
   keepOnlyUnsaved();
   if (state.selectedTourId) {
     selectTour(state.selectedTourId);
     return;
   }
-  dom.planRouteButton.focus();
+  if (planId) dom.focusTourRow(planId);
+  else dom.planRouteButton.focus();
   // The phone's map is off-screen again and loads its routes when it opens (#580).
   if (!isMobileLayout()) showToursAgain();
 }

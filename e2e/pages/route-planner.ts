@@ -61,10 +61,13 @@ interface RoutePlanner {
     downloadGpx(): Promise<void>;
     setName(name: string): Promise<void>;
     save(): Promise<void>;
+    saveAsNew(): Promise<void>;
     uploadRide(): Promise<void>;
     /** Up to the question that comes first. */
     askToMarkAsRidden(): Promise<void>;
     markAsRidden(): Promise<void>;
+    /** Up to the question that comes first. */
+    askToDeletePlan(): Promise<void>;
     deletePlan(): Promise<void>;
   };
   /** Raw locators. */
@@ -141,6 +144,8 @@ interface RoutePlanner {
       retry: Locator;
       downloadGpx: Locator;
       save: Locator;
+      /** Offered for a plan that is stored already. */
+      saveAsNew: Locator;
       uploadRide: Locator;
       markAsRidden: Locator;
       deletePlan: Locator;
@@ -213,6 +218,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
       retry: page.locator('#btn-planner-retry'),
       downloadGpx: page.locator('#btn-planner-download'),
       save: page.locator('#btn-planner-save'),
+      saveAsNew: page.locator('#btn-planner-save-as-new'),
       uploadRide: page.locator('#btn-planner-upload-ride'),
       markAsRidden: page.locator('#btn-planner-mark-done'),
       deletePlan: page.locator('#btn-planner-delete'),
@@ -310,13 +316,18 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     downloadGpx: async () => locators.buttons.downloadGpx.click(),
     setName: async (name: string) => locators.save.name.fill(name),
     save: async () => locators.buttons.save.click(),
+    saveAsNew: async () => locators.buttons.saveAsNew.click(),
     uploadRide: async () => locators.buttons.uploadRide.click(),
     askToMarkAsRidden: async () => locators.buttons.markAsRidden.click(),
     markAsRidden: async () => {
       await locators.buttons.markAsRidden.click();
       await initConfirmModal(page).do.confirm();
     },
-    deletePlan: async () => locators.buttons.deletePlan.click(),
+    askToDeletePlan: async () => locators.buttons.deletePlan.click(),
+    deletePlan: async () => {
+      await locators.buttons.deletePlan.click();
+      await initConfirmModal(page).do.confirm();
+    },
   };
   return Object.assign(() => root, { locators, do: interactions });
 }

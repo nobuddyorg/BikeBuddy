@@ -35,6 +35,10 @@ export const messagesIn = (language: string) =>
     readFileSync(new URL(`../../frontend/src/locales/${language}.json`, import.meta.url), 'utf8'),
   ) as Record<string, string>;
 
+/** The question before unsaved work on this plan is lost. */
+export const discardQuestion = (name: string) =>
+  messagesIn('en')['planner.discardMessage'].replace('{name}', name);
+
 /** The body of every request the page sends to this path from now on, in order. */
 function sentBodies<Body>(page: Page, path: string): Body[] {
   const bodies: Body[] = [];

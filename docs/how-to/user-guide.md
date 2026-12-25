@@ -91,7 +91,8 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
    It applies to the way out, and only without stops in between; with them, you
    choose the curves by where you place them.
 6. Click **Save plan** to keep it in your account; without a name of your own it
-   gets the suggested one. **Download GPX** gives you the file for your satnav,
+   gets the suggested one, which follows the stops when you change them.
+   **Download GPX** gives you the file for your satnav,
    named after the plan.
 
 ![Route planner with four stops, the motorway limit, and the planned route on the map](../assets/screenshots/plan-route.png)
@@ -110,18 +111,21 @@ up to 100.
 - **Change**: open the plan, change it and click **Save plan** again. If you
   changed or deleted it on another device in the meantime, BikeBuddy tells you;
   saving once more keeps your version as a new plan.
-- **After the ride**: open the plan and click **Upload the ride** to add the
+- **Keep a variant**: open the plan, change it and its name, and click **Save as
+  a new plan**. The plan you started from stays as it was.
+- **After the ride**: open the plan and click **Upload recording** to add the
   recording from your satnav as a tour. Without a recording, **Mark as ridden**
   adds the planned route itself, with today's date and no riding time; it asks
   first, as this cannot be undone. Either way the plan leaves **Planned** and
   the tour is under **Ridden**. If you change the plan while the ride is still
   being added, your changes stay open as a new plan; if you save them, the plan
   stays in **Planned**.
-- **Delete**: open the plan and click **Delete plan**; you can undo it for a few
-  seconds.
+- **Delete**: open the plan and click **Delete plan**. It asks first, and you can
+  still undo it for a few seconds.
 
 **New plan** starts an empty one. If you close the planner without saving, your
-draft stays: **Continue planning** brings it back. It also survives a reload and
+draft stays: **Continue planning** brings it back, and so does a tap on its plan
+in the list. It also survives a reload and
 the change to another app on your phone, in the same browser tab; it is gone once
 you sign out, which asks first, or close the tab. If your session ends while you plan, the route
 stays on screen, and it is back after you sign in again in that tab.
