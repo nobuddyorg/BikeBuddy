@@ -515,7 +515,8 @@ describe('any text at all', () => {
     );
   });
 
-  it('stays fast whatever is repeated', () => {
+  // Half a second for each of the 60 texts, which is what it checks: more than a test may take.
+  it('stays fast whatever is repeated', { timeout: 30_000 }, () => {
     const piece = fc.oneof(
       fc.string({ minLength: 1, maxLength: 12 }),
       fc.constantFrom(

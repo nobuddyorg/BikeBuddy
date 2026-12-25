@@ -78,6 +78,10 @@ describe('the example', () => {
 describe('a skipped day', () => {
   const trip = withDays({ [d2]: { skipped: true } });
 
+  it('belongs to no nights in a row', () => {
+    expect(runDayIds(trip, d2)).toEqual([d2]);
+  });
+
   it('has no date, no kind and no place in the chain', () => {
     expect(activeDays(trip).map(({ id }) => id)).toEqual([d1, d3, d4, d5, d6]);
     expect(dayKind(trip, d2)).toBe('');
