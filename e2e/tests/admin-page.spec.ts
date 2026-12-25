@@ -41,7 +41,7 @@ test('lists the riders by used space, and the limits', async ({ on, page }) => {
   const { admin } = on(page);
   await expect(on(page).modal.profile()).toBeHidden();
   await expect(admin.locators.riderNames).toHaveText(['Ada', 'Local Dev', 'No name yet']);
-  await expect(admin.locators.places).toHaveText('3 of 20 places taken');
+  await expect(admin.locators.places).toHaveText('3 of 20 accounts taken');
   await expect(admin.rider('Ada').locators.used).toHaveText('250 MB of 250 MB used');
   await expect(admin.rider('Local Dev').locators.used).toHaveText('1 MB of 5 GB used');
   await expect(admin.rider('Local Dev')()).toContainText('Admin');
@@ -78,12 +78,12 @@ test('changes the limits and pauses new riders', async ({ on, page, riderApi }) 
   await expect.poll(() => riderApi.limits().paused).toBe(true);
   // The pause was stored on its own: what is typed stays, and is not saved with it.
   await expect(admin.locators.riderLimit).toHaveValue('30');
-  await expect(admin.locators.places).toHaveText('3 of 20 places taken');
+  await expect(admin.locators.places).toHaveText('3 of 20 accounts taken');
 
   await admin.do.saveLimits();
 
   await expect(main.locators.toasts).toHaveText('Limits saved.');
-  await expect(admin.locators.places).toHaveText('3 of 30 places taken');
+  await expect(admin.locators.places).toHaveText('3 of 30 accounts taken');
   await expect(admin.rider('Ada').locators.used).toHaveText('250 MB of 500 MB used');
   expect(riderApi.limits()).toEqual({
     riderLimit: 30,
@@ -109,7 +109,7 @@ test('reopened while a save is on its way, shows what was saved', async ({ on, p
   await on(page).modal.profile.do.openAdminPage();
   release();
 
-  await expect(admin.locators.places).toHaveText('3 of 30 places taken');
+  await expect(admin.locators.places).toHaveText('3 of 30 accounts taken');
   await expect(admin.locators.riderLimit).toHaveValue('30');
 });
 
@@ -192,7 +192,7 @@ test.describe('when a request is refused', () => {
 
     await expect(on(page).main.locators.alerts).toContainText('This rider is no longer here.');
     await expect(on(page).admin.locators.riderNames).toHaveText(['Local Dev', 'No name yet']);
-    await expect(on(page).admin.locators.places).toHaveText('2 of 20 places taken');
+    await expect(on(page).admin.locators.places).toHaveText('2 of 20 accounts taken');
     await expect(on(page).admin.locators.title).toBeFocused();
   });
 
