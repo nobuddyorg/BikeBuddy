@@ -30,6 +30,9 @@ async function rename(page: Page, on: On, name: string) {
   await expect(on(page).collection.locators.title).toHaveText(name);
 }
 
+const keptChanges = (page: Page) =>
+  page.evaluate(() => sessionStorage.getItem('bb-unsaved-collections'));
+
 staticTest('says nothing of a quick save', async ({ on, page, collectionApi }) => {
   await openAlps(page, on);
   await rename(page, on, 'Alsace');
@@ -124,6 +127,21 @@ staticTest('says which kind of change no longer fits', async ({ on, page, collec
 });
 
 staticTest(
+  'closes the menu of a tour that another device took out',
+  async ({ on, page, collectionApi }) => {
+    await openAlps(page, on);
+    saveElsewhere(collectionApi, { tourIds: [RHINE.id, FOREST.id], texts: [] });
+    const { collection } = on(page);
+    await collection.do.openTourMenu(VOSGES.name);
+    await collection.locators.tourMenu.moveEarlier.click();
+
+    await expect(collection.locators.tours).toHaveCount(2);
+    await expect(collection.locators.tourMenu.root).toBeHidden();
+    await expect(collection.locators.title).toBeFocused();
+  },
+);
+
+staticTest(
   'closes a collection that another device deleted',
   async ({ on, page, collectionApi }) => {
     await openAlps(page, on);
@@ -140,6 +158,66 @@ staticTest(
   },
 );
 
+staticTest(
+  'keeps on screen what was saved while the collection was read again',
+  async ({ on, page, collectionApi }) => {
+    const { collection, collections } = on(page);
+    const { stars, tours } = collection.locators;
+    await openAlps(page, on);
+    await collection.do.close();
+    const slow = gate();
+    await page.route('**/api/v1/collections/*', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      const { body } = structuredClone(collectionApi.read(ALPS.id));
+      await slow.opened;
+      return json(route, { body });
+    });
+    await collections.row(ALPS.name).click();
+    await expect(tours).toHaveCount(3);
+    await stars.first().click();
+    await expect.poll(() => storedNow(collectionApi)?.highlights).toHaveLength(1);
+
+    const answered = page.waitForResponse(
+      (response) => response.url().endsWith(ALPS.id) && response.request().method() === 'GET',
+    );
+    slow.open();
+    await (await answered).finished();
+    await collection.do.openTourMenu(FOREST.name);
+
+    await expect(stars.first()).toHaveAttribute('aria-pressed', 'true');
+    await collection.locators.tourMenu.remove.click();
+    await expect.poll(() => storedNow(collectionApi)?.tourIds).toHaveLength(2);
+    // The next save was made on the version that is stored.
+    expect(storedNow(collectionApi)?.revision).toBe(3);
+    await expect(collection.locators.saveStatus).toHaveText('');
+  },
+);
+
+staticTest(
+  'does not list a deleted collection again when its last save is answered',
+  async ({ on, page }) => {
+    await openAlps(page, on);
+    const slow = gate();
+    await page.route('**/api/v1/collections/*', async (route) => {
+      if (route.request().method() === 'PUT') await slow.opened;
+      return route.fallback();
+    });
+    const isSave = (message: { method(): string }) => message.method() === 'PUT';
+    const sent = page.waitForRequest(isSave);
+    const answered = page.waitForResponse((response) => isSave(response.request()));
+    await on(page).collection.locators.stars.first().click();
+    await sent;
+    await on(page).collection.do.delete();
+    await expect(on(page).collections()).toBeHidden();
+
+    slow.open();
+    await (await answered).finished();
+
+    await expect(on(page).main.locators.toasts).toHaveCount(1);
+    await expect(on(page).collections()).toBeHidden();
+  },
+);
+
 staticTest('drops nothing at a sign-out without asking', async ({ on, page }) => {
   await openAlps(page, on);
   await refuseSaves(page, { status: 500, error: 'errors.unexpected' });
@@ -151,8 +229,27 @@ staticTest('drops nothing at a sign-out without asking', async ({ on, page }) =>
   await expect(on(page).main.locators.userMenu).toBeVisible();
 });
 
-staticTest('brings changes back after signing in again', async ({ on, page, collectionApi }) => {
-  await fakeEntra(page);
+staticTest('leaves nothing behind once the rider agrees', async ({ on, page, collectionApi }) => {
+  await openAlps(page, on);
+  const accept = await refuseSaves(page, { status: 500, error: 'errors.unexpected' });
+  await rename(page, on, 'Alsace');
+  await on(page).main.do.logout();
+  const { confirm } = on(page).modal;
+  await expect(confirm()).toBeVisible({ timeout: 10_000 });
+  expect(await keptChanges(page)).toContain('Alsace');
+  await confirm.do.confirm();
+
+  await expect(on(page).main.locators.buttons.login).toBeVisible();
+  expect(await keptChanges(page)).toBeNull();
+  await accept();
+  await on(page).main.locators.buttons.login.click();
+  await expect(on(page).collections.row(ALPS.name)).toBeVisible();
+  expect(storedNow(collectionApi)?.name).toBe(ALPS.name);
+});
+
+/** Renames a collection just as the session ends, and stays signed out. */
+async function renameAfterSessionEnded(page: Page, on: On) {
+  const entra = await fakeEntra(page);
   await page.route('**/api/v1/health', (route) => json(route, { body: { status: 'ok' } }));
   await page.goto('/');
   const { collections, collection, main } = on(page);
@@ -163,6 +260,25 @@ staticTest('brings changes back after signing in again', async ({ on, page, coll
   await rename(page, on, 'Alsace');
   await expect(main.locators.buttons.login).toBeVisible();
   await accept();
+  return entra;
+}
+
+staticTest('gives changes to no other rider', async ({ on, page, collectionApi }) => {
+  const entra = await renameAfterSessionEnded(page, on);
+  entra.userId = '44444444-4444-4444-8444-444444444444';
+  const { collection, main } = on(page);
+
+  await main.locators.buttons.login.click();
+
+  // The address still names the collection, and the mock has it for every rider.
+  await expect(collection.locators.tours).toHaveCount(3);
+  await expect(collection.locators.title).toHaveText(ALPS.name);
+  expect(storedNow(collectionApi)).toMatchObject({ name: ALPS.name, revision: 1 });
+});
+
+staticTest('brings changes back after signing in again', async ({ on, page, collectionApi }) => {
+  await renameAfterSessionEnded(page, on);
+  const { collection, main } = on(page);
   expect(storedNow(collectionApi)?.name).toBe(ALPS.name);
 
   await main.locators.buttons.login.click();

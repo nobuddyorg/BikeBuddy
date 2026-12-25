@@ -25,8 +25,13 @@ export function closeTourMenu() {
   hideElement(dom.collectionTourMenu);
   const opener = open.opener();
   opener?.setAttribute('aria-expanded', 'false');
-  if (hadFocus) opener?.focus();
+  if (hadFocus) (opener ?? dom.collectionTitle).focus();
   open = { tourId: '', opener: undefined };
+}
+
+/** Another device may have taken out the ride it is about. @param {string[]} tourIds those there are */
+export function closeTourMenuWithout(tourIds) {
+  if (!tourIds.includes(open.tourId)) closeTourMenu();
 }
 
 /**

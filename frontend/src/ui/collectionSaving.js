@@ -119,11 +119,14 @@ export function dropCollection(collectionId) {
   reportChange(collectionId);
 }
 
+const documentOf = (entry) => entry?.queue.status().document;
+
 async function read(collectionId) {
+  const documentBefore = documentOf(held.get(collectionId));
   const outcome = await fetchCollection(collectionId);
-  // Changed while it was read: what is held knows more. Or the session has ended.
+  // Changed while it was read, saved or not: what is held knows more. Or the session has ended.
   const before = held.get(collectionId);
-  if (before && isUnsaved(before)) {
+  if (before && (isUnsaved(before) || documentOf(before) !== documentBefore)) {
     if (outcome.answer) Object.assign(before, answeredParts(outcome.answer));
     return { answer: before };
   }

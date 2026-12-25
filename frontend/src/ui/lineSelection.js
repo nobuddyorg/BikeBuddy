@@ -39,7 +39,8 @@ let layer = null;
 let selectedId = '';
 // The rider sees the line where the finger is, so the map stays there.
 let tappedId = '';
-let listeners = { onSelect: () => {}, onMenu: () => {} };
+const NOBODY = { onSelect: () => {}, onMenu: () => {} };
+let listeners = NOBODY;
 
 // Lines on the canvas leave no element behind, so a test reads them here.
 function recordLines() {
@@ -163,6 +164,8 @@ export function hideLines() {
   layer = null;
   drawn = new Map();
   selectedId = '';
+  // A tap may still wait for a second one, or the chooser for an answer.
+  listeners = NOBODY;
   recordLines();
 }
 

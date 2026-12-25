@@ -1,4 +1,4 @@
-import { expect, mockPhoto, staticTest } from '../fixtures/api-mocks';
+import { expect, mockCollection, mockPhoto, staticTest } from '../fixtures/api-mocks';
 import {
   ALPS,
   RHINE,
@@ -114,6 +114,30 @@ staticTest.describe('photos of a collection', () => {
       await expect(highlights.locators.status).toHaveText('');
       expect(storedNow(collectionApi)?.highlights).toEqual([RHINE_1]);
     });
+  });
+});
+
+staticTest.describe('photos that two collections share', () => {
+  const best = mockCollection({
+    id: 'f6666666-6666-4666-8666-666666666666',
+    name: 'Best of',
+    tourIds: [RHINE.id, VOSGES.id],
+  });
+  staticTest.use({ mockAccount: { ...account(), collections: [ALPS, best] } });
+
+  staticTest('get their star in the open one', async ({ on, page, collectionApi }) => {
+    const { collection, collections } = on(page);
+    await openAlps(page, on);
+    await expect(collection.locators.stars).toHaveCount(4);
+    await collection.do.close();
+    await collections.row(best.name).click();
+    await expect(collection.locators.tours).toHaveCount(2);
+
+    await collection.locators.stars.first().click();
+
+    await expect(collection.locators.stars.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => storedNow(collectionApi, best.id)?.highlights).toEqual([RHINE_1]);
+    expect(storedNow(collectionApi)?.highlights).toEqual([]);
   });
 });
 
