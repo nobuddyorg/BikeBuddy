@@ -69,7 +69,8 @@ function rideEntry(trip, { distances, arrivals, dayLabel, distanceLabel }) {
     const date = String(dates.get(id));
     const km = distances.get(id);
     const times = arrivals.get(id);
-    const distance = km === undefined ? '' : `, ${distanceLabel(km)}`;
+    const distance = km === undefined ? '' : distanceLabel(km);
+    const what = [names.get(id), distance].filter(Boolean).join(', ');
     // The first is the start of the day.
     const visits = stops.flatMap(({ name, through }, index) =>
       through || !name ? [] : [times ? `${clock(times[index + 1], ':')} ${name}` : name],
@@ -85,7 +86,7 @@ function rideEntry(trip, { distances, arrivals, dayLabel, distanceLabel }) {
           : wholeDays(date, 1)),
         ...textProperty(
           'SUMMARY',
-          `${dayLabel(Number(numbers.get(id)))}: ${names.get(id)}${distance}`,
+          [dayLabel(Number(numbers.get(id))), what].filter(Boolean).join(': '),
         ),
         ...textProperty('LOCATION', endPlace(trip, end)?.name ?? ''),
         ...textProperty('DESCRIPTION', visits.join('\n')),

@@ -115,6 +115,17 @@ describe('tripToCalendar', () => {
     expect(ride.DESCRIPTION).toBe('Metz\nToul');
   });
 
+  it('names a day without a name by its number and its distance', () => {
+    const { start, days, ...others } = smallTrip();
+    const end = { kind: 'place', name: '', lat: 1, lon: 1 };
+    const trip = { ...others, start: { ...start, name: '' }, days: [{ ...days[0], end }] };
+    const summary = (distances) =>
+      eventsIn(tripToCalendar(trip, plan({ distances })).calendar)[0].SUMMARY;
+
+    expect(summary(new Map([[days[0].id, 120]]))).toMatch(/^[^,]*: 120[^,]*$/);
+    expect(summary(new Map())).not.toMatch(/[:,]/);
+  });
+
   it('writes no line for what a trip does not say', () => {
     const stays = smallTrip().stays.map(({ id, lat, lon }) => ({
       id,
