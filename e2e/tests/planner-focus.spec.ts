@@ -86,6 +86,22 @@ staticTest.describe('a long list of plans on a phone', () => {
     await expect(row).toBeFocused();
     await expect.poll(async () => (await boxOf(row)).y).toBeCloseTo(before.y, 0);
   });
+
+  staticTest('has a plan in view that its save moved to the top', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).tabs.do.showPlanned();
+    await on(page).plans.locators.rows.last().click();
+    await on(page).planner.do.setName('Renamed');
+    await on(page).planner.do.save();
+    await expect(on(page).planner.locators.title).toHaveText('Renamed');
+
+    await on(page).planner.do.close();
+
+    await expect(on(page).plans.row('Renamed')).toBeFocused();
+    // Only the step back in the history takes the page to where it stood.
+    await expect.poll(() => page.evaluate(() => history.state === null)).toBe(true);
+    await expect(on(page).plans.row('Renamed')).toBeInViewport({ ratio: 1 });
+  });
 });
 
 staticTest('the tenth stop is announced with the limit', async ({ on, page }) => {

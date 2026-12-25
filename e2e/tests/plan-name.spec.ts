@@ -81,6 +81,45 @@ staticTest('places named after saving leave a stored plan as it is', async ({ on
   await expect(locators.buttons.open).toHaveText(english['planner.open']);
 });
 
+staticTest.describe('a changed plan', () => {
+  const ALB = mockPlan({
+    id: '33333333-3333-4333-8333-333333333333',
+    name: 'Schwäbisch Gmünd – Augsburg',
+  });
+  staticTest.use({ mockAccount: { tours: [], plans: [ALB] } });
+
+  staticTest('is saved although a place gets its name meanwhile', async ({ on, page }) => {
+    const named = gate();
+    const answer = gate();
+    const { locators } = on(page).planner;
+    await page.route(PLACES_URL, async (route) => {
+      const { at } = route.request().postDataJSON() as Lookup;
+      await named.opened;
+      return json(route, {
+        body: placesAnswer([{ name: 'Forest car park', detail: 'Bayern', ...at! }]),
+      });
+    });
+    await page.goto('/');
+    await on(page).plans.do.open(ALB.name);
+    await on(page).planner.do.dragPin({ index: 1, dx: 40, dy: 40 });
+    await expect(locators.save.name).toHaveValue(english['planner.gpxName']);
+    await page.route(`**/api/v1/plans/${ALB.id}`, async (route) => {
+      await answer.opened;
+      return route.fallback();
+    });
+    await on(page).planner.do.save();
+
+    named.open();
+    await expect(locators.stopPlaces.last()).toHaveText('Forest car park');
+    answer.open();
+
+    await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+    await expect(locators.save.name).toHaveValue(english['planner.gpxName']);
+    await on(page).planner.do.close();
+    await expect(locators.buttons.open).toHaveText(english['planner.open']);
+  });
+});
+
 staticTest.describe('on a phone', () => {
   const LONG = mockPlan({
     id: '33333333-3333-4333-8333-333333333333',

@@ -6,7 +6,7 @@ import { map, isMobileLayout, refreshMapSize } from './map.js';
 import { clearRouteLayer, renderSelectedToursRoutes, toursAfterPlanning } from './routes.js';
 import { clearPins } from './pins.js';
 import { selectTour } from './tourPanel.js';
-import { openLayers, pushLayer, releaseLayer } from './router.js';
+import { openLayers, pushLayer, releaseLayer, whenHistorySettled } from './router.js';
 import { currentOpenModal } from './modal.js';
 import { showPoints, drawPlannedRoute, clearPlannerMap } from './plannerMap.js';
 import {
@@ -228,6 +228,13 @@ function keepOnlyUnsaved() {
   keepDraftIfHidden(unsavedDraft);
 }
 
+// A save moves a plan up the list, while a phone's page goes back to where it stood, but only later.
+async function focusPlanRow(planId) {
+  dom.focusTourRow(planId);
+  await whenHistorySettled();
+  requestAnimationFrame(() => document.activeElement.scrollIntoView({ block: 'nearest' }));
+}
+
 // Back closes it through here too.
 function closePlanner() {
   if (!state.planning) return;
@@ -239,7 +246,7 @@ function closePlanner() {
     selectTour(state.selectedTourId);
     return;
   }
-  if (planId) dom.focusTourRow(planId);
+  if (planId) focusPlanRow(planId);
   else dom.planRouteButton.focus();
   // The phone's map is off-screen again and loads its routes when it opens (#580).
   if (!isMobileLayout()) showToursAgain();

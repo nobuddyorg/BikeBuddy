@@ -77,7 +77,8 @@ function renderTitle() {
 export function renderSaveControls() {
   const draft = planner.draft();
   const { stops, route } = draft;
-  if (isUnsaved()) followStops(draft);
+  // A name changed behind a save would leave the plan unsaved once that is answered.
+  if (!sending && isUnsaved()) followStops(draft);
   renderTitle();
   dom.setVisible(dom.plannerSaveForm, stops.length >= 2);
   renderSuggestion(draft);
