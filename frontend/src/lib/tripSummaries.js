@@ -1,0 +1,24 @@
+// @ts-check
+
+import { addDays } from './localDates.js';
+
+/** @typedef {{ id: string, name: string, startDate?: string, dayCount: number, updatedAt: string }} TripSummary */
+
+/** @param {{ startDate: string, dayCount: number }} trip */
+export const lastDate = ({ startDate, dayCount }) => addDays(startDate, dayCount - 1);
+
+/** @param {TripSummary} trip @param {string} today */
+const isOver = ({ startDate, dayCount }, today) =>
+  startDate !== undefined && lastDate({ startDate, dayCount }) < today;
+
+/**
+ * The trips still to come or under way, and those that are over. One without a date is still to come.
+ *
+ * @template {TripSummary} T
+ * @param {T[]} trips
+ * @param {{ today: string }} now 'YYYY-MM-DD' where the rider is
+ */
+export const tripsByTime = (trips, { today }) => ({
+  ahead: trips.filter((trip) => !isOver(trip, today)),
+  over: trips.filter((trip) => isOver(trip, today)),
+});
