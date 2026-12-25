@@ -11,7 +11,8 @@ import { trimMarksAtEnd } from './trimMarks.js';
 /** @typedef {{ title: string, places: string[], isRest: boolean, km: number, startsElsewhere: boolean }} ItineraryDay
  *   `km` as written, 0 for none; `startsElsewhere` than the day before ended */
 /** @typedef {{ name: string, days: ItineraryDay[], unread: string[], isShortened: boolean }} Itinerary */
-/** @typedef {Omit<ItineraryDay, 'startsElsewhere'> & { isOpen: boolean }} DayInWork `isOpen` for places in the lines below */
+/** @typedef {Omit<ItineraryDay, 'startsElsewhere'> & { isOpen: boolean, number: number, line: string }} DayInWork
+ *   `isOpen` for places in the lines below; `line` is where it is written, '' for a day that is not */
 
 const MAX_CHARACTERS = 20_000;
 // A start, the stops a day holds and an end.
@@ -74,13 +75,15 @@ function finished({ title, places, isRest, km }, index, days) {
   return { title, places, isRest, km, startsElsewhere };
 }
 
-/** @param {import('./itineraryLine.js').DayHead} head @returns {{ days: DayInWork[], unread: string[] }} */
-function daysAt({ first, last, head, note, behind }) {
+/** @param {string} line @param {import('./itineraryLine.js').DayHead} head @returns {{ days: DayInWork[], unread: string[] }} */
+function daysAt(line, { first, last, head, note, behind }) {
   const { title, places, isRest, km, remarks } = titledRoute(behind);
   // A long rest is several days; a route is one, whatever stands before it.
   const count = isRest ? Math.max(1, last - first + 1) : 1;
   return {
-    days: Array.from({ length: count }, () => ({
+    days: Array.from({ length: count }, (_, index) => ({
+      number: count > 1 ? first + index : last,
+      line,
       title,
       places: [...places],
       isRest,
@@ -118,9 +121,44 @@ function dayReader(lines) {
   return (/** @type {string} */ line) => {
     const head = dayHead(line);
     if (!head || head.isNumberOnly === isWorded) return undefined;
-    const read = daysAt(head);
+    const read = daysAt(line, head);
     return isWorded || !read.days[0].isOpen ? read : undefined;
   };
+}
+
+/** Days of rest for the numbers left out, or all days behind would have a wrong date. @param {DayInWork | undefined} before @param {DayInWork} next @returns {DayInWork[]} */
+function missingDays(before, next) {
+  const last = before?.number ?? next.number;
+  return Array.from({ length: Math.max(0, next.number - last - 1) }, (_, index) => ({
+    ...{ number: last + 1 + index, line: '', title: '', km: 0 },
+    ...{ places: [], isRest: true, isOpen: false },
+  }));
+}
+
+/** @param {DayInWork} day */
+const endsOf = ({ places }) =>
+  [places[0], places[places.length - 1]].map((place = '') => placeKey(place)).join('>');
+
+/** Whether the text has named this day before, as an overview does: it says no more now, or only the stops on the same way. @param {DayInWork} day @param {DayInWork} again */
+const isSameDay = (day, again) =>
+  day.number === again.number &&
+  (day.line === '' || again.isOpen || again.places.length === 0 || endsOf(day) === endsOf(again));
+
+/** Of a day named twice the reading with more places stays. @param {DayInWork} day @param {DayInWork} again @returns {string[]} the other one */
+function takeAgain(day, again) {
+  if (day.line !== '' && again.places.length <= day.places.length) return [again.line];
+  const km = day.km && again.km ? `${day.km} km` : '';
+  const other = [day.title, day.places.join(' > '), km];
+  Object.assign(day, again, { km: again.km || day.km });
+  return other;
+}
+
+/** @param {DayInWork[]} days @param {DayInWork} day @returns {string[]} what is left over */
+function takeDay(days, day) {
+  const known = days.find((other) => isSameDay(other, day));
+  if (known) return takeAgain(known, day);
+  days.push(...missingDays(days.at(-1), day), day);
+  return [];
 }
 
 /** @param {string[]} lines @returns {{ name: string, days: DayInWork[], unread: string[] }} */
@@ -135,9 +173,10 @@ function readLines(lines) {
     if (line === nameLine) return [];
     const read = readDays(line);
     if (!read) return takeLine(days.at(-1), line);
-    if (days.length + read.days.length > MAX_TRIP_DAYS) return [line];
-    days.push(...read.days);
-    return read.unread;
+    const { length } = [...days, ...missingDays(days.at(-1), read.days[0]), ...read.days];
+    if (length > MAX_TRIP_DAYS) return [line];
+    const others = read.days.flatMap((day) => takeDay(days, day));
+    return others.includes(line) ? [line] : [...read.unread, ...others].filter(Boolean);
   });
   return { name: nameLine.slice(nameLine.indexOf(':') + 1).trim(), days, unread };
 }
