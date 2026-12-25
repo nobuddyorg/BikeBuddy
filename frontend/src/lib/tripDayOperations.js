@@ -1,6 +1,8 @@
 // @ts-check
 
+import { cutText } from './format.js';
 import { activeDays } from './tripDays.js';
+import { MAX_NAME_LENGTH } from './tripLimits.js';
 import {
   allStops,
   changed,
@@ -29,8 +31,6 @@ const VARIANT_FIELDS = ['stops', 'motorwayKm', 'motorwayAt', 'curvy', 'avoid'];
 /** What a day hands on to the one split off from it; a closed road is somewhere on either. */
 const SHARED_FIELDS = ['breakMinutes', 'curvy', 'avoid', 'transfer', 'optional', 'skipped'];
 
-const NAME_LENGTH = 200;
-
 /** @param {Record<string, any>} item @param {string[]} fields */
 const only = (item, fields) =>
   without(
@@ -44,12 +44,7 @@ export const variantOf = (day) => only(day, VARIANT_FIELDS);
 /** @param {Trip} trip @param {string} dayId @returns {any} */
 const dayOf = (trip, dayId) => trip.days.find(({ id }) => id === dayId);
 
-/** @param {string} text never half of a character the browser writes as two */
-const asName = (text) =>
-  text
-    .trim()
-    .slice(0, NAME_LENGTH)
-    .replace(/[\uD800-\uDBFF]$/, '');
+const asName = (/** @type {string} */ text) => cutText(text.trim(), MAX_NAME_LENGTH);
 
 /** @param {Day} day */
 const ideasOfDay = (day) => [

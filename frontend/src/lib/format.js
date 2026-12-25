@@ -86,3 +86,13 @@ export function initials(nameOrEmail) {
   const letters = words.length === 1 ? words[0][0] : words[0][0] + words[words.length - 1][0];
   return letters.toUpperCase();
 }
+
+const CHARACTERS = new Intl.Segmenter();
+
+/** At most so many of what `String.length` counts, and no emoji in half. @param {string} text @param {number} length */
+export function cutText(text, length) {
+  // Taking a text apart costs more than its length says, and a GPX file has a million short ones.
+  if (text.length <= length) return text;
+  const cut = /** @type {Intl.SegmentData} */ (CHARACTERS.segment(text).containing(length));
+  return text.slice(0, cut.index);
+}

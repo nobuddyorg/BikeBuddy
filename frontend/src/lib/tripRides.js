@@ -1,6 +1,7 @@
 // @ts-check
 
 import { distanceKm } from './earthDistance.js';
+import { cutText } from './format.js';
 import {
   MAX_DAY_STOPS,
   MAX_NAME_LENGTH,
@@ -92,8 +93,8 @@ function dayOf({ title, places, isRest = false, settings = {} }, { start, reache
   return {
     day: {
       id,
-      title: title.slice(0, MAX_NAME_LENGTH),
-      note: title.length > MAX_NAME_LENGTH ? title.slice(0, MAX_NOTE_LENGTH) : '',
+      title: cutText(title, MAX_NAME_LENGTH),
+      note: title.length > MAX_NAME_LENGTH ? cutText(title, MAX_NOTE_LENGTH) : '',
       stops: stops.slice(0, MAX_DAY_STOPS).map(({ through, ...place }) => ({
         id: newId(),
         ...placeOf(place),

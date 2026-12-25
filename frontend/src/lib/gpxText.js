@@ -1,5 +1,6 @@
 // @ts-check
 
+import { cutText } from './format.js';
 import { readXml } from './xmlText.js';
 
 /** @typedef {[number, number]} LatLon */
@@ -68,7 +69,7 @@ function contentOf(text) {
       around.push(subjectOf(name, attributes, content));
     },
     text(more) {
-      value = (value + more).slice(0, MAX_VALUE_LENGTH);
+      value = cutText(value + more, MAX_VALUE_LENGTH);
     },
     close(name) {
       const subject = around.pop();
