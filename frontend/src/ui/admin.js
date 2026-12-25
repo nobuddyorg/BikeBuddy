@@ -156,6 +156,12 @@ async function loadOverview() {
   if (state.adminPage) showOverview(overview);
 }
 
+async function showCurrentOverview() {
+  await loadOverview();
+  // The focused switch went with its row.
+  if (document.activeElement === document.body) adminTitle.focus();
+}
+
 /** The API's answer, or none once the problem has been shown. */
 async function requestChange(path, change) {
   const { response, networkError } = await apiRequest(`/api/v1/admin/${path}`, {
@@ -171,7 +177,7 @@ async function requestChange(path, change) {
   toast(i18n.tApi(parseErrorMessage(await response.text(), 'errors.saveChanges')), {
     type: 'error',
   });
-  if (OUTDATED.includes(response.status)) await loadOverview();
+  if (OUTDATED.includes(response.status)) await showCurrentOverview();
   return {};
 }
 

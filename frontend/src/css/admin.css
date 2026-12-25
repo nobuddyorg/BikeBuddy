@@ -39,6 +39,11 @@
   margin-bottom: 12px;
 }
 
+/* Too long for one line on a small phone in some languages. */
+.refusal-modal .btn {
+  white-space: normal;
+}
+
 /* Last once the account is gone, empty before. */
 .refusal-modal #refusal-status {
   margin-bottom: 0;

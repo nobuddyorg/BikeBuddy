@@ -158,6 +158,23 @@ test.describe('when a request is refused', () => {
     await expect(moreSpace).not.toBeChecked();
   });
 
+  test('a rider who left meanwhile leaves the list, and the keyboard its place', async ({
+    on,
+    page,
+    riderApi,
+  }) => {
+    await openFromProfile({ on, page });
+    riderApi.leave('ada|1');
+
+    await on(page).admin.rider('Ada').locators.moreSpace.focus();
+    await page.keyboard.press('Space');
+
+    await expect(on(page).main.locators.alerts).toContainText('This rider is no longer here.');
+    await expect(on(page).admin.locators.riderNames).toHaveText(['Local Dev', 'No name yet']);
+    await expect(on(page).admin.locators.places).toHaveText('2 of 20 places taken');
+    await expect(on(page).admin.locators.title).toBeFocused();
+  });
+
   test('a failed list can be asked for again', async ({ on, page, riderApi }) => {
     await page.route(
       '**/api/v1/admin/riders',

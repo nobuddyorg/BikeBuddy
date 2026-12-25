@@ -89,12 +89,17 @@ async function uploadOne({ job, tour }) {
 
 function queueUploads({ files, tour }) {
   const jobs = [];
+  // A retry may follow the deletion that made room: what is said about space is asked anew.
+  const retry = (job) => {
+    hideImageError();
+    return uploadOne({ job, tour });
+  };
   for (const { file, problems } of planImageUploads({
     files,
     existingCount: tour.images?.length || 0,
   })) {
     const job = { file };
-    job.tile = createPendingImageTile({ file, onRetry: () => uploadOne({ job, tour }) });
+    job.tile = createPendingImageTile({ file, onRetry: () => retry(job) });
     imageGrid.appendChild(job.tile.element);
     const [problem] = problems;
     if (problem) job.tile.setError(t(problem.key, problem.params));

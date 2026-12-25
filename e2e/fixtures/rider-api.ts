@@ -47,6 +47,10 @@ export function createRiderApi({ riders }: { riders: MockRider[] }) {
     changeElsewhere: (change: Partial<Limits>) => {
       limits = { ...limits, ...change };
     },
+    /** As if this rider had deleted their account. */
+    leave: (riderId: string) => {
+      stored = stored.filter(({ id }) => id !== riderId);
+    },
     list: () => ({ status: 200, body: { limits: limitsAnswer(), riders: stored } }),
     changeLimits: ({ revision, ...change }: Partial<Limits> & { revision: string }) => {
       if (revision !== limitsAnswer().revision) return { status: 409, body: LIMITS_CHANGED };

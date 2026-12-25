@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, json, mockMe, mockTour, staticTest } from '../fixtures/api-mocks';
+import { expect, json, mockMe, mockPhoto, mockTour, staticTest } from '../fixtures/api-mocks';
 import { accessTokenOf, fakeEntra } from '../fixtures/fake-entra';
 import { RIDERS_FULL, RIDERS_PAUSED } from '../fixtures/rider-api';
 
@@ -81,6 +81,22 @@ staticTest.describe('without a place', () => {
       expect(entra.authorizeVisits).toHaveLength(1);
     },
   );
+
+  staticTest.describe('on a small phone, in the language with the longest words', () => {
+    staticTest.use({ locale: 'pt-PT', viewport: { width: 320, height: 568 } });
+
+    staticTest('nothing runs out of the dialog', async ({ on, page }) => {
+      await refuseWith(page, RIDERS_FULL);
+      await page.goto('/');
+      const { card, buttons } = on(page).modal.refusal.locators;
+      await expect(buttons.deleteSignInAccount).toHaveText(
+        'Eliminar a minha conta de início de sessão',
+      );
+
+      const overflow = await card.evaluate((element) => element.scrollWidth - element.clientWidth);
+      expect(overflow).toBe(0);
+    });
+  });
 
   staticTest('a 403 that is not about places takes nobody’s session', async ({ on, page }) => {
     await fakeEntra(page);
@@ -209,5 +225,14 @@ staticTest.describe('with the space used up', () => {
     await expect(detail.locators.photos.errorTiles).toHaveCount(2);
     await expect(detail.locators.photos.error).toContainText('Delete tours or photos');
     await expect(detail.locators.photos.hostingLink).toHaveAttribute('href', HOST_YOUR_OWN);
+
+    // Room was made meanwhile.
+    await page.route('**/api/v1/tours/*/images', (route) =>
+      json(route, { status: 201, body: mockPhoto({ id: 'photo-1' }) }),
+    );
+    await detail.do.retryPhoto();
+    await expect(detail.locators.photos.errorTiles).toHaveCount(1);
+    await expect(detail.locators.photos.error).toBeHidden();
+    await expect(detail.locators.photos.hostingLink).toBeHidden();
   });
 });
