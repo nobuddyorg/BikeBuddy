@@ -1,6 +1,6 @@
 // @ts-check
 
-import { distanceKm } from './hideHome.js';
+import { kilometresAlong } from './earthDistance.js';
 
 /** @typedef {[number, number]} LatLon */
 /** @typedef {{ pointIndex: number, km: number, seconds: number }} Checkpoint the start, each stop and the end of a route */
@@ -88,17 +88,12 @@ export function pointAtKm({ points, checkpoints }, km) {
   if (reached === 0) return points[0];
   const [from, to] = [checkpoints[reached - 1], checkpoints[reached]];
   const section = points.slice(from.pointIndex, to.pointIndex + 1);
-  const lengths = section.slice(1).map((point, index) => distanceKm(section[index], point));
+  const along = kilometresAlong(section);
   // The line is simplified and a little shorter than the road the kilometres are of.
-  const scale = lengths.reduce((sum, length) => sum + length, 0) / (to.km - from.km);
-  let left = (km - from.km) * scale;
-  for (const [index, length] of lengths.entries()) {
-    if (left < length) {
-      const [start, end] = [section[index], section[index + 1]];
-      const share = left / length;
-      return [start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * share];
-    }
-    left -= length;
-  }
-  return points[to.pointIndex];
+  const wanted = ((km - from.km) * along[along.length - 1]) / (to.km - from.km);
+  const next = along.findIndex((length) => length > wanted);
+  if (next === -1) return points[to.pointIndex];
+  const [start, end] = [section[next - 1], section[next]];
+  const share = (wanted - along[next - 1]) / (along[next] - along[next - 1]);
+  return [start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * share];
 }

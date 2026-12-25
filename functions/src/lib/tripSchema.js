@@ -11,7 +11,7 @@ const {
 } = require('./validation');
 const { routeDays } = require('./trip');
 
-// frontend/src/lib/tripOperations.js keeps to the same limits.
+// frontend/src/lib/tripLimits.js names the same limits.
 const MAX_TRIP_DAYS = 42;
 const MAX_ROUTE_DAYS = 28;
 // With both ends as many places as the routing server takes in one request.

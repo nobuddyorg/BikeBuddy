@@ -204,6 +204,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/tripHints.js',
   'src/lib/tripHistory.js',
   'src/lib/tripImport.js',
+  'src/lib/tripLimits.js',
   'src/lib/tripNames.js',
   'src/lib/tripOperations.js',
   'src/lib/tripParts.js',

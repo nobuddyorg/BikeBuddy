@@ -1,6 +1,7 @@
 // @ts-check
 
 import { shapeIndexes } from './lineShape.js';
+import { MAX_LINE_POINTS } from './tripLimits.js';
 import { daysFromRides } from './tripRides.js';
 
 /** @typedef {import('./tripRides.js').Joined} Joined */
@@ -9,8 +10,6 @@ import { daysFromRides } from './tripRides.js';
 /** @typedef {import('./gpxText.js').Track} Track */
 /** @typedef {{ newId: () => string, joined?: Joined }} Context */
 
-// What the API stores of a line.
-const MAX_LINE_POINTS = 5000;
 // A start, an end and one stop less than a day holds: its place is for a start that lies elsewhere.
 const MOST_TRACK_PLACES = 9;
 

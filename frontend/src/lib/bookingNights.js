@@ -1,16 +1,15 @@
 // @ts-check
 
 import { addDays, daysBetween } from './localDates.js';
+import { MAX_TRIP_DAYS } from './tripLimits.js';
 
 /** @typedef {import('./bookingDates.js').WrittenDate} WrittenDate */
 /** @typedef {{ bookedFrom?: string, bookedNights?: number }} Nights */
 /** @typedef {{ arrival?: WrittenDate, departure?: WrittenDate, counts: number[] }} Written `counts` as in "2 nights" */
 
-// The longest booking a trip keeps.
-const MAX_NIGHTS = 42;
 const READINGS = /** @type {const} */ (['dayFirst', 'monthFirst']);
 
-const isPossible = (/** @type {number} */ nights) => nights >= 1 && nights <= MAX_NIGHTS;
+const isPossible = (/** @type {number} */ nights) => nights >= 1 && nights <= MAX_TRIP_DAYS;
 
 /** The ways to read a date that make sense, the day before the month first. @param {WrittenDate} [date] */
 const datesOf = (date) => READINGS.map((reading) => date?.[reading] ?? '').filter(Boolean);

@@ -1,12 +1,14 @@
 // @ts-check
 
 import { addDays } from './localDates.js';
+import { dayDates, dayNumbers, nightsAt, routedDays } from './tripDays.js';
 import { dayNames, endPlace } from './tripNames.js';
 
-/** @typedef {import('./tripNames.js').Trip} Trip */
-/** @typedef {import('./tripNames.js').Day} Day */
+/** @typedef {import('./tripDays.js').Trip} Trip */
+/** @typedef {import('./tripDays.js').Day} Day */
+/** @typedef {import('./tripDays.js').Run} Run */
+/** @typedef {import('./tripDays.js').Stay} Stay */
 /** @typedef {{ uid: string, lines: string[] }} Entry what the device keeps of it until the next export */
-/** @typedef {{ stayId: string, arrives: string, nights: number }} Run nights in a row at one stay */
 
 const MINUTES_PER_DAY = 1440;
 // Bytes in UTF-8, without the line break (RFC 5545, 3.1).
@@ -55,15 +57,14 @@ const wholeDays = (from, days) => [
 
 /**
  * @typedef {{
- *   dayIds: string[], numbers: Map<string, number>, dates: Map<string, string>, runs: Run[],
  *   distances: Map<string, number>, arrivals: Map<string, number[]>,
  *   dayLabel: (number: number) => string, distanceLabel: (km: number) => string,
- * }} Plan `dayIds` of the days with a route; `distances` and `arrivals` of those that are calculated
+ * }} Plan `distances` and `arrivals` by day, of those whose route is calculated
  */
 
 /** @param {Trip} trip @param {Plan} plan @returns {(day: Day) => Entry} */
-function rideEntry(trip, { numbers, dates, distances, arrivals, dayLabel, distanceLabel }) {
-  const names = dayNames(trip);
+function rideEntry(trip, { distances, arrivals, dayLabel, distanceLabel }) {
+  const [names, numbers, dates] = [dayNames(trip), dayNumbers(trip), dayDates(trip)];
   return ({ id, stops, end }) => {
     const date = String(dates.get(id));
     const km = distances.get(id);
@@ -97,9 +98,7 @@ function rideEntry(trip, { numbers, dates, distances, arrivals, dayLabel, distan
 const nightsEntry =
   (trip) =>
   ({ stayId, arrives, nights }, index, runs) => {
-    const stay = /** @type {import('./tripNames.js').Stay} */ (
-      trip.stays.find(({ id }) => id === stayId)
-    );
+    const stay = /** @type {Stay} */ (trip.stays.find(({ id }) => id === stayId));
     const { name, address, phone, website } = stay;
     const time = runs.slice(0, index + 1).filter((run) => run.stayId === stayId).length;
     return {
@@ -119,17 +118,17 @@ const nightsEntry =
 /**
  * The days and nights of a trip for a calendar app, as local times without a time zone.
  *
- * @param {Trip & { calendarSequence: number }} trip
+ * @param {Trip} trip
  * @param {Plan & { stamp: string, previous: Entry[] }} plan `stamp` is now in UTC, `previous` the
  *   entries this device exported last
  * @returns {{ calendar: string, entries: Entry[], calendarSequence: number } | { refused: 'noDate' }}
  *   `entries` to keep, `calendarSequence` for the trip: higher unless nothing has changed since
  */
 export function tripToCalendar(trip, { stamp, previous, ...plan }) {
-  if (plan.dates.size === 0) return { refused: 'noDate' };
+  if (!trip.startDate) return { refused: 'noDate' };
   const entries = [
-    ...trip.days.filter(({ id }) => plan.dayIds.includes(id)).map(rideEntry(trip, plan)),
-    ...plan.runs.map(nightsEntry(trip)),
+    ...routedDays(trip).map(rideEntry(trip, plan)),
+    ...nightsAt(trip).map(nightsEntry(trip)),
   ];
   const isSame = JSON.stringify(entries) === JSON.stringify(previous);
   const calendarSequence = trip.calendarSequence + (isSame ? 0 : 1);

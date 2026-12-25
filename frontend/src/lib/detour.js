@@ -1,6 +1,6 @@
 // @ts-check
 
-import { distanceKm } from './hideHome.js';
+import { distanceKm } from './earthDistance.js';
 
 /** @typedef {import('./tripDays.js').Position} Position */
 
@@ -8,7 +8,7 @@ import { distanceKm } from './hideHome.js';
 const ROAD_SHARE = 1.3;
 
 /** @param {Position} from @param {Position} to */
-const roadKm = (from, to) => distanceKm([from.lat, from.lon], [to.lat, to.lon]) * ROAD_SHARE;
+const roadKm = (from, to) => distanceKm(from, to) * ROAD_SHARE;
 
 /** Never the -0 that rounding makes of a little less. @param {number} km */
 const wholeKm = (km) => Math.round(km) || 0;

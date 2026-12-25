@@ -26,8 +26,8 @@ const write = (trip, choice) => {
   const { text, ...others } = tripToFile(trip, { routes: ROUTES, include: NOTHING, ...choice });
   return { ...others, text, file: JSON.parse(text) };
 };
-const context = (changes) => ({ newId: countingIds(), routedDays: () => [], ...changes });
-const read = (file, changes) => tripFromFile(JSON.stringify(file), context(changes));
+const context = () => ({ newId: countingIds() });
+const read = (file) => tripFromFile(JSON.stringify(file), context());
 
 describe('tripToFile', () => {
   it('never writes a booking, and nothing else private unless asked to', () => {
@@ -292,16 +292,17 @@ describe('tripFromFile', () => {
     });
   });
 
-  it('asks how many days have a route, once the start is known', () => {
+  it('takes 28 days with a route, counted once the start is known', () => {
     const { file } = write(smallTrip(), { hiding: HIDING });
-    const starts = [];
-    const routedDays = (count) => (trip) => {
-      starts.push(trip.start.name);
-      return Array(count).fill({});
-    };
-    expect(read(file, { routedDays: routedDays(28) })).toHaveProperty('trip');
-    expect(read(file, { routedDays: routedDays(29) })).toEqual({ refused: 'tooManyDays' });
-    expect(starts).toEqual(['Metz', 'Metz']);
+    const thereAndBack = (count) =>
+      Array.from({ length: count }, (_, index) => ({
+        ...{ id: `d${index}`, title: '', note: '', stops: [] },
+        end: { kind: 'place', name: '', lat: index % 2, lon: 0 },
+      }));
+    const readDays = (days) => read({ ...file, lines: [], trip: { ...file.trip, days } });
+    // The trip starts where its first day ends, which is a rest then.
+    expect(readDays(thereAndBack(29))).toHaveProperty('trip');
+    expect(readDays(thereAndBack(30))).toEqual({ refused: 'tooManyDays' });
   });
 
   it.each([

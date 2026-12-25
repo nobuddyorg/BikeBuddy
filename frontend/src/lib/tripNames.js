@@ -1,10 +1,10 @@
 // @ts-check
 
-/** @typedef {{ kind: string, stayId?: string, name?: string, lat?: number, lon?: number }} End */
-/** @typedef {{ id: string, name: string, address: string, lat: number, lon: number, phone?: string, website?: string }} Stay */
-/** @typedef {{ id: string, name: string, lat: number, lon: number, through?: true }} Stop */
-/** @typedef {{ id: string, title: string, stops: Stop[], end: End, skipped?: true }} Day */
-/** @typedef {{ name: string, start: { name: string, lat: number, lon: number }, days: Day[], stays: Stay[] }} Trip */
+import { readDays } from './tripDays.js';
+
+/** @typedef {import('./tripDays.js').Trip} Trip */
+/** @typedef {import('./tripDays.js').End} End */
+/** @typedef {import('./tripDays.js').Stay} Stay */
 
 /** Where a day ends; nothing while its night is open. @param {Trip} trip @param {End} end */
 export function endPlace(trip, end) {
@@ -26,13 +26,12 @@ export function endPlace(trip, end) {
  * @param {Trip} trip
  * @returns {Map<string, string>} '' while no place has a name
  */
-export function dayNames(trip) {
-  const active = trip.days.filter(({ skipped }) => !skipped);
-  return new Map(
-    active.map(({ id, title, end }, index) => {
-      const from = index === 0 ? trip.start : endPlace(trip, active[index - 1].end);
-      const names = [from?.name, endPlace(trip, end)?.name].filter(Boolean);
+export const dayNames = (trip) =>
+  new Map(
+    readDays(trip).map(({ day: { id, title, end }, from }, index, days) => {
+      // Where one woke up elsewhere has a name of its own.
+      const start = from.name ?? endPlace(trip, days[index - 1].day.end)?.name;
+      const names = [start, endPlace(trip, end)?.name].filter(Boolean);
       return [id, title || [...new Set(names)].join(' – ')];
     }),
   );
-}

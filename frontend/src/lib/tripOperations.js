@@ -1,6 +1,16 @@
 // @ts-check
 
 import { activeDays, routedDays } from './tripDays.js';
+import {
+  MAX_AVOIDED,
+  MAX_DAY_STOPS,
+  MAX_NOTE_LENGTH,
+  MAX_ROUTE_DAYS,
+  MAX_TRIP_CHARACTERS,
+  MAX_TRIP_DAYS,
+  MAX_TRIP_IDEAS,
+  MAX_TRIP_STAYS,
+} from './tripLimits.js';
 import { holdsId, without } from './tripParts.js';
 import { DAY_OPERATIONS } from './tripDayOperations.js';
 import { STAY_OPERATIONS } from './tripStayOperations.js';
@@ -13,16 +23,6 @@ import { STOP_OPERATIONS } from './tripStopOperations.js';
 /** @typedef {import('./tripDays.js').Place} Place */
 /** @typedef {import('./tripDays.js').Variant} Variant */
 /** @typedef {{ refused: string }} Refusal */
-
-// The API refuses more of each (functions/src/lib/trip.js).
-const MAX_TRIP_DAYS = 42;
-const MAX_ROUTE_DAYS = 28;
-const MAX_DAY_STOPS = 8;
-const MAX_TRIP_STAYS = 60;
-const MAX_TRIP_IDEAS = 60;
-const MAX_AVOIDED = 5;
-const MAX_NOTE_LENGTH = 2000;
-const MAX_TRIP_CHARACTERS = 100_000;
 
 const TRIP_DEFAULTS = {
   departMinute: 9 * 60,

@@ -2,11 +2,12 @@
 
 import { heightsAlong } from './lineHeights.js';
 import { escapeXml } from './planner.js';
+import { dayDates, dayNumbers } from './tripDays.js';
 import { dayNames, endPlace } from './tripNames.js';
 
-/** @typedef {import('./tripNames.js').Trip} Trip */
-/** @typedef {import('./tripNames.js').Day} Day */
-/** @typedef {{ name: string, lat: number, lon: number }} Place */
+/** @typedef {import('./tripDays.js').Trip} Trip */
+/** @typedef {import('./tripDays.js').Day} Day */
+/** @typedef {import('./tripDays.js').Place} Place */
 
 const nameElement = (/** @type {string} */ name) => (name ? `<name>${escapeXml(name)}</name>` : '');
 
@@ -41,17 +42,17 @@ function trackElement({ name, route }) {
  *
  * @param {Trip} trip
  * @param {{
- *   dayIds: string[], routes: Map<string, import('./lineHeights.js').Line>, numbers: Map<string, number>,
- *   dates: Map<string, string>, dayLabel: (number: number) => string,
+ *   dayIds: string[], routes: Map<string, import('./lineHeights.js').Line>,
+ *   dayLabel: (number: number) => string,
  * }} days `dayIds` of the days with a route, `routes` those that are loaded with their points
  * @returns {{ gpx: string, missingDayIds: string[] }} `missingDayIds`: not in the file, as their route
  *   is not loaded; '' as `gpx` where none is
  */
-export function tripToGpx(trip, { dayIds, routes, numbers, dates, dayLabel }) {
+export function tripToGpx(trip, { dayIds, routes, dayLabel }) {
   const missingDayIds = dayIds.filter((id) => !routes.has(id));
   const days = trip.days.filter(({ id }) => dayIds.includes(id) && routes.has(id));
   if (days.length === 0) return { gpx: '', missingDayIds };
-  const names = dayNames(trip);
+  const [names, numbers, dates] = [dayNames(trip), dayNumbers(trip), dayDates(trip)];
   const labelled = days.map(({ id }) => ({
     name: [dayLabel(Number(numbers.get(id))), names.get(id)].filter(Boolean).join(': '),
     route: /** @type {import('./lineHeights.js').Line} */ (routes.get(id)),

@@ -3,9 +3,8 @@
 import { ADDRESS, HOUSE, LODGING, PHONE, wholeWord } from './bookingWords.js';
 import { foldText } from './foldText.js';
 import { isSafeLink } from './safeLink.js';
+import { MAX_NAME_LENGTH } from './tripLimits.js';
 
-// The longest name and address a trip keeps.
-const MAX_TEXT_LENGTH = 200;
 const MAX_LABEL_LENGTH = 40;
 
 const NAME_LABEL = new RegExp(`^(?:${LODGING}) ?:?$`);
@@ -37,7 +36,7 @@ const valuesOf = (lines, label) =>
   });
 
 const isKept = (/** @type {string} */ value) =>
-  value !== '' && value.length <= MAX_TEXT_LENGTH && !CONTACT.test(value);
+  value !== '' && value.length <= MAX_NAME_LENGTH && !CONTACT.test(value);
 
 /**
  * Where a booking confirmation says one sleeps; '' for what it does not say.

@@ -2,21 +2,9 @@ import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 
 import { tripToCalendar } from '../src/lib/calendarFile.js';
-import { IDS, smallTrip } from './smallTrip.js';
+import { IDS, idAt, smallTrip } from './smallTrip.js';
 
 const plan = (changes) => ({
-  dayIds: [IDS.RIDE_OUT, IDS.RIDE_HOME],
-  numbers: new Map([
-    [IDS.RIDE_OUT, 1],
-    [IDS.REST, 2],
-    [IDS.RIDE_HOME, 3],
-  ]),
-  dates: new Map([
-    [IDS.RIDE_OUT, '2027-06-04'],
-    [IDS.REST, '2027-06-05'],
-    [IDS.RIDE_HOME, '2027-06-06'],
-  ]),
-  runs: [{ stayId: IDS.HOTEL, arrives: '2027-06-04', nights: 2 }],
   distances: new Map([[IDS.RIDE_OUT, 212]]),
   arrivals: new Map([[IDS.RIDE_OUT, [540, 605, 700, 1015]]]),
   dayLabel: (number) => `Day ${number}`,
@@ -83,7 +71,7 @@ describe('tripToCalendar', () => {
         UID: `${IDS.RIDE_HOME}@trip`,
         'DTSTART;VALUE=DATE': '20270606',
         'DTEND;VALUE=DATE': '20270607',
-        SUMMARY: 'Day 3: Hotel Sonne – Trier',
+        SUMMARY: 'Day 3: Bakery – Trier',
         LOCATION: 'Trier',
       },
       {
@@ -101,14 +89,10 @@ describe('tripToCalendar', () => {
   });
 
   it('keeps the rider’s own time over midnight and over the change to summer time', () => {
+    const days = smallTrip().days.filter(({ id }) => id !== IDS.REST);
     const { calendar } = tripToCalendar(
-      smallTrip(),
+      smallTrip({ startDate: '2027-03-27', days }),
       plan({
-        dates: new Map([
-          [IDS.RIDE_OUT, '2027-03-27'],
-          [IDS.RIDE_HOME, '2027-03-28'],
-        ]),
-        runs: [{ stayId: IDS.HOTEL, arrives: '2027-03-27', nights: 1 }],
         arrivals: new Map([[IDS.RIDE_OUT, [1380, 1445, 1450, 1500]]]),
       }),
     );
@@ -139,11 +123,11 @@ describe('tripToCalendar', () => {
       name: '',
       address: 'Weg 1',
     }));
-    const [first] = smallTrip().days;
+    const [first, second] = smallTrip().days;
     const trip = smallTrip({
       name: '',
       stays,
-      days: [{ ...first, stops: [], end: { kind: 'open' } }],
+      days: [{ ...first, lineId: IDS.LINE, stops: [], end: { kind: 'open' } }, second],
     });
     const { calendar } = tripToCalendar(trip, plan());
     const [ride, night] = eventsIn(calendar);
@@ -163,14 +147,15 @@ describe('tripToCalendar', () => {
   });
 
   it('numbers the visits to one house', () => {
-    const runs = [
-      { stayId: IDS.HOTEL, arrives: '2027-06-04', nights: 1 },
-      { stayId: IDS.OTHER_HOTEL, arrives: '2027-06-05', nights: 1 },
-      { stayId: IDS.HOTEL, arrives: '2027-06-06', nights: 1 },
-    ];
     const [hotel, other] = smallTrip().stays;
-    const trip = smallTrip({ stays: [hotel, { ...other, name: 'Inn' }] });
-    const events = eventsIn(tripToCalendar(trip, plan({ dayIds: [], runs })).calendar);
+    const [first] = smallTrip().days;
+    const days = [IDS.HOTEL, IDS.OTHER_HOTEL, IDS.HOTEL].map((stayId, index) => ({
+      ...first,
+      id: idAt(index),
+      end: { kind: 'stay', stayId },
+    }));
+    const trip = smallTrip({ days, stays: [hotel, { ...other, name: 'Inn' }] });
+    const events = eventsIn(tripToCalendar(trip, plan()).calendar).filter(({ TRANSP }) => TRANSP);
     expect(events.map(({ SUMMARY }) => SUMMARY)).toEqual(['Hotel Sonne', 'Inn', 'Hotel Sonne']);
     expect(events.map(({ UID }) => UID)).toEqual([
       `${IDS.HOTEL}-1@trip`,
@@ -180,7 +165,9 @@ describe('tripToCalendar', () => {
   });
 
   it('needs a date', () => {
-    expect(tripToCalendar(smallTrip(), plan({ dates: new Map() }))).toEqual({ refused: 'noDate' });
+    expect(tripToCalendar(smallTrip({ startDate: undefined }), plan())).toEqual({
+      refused: 'noDate',
+    });
   });
 
   it('counts up with each change, and only then', () => {
@@ -203,15 +190,13 @@ describe('tripToCalendar', () => {
 
   it('cancels once what is no longer in the trip', () => {
     const { entries } = tripToCalendar(smallTrip(), plan());
-    const next = tripToCalendar(smallTrip(), plan({ dayIds: [IDS.RIDE_OUT], previous: entries }));
+    const shorter = smallTrip({ days: smallTrip().days.slice(0, -1) });
+    const next = tripToCalendar(shorter, plan({ previous: entries }));
     const cancelled = eventsIn(next.calendar).filter(({ STATUS }) => STATUS === 'CANCELLED');
     expect(cancelled).toMatchObject([
       { UID: `${IDS.RIDE_HOME}@trip`, 'DTSTART;VALUE=DATE': '20270606', SEQUENCE: '4' },
     ]);
-    const last = tripToCalendar(
-      smallTrip(),
-      plan({ dayIds: [IDS.RIDE_OUT], previous: next.entries }),
-    );
+    const last = tripToCalendar(shorter, plan({ previous: next.entries }));
     expect(last.calendar).not.toContain('CANCELLED');
   });
 

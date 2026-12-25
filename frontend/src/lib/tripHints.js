@@ -1,8 +1,9 @@
 // @ts-check
 
+import { addDays, daysBetween } from './localDates.js';
 import { setDaySettings, takeRestDays } from './tripBlocks.js';
 import { setStartDate } from './tripChanges.js';
-import { activeDays, addDays, dayDates, daysBetween } from './tripDays.js';
+import { activeDays, dayDates } from './tripDays.js';
 import { proposed } from './tripOperations.js';
 
 /** @typedef {import('./tripDays.js').Trip} Trip */

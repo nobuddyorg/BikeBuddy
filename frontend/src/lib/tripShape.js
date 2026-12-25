@@ -2,21 +2,23 @@
 
 import { isDate } from './localDates.js';
 import { isSafeLink } from './safeLink.js';
+import {
+  MAX_AVOIDED,
+  MAX_DAY_STOPS,
+  MAX_LINE_POINTS,
+  MAX_NAME_LENGTH,
+  MAX_NOTE_LENGTH,
+  MAX_TRIP_CHARACTERS,
+  MAX_TRIP_DAYS,
+  MAX_TRIP_IDEAS,
+  MAX_TRIP_STAYS,
+} from './tripLimits.js';
 
 // What the API takes as a trip (functions/src/lib/tripSchema.js), for a file from someone else.
 
 /** @typedef {(value: any) => boolean} Check */
 
-const MAX_NAME_LENGTH = 200;
-const MAX_NOTE_LENGTH = 2000;
-const MAX_TRIP_DAYS = 42;
-const MAX_DAY_STOPS = 8;
-const MAX_TRIP_STAYS = 60;
-const MAX_TRIP_IDEAS = 60;
-const MAX_AVOIDED = 5;
-const MAX_TEXT_LENGTH = 100_000;
 const LAST_MINUTE_OF_DAY = 1439;
-const MAX_LINE_POINTS = 5000;
 
 /** @param {number} most @param {number} [least] @returns {Check} */
 const text =
@@ -201,7 +203,7 @@ function isShortEnough(trip) {
     if (typeof value === 'string' && !NO_TEXTS.has(field)) length += value.length;
     return value;
   });
-  return length <= MAX_TEXT_LENGTH;
+  return length <= MAX_TRIP_CHARACTERS;
 }
 
 const RULES = [usesIdsOnce, namesItsStays, isWhole, isShortEnough];

@@ -15,7 +15,8 @@ import {
   splitDay,
   swapPlanB,
 } from '../src/lib/tripBlocks.js';
-import { addDays, dayDates, dayKind } from '../src/lib/tripDays.js';
+import { addDays } from '../src/lib/localDates.js';
+import { dayDates, dayKind } from '../src/lib/tripDays.js';
 import { applied, expectSkipped, idMaker, ideaNames, outline, stayStates } from './trips.setup.js';
 import { DAY_IDS, STAY_IDS, STOP_IDS, TRIP_BODY, TRIP_LINE_ID } from './trips.js';
 

@@ -1,23 +1,21 @@
 // @ts-check
 
 import { heightsAlong } from './lineHeights.js';
-import { lineWithoutHome, tripWithoutHome } from './tripWithoutHome.js';
+import { routedDays } from './tripDays.js';
+import { MAX_ROUTE_DAYS } from './tripLimits.js';
+import { without } from './tripParts.js';
 import { areLines, isTripShape } from './tripShape.js';
+import { lineWithoutHome, tripWithoutHome } from './tripWithoutHome.js';
 
 /** @typedef {Record<string, any>} Trip as the API has it */
 /** @typedef {{ lineId: string, points: [number, number][], heights: number[] }} Line as the API stores it */
 
 const FORMAT = 'bikebuddy-trip';
 const VERSION = 1;
-const MAX_ROUTE_DAYS = 28;
 // Room for a line of 5,000 points on each of them.
 const MAX_CHARACTERS = 10_000_000;
 /** Of a file that does not say from where. */
 const NOWHERE = { name: '', lat: 0, lon: 0 };
-
-/** @param {object} item @param {string[]} fields @returns {any} */
-const without = (item, fields) =>
-  Object.fromEntries(Object.entries(item).filter(([field]) => !fields.includes(field)));
 
 /** @typedef {{ notes: boolean, prices: boolean, contacts: boolean }} Include `contacts`: phone numbers and links */
 
@@ -155,12 +153,12 @@ function renewed(trip, lines, newId) {
  * a new trip, also for whoever wrote it.
  *
  * @param {string} text
- * @param {{ newId: () => string, routedDays: (trip: any) => unknown[] }} context `routedDays` of lib/tripDays.js
+ * @param {{ newId: () => string }} context
  * @returns {{ trip: Trip, lines: Line[], needsStart: boolean }
  *   | { refused: 'tooLarge' | 'noTripFile' | 'newerVersion' | 'invalid' | 'noPlace' | 'tooManyDays' }} `needsStart`: the file
  *   does not say from where, so the trip starts at its first place until the rider does
  */
-export function tripFromFile(text, { newId, routedDays }) {
+export function tripFromFile(text, { newId }) {
   if (text.length > MAX_CHARACTERS) return { refused: 'tooLarge' };
   const { format, version, trip, lines, ...others } = parsed(text);
   if (format !== FORMAT) return { refused: 'noTripFile' };
@@ -177,6 +175,7 @@ export function tripFromFile(text, { newId, routedDays }) {
   const start = needsStart ? firstPlace(read) : read.start;
   if (!start) return { refused: 'noPlace' };
   const started = { ...read, start };
-  if (routedDays(started).length > MAX_ROUTE_DAYS) return { refused: 'tooManyDays' };
+  if (routedDays(/** @type {any} */ (started)).length > MAX_ROUTE_DAYS)
+    return { refused: 'tooManyDays' };
   return { ...renewed(started, lines, newId), needsStart };
 }

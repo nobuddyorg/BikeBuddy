@@ -1,6 +1,7 @@
 // @ts-check
 
 import { lineColour } from './lineColours.js';
+import { addDays } from './localDates.js';
 
 /** @typedef {{ lat: number, lon: number }} Position */
 /** @typedef {Position & { name: string }} Place */
@@ -104,15 +105,6 @@ export const dayKind = (trip, dayId) =>
 /** The days that have a route. @param {Trip} trip */
 export const routedDays = (trip) =>
   readDays(trip).flatMap(({ day, kind }) => (kind === 'ride' || kind === 'loop' ? [day] : []));
-
-/** A calendar day so many days later. UTC only counts here, the rider's zone plays no part. @param {string} date @param {number} count */
-export function addDays(date, count) {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day + count)).toISOString().slice(0, 10);
-}
-
-/** @param {string} from @param {string} to */
-export const daysBetween = (from, to) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
 
 /** @param {Trip} trip @returns {Map<string, string>} by day id, empty as long as the trip has no date */
 export function dayDates(trip) {

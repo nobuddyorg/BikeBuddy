@@ -127,6 +127,7 @@ const PRECACHE_URLS = [
   'lib/tripHints.js',
   'lib/tripHistory.js',
   'lib/tripImport.js',
+  'lib/tripLimits.js',
   'lib/tripNames.js',
   'lib/tripOperations.js',
   'lib/tripParts.js',

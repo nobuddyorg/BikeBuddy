@@ -5,6 +5,7 @@ import { jsonAsLines } from './itineraryJson.js';
 import { QUOTES, dayHead, readRoute } from './itineraryLine.js';
 import { isWay } from './itineraryPlaces.js';
 import { TRIP } from './itineraryWords.js';
+import { MAX_DAY_STOPS, MAX_NAME_LENGTH, MAX_TRIP_DAYS } from './tripLimits.js';
 import { trimMarksAtEnd } from './trimMarks.js';
 
 /** @typedef {{ title: string, places: string[], isRest: boolean, km: number, startsElsewhere: boolean }} ItineraryDay
@@ -13,10 +14,8 @@ import { trimMarksAtEnd } from './trimMarks.js';
 /** @typedef {Omit<ItineraryDay, 'startsElsewhere'> & { isOpen: boolean }} DayInWork `isOpen` for places in the lines below */
 
 const MAX_CHARACTERS = 20_000;
-// What a trip and a day of it hold: a start, 8 stops and an end.
-const MAX_DAYS = 42;
-const MAX_DAY_PLACES = 10;
-const MAX_NAME_LENGTH = 200;
+// A start, the stops a day holds and an end.
+const MAX_DAY_PLACES = MAX_DAY_STOPS + 2;
 // Longer lines below a day are what an assistant tells about it.
 const MAX_NAME_WORDS = 6;
 
@@ -136,7 +135,7 @@ function readLines(lines) {
     if (line === nameLine) return [];
     const read = readDays(line);
     if (!read) return takeLine(days.at(-1), line);
-    if (days.length + read.days.length > MAX_DAYS) return [line];
+    if (days.length + read.days.length > MAX_TRIP_DAYS) return [line];
     days.push(...read.days);
     return read.unread;
   });

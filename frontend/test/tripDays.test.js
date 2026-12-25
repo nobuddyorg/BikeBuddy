@@ -1,13 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   activeDays,
-  addDays,
   dayColours,
   dayDates,
   dayEnds,
   dayKind,
   dayNumbers,
-  daysBetween,
   inheritedSettings,
   nightsAt,
   restDayIds,
@@ -171,17 +169,6 @@ describe('a day with an exact line', () => {
 });
 
 describe('dates', () => {
-  it.each([
-    ['2027-02-28', 1, '2027-03-01'],
-    ['2028-02-28', 1, '2028-02-29'],
-    ['2027-12-31', 1, '2028-01-01'],
-    ['2027-03-28', 1, '2027-03-29'],
-    ['2027-06-04', -4, '2027-05-31'],
-  ])('%s and %i days is %s', (date, count, expected) => {
-    expect(addDays(date, count)).toBe(expected);
-    expect(daysBetween(date, expected)).toBe(count);
-  });
-
   it('are missing as long as the trip has none', () => {
     const trip = { ...TRIP_BODY };
     delete trip.startDate;

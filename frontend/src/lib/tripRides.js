@@ -1,6 +1,13 @@
 // @ts-check
 
 import { distanceKm } from './earthDistance.js';
+import {
+  MAX_DAY_STOPS,
+  MAX_NAME_LENGTH,
+  MAX_NOTE_LENGTH,
+  MAX_ROUTE_DAYS,
+  MAX_TRIP_DAYS,
+} from './tripLimits.js';
 
 /** @typedef {{ name?: string, lat: number, lon: number, through?: true }} Place */
 /** @typedef {{ kind: string } & Record<string, any>} End */
@@ -20,11 +27,6 @@ import { distanceKm } from './earthDistance.js';
 /** @typedef {{ id: string, name: string, lat: number, lon: number }} Stop */
 /** @typedef {{ id: string, title: string, note: string, stops: Stop[], end: End }} Day */
 
-const MAX_TRIP_DAYS = 42;
-const MAX_ROUTE_DAYS = 28;
-const MAX_DAY_STOPS = 8;
-const MAX_NAME_LENGTH = 200;
-const MAX_NOTE_LENGTH = 2000;
 // Nearer than this a day starts where the one before ended, only in another street.
 const NEAR_KM = 5;
 // The same door: two recordings never start on the same metre.

@@ -21,16 +21,6 @@ const choice = (changes) => ({
     [IDS.RIDE_OUT, route],
     [IDS.RIDE_HOME, { points: route.points.toReversed(), profile: [] }],
   ]),
-  numbers: new Map([
-    [IDS.RIDE_OUT, 1],
-    [IDS.REST, 2],
-    [IDS.RIDE_HOME, 3],
-  ]),
-  dates: new Map([
-    [IDS.RIDE_OUT, '2027-06-04'],
-    [IDS.REST, '2027-06-05'],
-    [IDS.RIDE_HOME, '2027-06-06'],
-  ]),
   dayLabel: (number) => `Day ${number}`,
   ...changes,
 });
@@ -59,11 +49,11 @@ describe('endPlace and dayNames', () => {
     expect(endPlace(trip, { kind: 'open' })).toBeUndefined();
   });
 
-  it('calls a day by its title, or by where it leads', () => {
+  it('calls a day by its title, or by where it leads from where one woke up', () => {
     expect([...dayNames(trip)]).toEqual([
       [IDS.RIDE_OUT, 'Trier – Hotel Sonne'],
       [IDS.REST, 'Rest'],
-      [IDS.RIDE_HOME, 'Hotel Sonne – Trier'],
+      [IDS.RIDE_HOME, 'Bakery – Trier'],
     ]);
   });
 
@@ -72,8 +62,8 @@ describe('endPlace and dayNames', () => {
     const days = trip.days.map((day) => ({ ...day, title: '', skipped: undefined }));
     const names = dayNames({ ...trip, days });
     expect(names.get(REST)).toBe('Hotel Sonne');
+    expect(names.get(IDS.SKIPPED)).toBe('Bakery');
     // Behind an open night only the end of the day is known.
-    expect(names.get(IDS.SKIPPED)).toBe('Hotel Sonne');
     expect(names.get(IDS.RIDE_HOME)).toBe('Trier');
     const nameless = { ...trip, days: days.slice(3), start: { ...TRIER, name: '' } };
     expect([...dayNames(nameless).values()]).toEqual(['']);
@@ -96,7 +86,7 @@ describe('tripToGpx', () => {
           times: [],
         },
         {
-          name: 'Day 3: Hotel Sonne – Trier',
+          name: 'Day 3: Bakery – Trier',
           points: route.points.toReversed(),
           heights: [],
           times: [],
@@ -114,9 +104,12 @@ describe('tripToGpx', () => {
 
   it('writes each element on a line of its own, and nothing for what is not known', () => {
     const [first] = smallTrip().days;
-    const trip = smallTrip({ days: [{ ...first, title: 'A', stops: [], end: { kind: 'open' } }] });
+    const trip = smallTrip({
+      startDate: undefined,
+      days: [{ ...first, title: 'A', stops: [], end: { kind: 'open' } }],
+    });
     const routes = new Map([[IDS.RIDE_OUT, { ...route, profile: [] }]]);
-    const { gpx } = tripToGpx(trip, choice({ dayIds: [IDS.RIDE_OUT], routes, dates: new Map() }));
+    const { gpx } = tripToGpx(trip, choice({ dayIds: [IDS.RIDE_OUT], routes }));
     expect(gpx.split('\n').slice(2)).toEqual([
       '<metadata><name>Day 1: A</name></metadata>',
       '<trk><name>Day 1: A</name><trkseg>',
@@ -130,9 +123,12 @@ describe('tripToGpx', () => {
   it('gives one day alone its name and its date', () => {
     const { gpx } = tripToGpx(smallTrip(), choice({ dayIds: [IDS.RIDE_HOME] }));
     expect(gpx).toContain(
-      '<metadata><name>Day 3: Hotel Sonne – Trier</name><time>2027-06-06T12:00:00Z</time></metadata>\n<trk>',
+      '<metadata><name>Day 3: Bakery – Trier</name><time>2027-06-06T12:00:00Z</time></metadata>\n<trk>',
     );
-    const undated = tripToGpx(smallTrip(), choice({ dayIds: [IDS.RIDE_HOME], dates: new Map() }));
+    const undated = tripToGpx(
+      smallTrip({ startDate: undefined }),
+      choice({ dayIds: [IDS.RIDE_HOME] }),
+    );
     expect(undated.gpx).not.toContain('<time>');
   });
 
