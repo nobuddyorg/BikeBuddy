@@ -1,0 +1,129 @@
+// What the rider chooses for a picture to share: format, photo, figures and how much round home is hidden.
+import { formatCount, formatDistance, formatDuration, formatElevation } from '../lib/format.js';
+import { visibleFigures, wholeFigures } from '../lib/shareFigures.js';
+import * as i18n from './i18n.js';
+import { setVisible } from './dom.js';
+import * as dom from './collectionDom.js';
+
+const t = i18n.t;
+
+const HOME_RADII_KM = [1, 2, 5, 10];
+const USUAL_RADIUS_KM = 2;
+const NO_PHOTO = '';
+const DATE = 'date';
+
+// In the order they stand on the picture.
+const FIGURES = {
+  count: { labelKey: 'collection.tours', format: formatCount },
+  distance: { labelKey: 'detail.distance', format: formatDistance },
+  elevationGain: { labelKey: 'detail.elevationGain', format: formatElevation },
+  movingSeconds: { labelKey: 'detail.movingTime', format: formatDuration },
+};
+
+const kilometres = (km) =>
+  new Intl.NumberFormat(i18n.intlLocale(), { style: 'unit', unit: 'kilometer' }).format(km);
+
+const radiusOptions = () =>
+  HOME_RADII_KM.map(
+    (km) => new Option(kilometres(km), String(km), km === USUAL_RADIUS_KM, km === USUAL_RADIUS_KM),
+  );
+
+function choiceInput(attributes) {
+  return Object.assign(document.createElement('input'), attributes);
+}
+
+function choice({ input, content }) {
+  const label = document.createElement('label');
+  label.append(input, content);
+  return label;
+}
+
+function textSpan(text) {
+  return Object.assign(document.createElement('span'), { textContent: text });
+}
+
+function photoTile({ thumbUrl }, index, photos) {
+  const alt = t('detail.photoAria', { current: index + 1, total: photos.length });
+  return Object.assign(document.createElement('img'), { src: thumbUrl, alt, loading: 'lazy' });
+}
+
+const photoChoice = ({ value, content, checked }) =>
+  choice({
+    input: choiceInput({ type: 'radio', name: 'share-photo', value, checked }),
+    content,
+  });
+
+function renderPhotos(photos) {
+  setVisible(dom.sharePhotoChoice, photos.length > 0);
+  dom.sharePhotos.replaceChildren(
+    photoChoice({ value: NO_PHOTO, content: textSpan(t('share.noPhoto')) }),
+    ...photos.map((photo, index) =>
+      photoChoice({
+        value: photo.imageId,
+        content: photoTile(photo, index, photos),
+        checked: index === 0,
+      }),
+    ),
+  );
+}
+
+const figureChoice = ({ value, label }) =>
+  choice({
+    input: choiceInput({ type: 'checkbox', name: 'share-figure', value, checked: true }),
+    content: textSpan(label),
+  });
+
+function renderFigures() {
+  dom.shareFigures.replaceChildren(
+    figureChoice({ value: DATE, label: t('share.date') }),
+    ...Object.entries(FIGURES).map(([kind, { labelKey }]) =>
+      figureChoice({ value: kind, label: t(labelKey) }),
+    ),
+  );
+}
+
+const checkedValue = (name) => dom.shareForm.elements.namedItem(name).value;
+
+const checkedFigures = () =>
+  new Set([...dom.shareFigures.querySelectorAll('input:checked')].map(({ value }) => value));
+
+/** Every choice as it is at first, for this content. @param {{ photos: object[] }} content */
+export function resetChoices({ photos }) {
+  dom.shareForm.reset();
+  dom.shareHomeRadiusSelect.replaceChildren(...radiusOptions());
+  renderPhotos(photos);
+  renderFigures();
+}
+
+/** Offers only the figures there are, and the radius only while something is hidden. */
+export function syncChoices(rides) {
+  const { hidesHome } = chosen();
+  setVisible(dom.shareHomeRadiusField, hidesHome);
+  setVisible(dom.shareHomeHint, hidesHome);
+  const figures = hidesHome
+    ? visibleFigures(rides.map(({ tour }) => ({ id: tour.id, parts: [] })))
+    : wholeFigures(rides.map(({ tour }) => tour));
+  const offered = [DATE, ...figures.map(({ kind }) => kind)];
+  for (const input of dom.shareFigures.querySelectorAll('input')) {
+    setVisible(input.parentElement, offered.includes(input.value));
+  }
+}
+
+export const chosen = () => ({
+  format: checkedValue('share-format'),
+  photoId: checkedValue('share-photo'),
+  hidesHome: dom.shareHideHomeInput.checked,
+  radiusKm: Number(dom.shareHomeRadiusSelect.value),
+  showsDate: checkedFigures().has(DATE),
+});
+
+/** The figures the rider wants, as they stand on the picture. @param {import('../lib/shareFigures.js').ShareFigure[]} figures */
+export function figureTexts(figures) {
+  const wanted = checkedFigures();
+  return figures
+    .filter(({ kind }) => wanted.has(kind))
+    .map(({ kind, value }) => {
+      const { labelKey, format } = FIGURES[kind];
+      return { value: format(value, i18n.intlLocale()), label: t(labelKey) };
+    });
+}
