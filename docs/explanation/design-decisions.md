@@ -428,6 +428,21 @@ downloads as GPX and can be saved as a plan.
   to fix (`400 errors.routeNotFound`); any other refusal is logged as an outage.
   A request without any answer is given up in the browser after a minute, as the
   plan can neither be saved nor be calculated anew until it ends.
+- **The figures are one sticky line**, in the place of "Looking for a route" and
+  of the error, not a block after the settings: what a change costs is the
+  reason for making it, and on a phone that block was always out of view. The
+  sentence about the motorway limit would take the line two more rows there, so
+  it stands below, and in the line the kilometres turn red.
+- **The old line stays on the map, pale, while a route is calculated**, as it is
+  the guide for the next stop. It is a drawing only: nothing saves, exports or
+  sorts a stop in by a route the plan no longer has.
+- **A double tap zooms** (`tapMap` in `ui/plannerEditing.js`). The first tap adds
+  its stop at once, as waiting for a second one would delay every stop; the
+  second takes it back, before the 600 ms are over that a route request waits. A
+  search that was running goes on, so zooming in meanwhile costs no request.
+- **An empty planner opens on the rider's tours**, whose map data a phone
+  otherwise loads with its map: a place search prefers what is near the map's
+  centre.
 - **The GPX** holds a track, not a `<rte>`, so a satnav follows the line instead
   of calculating a route of its own.
 

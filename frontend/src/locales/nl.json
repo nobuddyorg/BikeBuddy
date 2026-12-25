@@ -45,6 +45,8 @@
   "sort.lengthAsc": "Kortste eerst",
 
   "map.aria": "Kaart",
+  "map.zoomIn": "Inzoomen",
+  "map.zoomOut": "Uitzoomen",
   "map.expandAria": "Kaart vergroten",
   "map.expandTitle": "Kaart vergroten",
   "map.restoreTitle": "Panelen herstellen",
@@ -86,7 +88,7 @@
   "planner.addCentre": "Midden van de kaart toevoegen",
   "planner.roundTrip": "Rondrit, terug naar het vertrekpunt",
   "planner.motorway": "Snelweg, maximaal",
-  "planner.motorwayHint": "Wordt aan het begin gebruikt om de stad uit te komen, en bij een rondrit nog een keer op de terugweg. De rest van de route vermijdt snelwegen.",
+  "planner.motorwayHint": "Wordt aan het begin gebruikt om de stad uit te komen. Bij een rondrit geldt de limiet apart voor de heenweg en de terugweg. De rest van de route vermijdt snelwegen.",
   "planner.curvy": "Voorkeur voor bochtige wegen",
   "planner.curvyHint": "Met tussenstops kies je de bochten zelf, door waar je ze plaatst.",
   "planner.busy": "Route wordt gezocht…",

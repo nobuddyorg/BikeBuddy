@@ -410,3 +410,12 @@
   color: var(--color-text-muted);
   font-size: 13px;
 }
+
+/* As large as the app's own controls; Leaflet's are 30px. */
+@media (pointer: coarse) {
+  .leaflet-touch .leaflet-control-zoom a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
+}

@@ -112,6 +112,8 @@ for (const { layout, viewport } of [
       await page.goto('/');
       await on(page).plans.do.open(PLAN.name);
       await expect(locators.result.root).toBeVisible();
+      // Until scrolled to, the figures stand at the lower edge.
+      await locators.save.name.scrollIntoViewIfNeeded();
 
       const gaps = {
         'stops to settings': await gapBetween(locators.buttons.addMapCentre, locators.roundTrip),

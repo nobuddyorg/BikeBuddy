@@ -3,6 +3,7 @@ import { sidebarViewState } from '../lib/sidebarView.js';
 import { state } from './state.js';
 import { apiFetch } from './api.js';
 import { loadMapData, redrawSelectedToursInPlace, renderAllRoutes } from './routes.js';
+import { announce, TOURS_LOADED } from './events.js';
 import { isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
 import { renderTourList } from './tourList.js';
@@ -91,6 +92,7 @@ export async function loadTours() {
   // The phone layout shows the list first and the map only from its button, which loads /map (#580).
   if (isMobileLayout()) {
     await showFetchedTours();
+    announce(TOURS_LOADED);
     await openDeepLinkedTour();
     return;
   }
@@ -101,6 +103,7 @@ export async function loadTours() {
   await showFetchedTours();
   // In this order, so the tour counts as opened while the routes load and keeps the map.
   await Promise.all([renderAllRoutes({ pendingMapResponse }), openDeepLinkedTour()]);
+  announce(TOURS_LOADED);
 }
 
 const viewState = () =>

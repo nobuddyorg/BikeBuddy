@@ -4,6 +4,7 @@ import {
   dropIndex,
   edgeScrollSpeed,
   exceedsTolerance,
+  isDoubleTap,
   isVerticalIntent,
 } from '../src/lib/gestures.js';
 
@@ -33,6 +34,23 @@ describe('exceedsTolerance', () => {
   it('measures the straight-line distance', () => {
     expect(exceedsTolerance({ dx: 6, dy: 8, tolerancePx: 10 })).toBe(false);
     expect(exceedsTolerance({ dx: 6, dy: 8.1, tolerancePx: 10 })).toBe(true);
+  });
+});
+
+describe('isDoubleTap', () => {
+  const first = { x: 100, y: 100, time: 1000 };
+
+  it('takes two quick taps on one spot for one', () => {
+    expect(isDoubleTap({ first, second: { x: 112, y: 116, time: 1300 } })).toBe(true);
+  });
+
+  it('leaves a later tap on the spot alone', () => {
+    expect(isDoubleTap({ first, second: { x: 100, y: 100, time: 1301 } })).toBe(false);
+  });
+
+  it('leaves a quick tap elsewhere alone, in either direction', () => {
+    expect(isDoubleTap({ first, second: { x: 121, y: 100, time: 1100 } })).toBe(false);
+    expect(isDoubleTap({ first, second: { x: 100, y: 79, time: 1100 } })).toBe(false);
   });
 });
 

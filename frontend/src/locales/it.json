@@ -45,6 +45,8 @@
   "sort.lengthAsc": "Più brevi prima",
 
   "map.aria": "Mappa",
+  "map.zoomIn": "Aumenta zoom",
+  "map.zoomOut": "Riduci zoom",
   "map.expandAria": "Espandi mappa",
   "map.expandTitle": "Espandi mappa",
   "map.restoreTitle": "Ripristina i pannelli",
@@ -86,7 +88,7 @@
   "planner.addCentre": "Aggiungi il centro della mappa",
   "planner.roundTrip": "Andata e ritorno, con rientro alla partenza",
   "planner.motorway": "Autostrada, al massimo",
-  "planner.motorwayHint": "Usata all'inizio, per uscire dalla città, e di nuovo al ritorno se fai andata e ritorno. Il resto del percorso evita le autostrade.",
+  "planner.motorwayHint": "Usata all'inizio, per uscire dalla città. Se fai andata e ritorno, il limite vale separatamente per ciascuna direzione. Il resto del percorso evita le autostrade.",
   "planner.curvy": "Preferisci strade con curve",
   "planner.curvyHint": "Con tappe intermedie scegli tu le curve, in base a dove le posizioni.",
   "planner.busy": "Ricerca di un percorso…",

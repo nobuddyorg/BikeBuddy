@@ -45,6 +45,8 @@
   "sort.lengthAsc": "Más cortas primero",
 
   "map.aria": "Mapa",
+  "map.zoomIn": "Acercar",
+  "map.zoomOut": "Alejar",
   "map.expandAria": "Ampliar mapa",
   "map.expandTitle": "Ampliar mapa",
   "map.restoreTitle": "Restaurar paneles",
@@ -86,7 +88,7 @@
   "planner.addCentre": "Añadir el centro del mapa",
   "planner.roundTrip": "Ida y vuelta, de regreso a la salida",
   "planner.motorway": "Autopista, como máximo",
-  "planner.motorwayHint": "Se usa al principio, para salir de la ciudad, y otra vez en el regreso si es ida y vuelta. El resto de la ruta evita las autopistas.",
+  "planner.motorwayHint": "Se usa al principio, para salir de la ciudad. Si es ida y vuelta, el límite vale por separado para la ida y para el regreso. El resto de la ruta evita las autopistas.",
   "planner.curvy": "Preferir carreteras con curvas",
   "planner.curvyHint": "Con paradas intermedias, tú eliges las curvas según dónde las coloques.",
   "planner.busy": "Buscando una ruta…",

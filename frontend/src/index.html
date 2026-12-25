@@ -490,37 +490,32 @@
             ></p>
           </div>
         </div>
-        <!-- Not groups: a live region stays in place while it is empty. -->
-        <div class="planner-busy" role="status">
-          <p id="planner-busy" class="hidden">
-            <span class="spinner" aria-hidden="true"></span>
-            <span data-i18n="planner.busy"></span>
-          </p>
-        </div>
-        <div class="planner-answer" role="status">
-          <div id="planner-result" class="planner-group hidden">
-            <dl class="detail-meta">
-              <div>
-                <dt data-i18n="detail.distance"></dt>
-                <dd id="planner-distance"></dd>
-              </div>
-              <div>
-                <dt data-i18n="planner.ridingTime"></dt>
-                <dd id="planner-duration"></dd>
-              </div>
-              <div>
-                <dt data-i18n="planner.onMotorway"></dt>
-                <dd id="planner-motorway-used"></dd>
-              </div>
-            </dl>
-            <p
-              id="planner-over-limit"
-              class="planner-hint hidden"
-              data-i18n="planner.overLimit"
-            ></p>
+        <div id="planner-outcome" class="planner-outcome">
+          <!-- A live region stays in place while it is empty. -->
+          <div class="planner-live" role="status">
+            <div id="planner-result" class="hidden">
+              <dl class="planner-figures">
+                <div>
+                  <dt class="visually-hidden" data-i18n="detail.distance"></dt>
+                  <dd id="planner-distance"></dd>
+                </div>
+                <div>
+                  <dt class="visually-hidden" data-i18n="planner.ridingTime"></dt>
+                  <dd id="planner-duration"></dd>
+                </div>
+                <div id="planner-motorway-figure" class="planner-figure-aside">
+                  <dt data-i18n="planner.onMotorway"></dt>
+                  <dd id="planner-motorway-used"></dd>
+                </div>
+              </dl>
+            </div>
           </div>
-        </div>
-        <div class="planner-group">
+          <div class="planner-live" role="status">
+            <p id="planner-busy" class="planner-busy hidden">
+              <span class="spinner" aria-hidden="true"></span>
+              <span data-i18n="planner.busy"></span>
+            </p>
+          </div>
           <p id="planner-error" class="upload-error hidden" role="alert"></p>
           <button
             id="btn-planner-retry"
@@ -528,6 +523,9 @@
             class="btn btn-secondary hidden"
             data-i18n="sidebar.retry"
           ></button>
+        </div>
+        <div role="status">
+          <p id="planner-over-limit" class="planner-hint hidden" data-i18n="planner.overLimit"></p>
         </div>
         <div class="planner-group">
           <form id="planner-save" class="planner-save hidden">

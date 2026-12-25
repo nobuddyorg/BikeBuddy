@@ -26,6 +26,8 @@ interface RoutePlanner {
     tapMap(spot: MapSpot): Promise<void>;
     /** The same with a finger, which needs `hasTouch`. */
     touchMap(spot: MapSpot): Promise<void>;
+    /** Two quick taps on one spot, which zoom in there. */
+    doubleTapMap(spot: MapSpot): Promise<void>;
     addMapCentre(): Promise<void>;
     /** Double-clicks a found place near its right end, above where a stop's buttons come to lie. */
     doubleClickPlace(index: number): Promise<void>;
@@ -114,6 +116,8 @@ interface RoutePlanner {
     checkboxLabels: Locator;
     busy: Locator;
     error: Locator;
+    /** The line at the lower edge: the search for a route, its figures, or its failure. */
+    outcome: Locator;
     result: {
       root: Locator;
       distance: Locator;
@@ -194,6 +198,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     checkboxLabels: root.locator('label').filter({ has: roundTrip.or(curvy) }),
     busy: page.locator('#planner-busy'),
     error: page.locator('#planner-error'),
+    outcome: page.locator('#planner-outcome'),
     result: {
       root: page.locator('#planner-result'),
       distance: page.locator('#planner-distance'),
@@ -257,6 +262,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     close: async () => locators.buttons.close.click(),
     tapMap: async (spot: MapSpot) => map.click({ position: await positionOf(spot) }),
     touchMap: async (spot: MapSpot) => map.tap({ position: await positionOf(spot) }),
+    doubleTapMap: async (spot: MapSpot) => map.dblclick({ position: await positionOf(spot) }),
     addMapCentre: async () => locators.buttons.addMapCentre.click(),
     searchPlace: async (text: string) => {
       await locators.search.input.fill(text);

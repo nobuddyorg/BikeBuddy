@@ -45,6 +45,8 @@
   "sort.lengthAsc": "Kürzeste zuerst",
 
   "map.aria": "Karte",
+  "map.zoomIn": "Vergrößern",
+  "map.zoomOut": "Verkleinern",
   "map.expandAria": "Karte vergrößern",
   "map.expandTitle": "Karte vergrößern",
   "map.restoreTitle": "Ansicht wiederherstellen",
@@ -86,7 +88,7 @@
   "planner.addCentre": "Kartenmitte hinzufügen",
   "planner.roundTrip": "Rundtour, zurück zum Start",
   "planner.motorway": "Autobahn, höchstens",
-  "planner.motorwayHint": "Wird am Anfang genutzt, um aus der Stadt zu kommen, und bei einer Rundtour noch einmal auf dem Rückweg. Der Rest der Route meidet Autobahnen.",
+  "planner.motorwayHint": "Wird am Anfang genutzt, um aus der Stadt zu kommen. Bei einer Rundtour gilt das Limit für Hin- und Rückweg jeweils einzeln. Der Rest der Route meidet Autobahnen.",
   "planner.curvy": "Kurvige Straßen bevorzugen",
   "planner.curvyHint": "Mit Zwischenstopps bestimmst du die Kurven selbst, je nachdem, wo du sie setzt.",
   "planner.busy": "Route wird gesucht…",

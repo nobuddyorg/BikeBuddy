@@ -13,6 +13,9 @@ const SINGLE_STOP_ZOOM = 12;
 // A finger's worth around the line.
 const ROUTE_TOLERANCE_PX = 16;
 
+// Of the line's own opacity: still a guide for the next stop, no longer the answer.
+const OUTDATED_OPACITY = 0.35;
+
 let stopLayer = null;
 let routeLine = null;
 
@@ -99,8 +102,19 @@ export function drawPlannedRoute(points) {
   map.getContainer().dataset.plannedPoints = String(points.length);
 }
 
+/** While its successor is calculated. */
+export function fadePlannedRoute() {
+  routeLine?.setStyle({ opacity: state.lineStyle.opacity * OUTDATED_OPACITY });
+}
+
+/** Keeps the tapped place under the finger, as Leaflet's own double-tap zoom does. */
+export function zoomInAt(position) {
+  whenCameraFree((moveOptions) => map.setZoomAround(position, map.getZoom() + 1, moveOptions));
+}
+
 export function clearPlannerMap() {
   stopLayer?.remove();
   routeLine?.remove();
+  routeLine = null;
   delete map.getContainer().dataset.plannedPoints;
 }

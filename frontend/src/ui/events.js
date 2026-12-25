@@ -2,6 +2,8 @@
 const bus = new EventTarget();
 
 export const TOURS_CHANGED = 'tours-changed';
+// The list has been read, and with it the map's data where the layout shows a map.
+export const TOURS_LOADED = 'tours-loaded';
 export const PLANS_CHANGED = 'plans-changed';
 // Before the answer: an older search must not hide the new plan, a newer one stays.
 export const NEW_PLAN_SAVING = 'new-plan-saving';

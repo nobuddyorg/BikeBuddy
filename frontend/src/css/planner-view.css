@@ -1,32 +1,30 @@
 /*
- * What has to be seen while planning: the phone's map, its marks for the keyboard, and what the
- * route search says. How much of it stays put depends on the window's height:
- * under 280px (400 % zoom) nothing, from there on the notice, on a phone from 480px on also the map.
+ * What has to be seen while planning: the phone's map, its marks for the keyboard, and the line with
+ * the route's figures. How much of it stays put depends on the window's height:
+ * under 280px (400 % zoom) nothing, from there on that line, on a phone from 480px on also the map.
  */
 
+/* Set apart like the groups around it, and faded in over what scrolls beneath. */
+.planner-outcome:has(:is(#planner-busy, #planner-result, #planner-error):not(.hidden)) {
+  margin: 8px -16px -12px;
+  padding: 16px 16px 12px;
+  background: linear-gradient(transparent, var(--color-surface) 12px);
+}
+
 @media (min-height: 280px) {
-  /*
-   * Both follow the settings, out of sight below the stops while a phone's map is tapped. Until
-   * scrolled to they stand at the lower edge.
-   */
-  .planner-busy:has(> :not(.hidden)),
-  .planner-group:has(> #planner-error:not(.hidden)) {
+  /* Its place is below the settings. Until scrolled to it stands at the lower edge. */
+  .planner-outcome {
     position: sticky;
     /* Over the panel's own padding, which would show a strip of what scrolls. */
     bottom: -20px;
     z-index: 1;
-    margin-inline: -16px;
-    padding-inline: 16px;
-    /* Fades what scrolls beneath, and does not show in place. */
-    background: linear-gradient(transparent, var(--color-surface) 12px);
   }
 
-  .planner-group:has(> #planner-error:not(.hidden)) {
-    margin-block: 0 -12px;
-    padding-block: 24px 12px;
+  /* Keeps a focused control, or a stop just moved, out from under it. */
+  :is(html, .planner-panel):has(#planner-result:not(.hidden)) {
+    scroll-padding-bottom: 80px;
   }
 
-  /* Keeps a focused control out from under the error; the search is over before that matters. */
   :is(html, .planner-panel):has(#planner-error:not(.hidden)) {
     scroll-padding-bottom: 140px;
   }
@@ -52,13 +50,12 @@
     overflow: visible;
   }
 
-  .planner-busy:has(> :not(.hidden)),
-  .planner-group:has(> #planner-error:not(.hidden)) {
+  .planner-outcome {
     bottom: 0;
   }
 }
 
-/* The map stays put while the stops scroll below it, with room for them above the notice. */
+/* The map stays put while the stops scroll below it, with room for them above the line. */
 @media (max-width: 768px) and (min-height: 480px) {
   html:has(.app-layout.planning) {
     scroll-padding-top: calc(var(--navbar-height) + 45vh);

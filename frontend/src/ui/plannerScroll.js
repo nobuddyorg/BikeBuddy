@@ -1,18 +1,20 @@
 import * as dom from './dom.js';
 import { isMobileLayout, map } from './map.js';
 
-// The phone scrolls the page, below its sticky map; the desktop scrolls the panel.
+// The phone scrolls the page, below its sticky map; the desktop scrolls the panel. Both end at the
+// line with the route's figures, which is sticky too.
 export function scrollArea() {
+  const outcomeTop = dom.plannerOutcome.getBoundingClientRect().top;
   if (isMobileLayout()) {
     const { bottom } = map.getContainer().getBoundingClientRect();
     return {
       scroller: document.scrollingElement,
       top: Math.max(bottom, 0),
-      bottom: window.innerHeight,
+      bottom: Math.min(window.innerHeight, outcomeTop),
     };
   }
   const { top, bottom } = dom.plannerPanel.getBoundingClientRect();
-  return { scroller: dom.plannerPanel, top, bottom };
+  return { scroller: dom.plannerPanel, top, bottom: Math.min(bottom, outcomeTop) };
 }
 
 const rowAt = (index) => dom.plannerStops.children[index];

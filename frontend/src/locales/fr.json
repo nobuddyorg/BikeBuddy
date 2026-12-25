@@ -45,6 +45,8 @@
   "sort.lengthAsc": "Plus courtes d'abord",
 
   "map.aria": "Carte",
+  "map.zoomIn": "Zoom avant",
+  "map.zoomOut": "Zoom arrière",
   "map.expandAria": "Agrandir la carte",
   "map.expandTitle": "Agrandir la carte",
   "map.restoreTitle": "Restaurer les panneaux",
@@ -86,7 +88,7 @@
   "planner.addCentre": "Ajouter le centre de la carte",
   "planner.roundTrip": "Boucle, avec retour au départ",
   "planner.motorway": "Autoroute, au maximum",
-  "planner.motorwayHint": "Utilisée au début, pour sortir de la ville, et de nouveau sur le retour d'une boucle. Le reste de l'itinéraire évite les autoroutes.",
+  "planner.motorwayHint": "Utilisée au début, pour sortir de la ville. Pour une boucle, la limite vaut séparément pour l'aller et pour le retour. Le reste de l'itinéraire évite les autoroutes.",
   "planner.curvy": "Préférer les routes sinueuses",
   "planner.curvyHint": "Avec des étapes intermédiaires, c'est toi qui choisis les virages selon l'endroit où tu les places.",
   "planner.busy": "Recherche d'un itinéraire…",

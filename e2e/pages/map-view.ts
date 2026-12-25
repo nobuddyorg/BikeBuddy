@@ -16,6 +16,8 @@ interface MapView {
     settle(): Promise<string>;
     /** How many pixels the route lines cover: they are drawn on a canvas, with no element each. */
     paintedPixels(): Promise<number>;
+    /** From 0 to 255, how opaque the strongest line on that canvas is. */
+    lineStrength(): Promise<number>;
   };
   /** Raw locators. */
   locators: {
@@ -25,6 +27,8 @@ interface MapView {
     toolbar: Locator;
     /** Leaflet's own +/- control, top left. */
     zoomControl: Locator;
+    zoomIn: Locator;
+    zoomOut: Locator;
     empty: Locator;
     /** Shown until the routes of every tour have arrived. */
     loading: Locator;
@@ -56,6 +60,8 @@ export function initMapView(page: Page): MapView {
     pane: page.locator('#map-container'),
     toolbar: page.locator('#map-toolbar'),
     zoomControl: root.locator('.leaflet-control-zoom'),
+    zoomIn: root.locator('.leaflet-control-zoom-in'),
+    zoomOut: root.locator('.leaflet-control-zoom-out'),
     empty: page.locator('#map-empty'),
     loading: page.locator('#map-loading'),
     loadError: page.locator('#map-load-error'),
@@ -77,12 +83,6 @@ export function initMapView(page: Page): MapView {
       photos: root.getByTestId('photo-pin').locator('img'),
     },
   };
-  // Leaflet's own zoom control, reached by its accessible name.
-  const zoomButtons = {
-    in: root.getByRole('button', { name: 'Zoom in' }),
-    out: root.getByRole('button', { name: 'Zoom out' }),
-  };
-
   // Leaflet drops a click mid-animation, so each step starts once no zoom animates (data-zooming
   // gone, e.g. after a tour's fit) and waits for data-zoom (set on zoomend).
   const zoom = async ({ button, steps }: { button: Locator; steps: number }) => {
@@ -99,8 +99,8 @@ export function initMapView(page: Page): MapView {
   const interactions = {
     showPins: async () => locators.pins.toggleInput.check(),
     hidePins: async () => locators.pins.toggleInput.uncheck(),
-    zoomOut: async (steps: number) => zoom({ button: zoomButtons.out, steps }),
-    zoomIn: async (steps: number) => zoom({ button: zoomButtons.in, steps }),
+    zoomOut: async (steps: number) => zoom({ button: locators.zoomOut, steps }),
+    zoomIn: async (steps: number) => zoom({ button: locators.zoomIn, steps }),
     retryLoad: async () => locators.buttons.retry.click(),
     settle: async () => {
       // Leaflet begins a zoom animation, and with it data-zooming, only in the next frame.
@@ -114,6 +114,14 @@ export function initMapView(page: Page): MapView {
       root.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
         const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
         return data.filter((channel, index) => index % 4 === 3 && channel > 0).length;
+      }),
+    lineStrength: async () =>
+      root.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+        const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+        return data.reduce(
+          (most, channel, index) => (index % 4 === 3 ? Math.max(most, channel) : most),
+          0,
+        );
       }),
   };
   return Object.assign(() => root, { locators, do: interactions });
