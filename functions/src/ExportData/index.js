@@ -6,6 +6,7 @@ const db = require('../lib/db');
 const blobStorage = require('../lib/blobStorage');
 const system = require('../lib/system');
 const { gpxBlobName, imageBlobName } = require('../lib/blobNames');
+const { compressedResponse } = require('../lib/compression');
 const { toExportDocument, toExportTour } = require('../lib/exportDocument');
 const { gpxDownloadDisposition } = require('../lib/tourResponse');
 const { ERROR_KEYS, unauthorized } = require('../lib/http');
@@ -96,9 +97,10 @@ async function exportData(
   const errorKey = ERROR_KEYS.exportRateLimited;
   return exportSlots.run(userId, {
     refusal: tooManyRequests(errorKey, RETRY_AFTER_RUNNING_EXPORT_SECONDS),
-    work: async () =>
-      refuseOverRate(rateLimiter, { userId, now: requestTime, errorKey }) ??
-      wholeAccount({
+    work: async () => {
+      const refusal = refuseOverRate(rateLimiter, { userId, now: requestTime, errorKey });
+      if (refusal) return refusal;
+      const account = await wholeAccount({
         userId,
         requestTime,
         usersContainer,
@@ -107,7 +109,10 @@ async function exportData(
         plansContainer,
         gpxContainer,
         imagesContainer,
-      }),
+      });
+      // Not left to apiRoute: the body needs the memory this slot stands for.
+      return compressedResponse(account, request.headers.get('accept-encoding'));
+    },
   });
 }
 

@@ -43,7 +43,7 @@ it.each([
   const rateLimiter = createRateLimiter({ capacity: 2, refillIntervalMs: 60_000 });
   const load = (userId) =>
     handler(
-      { query: new URLSearchParams() },
+      { query: new URLSearchParams(), headers: new Headers() },
       { authenticate: signedInAs(userId), rateLimiter, now: fixedClock },
     );
   expect([await load(rider.userId), await load(rider.userId)]).toEqual([
@@ -79,7 +79,7 @@ it('counts the bytes of a tour that was deleted again towards the upload allowan
   const byteLimiter = createRateLimiter({ capacity: buffer.length, refillIntervalMs: 60_000 });
   const upload = () =>
     uploadTour(
-      { query: new URLSearchParams() },
+      { query: new URLSearchParams(), headers: new Headers() },
       {
         authenticate: signedInAs(rider.userId),
         byteLimiter,

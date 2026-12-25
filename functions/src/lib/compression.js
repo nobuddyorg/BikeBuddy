@@ -45,7 +45,8 @@ function chooseEncoding(acceptEncoding) {
 }
 
 /**
- * A JSON response of at least 32 KB, encoded for a client that accepts brotli or gzip.
+ * A JSON response of at least 32 KB with its body built, encoded for a client that accepts brotli
+ * or gzip.
  *
  * @param {{ jsonBody?: unknown, headers?: Record<string, string> }} response
  * @param {string | null} acceptEncoding
@@ -54,17 +55,20 @@ async function compressedResponse(response, acceptEncoding) {
   if (!('jsonBody' in response)) return response;
   const body = Buffer.from(JSON.stringify(response.jsonBody));
   if (body.length < MIN_COMPRESSED_BYTES) return response;
-  const headers = { ...response.headers, Vary: 'Accept-Encoding' };
   const coding = chooseEncoding(acceptEncoding);
-  if (!coding) return { ...response, headers };
-  const encoded = {
+  const built = {
     ...response,
-    headers: { ...headers, 'Content-Type': 'application/json', 'Content-Encoding': coding },
-    body: await ENCODERS[coding](body),
+    headers: {
+      ...response.headers,
+      'Content-Type': 'application/json',
+      Vary: 'Accept-Encoding',
+      ...(coding && { 'Content-Encoding': coding }),
+    },
+    body: coding ? await ENCODERS[coding](body) : body,
   };
   // The host ignores body while jsonBody is set.
-  delete encoded.jsonBody;
-  return encoded;
+  delete built.jsonBody;
+  return built;
 }
 
 /**
