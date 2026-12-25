@@ -78,7 +78,7 @@ describe('collectionSchema', () => {
   });
 
   it.each([
-    ['a kind it does not know', { kind: 'trip' }],
+    ['a kind it does not know', { kind: 'journal' }],
     ['an empty name', { name: ' ' }],
     ['an order it does not know', { order: 'name' }],
     ['a tour id that is no UUID', { tourIds: ['t1'] }],
@@ -198,9 +198,10 @@ describe('collectionSaveSchema', () => {
 });
 
 describe('isKnownKind', () => {
-  it('knows a collection, and not what a later release stores beside it', () => {
+  it('knows a collection and a trip, and not what a later release stores beside them', () => {
     expect(isKnownKind({ kind: 'collection' })).toBe(true);
-    expect(isKnownKind({ kind: 'trip' })).toBe(false);
+    expect(isKnownKind({ kind: 'trip' })).toBe(true);
+    expect(isKnownKind({ kind: 'journal' })).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 'use strict';
 
-// A local stand-in for Nominatim: two towns, a town hall, a street and a search that makes it fail.
+// A local stand-in for Nominatim: two towns, a town hall, two hotels, a street
+// and a search that makes it fail.
 
 const { once } = require('node:events');
 const { createServer } = require('node:http');
@@ -9,6 +10,7 @@ const {
   RUEDESHEIM_AM_RHEIN_SEARCH,
   RUEDESHEIM_AM_RHEIN_TOWN_HALL,
   AM_THORWENGERT,
+  HOTELS_AROUND_MILTENBERG,
   NOTHING_THERE,
 } = require('../fixtures/nominatimAnswers');
 
@@ -26,6 +28,7 @@ const SEARCH_ANSWERS = new Map([
   [FINDABLE_TEXT, MILTENBERG_SEARCH],
   [FOREST_CENTRED_TEXT, RUEDESHEIM_AM_RHEIN_SEARCH],
   [`[amenity=townhall] ${FOREST_CENTRED_TEXT}`, RUEDESHEIM_AM_RHEIN_TOWN_HALL],
+  ['[tourism=hotel]', HOTELS_AROUND_MILTENBERG],
 ]);
 
 const isNamed = (parameters) => Number(parameters.get('lat')) === NAMED_POSITION.lat;

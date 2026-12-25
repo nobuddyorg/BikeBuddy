@@ -32,7 +32,8 @@ function perpendicularDistanceMeters(point, { start, end }) {
 function farthestFromChord(points, { start, end }) {
   const chord = { start: points[start], end: points[end] };
   let maximumDistance = 0;
-  let index = start + 1;
+  // Where no point stands out, halving keeps 5000 equal points from being searched 5000 times.
+  let index = Math.floor((start + end) / 2);
   for (let candidate = start + 1; candidate < end; candidate++) {
     const distance = perpendicularDistanceMeters(points[candidate], chord);
     if (distance > maximumDistance) {
@@ -46,13 +47,15 @@ function farthestFromChord(points, { start, end }) {
 /**
  * Douglas-Peucker in one pass: each point's rank is the largest tolerance at which the algorithm
  * still keeps it, capped by the rank of the split that exposed it, so a kept point's ancestors are
- * kept too. The endpoints rank Infinity.
+ * kept too. The endpoints rank Infinity, and so do the `pinned` ones, which split the line first.
  */
-function douglasPeuckerRanks(points) {
+function douglasPeuckerRanks(points, pinned) {
   const ranks = new Float64Array(points.length);
-  ranks[0] = Infinity;
-  ranks[points.length - 1] = Infinity;
-  const pending = [{ start: 0, end: points.length - 1, cap: Infinity }];
+  const bounds = [0, ...pinned, points.length - 1];
+  for (const bound of bounds) ranks[bound] = Infinity;
+  const pending = bounds
+    .slice(1)
+    .map((end, index) => ({ start: bounds[index], end, cap: Infinity }));
   while (pending.length > 0) {
     const { start, end, cap } = /** @type {{ start: number, end: number, cap: number }} */ (
       pending.pop()
@@ -69,17 +72,26 @@ function douglasPeuckerRanks(points) {
   return ranks;
 }
 
-// Exactly targetCount points: the ones Douglas-Peucker keeps longest as its tolerance grows.
-function simplifyToTarget(points, { targetCount }) {
-  if (targetCount < 2 || points.length <= targetCount) return points;
-  const ranks = douglasPeuckerRanks(points);
+/**
+ * Which points to keep, in their order: `targetCount` or all there are, the ones Douglas-Peucker keeps
+ * longest as its tolerance grows, and every one of `pinned`, which ascend and are at most as many.
+ *
+ * @param {[number, number][]} points
+ * @param {{ targetCount: number, pinned?: number[] }} options
+ */
+function indicesToKeep(points, { targetCount, pinned = [] }) {
+  const ranks = douglasPeuckerRanks(points, pinned);
   // A stable sort over ascending indices keeps the earliest of equally ranked points.
-  const keptIndices = points
+  return points
     .map((_, index) => index)
     .sort((left, right) => ranks[right] - ranks[left])
     .slice(0, targetCount)
     .sort((left, right) => left - right);
-  return keptIndices.map((index) => points[index]);
 }
 
-module.exports = { simplifyToTarget, perpendicularDistanceMeters };
+function simplifyToTarget(points, { targetCount }) {
+  if (targetCount < 2 || points.length <= targetCount) return points;
+  return indicesToKeep(points, { targetCount }).map((index) => points[index]);
+}
+
+module.exports = { indicesToKeep, simplifyToTarget, perpendicularDistanceMeters };

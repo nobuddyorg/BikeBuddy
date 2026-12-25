@@ -1,0 +1,231 @@
+'use strict';
+
+const { randomUUID } = require('node:crypto');
+const { ISO_TIMESTAMP_PATTERN, SAMPLE_COLLECTION, SAMPLE_TRIP } = require('./api');
+const { connectHarness } = require('./harness');
+const { PLANNED_KM, OUTAGE_STOPS, UNREACHABLE_STOPS } = require('./routingStub');
+const { heightAt, stopAt } = require('../fixtures/stretches');
+
+const [WAY_THERE, WAY_HOME] = SAMPLE_TRIP.days;
+const refusal = (key) => ({ error: `errors.${key}` });
+
+let harness;
+let rider;
+
+beforeAll(async () => {
+  harness = await connectHarness();
+});
+
+// A rider per test: each starts without trips and routes.
+beforeEach(() => {
+  rider = harness.newUser();
+});
+
+afterEach(async () => {
+  await rider.api.deleteAccount();
+});
+
+const read = (id) => rider.api.readJson(`/collections/${id}`);
+const exportedRoutes = async () => (await rider.api.readJson('/me/export')).collectionRoutes;
+const save = (id, { revision, ...changes }) =>
+  rider.api.sendJson(`/collections/${id}`, {
+    method: 'PUT',
+    body: { saveId: randomUUID(), revision, collection: { ...SAMPLE_TRIP, ...changes } },
+  });
+
+describe('a trip', () => {
+  test('is read back whole, listed without its days, and names a route for each of them', async () => {
+    const id = randomUUID();
+
+    const created = await rider.api.createTrip({ id });
+
+    expect(created).toEqual({
+      id,
+      revision: 1,
+      updatedAt: expect.stringMatching(ISO_TIMESTAMP_PATTERN),
+      dayRoutes: [WAY_THERE, WAY_HOME].map((day) => ({
+        dayId: day.id,
+        routeId: expect.stringMatching(/^[0-9a-f]{64}$/),
+      })),
+    });
+    const { updatedAt, dayRoutes } = created;
+    expect(await read(id)).toEqual({
+      collection: { ...SAMPLE_TRIP, id, revision: 1, createdAt: updatedAt, updatedAt },
+      dayRoutes,
+      routes: [],
+    });
+    expect((await rider.api.readJson('/collections')).collections).toEqual([
+      {
+        id,
+        kind: 'trip',
+        name: SAMPLE_TRIP.name,
+        startDate: SAMPLE_TRIP.startDate,
+        dayCount: 2,
+        tourCount: 0,
+        tourIds: [],
+        updatedAt,
+      },
+    ]);
+  });
+
+  test('is saved from the revision it was read at, and never as a collection', async () => {
+    const { id } = await rider.api.createTrip();
+
+    const saved = await save(id, { revision: 1, days: [WAY_THERE] });
+    const stale = await save(id, { revision: 1 });
+    const asCollection = await rider.api.sendJson(`/collections/${id}`, {
+      method: 'PUT',
+      body: { saveId: randomUUID(), revision: 2, collection: SAMPLE_COLLECTION },
+    });
+
+    expect(saved.status).toBe(200);
+    expect((await saved.json()).dayRoutes).toHaveLength(1);
+    expect(stale.status).toBe(409);
+    expect(asCollection.status).toBe(400);
+    expect((await read(id)).collection).toMatchObject({ kind: 'trip', revision: 2 });
+  });
+
+  test('with a night at a hotel it has not answers 400 and is not stored', async () => {
+    const response = await rider.api.sendJson('/collections', {
+      method: 'POST',
+      body: { ...SAMPLE_TRIP, id: randomUUID(), stays: [] },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual(refusal('collectionInvalid'));
+    expect((await rider.api.readJson('/collections')).collections).toEqual([]);
+  });
+});
+
+describe('POST /api/collections/{collectionId}/routes', () => {
+  test('calculates a day once: it is stored, answered again and read with the trip', async () => {
+    const { id, dayRoutes } = await rider.api.createTrip();
+
+    const route = await rider.api.createRoute(id, { dayId: WAY_THERE.id });
+    const again = await rider.api.createRoute(id, { dayId: WAY_THERE.id });
+
+    const { points, ...summary } = route;
+    expect(route).toMatchObject({
+      routeId: dayRoutes[0].routeId,
+      withinMotorwayLimit: true,
+      hasToll: true,
+      hasFerry: false,
+    });
+    expect(route.distanceKm).toBeCloseTo(PLANNED_KM, 1);
+    expect(route.motorwayKm).toBeGreaterThan(0);
+    expect(route.motorwayKm).toBeLessThanOrEqual(SAMPLE_TRIP.defaults.motorwayKm);
+    expect(route.profile[0]).toEqual([0, Math.round(heightAt(5600))]);
+    expect(route.checkpoints.map(({ pointIndex }) => pointIndex)).toEqual([0, points.length - 1]);
+    expect(again).toEqual(route);
+    expect((await read(id)).routes).toEqual([summary]);
+    expect(await exportedRoutes()).toHaveLength(1);
+  });
+
+  test('of several requests for one day at once, all get a route and one is stored', async () => {
+    const { id } = await rider.api.createTrip();
+
+    const responses = await Promise.all(
+      [1, 2, 3].map(() => rider.api.askForRoute(id, { dayId: WAY_THERE.id })),
+    );
+
+    // One calculation at a time for a rider; the others may find it stored, or have to wait.
+    const statuses = responses.map(({ status }) => status);
+    expect(statuses).toContain(200);
+    for (const status of statuses) expect([200, 429]).toContain(status);
+    expect(await exportedRoutes()).toHaveLength(1);
+  });
+
+  test('a copy of the trip takes its routes over, and they stay when the first is deleted', async () => {
+    const first = await rider.api.createTrip();
+    const route = await rider.api.createRoute(first.id, { dayId: WAY_HOME.id });
+    const copy = await rider.api.createTrip({ name: 'Copy' });
+
+    expect(await rider.api.createRoute(copy.id, { dayId: WAY_HOME.id })).toEqual(route);
+    expect(await exportedRoutes()).toHaveLength(2);
+    const deleted = await rider.api.request(`/collections/${first.id}`, { method: 'DELETE' });
+
+    expect(deleted.status).toBe(204);
+    expect((await exportedRoutes()).map(({ collectionId }) => collectionId)).toEqual([copy.id]);
+    expect((await read(copy.id)).routes).toHaveLength(1);
+  });
+
+  test('a day over stops ends with its motorway and passes them all', async () => {
+    const stops = [5611, 5631].map((km) => ({ id: randomUUID(), name: '', ...stopAt(km) }));
+    const trip = await rider.api.createTrip({
+      days: [WAY_THERE, { ...WAY_HOME, stops: stops.toReversed() }],
+    });
+
+    const route = await rider.api.createRoute(trip.id, { dayId: WAY_HOME.id });
+
+    expect(route.checkpoints).toHaveLength(4);
+    expect(route.withinMotorwayLimit).toBe(true);
+    expect(route.motorwayKm).toBeGreaterThan(0);
+    expect(route.motorwayKm).toBeLessThanOrEqual(SAMPLE_TRIP.defaults.motorwayKm);
+  });
+
+  test("a rider's own line is stored as it is, for a day that names it", async () => {
+    const lineId = randomUUID();
+    const { id, dayRoutes } = await rider.api.createTrip({ days: [{ ...WAY_THERE, lineId }] });
+    const day = { dayId: WAY_THERE.id };
+    const missing = await rider.api.askForRoute(id, day);
+    const line = {
+      lineId,
+      points: [
+        [50, 8],
+        [50.1, 8.1],
+      ],
+      heights: [100, 220],
+    };
+
+    const stored = await rider.api.createRoute(id, line);
+
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toEqual(refusal('dayLineMissing'));
+    expect(stored).toMatchObject({
+      routeId: dayRoutes[0].routeId,
+      isLine: true,
+      points: line.points,
+      climbMetres: 120,
+    });
+    expect(await rider.api.createRoute(id, day)).toEqual(stored);
+  });
+
+  test.each([
+    ['a day the trip has not', { dayId: randomUUID() }, 404, 'dayNotFound'],
+    ['a day with an open end', { dayId: WAY_HOME.id }, 400, 'dayIncomplete'],
+    ['anything beside the day', { dayId: WAY_THERE.id, distanceKm: 1 }, 400, 'collectionInvalid'],
+  ])('refuses %s', async (_title, body, status, key) => {
+    const { id } = await rider.api.createTrip({
+      days: [WAY_THERE, { ...WAY_HOME, end: { kind: 'open' } }],
+    });
+
+    const response = await rider.api.askForRoute(id, body);
+
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual(refusal(key));
+    expect(await exportedRoutes()).toEqual([]);
+  });
+
+  test.each([
+    ['no road leads to its end', UNREACHABLE_STOPS[1], 400, 'routeNotFound'],
+    ['the routing server is down', OUTAGE_STOPS[1], 503, 'routingUnavailable'],
+  ])('stores nothing when %s', async (_title, position, status, key) => {
+    const end = { kind: 'place', name: '', ...position };
+    const { id } = await rider.api.createTrip({ days: [{ ...WAY_THERE, end }] });
+
+    const response = await rider.api.askForRoute(id, { dayId: WAY_THERE.id });
+
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual(refusal(key));
+    expect(await exportedRoutes()).toEqual([]);
+  });
+
+  test('answers 404 for a collection, which has no days', async () => {
+    const { id } = await rider.api.createCollection();
+
+    const response = await rider.api.askForRoute(id, { dayId: WAY_THERE.id });
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual(refusal('collectionNotFound'));
+  });
+});

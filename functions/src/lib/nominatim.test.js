@@ -7,6 +7,7 @@ const {
   RUEDESHEIM_AM_RHEIN_TOWN_HALL,
   KOENIGSBOURG_SEARCH,
   AM_THORWENGERT,
+  HOTELS_AROUND_MILTENBERG,
   NOTHING_THERE,
 } = require('../../test/fixtures/nominatimAnswers');
 
@@ -271,6 +272,61 @@ describe('a town known only by the centre of its area', () => {
     } finally {
       consoleWarn.mockRestore();
     }
+  });
+});
+
+describe('hotels nearby', () => {
+  const STAYS = { ...LOOKUP, stays: true };
+  const setUpHotels = (hotels = HOTELS_AROUND_MILTENBERG) => setUp({ respond: answering(hotels) });
+
+  it('asks once, for hotels alone and only within about 10 km', async () => {
+    const { findPlaces, fetchPlaces, sent } = setUpHotels();
+
+    await findPlaces(STAYS);
+
+    expect(fetchPlaces).toHaveBeenCalledTimes(1);
+    expect(sent().endpoint).toBe('http://127.0.0.1:8003/search');
+    expect(sent().parameters).toStrictEqual({
+      format: 'jsonv2',
+      addressdetails: '1',
+      q: '[tourism=hotel]',
+      limit: '40',
+      extratags: '1',
+      namedetails: '1',
+      'accept-language': 'de',
+      viewbox: '9.11,49.60,9.41,49.80',
+      bounded: '1',
+    });
+  });
+
+  it('answers the nearest first', async () => {
+    const places = await setUpHotels().findPlaces(STAYS);
+
+    expect(places.map(({ name }) => name)).toEqual([
+      'Hotel at the Bridge, Miltenberg',
+      'Hotel on the Hill, Miltenberg',
+    ]);
+    expect(places[0].phone).toBe('+49 000 000000');
+  });
+
+  it('asks once within a kilometre, and sorts what it kept for each rider anew', async () => {
+    const [far, near] = HOTELS_AROUND_MILTENBERG;
+    const { findPlaces, fetchPlaces } = setUpHotels([
+      { ...near, name: 'South', lat: '49.695' },
+      { ...far, name: 'North', lat: '49.705', lon: near.lon },
+    ]);
+    const nearestTo = async (lat) =>
+      (await findPlaces({ ...STAYS, at: { lat, lon: 9.265 } }))[0].name;
+
+    expect(await nearestTo(49.696)).toBe('South, Miltenberg');
+    expect(await nearestTo(49.704)).toBe('North, Miltenberg');
+    expect(fetchPlaces).toHaveBeenCalledTimes(1);
+    await nearestTo(49.72);
+    expect(fetchPlaces).toHaveBeenCalledTimes(2);
+  });
+
+  it('is empty where there are none', async () => {
+    expect(await setUpHotels([]).findPlaces(STAYS)).toEqual([]);
   });
 });
 

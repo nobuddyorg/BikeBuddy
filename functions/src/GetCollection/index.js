@@ -5,10 +5,12 @@ const authMiddleware = require('../middleware/authMiddleware');
 const db = require('../lib/db');
 const blobStorage = require('../lib/blobStorage');
 const system = require('../lib/system');
-const { toCollectionDetailResponse } = require('../lib/collectionResponse');
+const { toCollectionDetailResponse, toTripDetailResponse } = require('../lib/collectionResponse');
+const { readRouteSummaries } = require('../lib/dayRouteStore');
 const { ERROR_KEYS } = require('../lib/http');
 const { loadOwnedCollection } = require('../lib/ownedCollection');
 const { refuseOverRate } = require('../lib/rateLimit');
+const { dayRoutesOf } = require('../lib/routeFingerprint');
 
 // Without heatmapData, which tours from before #615 still hold: the page has the tracks already.
 const TOURS_QUERY =
@@ -26,11 +28,22 @@ async function readTours(container, { userId, tourIds }) {
   return tourIds.flatMap((tourId) => tours.filter(({ id }) => id === tourId));
 }
 
+/** A trip with the routes of its days, but for their points: those come with the day looked at. */
+async function readTrip(container, { userId, document }) {
+  const routes = await readRouteSummaries(container, {
+    userId,
+    collectionId: document.id,
+    routeIds: dayRoutesOf(document).map(({ routeId }) => routeId),
+  });
+  return toTripDetailResponse(document, routes);
+}
+
 async function getCollection(
   request,
   {
     authenticate = authMiddleware.authenticate,
     collectionsContainer = db.collectionsContainer,
+    collectionRoutesContainer = db.collectionRoutesContainer,
     toursContainer = db.toursContainer,
     imagesContainer = blobStorage.imagesContainer,
     rateLimiter = system.mapLoadRateLimiter,
@@ -49,6 +62,10 @@ async function getCollection(
   if (throttled) return throttled;
 
   const { collection: document } = guard;
+  if (document.kind === 'trip') {
+    const jsonBody = await readTrip(collectionRoutesContainer(), { userId, document });
+    return { status: 200, jsonBody };
+  }
   const tours = await readTours(toursContainer(), { userId, tourIds: document.tourIds });
   const signUrl = blobStorage.readUrlSigner({ container: imagesContainer, now: requestTime });
   return {

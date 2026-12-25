@@ -5,6 +5,7 @@ const { MAX_ITEMS_PER_REQUEST } = require('../lib/db');
 const { createRateLimiter } = require('../lib/rateLimit');
 const {
   fakeCollectionsContainer,
+  fakeCollectionRoutesContainer,
   fakeToursContainer,
 } = require('../../test/fakes/cosmosContainer');
 const { fakeImagesContainer } = require('../../test/fakes/blobContainer');
@@ -21,6 +22,9 @@ const {
   COLLECTION_ID,
   collectionDocument,
 } = require('../../test/fixtures/collections');
+const { DAY_ROUTE, TRIP_BODY, TRIP_ID, tripDocument } = require('../../test/fixtures/trips');
+const { newDayRouteDocument } = require('../lib/dayRoute');
+const { dayRoutesOf } = require('../lib/routeFingerprint');
 
 const FOREIGN_TOUR_ID = '88888888-8888-4888-8888-888888888888';
 const DELETED_TOUR_ID = '99999999-9999-4999-8999-999999999999';
@@ -42,9 +46,18 @@ const TOURS = [
   { id: FOREIGN_TOUR_ID, userId: 'u2', name: 'Not yours', images: [] },
   { id: 'unrelated', userId: 'u1', name: 'In no collection', images: [] },
 ];
+const DAY_ROUTES = dayRoutesOf(TRIP_BODY);
+const STORED_ROUTE = newDayRouteDocument({
+  userId: 'u1',
+  collectionId: TRIP_ID,
+  fingerprint: DAY_ROUTES[0].routeId,
+  route: DAY_ROUTE,
+  createdAt: new Date(0),
+});
 
 function setUp({ authenticate = signedInAs('u1'), capacity = 10 } = {}) {
-  const collections = fakeCollectionsContainer([COLLECTION, FOREIGN_COLLECTION]);
+  const collections = fakeCollectionsContainer([COLLECTION, tripDocument(), FOREIGN_COLLECTION]);
+  const routes = fakeCollectionRoutesContainer([STORED_ROUTE]);
   const tours = fakeToursContainer(TOURS);
   const images = fakeImagesContainer();
   const rateLimiter = createRateLimiter({ capacity, refillIntervalMs: 10_000 });
@@ -54,13 +67,14 @@ function setUp({ authenticate = signedInAs('u1'), capacity = 10 } = {}) {
       {
         authenticate,
         collectionsContainer: () => collections,
+        collectionRoutesContainer: () => routes,
         toursContainer: () => tours,
         imagesContainer: async () => images,
         rateLimiter,
         now: fixedClock,
       },
     );
-  return { collections, tours, images, run };
+  return { collections, routes, tours, images, run };
 }
 
 describe('GET /api/collections/{collectionId}', () => {
@@ -103,6 +117,31 @@ describe('GET /api/collections/{collectionId}', () => {
     expect(signedUrlParts(picture.thumbUrl).path).toBe(
       `/tour-images/u1/${TOUR_ID}/${IMAGE_ID}_thumb.jpg`,
     );
+  });
+
+  it('answers a trip with the routes of its days, in one read and one query', async () => {
+    const { collections, routes, tours, images, run } = setUp();
+
+    const { status, jsonBody } = await run(TRIP_ID);
+
+    const { points, ...figures } = DAY_ROUTE;
+    expect(status).toBe(200);
+    expect(jsonBody).toStrictEqual({
+      collection: {
+        id: TRIP_ID,
+        ...TRIP_BODY,
+        revision: 12,
+        createdAt: '2027-01-01T10:00:00.000Z',
+        updatedAt: '2027-01-02T10:00:00.000Z',
+      },
+      dayRoutes: DAY_ROUTES,
+      routes: [{ routeId: DAY_ROUTES[0].routeId, ...figures }],
+    });
+    expect(points).toBeDefined();
+    expect(collections.calls).toHaveLength(1);
+    expect(routes.calls).toHaveLength(1);
+    expect(routes.calls[0].spec.query).not.toMatch(/c\.points|\*/);
+    expect([...tours.calls, ...images.calls]).toEqual([]);
   });
 
   it('writes nothing: what is gone is forgotten by the next save', async () => {

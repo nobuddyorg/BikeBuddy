@@ -11,6 +11,8 @@ const {
   SAVE_ID,
   collectionDocument,
 } = require('../../test/fixtures/collections');
+const { TRIP_BODY, tripDocument } = require('../../test/fixtures/trips');
+const { dayRoutesOf } = require('../lib/routeFingerprint');
 
 const FOREIGN_COLLECTION = collectionDocument({
   id: '99999999-9999-4999-8999-999999999999',
@@ -57,6 +59,37 @@ describe('PUT /api/collections/{collectionId}', () => {
       _etag: expect.any(String),
       _ts: expect.any(Number),
     });
+  });
+
+  it('replaces a trip and names the route each of its days is to have', async () => {
+    const trip = { ...TRIP_BODY, startDate: undefined, days: TRIP_BODY.days.slice(0, 2) };
+    const { collections, run } = setUp({
+      collection: tripDocument({ id: COLLECTION_ID, revision: 3 }),
+    });
+
+    expect(await run({ readBody: async () => ({ ...SAVE, collection: trip }) })).toStrictEqual({
+      status: 200,
+      jsonBody: {
+        id: COLLECTION_ID,
+        revision: 4,
+        updatedAt: NOW.toISOString(),
+        dayRoutes: dayRoutesOf(trip),
+      },
+    });
+    expect(collections.stored(COLLECTION_ID, 'u1').startDate).toBeUndefined();
+  });
+
+  it.each([
+    ['a trip as a collection', tripDocument({ id: COLLECTION_ID, revision: 3 }), CHANGED],
+    ['a collection as a trip', collectionDocument(), TRIP_BODY],
+  ])('answers 400 to saving %s, and writes nothing', async (_title, stored, collection) => {
+    const { run, written } = setUp({ collection: stored });
+
+    expect(await run({ readBody: async () => ({ ...SAVE, collection }) })).toEqual({
+      status: 400,
+      jsonBody: { error: 'errors.collectionInvalid' },
+    });
+    expect(written()).toEqual([]);
   });
 
   it('answers a save sent again with the current state, and writes nothing', async () => {

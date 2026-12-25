@@ -12,6 +12,8 @@ const {
   COLLECTION_ID,
   collectionDocument,
 } = require('../../test/fixtures/collections');
+const { TRIP_BODY, TRIP_ID, tripDocument } = require('../../test/fixtures/trips');
+const { dayRoutesOf } = require('../lib/routeFingerprint');
 
 const NEW_COLLECTION = { ...COLLECTION_BODY, id: COLLECTION_ID };
 const CREATED = { revision: 1, createdAt: NOW.toISOString(), updatedAt: NOW.toISOString() };
@@ -59,6 +61,16 @@ describe('POST /api/collections', () => {
       _etag: expect.any(String),
       _ts: expect.any(Number),
     });
+  });
+
+  it('stores a trip and names the route each of its days is to have', async () => {
+    const { collections, run } = setUp();
+
+    const { status, jsonBody } = await run(async () => ({ ...TRIP_BODY, id: TRIP_ID }));
+
+    expect(status).toBe(201);
+    expect(jsonBody.dayRoutes).toEqual(dayRoutesOf(TRIP_BODY));
+    expect(collections.stored(TRIP_ID, 'u1')).toMatchObject(tripDocument(CREATED));
   });
 
   it('answers a repeated request with what is stored, and leaves that as it is', async () => {

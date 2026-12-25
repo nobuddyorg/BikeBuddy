@@ -10,9 +10,11 @@ const { toCollectionSummary } = require('../lib/collectionResponse');
 const { ERROR_KEYS, unauthorized } = require('../lib/http');
 const { refuseOverRate } = require('../lib/rateLimit');
 
-// The list projection: of what a collection holds, only which tours, for the app to mark them.
+// The list projection: of what a collection holds, only which tours, for the app to mark them; of a
+// trip, only how many days.
 const LIST_QUERY =
-  'SELECT c.id, c.kind, c.name, c.updatedAt, c.cover, c.tourIds ' +
+  'SELECT c.id, c.kind, c.name, c.updatedAt, c.cover, c.tourIds, c.startDate, ' +
+  'ARRAY_LENGTH(c.days) AS dayCount ' +
   'FROM c WHERE c.userId = @userId ORDER BY c.updatedAt DESC';
 
 async function getCollections(

@@ -351,6 +351,20 @@ describe('the text of a place', () => {
   });
 });
 
+describe('the street in the detail', () => {
+  const HOUSE = { road: 'Hauptstraße', house_number: '5', suburb: 'Mitte' };
+
+  it('comes before the suburb, with the number where there is one', () => {
+    expect(detailOf(HOUSE)).toBe('Hauptstraße 5, Mitte');
+    expect(detailOf({ ...HOUSE, house_number: undefined })).toBe('Hauptstraße, Mitte');
+  });
+
+  it('is left out where it is the name shown', () => {
+    expect(detailOf(HOUSE, { name: '' })).toBe('Mitte');
+    expect(detailOf({ ...HOUSE, house_number: undefined }, { name: 'Hauptstraße' })).toBe('Mitte');
+  });
+});
+
 describe('the local name in the detail', () => {
   const localNameIn = (namedetails, hit = {}) =>
     detailOf({ state: 'Bayern' }, { namedetails, ...hit });

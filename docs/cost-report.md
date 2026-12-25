@@ -82,13 +82,31 @@ Serverless bills per **Request Unit (RU)** consumed plus storage.
   out `/points/*` and `/stops/*`. The list selects only a plan's name and
   figures, but Cosmos still loads the whole documents: an estimated 1,000 RU for
   100 plans, not measured.
-- Collections add two containers, which cost nothing by themselves (nothing is
-  written to `collectionRoutes` yet), and at most 100 documents of 100,000
+- Collections and trips add two containers, which cost nothing by themselves, and at most 100 documents of 100,000
   characters each per rider: 10 MB in Latin letters. By the same rule of thumb the
   list of a full account is an estimated 1,000 RU, not measured; it is read once per
   page load, from the budget it shares with the map, so the
   [worst case](#worst-case-per-month) stays as it is. Opening one adds a query for
   its tours. Saves are limited to 300 at once, then one every 12 seconds.
+- A trip of 28 days with every list full is 64 KB, the longest route of a day 104 KB,
+  and 10.5 KB without its points (measured on the test fixture). By Microsoft's rule
+  of thumb of 10 RU to read and 50 RU to write 100 KB, all of these are estimates, as
+  the emulator answers 1 RU for everything:
+
+  | Request                                 | RU                                    |
+  | --------------------------------------- | ------------------------------------- |
+  | Open a trip of 28 days                  | up to 300: one read and one query     |
+  | Save it                                 | about 45                              |
+  | Calculate and store a day               | about 80                              |
+  | Read a stored day                       | about 20                              |
+  | Clean up at 300 routes, before the next | up to 3,500, and 50 per deleted route |
+
+  Opening one shares the map's budget. Calculating a day is limited like a route
+  plan, so the clean-up, which only a rider at the limit causes, runs at most once
+  per calculated day.
+
+- 300 day routes are at most 31 MB per rider, 0.6 GB or about €0.14 a month for 20
+  riders at the limit. A data export grows by the same 31 MB at most.
 - A picture to share costs nothing but one more download of its photo: it is made
   in the browser.
 

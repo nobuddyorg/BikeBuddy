@@ -291,4 +291,4 @@ function parseGpx(input) {
   };
 }
 
-module.exports = { parseGpx, InvalidGpxError, NoTrackPointsError };
+module.exports = { gainAndLoss, parseGpx, InvalidGpxError, NoTrackPointsError };

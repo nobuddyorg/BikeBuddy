@@ -1,6 +1,6 @@
 'use strict';
 
-// Two riders, each with a tour, a photo, a plan and a collection: neither reaches, changes or sees the other's.
+// Two riders, each with a tour, a photo, a plan, a collection and a trip with a route: neither reaches, changes or sees the other's.
 
 const { randomUUID } = require('node:crypto');
 const { connectHarness } = require('./harness');
@@ -20,6 +20,7 @@ const {
   signedUrlsOf,
   statusOf,
 } = require('./views');
+const { SAMPLE_TRIP } = require('./api');
 const { geotaggedJpeg } = require('../fixtures/jpegs');
 
 const OWNED_ENDPOINTS = [
@@ -40,6 +41,8 @@ async function seed(user) {
     tourIds: [tourId],
     cover: { tourId, imageId: image.id },
   });
+  const trip = await user.api.createTrip();
+  await user.api.createRoute(trip.id, { dayId: SAMPLE_TRIP.days[0].id });
   return {
     tourId,
     imageId: image.id,
@@ -48,6 +51,7 @@ async function seed(user) {
     planVersion: plan.updatedAt,
     collectionId: collection.id,
     collectionRevision: collection.revision,
+    tripId: trip.id,
   };
 }
 
@@ -78,6 +82,7 @@ describe("another rider's tour, plan or collection, by its known id", () => {
         imageId: randomUUID(),
         planId: randomUUID(),
         collectionId: randomUUID(),
+        tripId: randomUUID(),
       };
 
       const foreign = await endpoint.send(bob.api, alice.target);
@@ -113,6 +118,7 @@ describe("another rider's tour, plan or collection, by its known id", () => {
         imageId: 'not-a-uuid',
         planId: 'not-a-uuid',
         collectionId: 'not-a-uuid',
+        tripId: 'not-a-uuid',
       };
       const response = await endpoint.send(bob.api, malformed);
 
@@ -140,15 +146,19 @@ describe('what each rider can see', () => {
 
       expect(idsOf(tours)).toEqual([self.target.tourId]);
       expect(idsOf(plans)).toEqual([self.target.planId]);
-      expect(idsOf(list.collections)).toEqual([self.target.collectionId]);
+      expect(idsOf(list.collections)).toEqual([self.target.tripId, self.target.collectionId]);
       expect(idsOf(map)).toEqual([self.target.tourId]);
       expect(idsOf(exported.tours)).toEqual([self.target.tourId]);
       expect(idsOf(exported.plans)).toEqual([self.target.planId]);
-      expect(idsOf(exported.collections)).toEqual([self.target.collectionId]);
+      expect(idsOf(exported.collections).sort()).toEqual(
+        [self.target.collectionId, self.target.tripId].sort(),
+      );
+      expect(exported.collectionRoutes).toHaveLength(1);
+      expect(exported.collectionRoutes[0].collectionId).toBe(self.target.tripId);
       expect(exported.user.id).toBe(self.userId);
       const everything = JSON.stringify({ tours, plans, list, map, exported });
-      const { tourId, imageId, planId, collectionId } = other.target;
-      for (const foreignId of [other.userId, tourId, imageId, planId, collectionId]) {
+      const { tourId, imageId, planId, collectionId, tripId } = other.target;
+      for (const foreignId of [other.userId, tourId, imageId, planId, collectionId, tripId]) {
         expect(everything).not.toContain(foreignId);
       }
     },
@@ -220,6 +230,21 @@ describe('what each rider can see', () => {
       const removed = await bob.api.request(`/collections/${id}`, { method: 'DELETE' });
       expect(removed.status).toBe(204);
     }
+  });
+
+  // Both trips ask for the same way, so the two routes have the same fingerprint.
+  test("bob's way home is his own, though alice's trip has the same one", async () => {
+    const { routeId } = await alice.api.createRoute(alice.target.tripId, {
+      dayId: SAMPLE_TRIP.days[1].id,
+    });
+    const before = await ownerView(alice.api, alice.target);
+
+    const own = await bob.api.createRoute(bob.target.tripId, { dayId: SAMPLE_TRIP.days[1].id });
+    await bob.api.request(`/collections/${bob.target.tripId}`, { method: 'DELETE' });
+
+    expect(own.routeId).toBe(routeId);
+    expect((await bob.api.readJson('/me/export')).collectionRoutes).toEqual([]);
+    expect(await ownerView(alice.api, alice.target)).toEqual(before);
   });
 
   test("bob renaming himself leaves alice's profile as it was", async () => {
