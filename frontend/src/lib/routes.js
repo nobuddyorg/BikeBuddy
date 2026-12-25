@@ -24,6 +24,10 @@ export function segmentsOf(points, segmentStarts) {
   return bounds.slice(1).map((end, index) => points.slice(bounds[index], end));
 }
 
+export function tourOfPoints(tours, points) {
+  return tours.find((tour) => segmentsOfTour(tour).includes(points));
+}
+
 export function hasNoPoints(pointSets) {
   return pointSets.every((points) => points.length === 0);
 }

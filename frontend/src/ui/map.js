@@ -5,8 +5,14 @@ const L = window.L;
 
 const INITIAL_VIEW = { center: [48.5, 10.5], zoom: 6 };
 
+// Around a line, for a finger.
+const TAP_TOLERANCE_PX = 10;
+
 // One canvas for every route: SVG keeps a DOM path per tour and re-projects each on every zoom.
-export const map = L.map('map', { ...INITIAL_VIEW, preferCanvas: true });
+export const map = L.map('map', {
+  ...INITIAL_VIEW,
+  renderer: L.canvas({ tolerance: TAP_TOLERANCE_PX }),
+});
 
 // iOS Safari pinch-zooms through gesture events that ignore touch-action; keep it off the page.
 const leafletContainer = map.getContainer();

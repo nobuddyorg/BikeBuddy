@@ -1,3 +1,4 @@
+import { messagesIn } from '../fixtures/planner-journeys';
 import { expect, mockPhoto, mockTour, staticTest } from '../fixtures/api-mocks';
 
 // Only the photos around the view get a pin (#580): a long ride history holds thousands.
@@ -30,4 +31,22 @@ staticTest('pins only the photos around the map view', async ({ on, page }) => {
   await on(page).map.do.showPins();
 
   await expect(on(page).map.locators.pins.markers).toHaveCount(1);
+});
+
+staticTest('says why no pin shows on a map zoomed far out', async ({ on, page }) => {
+  const { toasts } = on(page).main.locators;
+  const { markers } = on(page).map.locators.pins;
+  await page.goto('/');
+  await on(page).map.do.showPins();
+  await expect(markers).toHaveCount(1);
+  await expect(toasts).toHaveCount(0);
+  await on(page).map.do.hidePins();
+  await on(page).map.do.zoomOut(8);
+
+  await on(page).map.do.showPins();
+  await expect(toasts).toHaveText([messagesIn('en')['toast.pinsZoomIn']]);
+  await expect(markers).toHaveCount(0);
+  await on(page).map.do.hidePins();
+
+  await expect(toasts).toHaveCount(1);
 });

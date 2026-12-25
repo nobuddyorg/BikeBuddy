@@ -47,6 +47,12 @@ export function trapFocus(event, modal) {
   if (focusables.length === 0) return;
   const first = focusables[0];
   const last = focusables[focusables.length - 1];
+  // A button disabled while it had the focus leaves it on the page behind the dialog.
+  if (!modal.contains(document.activeElement)) {
+    event.preventDefault();
+    first.focus();
+    return;
+  }
   if (event.shiftKey && document.activeElement === first) {
     event.preventDefault();
     last.focus();

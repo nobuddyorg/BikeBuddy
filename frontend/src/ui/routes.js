@@ -1,5 +1,5 @@
 import { queueMapDataLoads } from '../lib/mapData.js';
-import { hasNoPoints, routePointSets, selectionKey } from '../lib/routes.js';
+import { hasNoPoints, routePointSets, selectionKey, tourOfPoints } from '../lib/routes.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
 import { isMobileLayout, listFollowsMap, map, rememberCamera, whenCameraFree } from './map.js';
@@ -35,6 +35,27 @@ export function clearRouteLayer() {
   map.getContainer().dataset.routeLines = '0';
 }
 
+// Leaflet reports the topmost line within the tolerance, and another may lie closer.
+function nearestPoints(layerPoint) {
+  const distances = [...drawnLines].map(([points, line]) => ({
+    points,
+    distance: line.closestLayerPoint(layerPoint)?.distance ?? Infinity,
+  }));
+  return distances.reduce((nearest, other) =>
+    other.distance <= nearest.distance ? other : nearest,
+  ).points;
+}
+
+function announceTappedTour({ layerPoint }) {
+  const tour = tourOfPoints(state.tours, nearestPoints(layerPoint));
+  if (tour && tour.id !== state.selectedTourId) map.fire('routetap', { tourId: tour.id });
+}
+
+/** `open` gets the id of the tour whose line was tapped, unless that tour is open already. */
+export function whenRouteTapped(open) {
+  map.on('routetap', ({ tourId }) => open(tourId));
+}
+
 function drawRoutes(pointSets) {
   const wanted = new Set(pointSets.filter((points) => points.length > 1));
   if (!state.routeLayer) state.routeLayer = L.layerGroup().addTo(map);
@@ -45,7 +66,7 @@ function drawRoutes(pointSets) {
   }
   for (const points of wanted) {
     if (drawnLines.has(points)) continue;
-    const line = L.polyline(points, { ...state.lineStyle, interactive: false });
+    const line = L.polyline(points, state.lineStyle).on('click', announceTappedTour);
     drawnLines.set(points, line);
     state.routeLayer.addLayer(line);
   }

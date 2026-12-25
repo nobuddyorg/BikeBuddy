@@ -63,4 +63,13 @@ staticTest.describe('the longest ride row', () => {
       await expect(on(page).detail.locators.name).toHaveText(LONG_NAME);
     },
   );
+
+  staticTest('shows the distance first, where a phone cuts the name', async ({ on, page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+
+    await on(page).main.do.openStats();
+
+    await expect(on(page).modal.stats.locators.longest.detail).toHaveText(`103 km · ${LONG_NAME}`);
+  });
 });

@@ -946,7 +946,12 @@
             class="upload-batch hidden"
             data-i18n-aria-label="upload.batchFilesAria"
           ></ul>
-          <div id="upload-progress" class="progress hidden">
+          <div
+            id="upload-progress"
+            class="progress hidden"
+            role="progressbar"
+            aria-labelledby="upload-modal-title"
+          >
             <div id="upload-progress-bar" class="progress-bar"></div>
           </div>
           <p id="upload-error" class="upload-error hidden" role="alert"></p>
@@ -1060,6 +1065,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
+      aria-describedby="confirm-modal-message"
     >
       <div class="modal confirm-modal">
         <button id="btn-close-confirm" class="modal-close" data-i18n-aria-label="common.close">
@@ -1084,6 +1090,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-account-modal-title"
+      aria-describedby="delete-account-modal-warning"
     >
       <div class="modal">
         <button
@@ -1098,7 +1105,7 @@
           class="profile-name"
           data-i18n="confirm.deleteAccountTitle"
         ></h2>
-        <p data-i18n="confirm.deleteAccount"></p>
+        <p id="delete-account-modal-warning" data-i18n="confirm.deleteAccount"></p>
         <label class="field">
           <span id="delete-account-hint"></span>
           <input id="delete-account-input" type="text" autocomplete="off" />
