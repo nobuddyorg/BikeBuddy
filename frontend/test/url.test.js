@@ -18,6 +18,25 @@ describe('parseAppUrl', () => {
     expect(parseAppUrl('', '#/tour/abc').collectionId).toBe('');
   });
 
+  it('reads the open day of a trip as well, and decodes it', () => {
+    expect(parseAppUrl('', '#/collection/trip-1/day/a%20b')).toMatchObject({
+      collectionId: 'trip-1',
+      dayId: 'a b',
+      tourId: '',
+    });
+    expect(parseAppUrl('', '#/collection/trip-1').dayId).toBe('');
+    expect(parseAppUrl('', '#/tour/abc/day/d1')).toMatchObject({ tourId: '', dayId: '' });
+  });
+
+  it('opens the trip without a day that cannot be read', () => {
+    expect(parseAppUrl('', '#/collection/trip-1/day/%')).toMatchObject({
+      collectionId: 'trip-1',
+      dayId: '',
+    });
+    expect(parseAppUrl('', '#/collection/trip-1/day/').collectionId).toBe('');
+    expect(parseAppUrl('', '#/collection/trip-1/day/d1/stops').collectionId).toBe('');
+  });
+
   it('opens no collection for a malformed escape or a longer hash', () => {
     expect(parseAppUrl('', '#/collection/%').collectionId).toBe('');
     expect(parseAppUrl('', '#/collection/abc/rides').collectionId).toBe('');
@@ -44,6 +63,7 @@ describe('parseAppUrl', () => {
     expect(parseAppUrl('?sort=name-asc&q=alps&inView=1', '')).toEqual({
       tourId: '',
       collectionId: '',
+      dayId: '',
       sort: 'name-asc',
       search: 'alps',
       inView: true,
@@ -60,6 +80,7 @@ describe('parseAppUrl', () => {
     expect(parseAppUrl('?sort=date-asc', '#/tour/xyz')).toEqual({
       tourId: 'xyz',
       collectionId: '',
+      dayId: '',
       sort: 'date-asc',
       search: '',
       inView: false,
@@ -112,10 +133,18 @@ describe('buildAppUrl', () => {
     expect(buildAppUrl({ tourId: 'abc', collectionId: 'a b' }, path)).toBe(`${path}#/tour/abc`);
   });
 
+  it('names the open day behind its trip, encoded, and never alone', () => {
+    expect(buildAppUrl({ collectionId: 't1', dayId: 'a b' }, path)).toBe(
+      `${path}#/collection/t1/day/a%20b`,
+    );
+    expect(buildAppUrl({ collectionId: '', dayId: 'd1' }, path)).toBe(path);
+  });
+
   it.each([
-    { tourId: 'tour-1', collectionId: '' },
-    { tourId: '', collectionId: 'collection-1' },
-  ])('round-trips $tourId$collectionId through parseAppUrl', (ids) => {
+    { tourId: 'tour-1', collectionId: '', dayId: '' },
+    { tourId: '', collectionId: 'collection-1', dayId: '' },
+    { tourId: '', collectionId: 'trip-1', dayId: 'day-1' },
+  ])('round-trips $tourId$collectionId$dayId through parseAppUrl', (ids) => {
     const original = {
       ...ids,
       sort: 'length-desc',

@@ -7,8 +7,8 @@ import { distanceKm } from './earthDistance.js';
 /** A rule of thumb for how much longer country roads are than the straight line. */
 const ROAD_SHARE = 1.3;
 
-/** @param {Position} from @param {Position} to */
-const roadKm = (from, to) => distanceKm(from, to) * ROAD_SHARE;
+/** About how far it is on the road. @param {Position} from @param {Position} to */
+export const roadKm = (from, to) => distanceKm(from, to) * ROAD_SHARE;
 
 /** Never the -0 that rounding makes of a little less. @param {number} km */
 const wholeKm = (km) => Math.round(km) || 0;

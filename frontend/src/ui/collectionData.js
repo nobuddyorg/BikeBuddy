@@ -1,53 +1,71 @@
-// The rider's collections as the API lists them, and what is not saved of the open one. Loaded with
-// the page, so whatever only an open collection needs belongs in collectionPanel.js.
+// The rider's collections and trips as the API lists them, and what is not saved of the open one.
+// Loaded with the page, so whatever only an open one needs belongs in its panel.
 import { collectionKey } from '../lib/collectionSummaries.js';
 import { state } from './state.js';
 import { announce, COLLECTIONS_CHANGED } from './events.js';
 import { fetchCollections } from './collectionRequests.js';
-import { forgetKeptChanges, keptCollectionIds } from './collectionKept.js';
+import { forgetKeptChanges, keptCollections, keptTrips } from './collectionKept.js';
 import { pendingKeys } from './undoableAction.js';
 
 let listing = Promise.resolve();
 // Only once something has been changed or opened.
-let saving;
+let documents;
 
-/** Before anything that changes a collection is loaded: only what came this way ends with the session. */
-export async function loadSaving() {
-  saving ??= await import('./collectionSaving.js');
-  return saving;
+// Only what came this way ends with the session.
+async function withDocuments(importing) {
+  const [holder, held] = await Promise.all([importing, import('./heldDocuments.js')]);
+  documents = held;
+  return holder;
 }
+
+/** Before anything that changes a collection is loaded. */
+export const loadSaving = () => withDocuments(import('./collectionSaving.js'));
+
+/** Before anything that changes a trip is loaded. */
+export const loadTripStore = () => withDocuments(import('./tripStore.js'));
 
 async function readList() {
   const { answer } = await fetchCollections();
   // Signed out meanwhile: the next person at this browser sees none of them.
   if (!state.user) return;
   state.collectionsLoadFailed = answer === undefined;
-  // One deleted within the Undo window is gone for the rider, whatever the server still says.
-  const pending = pendingKeys();
-  const listed = answer?.collections ?? state.collections;
-  // A page left open while BikeBuddy moves on may be told of kinds it cannot show.
-  state.collections = listed.filter(
-    ({ id, kind }) => kind === 'collection' && !pending.has(collectionKey(id)),
-  );
+  if (answer) {
+    // One deleted within the Undo window is gone for the rider, whatever the server still says.
+    const pending = pendingKeys();
+    const listed = answer.collections.filter(({ id }) => !pending.has(collectionKey(id)));
+    // Two lists, so that nothing takes a trip for a collection. Of a kind this page does not know,
+    // since BikeBuddy has moved on while it was open, it says nothing.
+    state.collections = listed.filter(({ kind }) => kind === 'collection');
+    state.trips = listed.filter(({ kind }) => kind === 'trip');
+  }
   announce(COLLECTIONS_CHANGED);
 }
 
-async function sendKeptChanges() {
-  if (!state.user) return;
-  const collectionIds = keptCollectionIds();
-  if (collectionIds.length === 0) return;
-  const { holdCollection } = await loadSaving();
-  await Promise.all(collectionIds.map(holdCollection));
+async function sendKept({ ids, load }) {
+  if (!state.user || ids.length === 0) return;
+  const hold = await load();
+  await Promise.all(ids.map(hold));
 }
 
+const sendKeptChanges = () =>
+  Promise.all([
+    sendKept({
+      ids: keptCollections.ids(),
+      load: async () => (await loadSaving()).holdCollection,
+    }),
+    sendKept({ ids: keptTrips.ids(), load: async () => (await loadTripStore()).holdTrip }),
+  ]);
+
 /**
- * Reads the list into `state.collections`, after a sign-in and for "Try again", and sends what a page
- * that went away had not saved. Reports a failure in `state.collectionsLoadFailed`, never by rejecting.
+ * Reads the list into `state.collections` and `state.trips`, after a sign-in and for "Try again", and
+ * sends what a page that went away had not saved. Reports a failure in `state.collectionsLoadFailed`,
+ * never by rejecting.
  */
 export async function loadCollections() {
   listing = readList();
   await listing;
-  await sendKeptChanges();
+  // Without a rider there is nobody whose changes these could be.
+  if (state.user) await sendKeptChanges();
 }
 
 /** Resolves once the list has been read, or could not be. */
@@ -59,20 +77,22 @@ export const whenCollectionsListed = () => listing;
  * @returns {Promise<boolean>} whether to sign out
  */
 export async function mayDropCollection() {
-  return saving ? saving.mayDropChanges() : true;
+  return documents ? documents.mayDropChanges() : true;
 }
 
-/** The session is over: closes the collection and empties the list. Unsaved changes stay in this tab. */
+/** The session is over: closes the collection or trip and empties both lists. Unsaved changes stay in this tab. */
 export function forgetCollections() {
-  saving?.stopSaving();
+  documents?.stopSaving();
   state.collections = [];
+  state.trips = [];
   state.collectionsLoadFailed = false;
   state.openCollectionId = '';
+  state.openDayId = '';
   announce(COLLECTIONS_CHANGED);
 }
 
 /** For the next person at this browser, no unsaved change stays. */
 export function dropUnsavedCollection() {
-  saving?.stopSaving();
+  documents?.stopSaving();
   forgetKeptChanges();
 }
