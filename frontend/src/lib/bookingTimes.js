@@ -15,7 +15,7 @@ const MINUTES_PER_HALF_DAY = 720;
 
 const UNIT = 'uhr|uur|hrs|hours|horas|heures|ore|h|am|pm|a\\.m\\.|p\\.m\\.';
 const TIME = new RegExp(
-  `(?<![\\d.,:/])(\\d{1,2})(?:([:.h]) ?(\\d\\d))?(?!\\d) ?(${UNIT})?(?![a-z])`,
+  `(?<![\\d.,:/])(\\d{1,2})(?:([:.]| ?h) ?(\\d\\d))?(?!\\d) ?(${UNIT})?(?![a-z])`,
   'g',
 );
 const CURRENCY = /^ ?(?:€|eur|chf|usd|gbp|\$|£|%)/;
@@ -38,7 +38,7 @@ const timesIn = (text) =>
         minutes: Number(minutes),
         half: /** @type {Half} */ (/^[ap]/.test(unit) ? unit[0] : ''),
         isMarked: mark !== '',
-        isSure: unit !== '' || mark === ':' || mark === 'h',
+        isSure: unit !== '' || (mark !== '' && mark !== '.'),
         index: found.index,
         end: found.index + whole.length,
       };
