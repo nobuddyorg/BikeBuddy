@@ -1,8 +1,8 @@
 // @ts-check
 'use strict';
 
-const exifReader = require('exif-reader');
 const { decodeImage } = require('./decodeImage');
+const { readExifTags } = require('./exifTags');
 
 // EXIF gives [degrees, minutes, seconds] and a hemisphere; some decoders a signed decimal.
 function toDecimal(value, hemisphere) {
@@ -32,7 +32,7 @@ async function extractGps(buffer) {
   if (!exif) return null;
   let tags;
   try {
-    tags = exifReader(exif);
+    tags = readExifTags(exif);
   } catch (error) {
     const { name, message } = /** @type {Error} */ (error);
     // A camera's malformed EXIF block only costs the photo its map pin.
