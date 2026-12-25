@@ -48,6 +48,12 @@ interface FoundPlace {
   kind?: 'castle' | 'mountain' | 'pass' | 'viewpoint';
   lat: number;
   lon: number;
+  /** Only of a place to sleep. */
+  phone?: string;
+  website?: string;
+  checkInFromMinute?: number;
+  checkInUntilMinute?: number;
+  checkOutUntilMinute?: number;
 }
 
 export interface MockPlan {
@@ -196,6 +202,32 @@ export const FOUND_STREET: FoundPlace = {
   lat: 48.0866,
   lon: 7.3616,
 };
+
+/** Hotels about a place, the nearest first; what OpenStreetMap does not know of one is not there. */
+export const foundStays = ({ lat, lon }: { lat: number; lon: number }): FoundPlace[] => [
+  {
+    name: 'Hotel at the Mill',
+    detail: 'Mill Lane 3, Valley',
+    lat: lat + 0.004,
+    lon,
+    phone: '+33 0 00 00 00 01',
+    website: 'https://mill.example/',
+    checkInFromMinute: 900,
+    checkInUntilMinute: 1260,
+    checkOutUntilMinute: 600,
+  },
+  { name: 'Inn on the Pass', detail: 'Valley', lat, lon: lon + 0.02, checkInFromMinute: 960 },
+  { name: 'Pension Meadow', detail: 'Next Village', lat: lat - 0.05, lon },
+];
+
+/** @param roads their points; the figures are the same for each */
+export const alternativesAnswer = (roads: [number, number][][]) => ({
+  alternatives: roads.map((points, index) => ({
+    points,
+    distanceKm: 40 + index * 5,
+    durationSeconds: 2700 + index * 300,
+  })),
+});
 
 export const placesAnswer = (places: FoundPlace[]) => ({ places });
 

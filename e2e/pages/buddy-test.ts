@@ -9,6 +9,8 @@ import { initPlanList } from './plan-list';
 import { initCollectionList } from './collection-list';
 import { initCollectionPanel } from './collection-panel';
 import { initCollectionDialogs } from './collection-dialogs';
+import { initTripList } from './trip-list';
+import { initTripPanel } from './trip-panel';
 import { initLineChooser } from './line-chooser';
 import { initShareDialog } from './share-dialog';
 import { initSidebarTabs } from './sidebar-tabs';
@@ -60,6 +62,12 @@ function createPageTree(page: Page) {
     },
     get collection() {
       return initCollectionPanel(page);
+    },
+    get trips() {
+      return initTripList(page);
+    },
+    get trip() {
+      return initTripPanel(page);
     },
     get lineChooser() {
       return initLineChooser(page);
