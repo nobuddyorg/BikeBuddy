@@ -3,13 +3,41 @@ import { state } from './state.js';
 import { COLLECTIONS_CHANGED, whenAnnounced } from './events.js';
 import { selectModeButton } from './dom.js';
 import * as dom from './collectionDom.js';
-import { renderCollections, showAllRows } from './collectionRows.js';
 import { loadCollections, loadSaving, whenCollectionsListed } from './collectionData.js';
 import { renderSelectedToursRoutes } from './routes.js';
 import { isMobileLayout } from './map.js';
 import { exitSelectMode } from './selectMode.js';
 import { closeDetailPanel } from './tourPanel.js';
 import { syncUrl } from './router.js';
+
+let list;
+
+async function loadList() {
+  const [rows, ofTour, { loadStyles }] = await Promise.all([
+    import('./collectionRows.js'),
+    import('./collectionsOfTour.js'),
+    import('./styles.js'),
+  ]);
+  await loadStyles('collection');
+  return { ...rows, ...ofTour };
+}
+
+/**
+ * The rows of the group, and which collections the open tour is in. What draws them loads with the
+ * first collection, so that the tours are not kept waiting for it.
+ */
+export async function renderCollections() {
+  const nothingToShow = state.collections.length === 0 && !state.collectionsLoadFailed;
+  if (!list && nothingToShow) return;
+  list ??= await loadList();
+  list.renderCollectionRows();
+  list.renderCollectionsOfTour();
+}
+
+async function loadScreens() {
+  const [{ loadStyles }] = await Promise.all([import('./styles.js'), loadSaving()]);
+  await loadStyles('collection');
+}
 
 function leaveLink() {
   state.openCollectionId = '';
@@ -25,7 +53,7 @@ export async function openCollection(collectionId) {
   await whenCollectionsListed();
   const isKnown =
     state.collectionsLoadFailed || state.collections.some(({ id }) => id === collectionId);
-  if (isKnown) await loadSaving();
+  if (isKnown) await loadScreens();
   const { openCollectionPanel } = isKnown ? await import('./collectionPanel.js') : {};
   // Signed out, or on to another collection.
   if (state.openCollectionId !== collectionId) return;
@@ -40,7 +68,7 @@ export async function openCollection(collectionId) {
 }
 
 async function openPicker(choice) {
-  await loadSaving();
+  await loadScreens();
   const { openCollectionPicker } = await import('./collectionPicker.js');
   openCollectionPicker(choice);
 }
@@ -73,7 +101,7 @@ export function setupCollections() {
   whenAnnounced(COLLECTIONS_CHANGED, renderCollections);
   dom.collectionList.addEventListener('click', openPressed);
   dom.tourCollections.addEventListener('click', openPressed);
-  dom.showAllCollectionsButton.addEventListener('click', showAllRows);
+  dom.showAllCollectionsButton.addEventListener('click', () => list.showAllRows());
   dom.retryCollectionsButton.addEventListener('click', loadCollections);
   dom.newCollectionButton.addEventListener('click', startCollection);
   dom.collectSelectedButton.addEventListener('click', collectSelected);

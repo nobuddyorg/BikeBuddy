@@ -177,6 +177,7 @@ const PRECACHE_URLS = [
   'ui/state.js',
   'ui/stopNames.js',
   'ui/statsModal.js',
+  'ui/styles.js',
   'ui/toast.js',
   'ui/tourData.js',
   'ui/rowGestures.js',

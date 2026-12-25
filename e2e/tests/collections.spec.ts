@@ -32,6 +32,18 @@ staticTest.describe('an account without a collection', () => {
     await expect(on(page).collections.locators.loadError).toBeHidden();
   });
 
+  staticTest('waits for none of their stylesheets', async ({ on, page }) => {
+    const sheets: string[] = [];
+    page.on('request', (request) => {
+      if (/\/css\/(collection|share)/.test(request.url())) sheets.push(request.url());
+    });
+
+    await page.reload();
+
+    await expect(on(page).list.locators.count).toHaveText('4');
+    expect(sheets).toEqual([]);
+  });
+
   staticTest('makes one from selected tours and opens it', async ({ on, page, collectionApi }) => {
     const { collections, collection, list, modal } = on(page);
     await list.do.enterSelectMode();

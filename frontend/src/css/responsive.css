@@ -5,6 +5,25 @@
   }
 }
 
+/* Too long for one line with "Add to collection": the cross goes up beside the count. */
+@media (min-width: 769px) and (min-height: 501px) {
+  .selection-bar:has(#btn-collect-selected:not(.hidden)) .selection-bar-actions {
+    flex: 1 0 100%;
+  }
+
+  .selection-bar-actions #btn-collect-selected:not(.hidden) {
+    flex: 1 1 auto;
+  }
+
+  #btn-collect-selected:not(.hidden) ~ #btn-cancel-select {
+    position: absolute;
+    top: 6px;
+    right: 16px;
+    padding-inline: 8px;
+    margin-right: -8px;
+  }
+}
+
 @media (max-width: 768px) {
   /* A focused row stays clear of the navbar, the selection bar and the map button. */
   html {
@@ -252,6 +271,22 @@
 
 /* A phone held sideways: the fixed controls would leave the list half a row. */
 @media (min-width: 769px) and (max-height: 500px) {
+  /* No height for a second line, which would also hide a focused row. */
+  .selection-bar {
+    padding-block: 8px;
+  }
+
+  .selection-bar-actions .btn-label {
+    display: none;
+  }
+
+  .selection-bar-actions .btn {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
   .sidebar {
     overflow-y: auto;
     /* A focused row stays clear of the selection bar. */

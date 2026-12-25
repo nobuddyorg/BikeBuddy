@@ -34,7 +34,8 @@
     <script src="vendor/msal-redirect-bridge.min.js" defer></script>
     <script src="config.js" defer></script>
 
-    <!-- Linked in this order, which is the cascade order; no @import, so they load in parallel. -->
+    <!-- Linked in this order, which is the cascade order; no @import, so they load in parallel.
+         A disabled one is loaded by ui/styles.js, with the screen it is for. -->
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/tours-and-map.css" />
     <link rel="stylesheet" href="css/panels.css" />
@@ -42,11 +43,11 @@
     <link rel="stylesheet" href="css/planner-stops.css" />
     <link rel="stylesheet" href="css/planner-view.css" />
     <link rel="stylesheet" href="css/plans.css" />
-    <link rel="stylesheet" href="css/collections.css" />
-    <link rel="stylesheet" href="css/collection-tours.css" />
-    <link rel="stylesheet" href="css/collection-dialogs.css" />
+    <link rel="stylesheet" href="css/collections.css" data-screen="collection" disabled />
+    <link rel="stylesheet" href="css/collection-tours.css" data-screen="collection" disabled />
+    <link rel="stylesheet" href="css/collection-dialogs.css" data-screen="collection" disabled />
     <link rel="stylesheet" href="css/line-selection.css" />
-    <link rel="stylesheet" href="css/share.css" />
+    <link rel="stylesheet" href="css/share.css" data-screen="share" disabled />
     <link rel="stylesheet" href="css/profile.css" />
     <link rel="stylesheet" href="css/admin.css" />
     <link rel="stylesheet" href="css/photos.css" />

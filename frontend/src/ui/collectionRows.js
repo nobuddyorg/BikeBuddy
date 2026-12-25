@@ -59,7 +59,7 @@ function showRows(rows) {
   if (focusedId) focusCollectionRow(focusedId);
 }
 
-export function renderCollections() {
+export function renderCollectionRows() {
   const found = searchCollections(state.collections, state.search);
   // A button in the place of a single row would hide it for nothing.
   const shown = showsAll || found.length === FEW + 1 ? found : found.slice(0, FEW);
@@ -89,6 +89,6 @@ export function focusCollectionRow(collectionId) {
 
 export function showAllRows() {
   showsAll = true;
-  renderCollections();
+  renderCollectionRows();
   rowButtons()[FEW]?.focus({ preventScroll: true });
 }
