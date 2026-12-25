@@ -131,6 +131,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/foldText.js',
   'src/lib/format.js',
   'src/lib/gestures.js',
+  'src/lib/gpxText.js',
   'src/lib/hideHome.js',
   'src/lib/i18n.js',
   'src/lib/images.js',
@@ -144,6 +145,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/lineColours.js',
   'src/lib/lineDiscs.js',
   'src/lib/linePicking.js',
+  'src/lib/lineShape.js',
   'src/lib/lineStyle.js',
   'src/lib/localDates.js',
   'src/lib/mapData.js',
@@ -171,9 +173,13 @@ export const FRONTEND_TARGETS = [
   'src/lib/stats.js',
   'src/lib/tourDetail.js',
   'src/lib/tours.js',
+  'src/lib/trackSplit.js',
   'src/lib/trimMarks.js',
+  'src/lib/tripImport.js',
+  'src/lib/tripRides.js',
   'src/lib/upload.js',
   'src/lib/url.js',
+  'src/lib/xmlText.js',
 ];
 
 // Never lowered (CLAUDE.md, hard rules): close a gap with a test or by extracting the logic.
