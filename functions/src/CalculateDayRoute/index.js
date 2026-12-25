@@ -65,19 +65,30 @@ function wantedRoute(trip, wanted) {
 
 const routeResponse = (stored) => ({ status: 200, jsonBody: toFullRoute(stored) });
 
+/** Nothing where one more route fits. Making room reads as much as the map does, and counts as it. */
+async function refuseWithoutRoom(store, { userId, readRateLimiter, now }) {
+  if (!(await store.isFull())) return undefined;
+  const errorKey = ERROR_KEYS.collectionRateLimited;
+  const throttled = refuseOverRate(readRateLimiter, { userId, now: now(), errorKey });
+  if (throttled) return throttled;
+  return (await store.makeRoom()) ? undefined : error(409, ERROR_KEYS.collectionRouteLimit);
+}
+
 /** Makes a route and stores it, if the rider has room for one more. */
-async function answerNewRoute(store, { fingerprint, make }) {
-  if (!(await store.hasRoom())) return error(409, ERROR_KEYS.collectionRouteLimit);
+async function answerNewRoute(store, { fingerprint, make, ...rider }) {
+  const refusal = await refuseWithoutRoom(store, rider);
+  if (refusal) return refusal;
   const stored = await store.store({ fingerprint, route: await make() });
   return stored ? routeResponse(stored) : collectionNotFound();
 }
 
 /** The copy of a route the rider has already, or their own line: nothing is asked of anybody. */
-function answerKnownRoute(store, { userId, fingerprint, make, rateLimiter, now }) {
+function answerKnownRoute(store, { saveRateLimiter, ...route }) {
   const errorKey = ERROR_KEYS.collectionRateLimited;
+  const { userId, now } = route;
   return (
-    refuseOverRate(rateLimiter, { userId, now: now(), errorKey }) ??
-    answerNewRoute(store, { fingerprint, make })
+    refuseOverRate(saveRateLimiter, { userId, now: now(), errorKey }) ??
+    answerNewRoute(store, route)
   );
 }
 
@@ -96,6 +107,7 @@ async function calculateDayRoute(
     collectionRoutesContainer = db.collectionRoutesContainer,
     rateLimiter = system.routePlanRateLimiter,
     saveRateLimiter = system.collectionSaveRateLimiter,
+    readRateLimiter = system.mapLoadRateLimiter,
     planSlots = system.planSlots,
     routing = system.routing,
     now = system.currentTime,
@@ -126,15 +138,10 @@ async function calculateDayRoute(
   const stored = await store.read(fingerprint);
   if (stored) return routeResponse(stored);
   const same = await store.findSame(fingerprint);
+  const route = { userId, fingerprint, readRateLimiter, now };
   if (same || line) {
     const make = async () => (same ? dayRouteIn(same) : lineDay(line));
-    return answerKnownRoute(store, {
-      userId,
-      fingerprint,
-      make,
-      rateLimiter: saveRateLimiter,
-      now,
-    });
+    return answerKnownRoute(store, { ...route, make, saveRateLimiter });
   }
   if (!wish) return error(400, ERROR_KEYS.dayLineMissing);
   return answerFromRouting(userId, {
@@ -142,7 +149,7 @@ async function calculateDayRoute(
     rateLimiter,
     now,
     warn,
-    work: () => answerNewRoute(store, { fingerprint, make: () => planDay(wish, routing) }),
+    work: () => answerNewRoute(store, { ...route, make: () => planDay(wish, routing) }),
   });
 }
 

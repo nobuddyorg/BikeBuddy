@@ -65,6 +65,7 @@ function setUp({
   trips = [TRIP],
   capacity = 10,
   saveCapacity = 10,
+  readCapacity = 10,
   answer = oneLegPerStage,
 } = {}) {
   const collections = fakeCollectionsContainer([
@@ -78,6 +79,7 @@ function setUp({
   const planSlots = createRiderSlots(1);
   const limiterOf = (size) => createRateLimiter({ capacity: size, refillIntervalMs: 12_000 });
   const [rateLimiter, saveRateLimiter] = [limiterOf(capacity), limiterOf(saveCapacity)];
+  const readRateLimiter = limiterOf(readCapacity);
   const { collaborators } = riderStores({ users });
   const run = (body = WISH, collectionId = TRIP_ID) =>
     calculateDayRoute(
@@ -89,6 +91,7 @@ function setUp({
         collectionRoutesContainer: () => stored,
         rateLimiter,
         saveRateLimiter,
+        readRateLimiter,
         planSlots,
         routing: { findRoutes },
         now: fixedClock,
@@ -308,6 +311,22 @@ describe('POST /api/collections/{collectionId}/routes', () => {
       expect(await run()).toEqual(refusal(409, 'collectionRouteLimit'));
       expect(await run(LINE)).toEqual(refusal(409, 'collectionRouteLimit'));
       expect(findRoutes).not.toHaveBeenCalled();
+      expect(written()).toEqual([]);
+    });
+
+    it('looks for old ones no more often than the rider may read the map', async () => {
+      const { collections, run, written } = setUp({ routes: newRoutes(300), readCapacity: 1 });
+      const queries = () => collections.calls.filter(({ operation }) => operation === 'query');
+      expect(await run()).toEqual(refusal(409, 'collectionRouteLimit'));
+      expect(queries()).toHaveLength(1);
+
+      for (const body of [WISH, LINE]) {
+        expect(await run(body)).toMatchObject({
+          headers: { 'Retry-After': '12' },
+          ...refusal(429, 'collectionRateLimited'),
+        });
+      }
+      expect(queries()).toHaveLength(1);
       expect(written()).toEqual([]);
     });
 

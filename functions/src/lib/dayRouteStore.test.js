@@ -150,10 +150,11 @@ describe('the store of the routes of a trip', () => {
     expect(MAX_ROUTES_PER_USER).toBe(300);
   });
 
-  it('has room below the limit, which it only counts', async () => {
+  it('is full with 300, which it only counts', async () => {
     const { collections, container, store } = setUp({ routes: unused(299) });
 
-    expect(await store.hasRoom()).toBe(true);
+    expect(await store.isFull()).toBe(false);
+    expect(await setUp({ routes: unused(300) }).store.isFull()).toBe(true);
     expect(container.all()).toHaveLength(299);
     expect(container.calls).toHaveLength(1);
     expect(collections.calls).toEqual([]);
@@ -171,7 +172,7 @@ describe('the store of the routes of a trip', () => {
       routes: [...inUse, ...fresh, foreign, ...unused(293)],
     });
 
-    expect(await store.hasRoom()).toBe(true);
+    expect(await store.makeRoom()).toBe(true);
     expect(idsLeft()).toEqual([...inUse, ...fresh, foreign].map(({ id }) => id));
   });
 
@@ -183,7 +184,7 @@ describe('the store of the routes of a trip', () => {
       routes: [...inUse, ...unused(298)],
     });
 
-    await store.hasRoom();
+    await store.makeRoom();
 
     expect(idsLeft()).toEqual(inUse.map(({ id }) => id));
   });
@@ -191,8 +192,8 @@ describe('the store of the routes of a trip', () => {
   it('has none while all are in use or new, and one once one of them is not', async () => {
     const fresh = (count) => unused(count, { ageMs: 0 });
 
-    expect(await setUp({ routes: fresh(300) }).store.hasRoom()).toBe(false);
-    expect(await setUp({ routes: [routeOf('old'), ...fresh(300)] }).store.hasRoom()).toBe(false);
-    expect(await setUp({ routes: [routeOf('old'), ...fresh(299)] }).store.hasRoom()).toBe(true);
+    expect(await setUp({ routes: fresh(300) }).store.makeRoom()).toBe(false);
+    expect(await setUp({ routes: [routeOf('old'), ...fresh(300)] }).store.makeRoom()).toBe(false);
+    expect(await setUp({ routes: [routeOf('old'), ...fresh(299)] }).store.makeRoom()).toBe(true);
   });
 });

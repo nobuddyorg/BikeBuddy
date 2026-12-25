@@ -108,10 +108,13 @@ function tripRouteStore({
     );
   }
 
-  /** Whether one more route fits, once those that no trip names any more are gone. */
-  async function hasRoom() {
+  async function isFull() {
     const [count] = await db.queryUserItems(container, { userId, query: COUNT_QUERY });
-    if (count < MAX_ROUTES_PER_USER) return true;
+    return count >= MAX_ROUTES_PER_USER;
+  }
+
+  /** Deletes the routes no trip names any more, reading every trip; whether one more fits then. */
+  async function makeRoom() {
     const before = new Date(now().getTime() - UNUSED_ROUTE_KEPT_MS).toISOString();
     const [used, old] = await Promise.all([
       idsInUse(),
@@ -123,7 +126,7 @@ function tripRouteStore({
     ]);
     const unused = old.map(({ id }) => id).filter((id) => !used.has(id));
     await deleteRoutes(container, { userId, ids: unused });
-    return count - unused.length < MAX_ROUTES_PER_USER;
+    return !(await isFull());
   }
 
   /**
@@ -154,7 +157,7 @@ function tripRouteStore({
     return undefined;
   }
 
-  return { read, findSame, hasRoom, store };
+  return { read, findSame, isFull, makeRoom, store };
 }
 
 module.exports = {
