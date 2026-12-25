@@ -45,4 +45,5 @@ It brings everything up and opens the app at <http://localhost:4280>:
 ## Next steps
 
 - Day-to-day usage → [User guide](../how-to/user-guide.md)
+- Run your own copy on the internet → [Host your own copy](../how-to/host-your-own.md)
 - Work on the code, auth, or deploys → [Developer guide](../how-to/developer-guide.md)

@@ -13,11 +13,13 @@ export const SORT_OPTIONS = [
 ];
 export const DEFAULT_SORT = 'date-desc';
 
-// An exact name beats a prefix, a word start, a substring, then any scattered subsequence.
+// An exact name beats a prefix, a word start, a substring, every word apart, then any scattered
+// subsequence.
 const EXACT_SCORE = 1000;
 const PREFIX_SCORE = 900;
 const WORD_START_SCORE = 800;
 const SUBSTRING_SCORE = 600;
+const EVERY_WORD_SCORE = 500;
 const SUBSEQUENCE_CEILING = 400;
 // Pushes a description hit below every name hit, however weak.
 const DESCRIPTION_PENALTY = 1000;
@@ -36,10 +38,22 @@ function sorters(locale) {
   };
 }
 
+// The base letter, small, or a space for what separates the words of a file name. One UTF-16 unit
+// for each, so a position in the folded text is the same one in the original.
+const foldUnit = (unit) =>
+  unit === '_' || unit === '-' ? ' ' : unit.normalize('NFD')[0].toLowerCase();
+
+const fold = (text) => text.split('').map(foldUnit).join('');
+
+const wordsOf = (query) => fold(query).split(/\s/).filter(Boolean);
+
+const NO_MATCH = { matched: false, score: 0, indices: [] };
+const NEUTRAL_MATCH = { matched: true, score: 0, indices: [] };
+
 // Every query character in order; a miss or an empty query highlights nothing.
 export function fuzzyMatchIndices(query, text) {
-  const needle = query.trim().toLowerCase();
-  const haystack = (text || '').toLowerCase();
+  const needle = wordsOf(query).join(' ');
+  const haystack = fold(text || '');
   const indices = [];
   for (let position = 0; position < haystack.length; position++) {
     if (haystack[position] === needle[indices.length]) indices.push(position);
@@ -51,47 +65,60 @@ export function fuzzyMatchIndices(query, text) {
 function contiguousScore({ haystack, needle, start }) {
   if (haystack === needle) return EXACT_SCORE;
   if (start === 0) return PREFIX_SCORE;
-  if (haystack[start - 1] === ' ' || haystack[start - 1] === '-') return WORD_START_SCORE;
+  if (haystack[start - 1] === ' ') return WORD_START_SCORE;
   return SUBSTRING_SCORE;
 }
 
-const indexRange = (start, length) => Array.from({ length }, (_, offset) => start + offset);
+const indexRange = ({ start, length }) => Array.from({ length }, (_, offset) => start + offset);
 
-function contiguousMatch({ needle, haystack }) {
+// The query as one run, or else each of its words that is there, in any order.
+function runsOf(words, haystack) {
+  const needle = words.join(' ');
+  const sought = haystack.includes(needle) ? [needle] : words;
+  return sought
+    .map((run) => ({ start: haystack.indexOf(run), length: run.length }))
+    .filter(({ start }) => start !== -1);
+}
+
+function contiguousMatch({ words, haystack }) {
+  const needle = words.join(' ');
   const start = haystack.indexOf(needle);
-  if (start === -1) return { matched: false, score: 0, indices: [] };
-  return {
-    matched: true,
-    score: contiguousScore({ haystack, needle, start }),
-    indices: indexRange(start, needle.length),
-  };
+  const runs = runsOf(words, haystack);
+  const indices = runs.flatMap(indexRange);
+  if (start !== -1) {
+    return { matched: true, score: contiguousScore({ haystack, needle, start }), indices };
+  }
+  const matched = runs.length === words.length;
+  return { matched, score: matched ? EVERY_WORD_SCORE : 0, indices };
 }
 
 // Any contiguous run outranks a scatter, and a tight scatter outranks a sprawling one. The indices
-// are the letters that made the match, so a highlight shows what the ranking used (#774).
+// are the letters that made the match, so a highlight shows what the ranking used (#774); a miss
+// still marks the words found, as the description may hold the others.
 export function matchScore(query, text) {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return { matched: true, score: 0, indices: [] };
-  const haystack = text.toLowerCase();
-  const contiguous = contiguousMatch({ needle, haystack });
+  const words = wordsOf(query);
+  if (words.length === 0) return NEUTRAL_MATCH;
+  const contiguous = contiguousMatch({ words, haystack: fold(text) });
   if (contiguous.matched) return contiguous;
-  const { matched, indices } = fuzzyMatchIndices(needle, haystack);
-  if (!matched) return { matched: false, score: 0, indices: [] };
+  const { matched, indices } = fuzzyMatchIndices(query, text);
+  if (!matched) return contiguous;
   const span = indices[indices.length - 1] - indices[0] + 1;
   return { matched: true, score: Math.max(1, SUBSEQUENCE_CEILING - span), indices };
 }
 
-// A description is long enough to hold almost any scatter of letters, so only a substring counts.
+// A description is long enough to hold almost any scatter of letters, so only whole words count.
 export function substringMatch(query, text) {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return { matched: true, score: 0, indices: [] };
-  return contiguousMatch({ needle, haystack: text.toLowerCase() });
+  const words = wordsOf(query);
+  if (words.length === 0) return NEUTRAL_MATCH;
+  const match = contiguousMatch({ words, haystack: fold(text) });
+  return match.matched ? match : NO_MATCH;
 }
 
 function relevance({ tour, query }) {
   const byName = matchScore(query, tour.name || '');
   if (byName.matched) return [{ tour, score: byName.score }];
-  const byDescription = substringMatch(query, tour.description || '');
+  // Together with the name, which may hold some of the words.
+  const byDescription = substringMatch(query, `${tour.name || ''} ${tour.description || ''}`);
   if (!byDescription.matched) return [];
   return [{ tour, score: byDescription.score - DESCRIPTION_PENALTY }];
 }
@@ -101,17 +128,20 @@ const ELLIPSIS = '…';
 
 // The part of a description around its first hit, so a row listed for its description shows why.
 export function descriptionExcerpt(query, description) {
-  const needle = query.trim().toLowerCase();
   const text = description || '';
-  const start = needle ? text.toLowerCase().indexOf(needle) : -1;
-  if (start === -1) return { text: '', indices: [] };
+  const runs = runsOf(wordsOf(query), fold(text)).sort((a, b) => a.start - b.start);
+  if (!runs[0]?.length) return { text: '', indices: [] };
+  const [{ start, length }] = runs;
   const from = Math.max(0, start - EXCERPT_CONTEXT);
-  const to = Math.min(text.length, start + needle.length + EXCERPT_CONTEXT);
+  const to = Math.min(text.length, start + length + EXCERPT_CONTEXT);
   const prefix = from > 0 ? ELLIPSIS : '';
   const suffix = to < text.length ? ELLIPSIS : '';
   return {
     text: prefix + text.slice(from, to) + suffix,
-    indices: indexRange(prefix.length + start - from, needle.length),
+    indices: runs
+      .flatMap(indexRange)
+      .filter((index) => index < to)
+      .map((index) => prefix.length + index - from),
   };
 }
 

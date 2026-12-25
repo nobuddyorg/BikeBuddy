@@ -86,8 +86,10 @@ body {
   line-height: 1.5;
 }
 
-/* Panes scroll, the page doesn't; also stops .app-layout's margin collapsing through body. */
+/* Panes scroll, the page doesn't. */
 body {
+  /* Keeps .app-layout's margin inside: collapsed through body, it makes the page too tall. */
+  display: flow-root;
   overflow: hidden;
 }
 
@@ -463,8 +465,9 @@ body.privacy-page.i18n-loading .privacy {
   color: var(--color-primary-text);
 }
 
-/* Its links in the app: the header, the sign-in prompt, the help and the profile. */
+/* Its links in the app, and the planner's to OpenStreetMap. */
 .auth-privacy a,
+.planner-hint a,
 .help-privacy a,
 .profile-privacy-link {
   color: var(--color-primary-text);

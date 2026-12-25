@@ -101,6 +101,8 @@ staticTest.describe('a changed plan', () => {
     });
     await page.goto('/');
     await on(page).plans.do.open(ALB.name);
+    // The map zooms to the plan first, and the pin moves with it.
+    await on(page).map.do.settle();
     await on(page).planner.do.dragPin({ index: 1, dx: 40, dy: 40 });
     await expect(locators.save.name).toHaveValue(english['planner.gpxName']);
     await page.route(`**/api/v1/plans/${ALB.id}`, async (route) => {

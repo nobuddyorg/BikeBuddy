@@ -34,6 +34,8 @@ interface UploadModal {
     error: Locator;
     /** Offered once the space is used up: the instructions for a copy of one's own. */
     hostingLink: Locator;
+    /** How far the upload of a single file is. */
+    progress: Locator;
     buttons: {
       submit: Locator;
       close: Locator;
@@ -53,6 +55,7 @@ export function initUploadModal(page: Page): UploadModal {
     batchRows: page.locator('#upload-batch').getByTestId('upload-batch-row'),
     error: page.locator('#upload-error'),
     hostingLink: page.locator('#link-hosting-upload'),
+    progress: page.locator('#upload-progress'),
     buttons: {
       submit: page.locator('#btn-submit-upload'),
       close: page.locator('#btn-close-upload'),

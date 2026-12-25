@@ -49,7 +49,9 @@ The sidebar has two tabs: **Planned** holds your [saved plans](#open-change-or-f
 above the tabs work on both lists, and each tab shows how many entries it has, or how many a search leaves.
 
 - **Search**: type in the sidebar search box — fuzzy matching on the tour name, and exact
-  substrings of the description (the matching part is shown under the row).
+  substrings of the description (the matching part is shown under the row). Accents, `_`, `-`
+  and the order of the words do not matter: `rhon` finds _Rhön_, `track 0931` finds
+  _2026-05-03_track_0931_.
 - **Sort**: use the dropdown — by date, name, or length, ascending or descending. A
   plan's date is the day you last changed it.
 - **Delete several**: click **Select**, tick what should go and click **Delete**. On a
@@ -60,7 +62,7 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 ## Read the map
 
 - Each tour draws as a line showing where you rode.
-- Click a tour to focus it; **Back to all tours** restores every route on the map,
+- Click a tour in the list, or its line on the map, to focus it; **Back to all tours** restores every route on the map,
   and **Fit all tours** zooms the map out to all of them. Deleting a tour leaves
   the map where it is.
 - **Line style** (top right of the map) sets the colour, width and opacity of
@@ -172,7 +174,8 @@ the distance and rides of each year. **Longest ride** opens that tour.
 
 Toggle **Photo pins** (top right of the map, next to **In view**) to show
 geotagged photos where they were taken: the pointer of each pin marks the place.
-Photos taken at the same spot fan out so each is clickable. Default off.
+Photos taken at the same spot fan out so each is clickable. Default off. On a
+map zoomed far out there are no pins: zoom in to see them.
 
 ## Edit or delete a tour
 

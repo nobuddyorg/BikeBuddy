@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
-import type { On } from '../fixtures/planner-journeys';
+import { planRoute, type On } from '../fixtures/planner-journeys';
+import { takesEveryTap } from '../geometry';
 
 // A turned phone crosses between the phone and the desktop layout; the map goes along with it.
 
@@ -154,4 +155,17 @@ staticTest.describe('turning the phone with a tour open', () => {
       await expect(on(page).detail()).toBeHidden();
     },
   );
+});
+
+staticTest('a planner scrolled down keeps its controls in reach', async ({ on, page }) => {
+  const { buttons } = on(page).planner.locators;
+  await planRoute(page, on);
+  await on(page).planner.do.scrollWithWheel(400);
+  await expect.poll(() => on(page).main.do.scrolledBy()).toBeGreaterThan(56);
+
+  await page.setViewportSize(LANDSCAPE);
+
+  await expect.poll(() => on(page).main.do.scrolledBy()).toBe(0);
+  expect(await takesEveryTap(buttons.close)).toBe(true);
+  expect(await takesEveryTap(buttons.newPlan)).toBe(true);
 });

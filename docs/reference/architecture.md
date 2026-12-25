@@ -150,11 +150,11 @@ place; the admin's load them through `loadAdmin`.
   The stored size is recorded on the documents: `gpxBytes` on a tour, `bytes`
   (full size plus thumbnail) on each photo entry.
 - All requests of one rider together are limited to 600 in a burst, then one
-  every 3 seconds (`429 errors.requestRateLimited` with `Retry-After`), except
+  every 10 seconds (`429 errors.requestRateLimited` with `Retry-After`), except
   the admin's.
 - Reading the whole account is limited per rider: the data export to one at a
   time, 5 in a burst, then one every 10 minutes (`429 errors.exportRateLimited`),
-  and `GET /map` to 60 in a burst, then one every 10 seconds
+  and `GET /map` to 60 in a burst, then one a minute
   (`429 errors.mapRateLimited`), both with `Retry-After`.
 - Route plans are limited per rider: one at a time, and 60 in a burst, then one
   every 30 seconds. Place lookups have the same burst and pace, two at a time.

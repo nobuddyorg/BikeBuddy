@@ -54,6 +54,11 @@ function showBatchMode(isBatch) {
   setVisible(uploadBatchList, isBatch);
 }
 
+function showProgress(percent) {
+  uploadProgressBar.style.width = `${percent}%`;
+  uploadProgress.setAttribute('aria-valuenow', percent);
+}
+
 function resetUploadForm() {
   selectedFiles = [];
   batchEntries = [];
@@ -63,7 +68,7 @@ function resetUploadForm() {
   hideElement(gpxDropzoneFilename);
   hideElement(uploadProgress);
   hideUploadError();
-  uploadProgressBar.style.width = '0%';
+  showProgress(0);
   gpxDropzone.classList.remove('dragover');
   submitUploadButton.disabled = true;
 }
@@ -235,7 +240,7 @@ export async function submitUpload(event) {
   submitUploadButton.disabled = true;
   hideUploadError();
   showElement(uploadProgress);
-  uploadProgressBar.style.width = '0%';
+  showProgress(0);
 
   let created;
   try {
@@ -243,7 +248,7 @@ export async function submitUpload(event) {
       file,
       fields,
       onProgress: (percent) => {
-        if (ownsForm()) uploadProgressBar.style.width = `${percent}%`;
+        if (ownsForm()) showProgress(percent);
       },
     });
   } catch (error) {

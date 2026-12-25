@@ -102,7 +102,8 @@ function createValhallaClient({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(clientId && { 'X-Client-Id': clientId }),
+          // The operator's terms refuse a library's default User-Agent.
+          ...(clientId && { 'X-Client-Id': clientId, 'User-Agent': clientId }),
         },
         body: JSON.stringify(requestBody(request)),
         // Riders' stops go to the configured host and no other.

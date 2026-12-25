@@ -11,11 +11,11 @@ const FULL_UPLOAD_BYTES = Object.freeze({ atOnce: 2 * 1024 ** 3, perDay: 1024 **
 // For a rider under the space limit: what fills it at once, then a fifth of it a day.
 const SMALL_UPLOAD_BYTES = Object.freeze({ atOnce: 250 * 1024 ** 2, perDay: 50 * 1024 ** 2 });
 // Any request of a signed-in rider: opening the app and paging through it takes a few dozen.
-const REQUEST_LIMITS = Object.freeze({ capacity: 600, refillIntervalMs: 3 * 1000 });
+const REQUEST_LIMITS = Object.freeze({ capacity: 600, refillIntervalMs: 10 * 1000 });
 // How often a rider over it is asked for the admin role, which has no such limit.
 const ROLE_CHECK_LIMITS = Object.freeze({ capacity: 1, refillIntervalMs: 60 * 1000 });
-// An uncached map holds up the event loop: 60 page loads at once, then one every 10 seconds.
-const MAP_LOAD_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 10 * 1000 });
+// The costliest read, one for each visit: 60 at once, then one a minute.
+const MAP_LOAD_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 60 * 1000 });
 // An export reads the whole account, up to about 100 MB: 5 at once, then one every 10 minutes.
 const EXPORT_LIMITS = Object.freeze({ capacity: 5, refillIntervalMs: 10 * 60 * 1000 });
 // Every moved stop plans again: a burst of 60, then one every 30 seconds.

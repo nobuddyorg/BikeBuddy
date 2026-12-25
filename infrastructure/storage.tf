@@ -10,7 +10,7 @@ resource "azurerm_storage_account" "main" {
   tags                            = local.tags
 
   blob_properties {
-    # A deleted or overwritten blob or container stays recoverable for 14 days (restore runbook: infrastructure.md).
+    # A deleted or overwritten blob or container stays recoverable for at least 14 days (restore runbook: infrastructure.md).
     versioning_enabled = true
     delete_retention_policy {
       days = 14
@@ -34,7 +34,7 @@ resource "azurerm_storage_account" "main" {
   }
 }
 
-# Previous versions go after the same 14 days, so versioning never keeps data indefinitely.
+# Previous versions go 14 days after their upload and are then soft-deleted: a deleted blob is kept 14 to 28 days.
 resource "azurerm_storage_management_policy" "main" {
   storage_account_id = azurerm_storage_account.main.id
 

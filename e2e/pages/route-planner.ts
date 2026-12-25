@@ -89,6 +89,8 @@ interface RoutePlanner {
     stops: Locator;
     /** Tells a screen reader which stop was added. */
     stopStatus: Locator;
+    /** Leads to OpenStreetMap, whose data the routes are made of. */
+    reportMapError: Locator;
     /** What each stop is called, or its coordinates. */
     stopPlaces: Locator;
     /** The buttons of all rows that move a stop up or remove it. */
@@ -162,7 +164,8 @@ const DRAG_STEPS = 5;
 export function initRoutePlanner(page: Page): RoutePlanner {
   const root = page.locator('#planner-panel');
   const map = page.locator('#map');
-  const stops = page.locator('#planner-stops').getByTestId('planner-stop');
+  const list = page.locator('#planner-stops');
+  const stops = list.getByTestId('planner-stop');
   const roundTrip = page.locator('#planner-round-trip');
   const curvy = page.locator('#planner-curvy');
   const locators = {
@@ -198,6 +201,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     checkboxLabels: root.locator('label').filter({ has: roundTrip.or(curvy) }),
     busy: page.locator('#planner-busy'),
     error: page.locator('#planner-error'),
+    reportMapError: page.locator('#planner-report-map-error'),
     outcome: page.locator('#planner-outcome'),
     result: {
       root: page.locator('#planner-result'),
@@ -289,6 +293,8 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     dragStop: async (move: StopMove) => {
       await holdStopOver(move);
       await page.mouse.up();
+      // Until then the next click is taken for the release's own.
+      await expect(list).not.toHaveAttribute('data-click-guard');
     },
     touchDragStop: async (move: StopMove) => {
       const { start, end } = await dragPath(move);

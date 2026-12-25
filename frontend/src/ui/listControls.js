@@ -67,16 +67,19 @@ function turnPage(step) {
   state.page += step;
   renderSidebar();
   dom.listStatus.textContent = dom.tourPagerLabel.textContent;
+  dom.tourList.firstElementChild.scrollIntoView({ block: 'nearest' });
 }
 
 function setupPager() {
   dom.tourPagerPreviousButton.addEventListener('click', () => {
     turnPage(-1);
-    if (dom.tourPagerPreviousButton.disabled) dom.tourPagerNextButton.focus();
+    if (dom.tourPagerPreviousButton.disabled)
+      dom.tourPagerNextButton.focus({ preventScroll: true });
   });
   dom.tourPagerNextButton.addEventListener('click', () => {
     turnPage(1);
-    if (dom.tourPagerNextButton.disabled) dom.tourPagerPreviousButton.focus();
+    if (dom.tourPagerNextButton.disabled)
+      dom.tourPagerPreviousButton.focus({ preventScroll: true });
   });
 }
 
