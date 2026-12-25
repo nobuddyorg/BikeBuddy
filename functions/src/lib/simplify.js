@@ -32,7 +32,8 @@ function perpendicularDistanceMeters(point, { start, end }) {
 function farthestFromChord(points, { start, end }) {
   const chord = { start: points[start], end: points[end] };
   let maximumDistance = 0;
-  let index = start + 1;
+  // Where no point stands out, halving keeps 5000 equal points from being searched 5000 times.
+  let index = Math.floor((start + end) / 2);
   for (let candidate = start + 1; candidate < end; candidate++) {
     const distance = perpendicularDistanceMeters(points[candidate], chord);
     if (distance > maximumDistance) {

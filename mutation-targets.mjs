@@ -1,6 +1,7 @@
 // Feeds both Stryker's `mutate` and Vitest's per-file floor; paths relative to each package (design-decisions.md, "Mutation scope").
 
 export const FUNCTIONS_TARGETS = [
+  'src/CalculateDayRoute/index.js',
   'src/CreateCollection/index.js',
   'src/CreatePlan/index.js',
   'src/DeleteAccount/index.js',
@@ -37,6 +38,8 @@ export const FUNCTIONS_TARGETS = [
   'src/lib/collectionResponse.js',
   'src/lib/compression.js',
   'src/lib/exportDocument.js',
+  'src/lib/dayRoute.js',
+  'src/lib/dayRouteStore.js',
   'src/lib/decodeImage.js',
   'src/lib/exifTags.js',
   'src/lib/extractExif.js',
@@ -77,6 +80,7 @@ export const FUNCTIONS_TARGETS = [
   'src/lib/riderAllowance.js',
   'src/lib/riderLimits.js',
   'src/lib/riderSlots.js',
+  'src/lib/routeFingerprint.js',
   'src/lib/routeGeometry.js',
   'src/lib/routePlanning.js',
   'src/lib/routeProfile.js',
@@ -91,6 +95,8 @@ export const FUNCTIONS_TARGETS = [
   'src/lib/tourResponse.js',
   'src/lib/tourStats.js',
   'src/lib/tourTrack.js',
+  'src/lib/trip.js',
+  'src/lib/tripSchema.js',
   'src/lib/userProfile.js',
   'src/lib/userQuota.js',
   'src/lib/validation.js',

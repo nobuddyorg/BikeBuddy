@@ -4,7 +4,7 @@
 // keeps it complete and holds each unversioned alias to the same handler (#579).
 
 const { randomUUID } = require('node:crypto');
-const { SAMPLE_COLLECTION, SAMPLE_PLAN } = require('./api');
+const { SAMPLE_COLLECTION, SAMPLE_PLAN, SAMPLE_TRIP } = require('./api');
 const { FINDABLE_TEXT } = require('./geocodingStub');
 const { PLANNABLE_STOPS } = require('./routingStub');
 
@@ -12,10 +12,10 @@ const PUBLIC_ENDPOINTS = [{ method: 'GET', route: 'health' }];
 
 /**
  * `send(api, target)` makes the call as whoever `api` is, aimed at `target`'s tour, image, photo,
- * plan and collection; `planVersion` and `collectionRevision` let nothing but the caller refuse the
+ * plan, collection and trip; `planVersion` and `collectionRevision` let nothing but the caller refuse the
  * change; the admin routes, at `riderId` and the limits of `limitsRevision`.
- * Each write would change the target visibly if it got through, but for `routes/plan` and
- * `places/lookup`, which store nothing, and `admin/limits`, which all specs share.
+ * Each write would change the target visibly if it got through, but for the
+ * `routes/` ones and `places/lookup`, which store nothing, and `admin/limits`, which all specs share.
  */
 const AUTHENTICATED_ENDPOINTS = [
   { method: 'GET', route: 'tours', send: (api) => api.request('/tours') },
@@ -142,6 +142,16 @@ const AUTHENTICATED_ENDPOINTS = [
     route: 'collections/{collectionId}',
     send: (api, { collectionId }) =>
       api.request(`/collections/${collectionId}`, { method: 'DELETE' }),
+  },
+  {
+    method: 'POST',
+    route: 'collections/{collectionId}/routes',
+    // The way home: the specs that calculate a route calculate the way there.
+    send: (api, { tripId }) =>
+      api.sendJson(`/collections/${tripId}/routes`, {
+        method: 'POST',
+        body: { dayId: SAMPLE_TRIP.days[1].id },
+      }),
   },
   {
     method: 'POST',

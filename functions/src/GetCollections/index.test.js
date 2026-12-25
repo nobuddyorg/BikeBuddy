@@ -17,6 +17,7 @@ const {
   IMAGE_ID,
   collectionDocument,
 } = require('../../test/fixtures/collections');
+const { tripDocument } = require('../../test/fixtures/trips');
 
 const { cover, ...WITHOUT_COVER } = collectionDocument({
   id: 'c1',
@@ -29,12 +30,13 @@ const NEWER = collectionDocument({
   cover: { tourId: TOUR_ID, imageId: IMAGE_ID },
   updatedAt: '2026-02-01T00:00:00.000Z',
 });
-const TRIP = collectionDocument({ id: 'c3', kind: 'trip' });
+const TRIP = tripDocument({ id: 'c3', updatedAt: '2026-03-01T00:00:00.000Z' });
+const JOURNAL = collectionDocument({ id: 'c4', kind: 'journal' });
 const FOREIGN = collectionDocument({ id: 'c9', userId: 'u2' });
 
 function setUp({
   authenticate = signedInAs('u1'),
-  documents = [WITHOUT_COVER, NEWER, TRIP, FOREIGN],
+  documents = [WITHOUT_COVER, NEWER, TRIP, JOURNAL, FOREIGN],
   capacity = 10,
 } = {}) {
   const collections = fakeCollectionsContainer(documents);
@@ -55,7 +57,7 @@ function setUp({
 }
 
 describe('GET /api/collections', () => {
-  it("lists the caller's collections, the last saved first, and no kind it does not know", async () => {
+  it("lists the caller's collections and trips, the last saved first, and no kind it does not know", async () => {
     const { run } = setUp();
 
     expect(cover).toBeDefined();
@@ -63,6 +65,16 @@ describe('GET /api/collections', () => {
       status: 200,
       jsonBody: {
         collections: [
+          {
+            id: 'c3',
+            kind: 'trip',
+            name: 'Vosges and Black Forest',
+            startDate: '2027-06-03',
+            dayCount: 6,
+            tourCount: 0,
+            tourIds: [],
+            updatedAt: '2026-03-01T00:00:00.000Z',
+          },
           {
             id: 'c2',
             kind: 'collection',
@@ -85,10 +97,18 @@ describe('GET /api/collections', () => {
     });
   });
 
+  it('lists a trip without a date, too', async () => {
+    const { startDate, ...undated } = tripDocument();
+    const { run } = setUp({ documents: [undated] });
+
+    expect(startDate).toBeDefined();
+    expect((await run()).jsonBody.collections[0]).not.toHaveProperty('startDate');
+  });
+
   it("links a cover's thumbnail read-only, under the token user's own prefix", async () => {
     const { run } = setUp();
 
-    const [{ coverUrl }] = (await run()).jsonBody.collections;
+    const [, { coverUrl }] = (await run()).jsonBody.collections;
 
     expect(signedUrlParts(coverUrl)).toMatchObject({
       path: `/tour-images/u1/${TOUR_ID}/${IMAGE_ID}_thumb.jpg`,
@@ -106,7 +126,7 @@ describe('GET /api/collections', () => {
     expect(collections.calls).toHaveLength(1);
     const [{ spec, options }] = collections.calls;
     expect(options).toEqual({ partitionKey: 'u1', maxItemCount: MAX_ITEMS_PER_REQUEST });
-    expect(spec.query).not.toMatch(/texts|highlights|description|\*/);
+    expect(spec.query).not.toMatch(/texts|highlights|description|stays|c\.days[, ]|\*/);
   });
 
   it('answers an empty list for a rider without collections, touching no photo', async () => {

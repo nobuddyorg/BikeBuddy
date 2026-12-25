@@ -4,17 +4,19 @@ const { loadOwnedCollection } = require('./ownedCollection');
 const { fakeCollectionsContainer } = require('../../test/fakes/cosmosContainer');
 const { signedInAs, signedOut } = require('../../test/fakes/collaborators');
 const { collectionDocument } = require('../../test/fixtures/collections');
+const { tripDocument } = require('../../test/fixtures/trips');
 
 const COLLECTION = collectionDocument();
+const TRIP = tripDocument();
 // Stored by a later release, before an instance of this one is replaced.
-const TRIP = collectionDocument({ id: '77777777-7777-4777-8777-777777777777', kind: 'trip' });
+const JOURNAL = collectionDocument({ id: '77777777-7777-4777-8777-777777777777', kind: 'journal' });
 const FOREIGN_COLLECTION = collectionDocument({
   id: '99999999-9999-4999-8999-999999999999',
   userId: 'u2',
 });
 
 function setUp({ authenticate = signedInAs('u1') } = {}) {
-  const collections = fakeCollectionsContainer([COLLECTION, TRIP, FOREIGN_COLLECTION]);
+  const collections = fakeCollectionsContainer([COLLECTION, TRIP, JOURNAL, FOREIGN_COLLECTION]);
   const load = (collectionId) =>
     loadOwnedCollection(
       { params: { collectionId } },
@@ -36,9 +38,15 @@ describe('loadOwnedCollection', () => {
     ]);
   });
 
+  it('reads a trip as it reads a collection', async () => {
+    const { load } = setUp();
+
+    expect((await load(TRIP.id)).collection).toMatchObject(TRIP);
+  });
+
   it.each([
     ["another rider's collection", FOREIGN_COLLECTION.id],
-    ['a kind this version does not know', TRIP.id],
+    ['a kind this version does not know', JOURNAL.id],
     ['a collection that does not exist', '88888888-8888-4888-8888-888888888888'],
   ])('answers 404 for %s', async (_title, collectionId) => {
     const { load } = setUp();

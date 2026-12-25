@@ -18,13 +18,13 @@ function applyPatch(document, { op, path, value }) {
   document[field] = value;
 }
 
-// SELECT <* | c.a, ARRAY_LENGTH(c.b) AS n, ARRAY(SELECT VALUE i.x FROM i IN c.b) AS n, ...> FROM c
-// [WHERE c.x = @x [AND IS_DEFINED(c.y) | AND ARRAY_CONTAINS(@ids, c.id) ...]]
+// SELECT VALUE COUNT(1) FROM c WHERE ... | SELECT [TOP n] <* | c.a, ARRAY_LENGTH(c.b) AS n, ARRAY(SELECT VALUE i.x FROM i IN c.b) AS n, ...> FROM c
+// [WHERE c.x = @x [AND c.y < @y | AND IS_DEFINED(c.y) | AND ARRAY_CONTAINS(@ids, c.id) ...]]
 // [ORDER BY c.y [ASC|DESC]] [OFFSET @offset LIMIT @limit]
 const VALUES_OF_ITEMS = String.raw`ARRAY\(SELECT VALUE i\.\w+ FROM i IN c\.\w+\) AS \w+`;
 const FIELD = String.raw`(?:c\.\w+|ARRAY_LENGTH\(c\.\w+\) AS \w+|${VALUES_OF_ITEMS})`;
 const QUERY_PATTERN = new RegExp(
-  String.raw`^SELECT (?<fields>\*|${FIELD}(?:, ${FIELD})*) FROM c(?: WHERE (?<where>.+?))?` +
+  String.raw`^SELECT (?:TOP (?<top>\d+) )?(?<fields>\*|VALUE COUNT\(1\)|${FIELD}(?:, ${FIELD})*) FROM c(?: WHERE (?<where>.+?))?` +
     String.raw`(?: ORDER BY c\.(?<orderBy>\w+)(?: (?<direction>ASC|DESC))?)?` +
     String.raw`(?: OFFSET (?<offset>@\w+) LIMIT (?<limit>@\w+))?$`,
 );
@@ -34,6 +34,8 @@ function conditionOf(condition, valueOf) {
   if (defined) return (document) => defined[1] in document;
   const contains = /^ARRAY_CONTAINS\((@\w+), c\.(\w+)\)$/.exec(condition);
   if (contains) return (document) => valueOf(contains[1]).includes(document[contains[2]]);
+  const below = /^c\.(\w+) < (@\w+)$/.exec(condition);
+  if (below) return (document) => document[below[1]] < valueOf(below[2]);
   const [, field, parameter] = /^c\.(\w+) = (@\w+)$/.exec(condition);
   return (document) => document[field] === valueOf(parameter);
 }
@@ -65,7 +67,7 @@ function projectionOf(field) {
 function runQuery(documents, { query, parameters = [] }) {
   const match = QUERY_PATTERN.exec(query.replace(/\s+/g, ' ').trim());
   if (!match) throw new Error(`fake Cosmos: unsupported query ${query}`);
-  const { fields, where, orderBy, direction, offset, limit } = match.groups;
+  const { top, fields, where, orderBy, direction, offset, limit } = match.groups;
   const valueOf = (name) => parameters.find((parameter) => parameter.name === name).value;
   const conditions = (where ? where.split(' AND ') : []).map((condition) =>
     conditionOf(condition, valueOf),
@@ -80,6 +82,8 @@ function runQuery(documents, { query, parameters = [] }) {
     selected.splice(0, valueOf(offset));
     selected.splice(valueOf(limit));
   }
+  if (fields === 'VALUE COUNT(1)') return [selected.length];
+  if (top) selected.splice(Number(top));
   if (fields === '*') return selected;
   const projections = fields.split(/, (?=c\.|ARRAY)/).map(projectionOf);
   return selected.map((document) =>

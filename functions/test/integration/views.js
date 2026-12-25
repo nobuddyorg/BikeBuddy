@@ -49,24 +49,27 @@ const coverUrlsOf = ({ collections }) =>
 
 const statusOf = async (url) => (await fetch(url)).status;
 
-/** What the owner sees of one tour, plan, collection and their account; whether the blobs read. */
-async function ownerView(api, { tourId, planId, collectionId }) {
-  const [tour, tours, plan, plans, collection, collections, profile, exported] = await Promise.all([
-    api.readJson(`/tours/${tourId}`),
-    api.readJson('/tours'),
-    api.readJson(`/plans/${planId}`),
-    api.readJson('/plans'),
-    api.readJson(`/collections/${collectionId}`),
-    api.readJson('/collections'),
-    api.readJson('/me'),
-    api.readJson('/me/export'),
-  ]);
+/** What the owner sees of one tour, plan, collection, trip and their account; whether the blobs read. */
+async function ownerView(api, { tourId, planId, collectionId, tripId }) {
+  const [tour, tours, plan, plans, collection, trip, collections, profile, exported] =
+    await Promise.all([
+      api.readJson(`/tours/${tourId}`),
+      api.readJson('/tours'),
+      api.readJson(`/plans/${planId}`),
+      api.readJson('/plans'),
+      api.readJson(`/collections/${collectionId}`),
+      api.readJson(`/collections/${tripId}`),
+      api.readJson('/collections'),
+      api.readJson('/me'),
+      api.readJson('/me/export'),
+    ]);
   return {
     tour: withoutSignedUrls(tour),
     tours,
     plan,
     plans,
     collection: { ...collection, highlights: collectionUrlsOf(collection).map(blobNameOf) },
+    trip,
     collections: collections.collections.map(({ coverUrl, ...row }) => ({
       ...row,
       cover: coverUrl ? blobNameOf(coverUrl) : '',
@@ -75,6 +78,7 @@ async function ownerView(api, { tourId, planId, collectionId }) {
     exportedTours: exported.tours.map(withoutSignedUrls),
     exportedPlans: exported.plans,
     exportedCollections: exported.collections,
+    exportedRoutes: exported.collectionRoutes,
     blobStatuses: await Promise.all(signedUrlsOf(tour).map(statusOf)),
   };
 }
