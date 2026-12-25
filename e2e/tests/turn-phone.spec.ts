@@ -121,6 +121,23 @@ staticTest.describe('turning the phone with a tour open', () => {
     await expect(on(page).detail()).toBeHidden();
   });
 
+  staticTest('Back closes a dialog before the map behind it', async ({ on, page }) => {
+    const { mapExpand } = on(page).main.locators.buttons;
+    await page.setViewportSize(LANDSCAPE);
+    await mapExpand.click();
+    await on(page).main.do.openHelp();
+    await page.setViewportSize(PORTRAIT);
+    await expect(mapExpand).toHaveAccessibleName('Close map');
+
+    await page.goBack();
+    await expect(on(page).modal.help()).toBeHidden();
+    await expect(mapExpand).toHaveAccessibleName('Close map');
+
+    await page.goBack();
+    await expect(mapExpand).toHaveAccessibleName('Expand map');
+    await expect(on(page).detail()).toBeVisible();
+  });
+
   staticTest(
     'one Back closes the map, however often the phone was turned',
     async ({ on, page }) => {

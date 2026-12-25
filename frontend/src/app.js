@@ -72,6 +72,7 @@ import {
   trapFocus,
   wireModalClose,
   currentOpenModal,
+  openModalCount,
   wireDropzone,
 } from './ui/modal.js';
 import { cancelConfirm } from './ui/confirm.js';
@@ -204,10 +205,12 @@ function wireMapExpand() {
   const closeMobileMap = () => {
     if (isMapExpanded()) dom.mapExpandButton.click();
   };
-  // A turned phone changes what the button does, and may only now owe the map its Back step.
+  // A turned phone changes what the button does, and may only now owe the map its Back step, which
+  // comes after those of the dialogs in front of it.
   whenLayoutChanges(() => {
     describeMapExpandButton();
-    if (isPhoneMapOpen() && !openLayers().includes(closeMobileMap)) pushLayer(closeMobileMap);
+    if (!isPhoneMapOpen() || openLayers().includes(closeMobileMap)) return;
+    pushLayer(closeMobileMap, { below: openModalCount() });
   });
   dom.mobileMapButton.addEventListener('click', () => {
     dom.mapExpandButton.click();

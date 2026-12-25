@@ -57,9 +57,10 @@ export function syncUrl() {
   history.replaceState(history.state, '', currentUrl());
 }
 
-// Back pops the entry and runs `close` once; the open path must never call it itself.
-export function pushLayer(close) {
-  layerStack.push(close);
+// Back pops the entry and runs `close` once; the open path must never call it itself. `below` is
+// how many open layers stay on top of it.
+export function pushLayer(close, { below = 0 } = {}) {
+  layerStack.splice(layerStack.length - below, 0, close);
   matchEntriesToLayers();
 }
 

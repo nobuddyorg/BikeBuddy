@@ -278,7 +278,8 @@ which the number of tours per rider bounds.
   `/api/v1/map` only when the map is opened, or when the page grows into the
   desktop layout (#580). Turning a phone can cross between the two layouts: an
   open tour then takes the map along, in or out of its panel, and is fitted
-  again. An enlarged map stays enlarged, and in the phone layout Back closes it.
+  again. An enlarged map stays enlarged, and in the phone layout Back closes it,
+  after any dialog in front of it.
   While planning, the map stays with the planner.
 - The language is saved in the browser and applied before anything loads. A
   saved account language that differs reloads the page once on a new device;
