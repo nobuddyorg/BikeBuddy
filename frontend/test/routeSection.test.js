@@ -50,8 +50,28 @@ describe('insertionIndex', () => {
 
   it('counts a stop where the ride reaches it, not where the line passed it before', () => {
     // Out and back on one road, with a stop on the way back.
-    const line = [START, { x: 50, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 30 }, { x: 52, y: 1 }];
-    const stops = [START, { x: 100, y: 0 }, { x: 51, y: 0 }];
-    expect(indexAt(100, 15, { line, stops })).toBe(2);
+    const line = [
+      START,
+      { x: 50, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 30 },
+      { x: 50, y: 30 },
+      { x: 50, y: 2 },
+      { x: 50, y: -60 },
+    ];
+    const stops = [START, { x: 100, y: 0 }, { x: 50, y: 0 }, { x: 50, y: -60 }];
+    expect(indexAt(75, 30, { line, stops })).toBe(2);
+    expect(indexAt(50, -40, { line, stops })).toBe(3);
+  });
+
+  it('finds the section wherever the line lies on the map', () => {
+    const line = [
+      { x: 300, y: 200 },
+      { x: 340, y: 260 },
+      { x: 400, y: 240 },
+    ];
+    expect(indexAt(320, 230, { line, stops: line })).toBe(1);
+    expect(indexAt(370, 250, { line, stops: line })).toBe(2);
+    expect(indexAt(320, 250, { line, stops: line })).toBe(3);
   });
 });
