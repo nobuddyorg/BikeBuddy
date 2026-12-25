@@ -62,6 +62,7 @@ Locators live only in the page objects: element ids for singletons
 (`#btn-upload`), `data-testid` for repeated rows, tiles and pins, and role
 locators only for Leaflet's own controls. The app exposes state for waiting on:
 `#map[data-tiles]`, `#map[data-zoom]`, `#map[data-zooming]`,
+`#map[data-lines]` and `#map[data-selected-line]` (the lines of a collection),
 `#sidebar[data-click-guard]` and `aria-current` on the open row. No spec
 sleeps; the one timed input is the long-press hold (the app's 500 ms plus a
 stated margin). Every test fails on a `pageerror` or `console.error` unless it

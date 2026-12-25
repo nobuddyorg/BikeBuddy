@@ -1,14 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import {
   boxAround,
+  chooserCorner,
   chooserEntries,
   isNearBox,
   linesNear,
-  pickableLine,
+  sectionsOf,
 } from '../src/lib/linePicking.js';
 
-const line = (id, ...parts) =>
-  pickableLine({ id, parts: parts.map((part) => part.map(([x, y]) => ({ x, y }))) });
+const line = (id, ...parts) => ({
+  id,
+  sections: parts.flatMap((part) => sectionsOf(part.map(([x, y]) => ({ x, y })))),
+});
 const levelLine = (id, y) =>
   line(id, [
     [0, y],
@@ -70,6 +73,22 @@ describe('linesNear', () => {
 
   it('is the nearest alone when the others are clearly farther', () => {
     expect(idsNear([levelLine('far', 7), levelLine('near', 1)])).toEqual(['near']);
+  });
+
+  // On the map the lines count in units of the whole world, and a zoom only changes the scale.
+  it('measures in pixels whatever the lines count in', () => {
+    const near = (reachPx) =>
+      linesNear({
+        lines: [levelLine('first', 0.5), levelLine('second', 0.9), levelLine('third', 1.1)],
+        point: { x: 50, y: 0 },
+        reachPx,
+        pxPerUnit: 8,
+      });
+    expect(near(4)).toEqual([{ id: 'first', distancePx: 4 }]);
+    expect(near(3.9)).toEqual([]);
+    expect(near(20).map(({ id }) => id)).toEqual(['first', 'second']);
+    const farOut = { lines: [levelLine('a', 10)], point: { x: 50, y: 0 }, pxPerUnit: 0.5 };
+    expect(linesNear({ ...farOut, reachPx: 6 })).toEqual([{ id: 'a', distancePx: 5 }]);
   });
 
   it('leaves a break between two parts empty', () => {
@@ -174,5 +193,39 @@ describe('chooserEntries', () => {
       shown: hits.slice(0, 2),
       moreCount: 0,
     });
+  });
+});
+
+describe('chooserCorner', () => {
+  const size = { width: 200, height: 100 };
+  const frame = { width: 400, height: 300 };
+  const cornerAt = (x, y) => chooserCorner({ at: { x, y }, size, frame });
+
+  it('is below the finger, centred on it', () => {
+    expect(cornerAt(200, 50)).toEqual({ x: 100, y: 64 });
+    expect(cornerAt(200, 178)).toEqual({ x: 100, y: 192 });
+  });
+
+  it('is above the finger where there is no room below', () => {
+    expect(cornerAt(200, 179)).toEqual({ x: 100, y: 65 });
+  });
+
+  it('keeps clear of every edge', () => {
+    expect(cornerAt(0, 50).x).toBe(8);
+    expect(cornerAt(400, 50).x).toBe(192);
+  });
+
+  it('lies over the finger where neither side has room', () => {
+    const low = (height, y) =>
+      chooserCorner({ at: { x: 200, y }, size, frame: { width: 400, height } }).y;
+    expect(low(200, 100)).toBe(92);
+    // One pixel more above the finger, and it fits there.
+    expect([low(200, 121), low(200, 122)]).toEqual([92, 8]);
+  });
+
+  it('starts at the edge where it is larger than the map', () => {
+    expect(
+      chooserCorner({ at: { x: 50, y: 40 }, size, frame: { width: 150, height: 80 } }),
+    ).toEqual({ x: 8, y: 8 });
   });
 });

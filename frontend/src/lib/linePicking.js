@@ -32,21 +32,19 @@ export const isNearBox = ({ box, point, reach }) =>
   point.y >= box.minY - reach &&
   point.y <= box.maxY + reach;
 
-/** Each starts with the point the one before ends with. @param {Point[]} part @returns {Section[]} */
-const sectionsOf = (part) =>
+/**
+ * A part of a line made ready for linesNear, once for as long as it stays the same. Each section
+ * starts with the point the one before ends with.
+ *
+ * @param {Point[]} part
+ * @returns {Section[]}
+ */
+export const sectionsOf = (part) =>
   Array.from({ length: Math.ceil((part.length - 1) / SECTION_LENGTH) }, (_, index) => {
     const start = index * SECTION_LENGTH;
     const points = part.slice(start, start + SECTION_LENGTH + 1);
     return { points, box: boxAround(points) };
   });
-
-/**
- * A line made ready for linesNear, once for each time it is drawn. Between two parts nothing was
- * ridden, so no line leads there.
- *
- * @param {{ id: string, parts: Point[][] }} line in screen pixels
- */
-export const pickableLine = ({ id, parts }) => ({ id, sections: parts.flatMap(sectionsOf) });
 
 /** @param {Point} point @param {Section[]} sections */
 const distanceToSections = (point, sections) =>
@@ -60,15 +58,18 @@ const distanceToSections = (point, sections) =>
  * The lines a tap may mean, nearest first: the nearest one in reach, and those that lie over it or
  * right beside it.
  *
- * @param {{ lines: ReturnType<typeof pickableLine>[], point: Point, reachPx: number }} tap
+ * @param {{
+ *   lines: { id: string, sections: Section[] }[], point: Point, reachPx: number, pxPerUnit?: number,
+ * }} tap `pxPerUnit` is how many pixels on the screen a step of 1 in `lines` and `point` makes
  * @returns {Hit[]}
  */
-export function linesNear({ lines, point, reachPx }) {
-  const isNear = (/** @type {Section} */ { box }) => isNearBox({ box, point, reach: reachPx });
+export function linesNear({ lines, point, reachPx, pxPerUnit = 1 }) {
+  const reach = reachPx / pxPerUnit;
+  const isNear = (/** @type {Section} */ { box }) => isNearBox({ box, point, reach });
   const hits = lines
     .map(({ id, sections }) => ({
       id,
-      distancePx: distanceToSections(point, sections.filter(isNear)),
+      distancePx: pxPerUnit * distanceToSections(point, sections.filter(isNear)),
     }))
     .filter(({ distancePx }) => distancePx <= reachPx)
     .sort((one, other) => one.distancePx - other.distancePx);
@@ -80,3 +81,28 @@ export const chooserEntries = ({ hits, most = 6 }) => ({
   shown: hits.slice(0, most),
   moreCount: Math.max(0, hits.length - most),
 });
+
+const CHOOSER_GAP_PX = 14;
+const EDGE_MARGIN_PX = 8;
+
+/** As near to the wanted place as the frame leaves room for. */
+const within = (/** @type {{ wanted: number, size: number, frame: number }} */ along) =>
+  Math.max(EDGE_MARGIN_PX, Math.min(along.wanted, along.frame - along.size - EDGE_MARGIN_PX));
+
+/**
+ * Where the corner of the chooser goes: below the finger, above it where there is no room, and over
+ * it only where neither fits.
+ *
+ * @param {{ at: Point, size: { width: number, height: number }, frame: { width: number, height: number } }} chooser
+ * @returns {Point}
+ */
+export function chooserCorner({ at, size, frame }) {
+  const below = at.y + CHOOSER_GAP_PX;
+  const above = at.y - CHOOSER_GAP_PX - size.height;
+  const fitsBelow = below + size.height + EDGE_MARGIN_PX <= frame.height;
+  const wanted = !fitsBelow && above >= EDGE_MARGIN_PX ? above : below;
+  return {
+    x: within({ wanted: at.x - size.width / 2, size: size.width, frame: frame.width }),
+    y: within({ wanted, size: size.height, frame: frame.height }),
+  };
+}

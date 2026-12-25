@@ -1,1 +1,156 @@
 /* Numbers on the lines of a collection, and the chooser where several lines meet. */
+
+/* Its middle is the place on the line; Leaflet gives the marker around it no size. */
+.line-disc-marker .line-disc {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+/* Also in a list: the number and the colour are what tells one line from the others. */
+.line-disc {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 13px;
+  background: var(--line-colour);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.line-disc-marker .line-disc {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* Turned inside out, not faded: the number stays as readable as before. */
+.line-disc-marker.dimmed .line-disc {
+  border-color: var(--line-colour);
+  background: #fff;
+  color: var(--line-colour);
+}
+
+.line-disc-marker.selected .line-disc {
+  scale: 1.25;
+}
+
+/* A forced palette takes the colours away, and leaves the number and its edge. */
+@media (forced-colors: active) {
+  .line-disc {
+    border-color: CanvasText;
+  }
+
+  .line-disc-marker.selected .line-disc {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
+/* Like a skip link, there only for the keyboard: a finger taps the line itself. */
+.lines-here-btn {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  z-index: 1001;
+  max-width: calc(100% - 32px);
+  translate: -50% 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.lines-here-btn:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .lines-here-btn {
+    min-height: 44px;
+  }
+}
+
+/* Over the map's toolbar (1001), below the navbar (1100). */
+.line-chooser {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1002;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px);
+  padding: 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.line-chooser-title {
+  padding: 6px 10px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.line-chooser-list {
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.line-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.line-choice:hover {
+  background: var(--color-surface-2);
+}
+
+.line-choice:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.line-choice-texts {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.line-choice-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line-choice-meta {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.line-chooser .btn {
+  flex: none;
+  margin-top: 6px;
+}
