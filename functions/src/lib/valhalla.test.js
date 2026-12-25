@@ -29,6 +29,7 @@ const MOTORWAY = {
   highway: true,
 };
 const ARRIVAL = { points: [[50.2, 8.55]], length: 0, time: 0 };
+const PLAIN = { motorway: false, toll: false, ferry: false, timeRestricted: false, heights: [] };
 const TRIP = { legs: [valhallaLeg([ONTO_THE_MOTORWAY, MOTORWAY, ARRIVAL])] };
 
 const answering =
@@ -118,6 +119,17 @@ describe('the request to Valhalla', () => {
     expect(sent().body).not.toHaveProperty('alternates');
   });
 
+  it('leaves out what the rider avoids, and asks for heights every 100 m when told to', async () => {
+    const { findRoutes, sent } = setUp();
+
+    await findRoutes({ ...REQUEST, avoid: [RHINE], heights: true });
+    expect(sent().body).toMatchObject({ exclude_locations: [RHINE], elevation_interval: 100 });
+
+    await findRoutes({ ...REQUEST, avoid: [], heights: false });
+    expect(sent().body).not.toHaveProperty('exclude_locations');
+    expect(sent().body).not.toHaveProperty('elevation_interval');
+  });
+
   it('names the app in X-Client-Id and User-Agent only when one is configured', async () => {
     const named = setUp({ clientId: 'bikebuddy' });
     const unnamed = setUp({ clientId: '' });
@@ -141,13 +153,63 @@ describe('the answer from Valhalla', () => {
       [
         {
           stretches: [
-            { motorway: false, km: 1.3, seconds: 120, points: ONTO_THE_MOTORWAY.points },
-            { motorway: true, km: 12.5, seconds: 400, points: MOTORWAY.points },
-            { motorway: false, km: 0, seconds: 0, points: ARRIVAL.points },
+            { ...PLAIN, km: 1.3, seconds: 120, points: ONTO_THE_MOTORWAY.points },
+            { ...PLAIN, motorway: true, km: 12.5, seconds: 400, points: MOTORWAY.points },
+            { ...PLAIN, km: 0, seconds: 0, points: ARRIVAL.points },
           ],
         },
       ],
     ]);
+  });
+
+  const answerOf = async (leg) => {
+    const { findRoutes } = setUp({ respond: answering({ trip: { legs: [leg] } }) });
+    const [[{ stretches }]] = await findRoutes(REQUEST);
+    return stretches;
+  };
+
+  it.each([
+    ['toll', 'toll'],
+    ['ferry', 'ferry'],
+    ['has_time_restrictions', 'timeRestricted'],
+  ])('knows the maneuvers with %s', async (flag, fact) => {
+    const stretches = await answerOf(
+      valhallaLeg([ONTO_THE_MOTORWAY, { ...MOTORWAY, [flag]: true }, ARRIVAL]),
+    );
+
+    expect(stretches.map((stretch) => stretch[fact])).toEqual([false, true, false]);
+  });
+
+  // 1.35 km: a height every 100 m from 0 to 1.3 km, and the last one at the end.
+  const SHORT_LEG = valhallaLeg([
+    { ...ONTO_THE_MOTORWAY, length: 0.1 },
+    { ...MOTORWAY, length: 1.25 },
+    ARRIVAL,
+  ]);
+  const ELEVATIONS = Array.from({ length: 15 }, (_, index) => 100 + index);
+
+  it('gives each height once, to the maneuver it lies on, counted from its start', async () => {
+    const [street, motorway, arrival] = await answerOf({ ...SHORT_LEG, elevation: ELEVATIONS });
+
+    expect(street.heights).toEqual([
+      { km: 0, elevation: 100 },
+      { km: 0.1, elevation: 101 },
+    ]);
+    expect(motorway.heights).toHaveLength(13);
+    expect(motorway.heights[0].km).toBeCloseTo(0.1, 6);
+    expect(motorway.heights[0].elevation).toBe(102);
+    expect(motorway.heights.at(-1).km).toBeCloseTo(1.25, 6);
+    expect(motorway.heights.at(-1).elevation).toBe(114);
+    expect(arrival.heights).toEqual([]);
+  });
+
+  it('leaves out heights the server does not know or no road has', async () => {
+    const elevation = [-500, -499, 9000, 32768];
+
+    const [street, motorway] = await answerOf({ ...SHORT_LEG, elevation });
+
+    expect(street.heights).toEqual([{ km: 0.1, elevation: -499 }]);
+    expect(motorway.heights.map((height) => height.elevation)).toEqual([9000]);
   });
 
   it('lists the alternatives after the best route', async () => {

@@ -71,6 +71,15 @@ const AUTHENTICATED_ENDPOINTS = [
         body: { stops: PLANNABLE_STOPS, motorwayKm: 0, curvy: false, roundTrip: false },
       }),
   },
+  {
+    method: 'POST',
+    route: 'routes/alternatives',
+    send: (api) =>
+      api.sendJson('/routes/alternatives', {
+        method: 'POST',
+        body: { from: PLANNABLE_STOPS[0], to: PLANNABLE_STOPS[1], motorways: false },
+      }),
+  },
   { method: 'GET', route: 'plans', send: (api) => api.request('/plans') },
   {
     method: 'POST',

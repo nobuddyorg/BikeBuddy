@@ -77,3 +77,28 @@ describe('POST /api/routes/plan', () => {
     expect(await response.json()).toEqual({ error: 'errors.routingUnavailable' });
   });
 });
+
+describe('POST /api/routes/alternatives', () => {
+  const [from, to] = PLANNABLE_STOPS;
+  const findRoads = (body) => rider.api.sendJson('/routes/alternatives', { method: 'POST', body });
+
+  it('answers with the best road and another one between two places', async () => {
+    const response = await findRoads({ from, to, motorways: false });
+
+    expect(response.status).toBe(200);
+    const { alternatives } = await response.json();
+    expect(alternatives).toHaveLength(2);
+    for (const road of alternatives) {
+      expect(Object.keys(road).sort()).toEqual(['distanceKm', 'durationSeconds', 'points']);
+      expect(road.distanceKm).toBeCloseTo(PLANNED_KM, 1);
+    }
+    expect(alternatives[0].points).not.toEqual(alternatives[1].points);
+  });
+
+  it('answers 400 for a body with anything else in it', async () => {
+    const response = await findRoads({ from, to, motorways: false, name: 'Home' });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'errors.routeInvalid' });
+  });
+});

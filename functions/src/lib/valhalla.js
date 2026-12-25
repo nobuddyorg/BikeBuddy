@@ -14,6 +14,11 @@ const MAX_QUEUE_MS = 10000;
 const ALTERNATIVES = 2;
 // The direction of travel picks the right carriageway where a route is continued on a motorway.
 const HEADING_TOLERANCE_DEGREES = 45;
+// Fine enough for a pass; a leg names its heights at every such step and at its end.
+const HEIGHT_INTERVAL_METERS = 100;
+// Valhalla's "unknown", and more than any road reaches.
+const NO_HEIGHT_METERS = -500;
+const MAX_HEIGHT_METERS = 9000;
 
 /** No road route connects the stops, or a stop is nowhere near a road. */
 class NoRouteError extends Error {}
@@ -27,7 +32,8 @@ const toLocation = ({ lat, lon, heading }) => ({
   ...(heading !== undefined && { heading, heading_tolerance: HEADING_TOLERANCE_DEGREES }),
 });
 
-function requestBody({ stops, motorways, alternatives }) {
+/** @param {import('./planRoute').RouteRequest} request */
+function requestBody({ stops, motorways, alternatives, avoid = [], heights = false }) {
   return {
     locations: stops.map(toLocation),
     costing: 'motorcycle',
@@ -35,19 +41,51 @@ function requestBody({ stops, motorways, alternatives }) {
     directions_type: 'maneuvers',
     // Valhalla offers alternatives between two locations only.
     ...(alternatives && stops.length === 2 && { alternates: ALTERNATIVES }),
+    ...(avoid.length > 0 && { exclude_locations: avoid.map(toLocation) }),
+    ...(heights && { elevation_interval: HEIGHT_INTERVAL_METERS }),
   };
 }
 
+const isKnownHeight = ({ elevation }) =>
+  elevation > NO_HEIGHT_METERS && elevation <= MAX_HEIGHT_METERS;
+
+/**
+ * @param {number[]} elevations at every interval of a leg, and the last one at its end
+ * @param {number} lengthKm
+ */
+const heightsAlong = (elevations, lengthKm) =>
+  elevations
+    .map((elevation, index) => ({
+      km: Math.min((index * HEIGHT_INTERVAL_METERS) / 1000, lengthKm),
+      elevation,
+    }))
+    .filter(isKnownHeight);
+
 /** @returns {import('./motorwayAllowance').Leg} */
-function toLeg({ shape, maneuvers }) {
+function toLeg({ shape, maneuvers, elevation }) {
   const points = decodePolyline(shape);
+  const lengthKm = maneuvers.reduce((sum, { length }) => sum + length, 0);
+  // Absent unless asked for, which then counts as one unknown height.
+  let heights = heightsAlong([elevation].flat(), lengthKm);
+  let startKm = 0;
   return {
-    stretches: maneuvers.map((maneuver) => ({
-      motorway: maneuver.highway === true,
-      km: maneuver.length,
-      seconds: maneuver.time,
-      points: points.slice(maneuver.begin_shape_index, maneuver.end_shape_index + 1),
-    })),
+    stretches: maneuvers.map((maneuver) => {
+      const endKm = startKm + maneuver.length;
+      const own = heights.filter(({ km }) => km <= endKm);
+      const stretch = {
+        motorway: maneuver.highway === true,
+        toll: maneuver.toll === true,
+        ferry: maneuver.ferry === true,
+        timeRestricted: maneuver.has_time_restrictions === true,
+        km: maneuver.length,
+        seconds: maneuver.time,
+        points: points.slice(maneuver.begin_shape_index, maneuver.end_shape_index + 1),
+        heights: own.map((height) => ({ ...height, km: height.km - startKm })),
+      };
+      heights = heights.slice(own.length);
+      startKm = endKm;
+      return stretch;
+    }),
   };
 }
 
