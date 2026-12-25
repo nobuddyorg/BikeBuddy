@@ -5,6 +5,11 @@ interface LineChooser {
   (): Locator;
   /** The line of the tour with this name. */
   line(name: string): Locator;
+  /** High-level interactions. */
+  do: {
+    choose(name: string): Promise<void>;
+    showAll(): Promise<void>;
+  };
   /** Raw locators. */
   locators: {
     title: Locator;
@@ -24,5 +29,9 @@ export function initLineChooser(page: Page): LineChooser {
     openAtCentre: page.locator('#btn-lines-here'),
   };
   const line = (name: string) => locators.lines.filter({ hasText: name });
-  return Object.assign(() => root, { line, locators });
+  const interactions = {
+    choose: async (name: string) => line(name).click(),
+    showAll: async () => locators.showAll.click(),
+  };
+  return Object.assign(() => root, { line, locators, do: interactions });
 }

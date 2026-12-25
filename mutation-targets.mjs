@@ -124,6 +124,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/images.js',
   'src/lib/layout.js',
   'src/lib/lineColours.js',
+  'src/lib/lineDiscs.js',
   'src/lib/linePicking.js',
   'src/lib/lineStyle.js',
   'src/lib/mapData.js',

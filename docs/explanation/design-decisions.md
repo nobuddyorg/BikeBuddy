@@ -356,13 +356,32 @@ which the number of tours per rider bounds.
 - Routes draw on one canvas, not an SVG path per tour that is
   re-projected on every zoom. Pin thumbnails load lazily, and pins are grouped
   on a grid, so a zoom compares each pin only with its neighbours (#580).
-- A tap on a line, or up to 10 px beside it, opens its tour. Leaflet looks for
-  the line under the pointer at most every 32 ms: with 400 tours at the map's
-  budget of 100,000 points a pointer move costs 0.3 to 0.9 ms instead of 0.2,
-  2 to 7 instead of 1 to 1.5 with the CPU slowed six times. It reports the topmost
-  line; the tap takes the nearest, as rides from one home run close together. It
-  waits 0.3 s for a second tap, as a double tap on a line still only zooms.
+- A tap on a line opens its tour, with a mouse up to 6 px beside the line and
+  with a finger up to 20: 8 and 22 px from the middle of a line of the usual
+  width. The nearest line is meant, unless another lies less than 4 px farther
+  off, as rides from one home share their roads: then a small list at the finger
+  asks which one. A pin, or a number on a line, comes before every line. A tap
+  waits 0.3 s for a second one, as a double tap on a line still only zooms.
   While planning, no other tour's line is drawn, so a tap there adds a stop.
+- The app looks for these lines itself (`frontend/src/lib/linePicking.js`):
+  Leaflet reports only the topmost. It keeps every line in units that no zoom
+  changes, cut into sections of 50 points with a box around each. With 200 lines
+  of together 100,000 points crowded around the finger, finding them took 1 ms,
+  3 to 4 with the CPU slowed four times. The first tap after the points arrive
+  also converts them: about 21 ms, and 70 to 100 slowed, once and on top of the
+  0.3 s. Leaflet still turns the cursor into a hand, and looks under the pointer
+  at most every 32 ms.
+- Lines on a canvas cannot take the focus. For the keyboard the list has every
+  line, and in front of the map stands "Lines at the map centre", there only
+  while it has the focus; a cross marks the place.
+- Where every line has its own colour, it also has a number and a white edge,
+  since a colour alone tells some riders nothing. A selected line is drawn wider
+  and the others pale; their numbers turn white instead, and stay readable. A
+  number moves along its line where it would hide another. Selecting in the list
+  moves the map only if the line is not fully in view, and never closer; a tap on
+  the line itself never moves it. With 200 such lines of 500 points a zoom step
+  takes about twice as long as on the map of all tours, which draws no edges.
+- "Reduce motion" makes the map jump to a tour or a line instead of flying there.
 - Search folds each character to one other (accents to the base letter, `_` and
   `-` to a space), so a highlight needs no map of positions. That leaves out ß
   and ae/oe/ue, which change the length. A query matches as one run or by all of

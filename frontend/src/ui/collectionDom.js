@@ -31,7 +31,9 @@ export const highlightTours = byId('highlight-tours');
 // Lines on the map
 export const linesHereButton = byId('btn-lines-here');
 export const lineChooser = byId('line-chooser');
+export const lineChooserTitle = byId('line-chooser-title');
 export const lineChooserList = byId('line-chooser-list');
+export const lineChooserAllButton = byId('btn-line-chooser-all');
 
 // Picture to share
 export const shareTourButton = byId('btn-share-tour');

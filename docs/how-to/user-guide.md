@@ -57,6 +57,9 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 - Click a tour in the list, or its line on the map, to focus it; **Back to all tours** restores every route on the map,
   and **Fit all tours** zooms the map out to all of them. Deleting a tour leaves
   the map where it is.
+- Where several lines lie together, a small list asks which tour you mean. By
+  keyboard, move the map with the arrow keys until the cross in its middle is on
+  the line, then press **Shift+Tab** and **Enter** (**Lines at the map centre**).
 - **Line style** (top right of the map) sets the colour, width and opacity of
   every route; **Reset to default** brings back the original look.
 - Toggle **In view** (top right of the map) to show only the tours visible in

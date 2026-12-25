@@ -1,7 +1,9 @@
 import { expect, Locator, Page } from '@playwright/test';
+import { boxOf } from '../geometry';
 import type { Point } from './touch-gesture';
 
 type LineEnd = 'north' | 'south';
+type Offset = { right: number; below: number };
 
 interface MapView {
   /** Points to self (the Leaflet map; carries data-tiles, data-zoom and data-route-lines). */
@@ -29,6 +31,10 @@ interface MapView {
     doubleClickLine(end: LineEnd): Promise<void>;
     /** The same as clickLine with a finger, which needs `hasTouch`. */
     touchLine(end: LineEnd): Promise<void>;
+    /** Clicks the middle of the map, or as many pixels beside it. */
+    clickCentre(beside?: Partial<Offset>): Promise<void>;
+    /** The same with a finger, which needs `hasTouch`. */
+    touchCentre(beside?: Partial<Offset>): Promise<void>;
   };
   /** Raw locators. */
   locators: {
@@ -36,6 +42,8 @@ interface MapView {
     pane: Locator;
     /** In view, photo pins, line style and expand, top right. */
     toolbar: Locator;
+    /** The numbers on the lines of a collection. */
+    discs: Locator;
     /** Leaflet's own +/- control, top left. */
     zoomControl: Locator;
     zoomIn: Locator;
@@ -71,6 +79,7 @@ export function initMapView(page: Page): MapView {
   const locators = {
     pane: page.locator('#map-container'),
     toolbar: page.locator('#map-toolbar'),
+    discs: root.getByTestId('line-disc'),
     zoomControl: root.locator('.leaflet-control-zoom'),
     zoomIn: root.locator('.leaflet-control-zoom-in'),
     zoomOut: root.locator('.leaflet-control-zoom-out'),
@@ -106,6 +115,12 @@ export function initMapView(page: Page): MapView {
       await button.click();
       await expect(root).not.toHaveAttribute('data-zoom', zoomBefore ?? '');
     }
+  };
+
+  const centreSpot = async ({ right = 0, below = 0 }: Partial<Offset>) => {
+    await interactions.settle();
+    const { x, y, width, height } = await boxOf(root);
+    return { x: x + width / 2 + right, y: y + height / 2 + below };
   };
 
   const interactions = {
@@ -166,6 +181,14 @@ export function initMapView(page: Page): MapView {
     },
     touchLine: async (end: LineEnd) => {
       const { x, y } = await interactions.lineSpot(end);
+      await page.touchscreen.tap(x, y);
+    },
+    clickCentre: async (beside = {}) => {
+      const { x, y } = await centreSpot(beside);
+      await page.mouse.click(x, y);
+    },
+    touchCentre: async (beside = {}) => {
+      const { x, y } = await centreSpot(beside);
       await page.touchscreen.tap(x, y);
     },
   };
