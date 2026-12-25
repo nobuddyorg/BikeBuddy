@@ -16,7 +16,7 @@ const DAY = {
 test('a day of a trip is read with its name, its date and its heights', async () => {
   const { tripToGpx } = await lib('tripGpx');
   const { gpx } = tripToGpx(
-    { name: 'Trip', start: HOME, days: [DAY], stays: [] },
+    { name: 'Trip', startDate: '2027-06-04', start: HOME, days: [DAY], stays: [] },
     {
       dayIds: ['day'],
       routes: new Map([
@@ -36,8 +36,6 @@ test('a day of a trip is read with its name, its date and its heights', async ()
           },
         ],
       ]),
-      numbers: new Map([['day', 1]]),
-      dates: new Map([['day', '2027-06-04']]),
       dayLabel: (number) => `Day ${number}`,
     },
   );
