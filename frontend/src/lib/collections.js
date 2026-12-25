@@ -244,8 +244,8 @@ const OPERATIONS = {
 };
 
 /**
- * What a collection becomes, with whatever else the document holds, for createSaveQueue. What is not possible is skipped and answered: its
- * ride is gone, or there is no room for more.
+ * What a collection becomes, with whatever else the document holds, for createSaveQueue. What is not
+ * possible is skipped and answered: its ride is gone, or there is no room for more.
  *
  * @template {Collection} C
  * @param {C} collection

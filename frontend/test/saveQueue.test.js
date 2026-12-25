@@ -1,93 +1,14 @@
-import { describe, it, expect, vi } from 'vitest';
-import fc from 'fast-check';
-import { createSaveQueue } from '../src/lib/saveQueue.js';
-
-// A document of words. Adding one twice shows, so a change that is saved twice is found out.
-const add = (word) => ({ add: word });
-const erase = (word) => ({ erase: word });
-function applyOperations(document, operations) {
-  const skipped = [];
-  let { words } = document;
-  for (const operation of operations) {
-    if (operation.add) words = [...words, operation.add];
-    else if (words.includes(operation.erase)) words = words.filter((it) => it !== operation.erase);
-    else skipped.push(operation);
-  }
-  return { document: { ...document, words }, skipped };
-}
-
-/** Saves and refuses as PUT and GET /collections/{id} do. */
-function createServer() {
-  let stored = { words: [], revision: 1 };
-  const savedIds = [];
-  let nextId = 0;
-  return {
-    // Unique over all pages and devices, as UUIDs are.
-    newSaveId: () => `save-${(nextId += 1)}`,
-    stored: () => stored,
-    changeElsewhere(change) {
-      stored = { words: change(stored.words), revision: stored.revision + 1 };
-    },
-    put({ saveId, revision, document }) {
-      if (!savedIds.includes(saveId)) {
-        if (revision !== stored.revision) return { status: 409, problem: 'changed' };
-        stored = { words: document.words, revision: revision + 1 };
-        savedIds.push(saveId);
-      }
-      return { answer: { revision: stored.revision } };
-    },
-    get: () => ({ answer: stored }),
-  };
-}
-
-const NO_CONNECTION = { problem: 'no connection' };
-
-function setUp({ server = createServer(), send, reload } = {}) {
-  let timer = null;
-  const kept = [];
-  const states = [];
-  const options = {
-    document: server.stored(),
-    send: vi.fn(send ?? (async (save) => server.put(save))),
-    reload: vi.fn(reload ?? (async () => server.get())),
-    applyOperations,
-    schedule: vi.fn((callback, delayMs) => {
-      expect(timer).toBeNull();
-      const mine = { callback, delayMs };
-      timer = mine;
-      return () => {
-        if (timer === mine) timer = null;
-      };
-    }),
-    newSaveId: server.newSaveId,
-    keep: (unsaved) => kept.push(structuredClone(unsaved)),
-    onChange: () => states.push(queue.status().state),
-    onMerge: vi.fn(),
-  };
-  const queue = createSaveQueue(options);
-  return {
-    queue,
-    server,
-    kept,
-    states,
-    ...options,
-    delayMs: () => timer?.delayMs,
-    /** Lets the time pass that the queue asked for, and what it then does. */
-    async elapse() {
-      const { callback } = timer;
-      timer = null;
-      callback();
-      await settled();
-    },
-  };
-}
-const settled = () => new Promise((resolve) => setTimeout(resolve));
-/** Answers in turn, the last one for good. */
-const inTurn = (...answers) => {
-  const rest = [...answers];
-  return async (save) => (rest.length > 1 ? rest.shift() : rest[0])(save);
-};
-const wordsOf = (queue) => queue.status().document.words;
+import { describe, it, expect } from 'vitest';
+import {
+  NO_CONNECTION,
+  add,
+  createServer,
+  erase,
+  inTurn,
+  setUp,
+  settled,
+  wordsOf,
+} from './saveQueue.setup.js';
 
 describe('createSaveQueue', () => {
   it('has nothing to save at first', async () => {
@@ -202,21 +123,51 @@ describe('a save without an answer', () => {
       server.changeElsewhere((words) => [...words, 'theirs']);
       return NO_CONNECTION;
     };
-    const { queue, elapse, onMerge } = setUp({
+    const { queue, elapse, onMerge, reload } = setUp({
       server,
       send: inTurn(lost, (save) => server.put(save)),
     });
     queue.change(add('one'));
     await elapse();
     await elapse();
-    expect(queue.status().state).toBe('saved');
+    // Saved, and shown as it is now, not as it was when it was sent.
+    expect(queue.status()).toMatchObject({ state: 'saved', document: server.stored() });
+    expect(server.stored().words).toEqual(['one', 'theirs']);
+    expect(onMerge).toHaveBeenCalledExactlyOnceWith({ skipped: [] });
 
     queue.change(add('two'));
     await elapse();
 
     expect(server.stored().words).toEqual(['one', 'theirs', 'two']);
     expect(wordsOf(queue)).toEqual(['one', 'theirs', 'two']);
-    expect(onMerge).toHaveBeenCalledExactlyOnceWith({ skipped: [] });
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('is saved also when what another device saved after it cannot be loaded', async () => {
+    const server = createServer();
+    const lost = async (save) => {
+      server.put(save);
+      server.changeElsewhere((words) => [...words, 'theirs']);
+      return NO_CONNECTION;
+    };
+    const { queue, elapse, onMerge, delayMs } = setUp({
+      server,
+      send: inTurn(lost, (save) => server.put(save)),
+      reload: inTurn(
+        () => NO_CONNECTION,
+        () => server.get(),
+      ),
+    });
+    queue.change(add('one'));
+    await elapse();
+    await elapse();
+    expect(queue.status()).toMatchObject({ state: 'saved', problem: '' });
+    expect([delayMs(), onMerge.mock.calls]).toEqual([undefined, []]);
+
+    queue.change(add('two'));
+    await elapse();
+    expect(server.stored().words).toEqual(['one', 'theirs', 'two']);
+    expect(wordsOf(queue)).toEqual(['one', 'theirs', 'two']);
   });
 
   it.each([
@@ -371,67 +322,6 @@ describe('a document that another device has changed', () => {
   });
 });
 
-describe('a session that ended', () => {
-  it('waits for the sign-in with everything that changed', async () => {
-    const { queue, server, send, delayMs, elapse } = setUp();
-    send.mockResolvedValue({ status: 401, problem: 'sign in' });
-    queue.change(add('one'));
-    await elapse();
-    expect(queue.status()).toMatchObject({ state: 'signedOut', problem: 'sign in' });
-    queue.change(add('two'));
-    expect(queue.status()).toMatchObject({ state: 'signedOut', problem: 'sign in' });
-    expect(delayMs()).toBeUndefined();
-    expect(send).toHaveBeenCalledTimes(1);
-
-    send.mockImplementation(async (save) => server.put(save));
-    expect(await queue.flush()).toBe(true);
-    expect(server.stored().words).toEqual(['one', 'two']);
-  });
-
-  it('is not asked again before the sign-in when a flush was the first to find out', async () => {
-    const { queue, delayMs } = setUp({ send: async () => ({ status: 401 }) });
-    queue.change(add('one'));
-    expect(await queue.flush()).toBe(false);
-    expect(delayMs()).toBeUndefined();
-  });
-
-  it('is taken up by the page that is loaded after the sign-in', async () => {
-    const server = createServer();
-    const before = setUp({ server, send: async () => ({ status: 401 }) });
-    before.queue.change(add('one'));
-    await before.elapse();
-    before.queue.change(add('two'));
-    const after = setUp({ server });
-
-    const saved = after.queue.resume(before.kept.at(-1));
-    expect(wordsOf(after.queue)).toEqual(['one', 'two']);
-    await saved;
-    await after.queue.flush();
-
-    expect(server.stored()).toEqual({ words: ['one', 'two'], revision: 3 });
-    expect(after.kept.at(-1)).toBeNull();
-  });
-
-  it('is taken up without storing twice what had been stored', async () => {
-    const server = createServer();
-    const before = setUp({
-      server,
-      send: async (save) => {
-        server.put(save);
-        return NO_CONNECTION;
-      },
-    });
-    before.queue.change(add('one'));
-    await before.elapse();
-    const after = setUp({ server });
-
-    await after.queue.resume(before.kept.at(-1));
-
-    expect(server.stored()).toEqual({ words: ['one'], revision: 2 });
-    expect(after.queue.status().state).toBe('saved');
-  });
-});
-
 describe('a save that is refused for good', () => {
   it.each([400, 403, 410, 499])('waits for the next change after a %i', async (status) => {
     const server = createServer();
@@ -468,123 +358,5 @@ describe('a save that is refused for good', () => {
     expect(queue.change(add('two'))).toBe(false);
     expect(wordsOf(queue)).toEqual(['one']);
     expect(await queue.flush()).toBe(false);
-  });
-});
-
-describe('what is kept for a page that goes away', () => {
-  it('is every change without an answer, and nothing once all is saved', async () => {
-    const { queue, kept, elapse } = setUp();
-    queue.change(add('one'));
-    expect(kept.at(-1)).toEqual({ sending: null, open: [add('one')] });
-    await elapse();
-    expect(kept).toContainEqual({
-      sending: {
-        saveId: 'save-1',
-        revision: 1,
-        document: { words: ['one'], revision: 1 },
-        operations: [add('one')],
-      },
-      open: [],
-    });
-    expect(kept.at(-1)).toBeNull();
-  });
-});
-
-describe('stop', () => {
-  it('ends the waiting, and saves no more', async () => {
-    const { queue, delayMs, send, kept } = setUp();
-    queue.change(add('one'));
-    queue.stop();
-    expect(delayMs()).toBeUndefined();
-    const keptBefore = kept.length;
-    queue.change(add('two'));
-    expect(delayMs()).toBeUndefined();
-    await queue.flush();
-    expect(send).not.toHaveBeenCalled();
-    expect(kept).toHaveLength(keptBefore);
-  });
-
-  it.each([
-    ['an answer', () => ({ answer: { revision: 2 } })],
-    ['a failure', () => NO_CONNECTION],
-  ])('lets %s on its way change nothing', async (_label, outcome) => {
-    const { queue, delayMs, elapse, states } = setUp({
-      send: async () => {
-        queue.stop();
-        return outcome();
-      },
-    });
-    queue.change(add('one'));
-    await elapse();
-    expect(states.at(-1)).toBe('saving');
-    expect(delayMs()).toBeUndefined();
-  });
-
-  it('merges nothing any more', async () => {
-    const server = createServer();
-    const { queue, onMerge, send } = setUp({
-      server,
-      reload: async () => {
-        queue.stop();
-        return server.get();
-      },
-    });
-    queue.change(add('one'));
-    server.changeElsewhere(() => ['theirs']);
-    await queue.flush();
-    expect(onMerge).not.toHaveBeenCalled();
-    expect(send).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('whatever happens on the way', () => {
-  const event = fc.constantFrom('change', 'elapse', 'elsewhere', 'reopen');
-  const fate = fc.constantFrom('answered', 'request lost', 'answer lost', 'outage', 'signed out');
-
-  it('stores every change of every device once, in the order it was made', async () => {
-    await fc.assert(
-      fc.asyncProperty(
-        fc.array(event, { maxLength: 25 }),
-        fc.array(fate),
-        async (events, fates) => {
-          const server = createServer();
-          const remaining = [...fates];
-          const send = async (save) => {
-            const next = remaining.shift() ?? 'answered';
-            if (next === 'request lost') return NO_CONNECTION;
-            if (next === 'outage') return { status: 503 };
-            if (next === 'signed out') return { status: 401 };
-            const answer = server.put(save);
-            return next === 'answer lost' ? NO_CONNECTION : answer;
-          };
-          let page = setUp({ server, send });
-          const mine = [];
-          const theirs = [];
-          for (const [index, name] of events.entries()) {
-            if (name === 'change') {
-              mine.push(`mine-${index}`);
-              page.queue.change(add(`mine-${index}`));
-            }
-            if (name === 'elapse' && page.delayMs()) await page.elapse();
-            if (name === 'elsewhere') {
-              theirs.push(`theirs-${index}`);
-              server.changeElsewhere((words) => [...words, `theirs-${index}`]);
-            }
-            if (name === 'reopen') {
-              const unsaved = page.kept.at(-1);
-              page.queue.stop();
-              page = setUp({ server, send });
-              if (unsaved) await page.queue.resume(unsaved);
-            }
-          }
-          while (!(await page.queue.flush()));
-
-          const { words } = server.stored();
-          expect(words.filter((word) => word.startsWith('mine'))).toEqual(mine);
-          expect(words.filter((word) => word.startsWith('theirs'))).toEqual(theirs);
-          expect(words).toHaveLength(mine.length + theirs.length);
-        },
-      ),
-    );
   });
 });

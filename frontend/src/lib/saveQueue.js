@@ -86,8 +86,8 @@ export function createSaveQueue({
   let isStopped = false;
 
   const isUnsaved = () => sending !== null || open.length > 0;
-  /** @returns {O[]} what the save on its way holds, and what has changed since */
-  const allOperations = () => [.../** @type {Save<O>} */ (sending).operations, ...open];
+  /** @returns {O[]} what a save without an answer holds, and what has changed since */
+  const allOperations = () => [...(sending?.operations ?? []), ...open];
 
   function show(/** @type {State} */ next, message = '') {
     if (isStopped) return;
@@ -102,6 +102,14 @@ export function createSaveQueue({
     if (!isStopped) cancelTimer = schedule(save, delayMs);
   }
 
+  /** @param {D} loaded @param {O[]} operations @returns {O[]} those that no longer fit, given up */
+  function applyAgain(loaded, operations) {
+    const applied = applyOperations(loaded, operations);
+    current = applied.document;
+    open = operations.filter((operation) => !applied.skipped.includes(operation));
+    return applied.skipped;
+  }
+
   async function sendNext() {
     if (sending === null) {
       sending = { saveId: newSaveId(), revision, document: current, operations: open };
@@ -111,24 +119,25 @@ export function createSaveQueue({
     const { saveId, revision: savedOver, document: sent } = sending;
     const outcome = await send({ saveId, revision: savedOver, document: sent });
     if (outcome.answer) {
-      // Not the answered one: if another device has saved since, the next save must find out.
+      // Not the answered one: that is higher if another device has saved since, and isOutdated tells.
       revision = savedOver + 1;
       sending = null;
     }
     return outcome;
   }
 
-  /** @returns {Promise<Outcome>} */
-  async function sendMerged() {
+  const isOutdated = (/** @type {Outcome} */ { status, answer }) =>
+    status === CONFLICT || answer?.revision > revision;
+
+  /** @param {Outcome} outcome of the save that found out @returns {Promise<Outcome>} */
+  async function sendMerged(outcome) {
     const fresh = await reload();
-    if (isStopped || !fresh.answer) return fresh;
-    const operations = allOperations();
-    const merged = applyOperations(fresh.answer, operations);
+    // What is stored already stays saved; the next save finds out again.
+    if (isStopped || !fresh.answer) return outcome.answer ? outcome : fresh;
     ({ revision } = fresh.answer);
-    current = merged.document;
-    open = operations.filter((operation) => !merged.skipped.includes(operation));
+    const skipped = applyAgain(fresh.answer, allOperations());
     sending = null;
-    onMerge({ skipped: merged.skipped });
+    onMerge({ skipped });
     return isUnsaved() ? sendNext() : fresh;
   }
 
@@ -152,7 +161,7 @@ export function createSaveQueue({
 
   async function exchange() {
     const outcome = await sendNext();
-    settle(outcome.status === CONFLICT ? await sendMerged() : outcome);
+    settle(isOutdated(outcome) ? await sendMerged(outcome) : outcome);
   }
 
   function save() {
@@ -190,9 +199,11 @@ export function createSaveQueue({
 
     /** Takes up what `keep` held when the page went away. @param {Unsaved<O>} unsaved */
     resume(unsaved) {
-      ({ sending, open } = unsaved);
+      ({ sending } = unsaved);
       // The loaded document may hold that save already, if only its answer got lost.
-      current = applyOperations(sending?.document ?? current, open).document;
+      const skipped = applyAgain(sending?.document ?? current, unsaved.open);
+      if (skipped.length > 0) onMerge({ skipped });
+      if (!isUnsaved()) show('saved');
       return save();
     },
 

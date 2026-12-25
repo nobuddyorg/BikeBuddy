@@ -33,10 +33,12 @@ const LABEL_PX = 28;
 const CREDIT_PX = 26;
 // As on the map itself; its licence asks for it, so no choice leaves it out.
 const CREDIT = '© OpenStreetMap contributors';
+// As a reader counts them: a flag or a family is one, of many characters.
+const LETTERS = new Intl.Segmenter();
 
 /** @param {string} text @param {(text: string) => boolean} fits */
 function longestStart(text, fits) {
-  const letters = [...text];
+  const letters = Array.from(LETTERS.segment(text), ({ segment }) => segment);
   while (!fits(letters.join(''))) letters.pop();
   return letters.join('');
 }
@@ -111,6 +113,20 @@ const toPlane = (/** @type {[number, number]} */ [lat, lon]) => ({
   y: -Math.asinh(Math.tan((lat * Math.PI) / 180)),
 });
 
+const widthOf = (/** @type {{ box: import('./linePicking.js').Box }} */ { box }) =>
+  box.maxX - box.minX;
+
+/** Counted eastwards all round if that is narrower: a ride over the date line stays in one piece. */
+function narrowestPlane(/** @type {{ parts: [number, number][][] }[]} */ lines) {
+  const [usual, eastwards] = [0, 360].map((turn) => {
+    const flat = lines.map(({ parts }) =>
+      parts.map((part) => part.map(([lat, lon]) => toPlane([lat, lon < 0 ? lon + turn : lon]))),
+    );
+    return { flat, box: boxAround(flat.flat(2)) };
+  });
+  return widthOf(eastwards) < widthOf(usual) ? eastwards : usual;
+}
+
 /**
  * All lines together as large as the map allows, in its middle.
  *
@@ -118,8 +134,7 @@ const toPlane = (/** @type {[number, number]} */ [lat, lon]) => ({
  * @param {{ lines: L[], map: Rectangle }} drawing
  */
 function scaledLines({ lines, map }) {
-  const flat = lines.map(({ parts }) => parts.map((part) => part.map(toPlane)));
-  const box = boxAround(flat.flat(2));
+  const { flat, box } = narrowestPlane(lines);
   const scale = Math.min(
     (map.width - 2 * MAP_PADDING) / (box.maxX - box.minX),
     (map.height - 2 * MAP_PADDING) / (box.maxY - box.minY),

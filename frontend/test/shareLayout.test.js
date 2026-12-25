@@ -185,6 +185,14 @@ describe('the title', () => {
     expect(titleOf('a'.repeat(35))).toEqual(['a'.repeat(30), 'aaaaa']);
   });
 
+  it('takes an emoji of many characters for one letter, and never apart', () => {
+    const [flag, family, accent] = ['🇩🇪', '👨‍👩‍👧‍👦', 'e\u0301'];
+    // By the characters measured, 15 flags, 4 families and 15 accents fit a line.
+    expect(titleOf(flag.repeat(40))).toEqual([flag.repeat(15), `${flag.repeat(14)}…`]);
+    expect(titleOf(family.repeat(40))).toEqual([family.repeat(4), `${family.repeat(4)}…`]);
+    expect(titleOf(accent.repeat(40))).toEqual([accent.repeat(15), `${accent.repeat(14)}…`]);
+  });
+
   it('ends after the second line with an ellipsis', () => {
     expect(titleOf(`${'a'.repeat(30)} ${'b'.repeat(31)}`)).toEqual([
       'a'.repeat(30),
@@ -276,6 +284,22 @@ describe('the lines', () => {
       expect(x).toBeCloseTo(540, 3);
       expect(y).toBeCloseTo(map.y + map.height / 2, 3);
     }
+  });
+
+  it('stay in one piece over the date line, in one ride or between two', () => {
+    const over = ride([-17, 179], [-17, 179.8], [-17, -179.4], [-17, -179]);
+    const xOf = (lines) =>
+      layout({ lines }).lines.flatMap(({ parts }) => parts.flat().map(({ x }) => Math.round(x)));
+
+    expect(xOf([over])).toEqual([84, 449, 814, 996]);
+    expect(xOf([ride([-17, -179], [-17, -178]), ride([-17, 179], [-17, 178])])).toEqual([
+      768, 996, 312, 84,
+    ]);
+    expect(xOf([ride([-17, 0], [-17, 170], [-17, -170])])).toEqual([84, 900, 996]);
+    // Halfway round is as wide either way.
+    expect(xOf([ride([0, -90], [0, 90])])).toEqual([84, 996]);
+    // The usual count where that is narrower: west and east of Greenwich.
+    expect(xOf([ride([50, -1], [50, 0], [50, 3])])).toEqual([84, 312, 996]);
   });
 
   it('may all be hidden', () => {

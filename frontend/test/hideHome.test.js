@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import fc from 'fast-check';
 import { hideHome, homesOf } from '../src/lib/hideHome.js';
 
@@ -51,6 +51,8 @@ function hiddenCircle({ home, radiusKm, shift, homes = [home], fineness = 20 }) 
 }
 
 describe('hideHome', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('hides a circle of the wished size that is not centred on the home', () => {
     const circle = hiddenCircle({ home: HOME, radiusKm: 5, shift: 0.7 });
 
@@ -85,6 +87,17 @@ describe('hideHome', () => {
     const again = hiddenCircle({ ...wish, home: HOME, homes: [{ lat, lon }] });
 
     expect(kmBetween(first.centre, again.centre)).toBeLessThan(0.06);
+  });
+
+  // Two circles around one home would narrow down where it is.
+  it('keeps the circle in place for rides that start a few metres apart, wherever the home lies', () => {
+    // Four kilometres north-east, a hundred and forty metres at a time.
+    const centres = Array.from({ length: 41 }, (_, index) => {
+      const [lat, lon] = at(HOME, [index / 10, index / 10]);
+      return hiddenCircle({ home: { lat, lon }, radiusKm: 5, shift: 0.42, fineness: 10 }).centre;
+    });
+    const steps = centres.slice(1).map((centre, index) => kmBetween(centre, centres[index]));
+    expect(Math.max(...steps)).toBeLessThan(0.5);
   });
 
   // One known place would otherwise tell how far off the circle around the home is.
@@ -295,6 +308,66 @@ describe('hideHome', () => {
     expect(hideHome({ lines, homes: [HOME], radiusKm: 5, shift: 0.5 }).mostlyHiddenIds).toEqual([]);
   });
 
+  it('hides the home on both sides of the date line, and nothing on the other side of the earth', () => {
+    const home = { lat: -16.8, lon: 179.995 };
+    const eastwards = Array.from({ length: 41 }, (_, index) => at(home, [index - 20, 0]));
+    const over = eastwards.map(([lat, lon]) => [lat, lon > 180 ? lon - 360 : lon]);
+    const opposite = [
+      [-16.8, -0.1],
+      [-16.8, 0.1],
+    ];
+    for (const [start, way] of [
+      [home, over],
+      [{ lat: home.lat, lon: -179.999 }, over],
+      [home, over.slice(21)],
+      [{ lat: home.lat, lon: -179.999 }, over.slice(0, 20)],
+    ]) {
+      const { lines } = hideHome({
+        lines: [{ id: 'a', parts: [way, opposite] }],
+        homes: [start],
+        radiusKm: 5,
+        shift: 0.3,
+      });
+      const shown = lines[0].parts.flat();
+      const distances = shown.map((point) => kmBetween([start.lat, start.lon], point));
+      expect(Math.min(...distances)).toBeGreaterThan(3);
+      expect(shown.length).toBeGreaterThan(way.length - 14);
+      expect(lines[0].parts.at(-1)).toEqual(opposite);
+    }
+  });
+
+  it('counts the length over the date line, not around the earth', () => {
+    // Two kilometres at the home, over the date line, and 111 elsewhere.
+    const line = {
+      id: 'a',
+      parts: [
+        [
+          [0, 179.99],
+          [0, -179.99],
+        ],
+        [
+          [40, 0],
+          [41, 0],
+        ],
+      ],
+    };
+    const homes = [{ lat: 0, lon: 180 }];
+    expect(hideHome({ lines: [line], homes, radiusKm: 5, shift: 0.3 }).mostlyHiddenIds).toEqual([]);
+  });
+
+  // Browsers differ in the last digit of a sine, and an update may change it.
+  it('hides the same circle when the browser rounds a sine another way', () => {
+    const lines = [
+      straight('a', ...Array.from({ length: 401 }, (_, index) => [index / 20 - 10, 0])),
+    ];
+    const wish = { lines, homes: [HOME], radiusKm: 5, shift: 0.3 };
+    const before = hideHome(wish);
+    const { sin } = Math;
+    vi.spyOn(Math, 'sin').mockImplementation((angle) => sin(angle) * (1 + 2 ** -52));
+
+    expect(hideHome(wish)).toEqual(before);
+  });
+
   // Pictures of before and after an update of the app would otherwise be two circles to compare.
   it('hides the circle it has always hidden for this home and this device', () => {
     const cross = [
@@ -306,8 +379,8 @@ describe('hideHome', () => {
     ];
     const { lines } = hideHome({ lines: cross, homes: [HOME], radiusKm: 5, shift: 0.7 });
     expect(lines.map(({ parts }) => parts.map((part) => part.length))).toEqual([
-      [44, 62],
-      [67, 35],
+      [34, 69],
+      [44, 63],
     ]);
   });
 });
