@@ -82,4 +82,31 @@ async function jpegWithExifPayload(exif) {
 
 const geotaggedJpeg = () => jpegWithExifPayload(gpsExif());
 
-module.exports = { gpsExif, plainJpeg, jpegWithExifPayload, geotaggedJpeg };
+/** `dateTime` as a camera writes it, `2027:06:04 14:20:11`; anything else is a broken time. */
+const jpegTakenAt = (dateTime) =>
+  sharp({ create: { width: 8, height: 8, channels: 3, background: { r: 10, g: 20, b: 30 } } })
+    .jpeg()
+    .withExif({ IFD2: { DateTimeOriginal: dateTime } })
+    .toBuffer();
+
+/** Clouds of grey, the same for the same seed: a picture with both large shapes and detail. */
+async function detailedJpeg({ width, height, seed = 1 }) {
+  let state = seed;
+  const cells = Uint8Array.from({ length: 12 * 9 }, () => {
+    state = (state * 48271) % 2147483647;
+    return state % 256;
+  });
+  return sharp(cells, { raw: { width: 12, height: 9, channels: 1 } })
+    .resize({ width, height, fit: 'fill' })
+    .jpeg({ quality: 90 })
+    .toBuffer();
+}
+
+module.exports = {
+  gpsExif,
+  plainJpeg,
+  jpegWithExifPayload,
+  geotaggedJpeg,
+  jpegTakenAt,
+  detailedJpeg,
+};

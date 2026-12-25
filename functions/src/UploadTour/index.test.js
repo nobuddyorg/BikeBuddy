@@ -104,7 +104,7 @@ describe('POST /api/v1/tours (and /api/tours/upload)', () => {
     expect(storedTour()).toMatchObject({
       id: TOUR_ID,
       userId: 'u1',
-      schemaVersion: 3,
+      schemaVersion: 4,
       name: 'Test Tour',
       description: '',
       images: [],

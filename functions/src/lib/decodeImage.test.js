@@ -13,6 +13,15 @@ describe('decodeImage', () => {
     });
   });
 
+  it('reads bare pixels when told their shape', async () => {
+    const raw = { width: 2, height: 3, channels: 1 };
+
+    expect(await decodeImage(Buffer.alloc(6), { read: readMetadata, raw })).toMatchObject({
+      width: 2,
+      height: 3,
+    });
+  });
+
   it('calls bytes sharp cannot read an unreadable image, and keeps the reason', async () => {
     const decoding = decodeImage(Buffer.from('not an image'), { read: readMetadata });
 

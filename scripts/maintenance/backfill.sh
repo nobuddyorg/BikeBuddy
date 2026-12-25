@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Description: Run a backfill against production (tour-stats, thumbnails, schema-version, tracks, stored-bytes); a dry run unless --apply
-# Needs az login. Order: tour-stats, thumbnails, schema-version, tracks, then stored-bytes. Runbook: design-decisions.md, "Backfills".
+# Description: Run a backfill against production (tour-stats, thumbnails, schema-version, tracks, stored-bytes, image-facts); a dry run unless --apply
+# Needs az login. Order: tour-stats, thumbnails, schema-version, tracks, stored-bytes, then image-facts. Runbook: design-decisions.md, "Backfills".
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -12,8 +12,9 @@ case "${1:-}" in
   schema-version) SCRIPT="backfillSchemaVersion.js" ;;
   tracks) SCRIPT="backfillTracks.js" ;;
   stored-bytes) SCRIPT="backfillStoredBytes.js" ;;
+  image-facts) SCRIPT="backfillImageFacts.js" ;;
   *)
-    echo "Usage: $0 <tour-stats|thumbnails|schema-version|tracks|stored-bytes> [--apply]" >&2
+    echo "Usage: $0 <tour-stats|thumbnails|schema-version|tracks|stored-bytes|image-facts> [--apply]" >&2
     exit 2
     ;;
 esac

@@ -14,16 +14,16 @@ Azure Functions (Node 24, Flex Consumption)   ── auth: Entra External ID (OI
 
 ## Components
 
-| Component | Tech | Notes |
-| --- | --- | --- |
-| Frontend | Static HTML/CSS/JS on GitHub Pages | No bundler; Leaflet and MSAL vendored in `frontend/src/vendor/`. |
-| API | Azure Functions, Node 24, Flex Consumption | One folder per function in `functions/src/<Name>/`. |
-| Database | Cosmos DB Serverless | `users` and `deletions` partitioned by `/id`, `tours`, `tracks`, `plans`, `collections` and `collectionRoutes` by `/userId`. |
-| Files | Azure Blob Storage (LRS) | Images resized (≤2000px) with `sharp`; served via short-lived SAS URLs. |
-| Auth | Microsoft Entra External ID | OIDC; token validated in `authMiddleware.js`. |
-| Routing | FOSSGIS's public Valhalla server | Third party; called only by `lib/valhalla.js`, for the route planner. |
-| Places | OpenStreetMap Foundation's Nominatim server | Third party; called only by `lib/nominatim.js`, for the planner's place search. |
-| Infra | OpenTofu (`infrastructure/`) | Remote azurerm state. |
+| Component | Tech                                        | Notes                                                                                                                        |
+| --------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Frontend  | Static HTML/CSS/JS on GitHub Pages          | No bundler; Leaflet and MSAL vendored in `frontend/src/vendor/`.                                                             |
+| API       | Azure Functions, Node 24, Flex Consumption  | One folder per function in `functions/src/<Name>/`.                                                                          |
+| Database  | Cosmos DB Serverless                        | `users` and `deletions` partitioned by `/id`, `tours`, `tracks`, `plans`, `collections` and `collectionRoutes` by `/userId`. |
+| Files     | Azure Blob Storage (LRS)                    | Images resized (≤2000px) with `sharp`; served via short-lived SAS URLs.                                                      |
+| Auth      | Microsoft Entra External ID                 | OIDC; token validated in `authMiddleware.js`.                                                                                |
+| Routing   | FOSSGIS's public Valhalla server            | Third party; called only by `lib/valhalla.js`, for the route planner.                                                        |
+| Places    | OpenStreetMap Foundation's Nominatim server | Third party; called only by `lib/nominatim.js`, for the planner's place search.                                              |
+| Infra     | OpenTofu (`infrastructure/`)                | Remote azurerm state.                                                                                                        |
 
 ## Functions (API)
 
@@ -37,36 +37,36 @@ for a client that accepts brotli or gzip (#578). The admin's routes are newer
 and have no such alias (`versionedRoute`): the Functions host refuses a route
 of its own that starts with `admin`.
 
-| Route | Function |
-| --- | --- |
-| `GET /health` | Health — public liveness probe, no auth |
-| `GET /me` | GetMe — returns/creates the caller's user doc, with their space and `isAdmin` |
-| `PATCH /me` | UpdateProfile — the caller's display name |
-| `GET /me/export` | ExportData — all of the caller's documents as JSON, with file links |
-| `DELETE /account` | DeleteAccount — the caller's data, then queues the user |
-| `GET /tours` | GetTours — list (no `heatmapData`); pages with `?limit` |
-| `GET /tours/{tourId}` | GetTour — detail incl. `heatmapData` + image SAS URLs |
-| `GET /map` | GetMapData — all tours' points + geotagged photo pins; `?limit` |
-| `POST /tours` | UploadTour — parse GPX, downsample, store |
-| `PATCH /tours/{tourId}` | EditTour — name, description, date |
-| `DELETE /tours/{tourId}` | DeleteTour — the document, then its GPX and photo blobs |
-| `POST /tours/{tourId}/images` | UploadImage — resize, extract GPS, store |
-| `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage |
-| `POST /routes/plan` | PlanRoute — a motorbike route through 2–10 stops; stores nothing |
-| `GET /plans` | GetPlans — the caller's saved plans, last changed first (no stops or points) |
-| `GET /plans/{planId}` | GetPlan — one plan with its stops, settings and route |
-| `POST /plans` | CreatePlan — save a plan |
-| `PUT /plans/{planId}` | UpdatePlan — replace a plan, unless it changed since it was opened |
-| `DELETE /plans/{planId}` | DeletePlan |
-| `GET /collections` | GetCollections — the caller's collections, last changed first |
-| `GET /collections/{collectionId}` | GetCollection — one collection with its tours, highlights and suggestions |
-| `POST /collections` | CreateCollection — store a new collection |
-| `PUT /collections/{collectionId}` | UpdateCollection — replace a collection, unless it changed meanwhile |
-| `DELETE /collections/{collectionId}` | DeleteCollection — the collection, none of its tours |
-| `POST /places/lookup` | LookUpPlaces — places for a search text, or the name of a position |
-| `GET /admin/riders` | GetRiders — the limits, and each rider's name and used space; admin only |
-| `PATCH /admin/limits` | UpdateLimits — number of riders, space, pause; admin only |
-| `PATCH /admin/riders/{riderId}` | UpdateRider — more space for one rider, on or off; admin only |
+| Route                                     | Function                                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------- |
+| `GET /health`                             | Health — public liveness probe, no auth                                       |
+| `GET /me`                                 | GetMe — returns/creates the caller's user doc, with their space and `isAdmin` |
+| `PATCH /me`                               | UpdateProfile — the caller's display name                                     |
+| `GET /me/export`                          | ExportData — all of the caller's documents as JSON, with file links           |
+| `DELETE /account`                         | DeleteAccount — the caller's data, then queues the user                       |
+| `GET /tours`                              | GetTours — list (no `heatmapData`); pages with `?limit`                       |
+| `GET /tours/{tourId}`                     | GetTour — detail incl. `heatmapData` + image SAS URLs                         |
+| `GET /map`                                | GetMapData — all tours' points + geotagged photo pins; `?limit`               |
+| `POST /tours`                             | UploadTour — parse GPX, downsample, store                                     |
+| `PATCH /tours/{tourId}`                   | EditTour — name, description, date                                            |
+| `DELETE /tours/{tourId}`                  | DeleteTour — the document, then its GPX and photo blobs                       |
+| `POST /tours/{tourId}/images`             | UploadImage — resize, read EXIF, measure, store                               |
+| `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage                                                                   |
+| `POST /routes/plan`                       | PlanRoute — a motorbike route through 2–10 stops; stores nothing              |
+| `GET /plans`                              | GetPlans — the caller's saved plans, last changed first (no stops or points)  |
+| `GET /plans/{planId}`                     | GetPlan — one plan with its stops, settings and route                         |
+| `POST /plans`                             | CreatePlan — save a plan                                                      |
+| `PUT /plans/{planId}`                     | UpdatePlan — replace a plan, unless it changed since it was opened            |
+| `DELETE /plans/{planId}`                  | DeletePlan                                                                    |
+| `GET /collections`                        | GetCollections — the caller's collections, last changed first                 |
+| `GET /collections/{collectionId}`         | GetCollection — one collection with its tours, highlights and suggestions     |
+| `POST /collections`                       | CreateCollection — store a new collection                                     |
+| `PUT /collections/{collectionId}`         | UpdateCollection — replace a collection, unless it changed meanwhile          |
+| `DELETE /collections/{collectionId}`      | DeleteCollection — the collection, none of its tours                          |
+| `POST /places/lookup`                     | LookUpPlaces — places for a search text, or the name of a position            |
+| `GET /admin/riders`                       | GetRiders — the limits, and each rider's name and used space; admin only      |
+| `PATCH /admin/limits`                     | UpdateLimits — number of riders, space, pause; admin only                     |
+| `PATCH /admin/riders/{riderId}`           | UpdateRider — more space for one rider, on or off; admin only                 |
 
 Every route except `/health` authenticates through `authMiddleware`; the
 tour-scoped ones load the tour through `loadOwnedTour`, the plan-scoped ones the
@@ -218,7 +218,13 @@ place; the admin's load them through `loadAdmin`.
   hours).
 - GPX > 5,000 trackpoints is downsampled before storing (keeps docs < 2 MB).
 - Image GPS (EXIF) is read from the original before resize strips it; stored as
-  `lat`/`lon` on the image record and used for map pins.
+  `lat`/`lon` on the image record and used for map pins. The time the photo was
+  taken is stored beside it as `takenAt`: the camera's local time without a zone
+  (`2027-06-04T14:20:11`), absent where the photo has none or an impossible one.
+- Each image record also holds `width`, `height`, `sharpness` and `look`,
+  measured on the stored full size (`functions/src/lib/imageFacts.js`). Any of
+  them, like `takenAt`, can be missing on an older photo, which means unknown.
+  No tour response carries these five; the data export does.
 - Every error answers `{ "error": "<i18n key>" }` (`ERROR_KEYS` in
   `functions/src/lib/http.js`). An unexpected failure answers 500, or 503 with
   `Retry-After: 5` for Cosmos throttling after the SDK's retries, with the

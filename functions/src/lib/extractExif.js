@@ -26,20 +26,35 @@ function gpsFromExifTags(tags) {
   return { lat, lon };
 }
 
-// Must read the original upload: the resize re-encodes and drops EXIF.
-async function extractGps(buffer) {
+// exif-reader rolls 31 June over into 1 July, so only a time the EXIF block itself holds counts.
+function takenAtFromExif({ exif, tags }) {
+  const taken = tags.Photo?.DateTimeOriginal;
+  if (!taken) return null;
+  const takenAt = taken.toISOString().slice(0, 'YYYY-MM-DDTHH:mm:ss'.length);
+  const asWritten = takenAt.replaceAll('-', ':').replace('T', ' ');
+  return exif.includes(asWritten) ? { takenAt } : null;
+}
+
+/**
+ * Must read the original upload: the resize re-encodes and drops EXIF. A field the photo does not
+ * tell is left out.
+ *
+ * @param {Buffer} buffer
+ * @returns {Promise<{ lat?: number, lon?: number, takenAt?: string }>}
+ */
+async function extractExif(buffer) {
   const { exif } = await decodeImage(buffer, { read: (image) => image.metadata() });
-  if (!exif) return null;
+  if (!exif) return {};
   let tags;
   try {
     tags = exifReader(exif);
   } catch (error) {
     const { name, message } = /** @type {Error} */ (error);
-    // A camera's malformed EXIF block only costs the photo its map pin.
+    // A camera's malformed EXIF block only costs the photo its map pin and its time.
     console.warn(`upload: unreadable EXIF (${name}: ${message})`);
-    return null;
+    return {};
   }
-  return gpsFromExifTags(tags);
+  return { ...gpsFromExifTags(tags), ...takenAtFromExif({ exif, tags }) };
 }
 
-module.exports = { extractGps, gpsFromExifTags, toDecimal };
+module.exports = { extractExif, gpsFromExifTags, toDecimal };
