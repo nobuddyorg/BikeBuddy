@@ -4,15 +4,16 @@
 // keeps it complete and holds each unversioned alias to the same handler (#579).
 
 const { randomUUID } = require('node:crypto');
-const { SAMPLE_PLAN } = require('./api');
+const { SAMPLE_COLLECTION, SAMPLE_PLAN } = require('./api');
 const { FINDABLE_TEXT } = require('./geocodingStub');
 const { PLANNABLE_STOPS } = require('./routingStub');
 
 const PUBLIC_ENDPOINTS = [{ method: 'GET', route: 'health' }];
 
 /**
- * `send(api, target)` makes the call as whoever `api` is, aimed at `target`'s tour, image, photo
- * and plan, whose `planVersion` lets nothing but the caller refuse the change.
+ * `send(api, target)` makes the call as whoever `api` is, aimed at `target`'s tour, image, photo,
+ * plan and collection; `planVersion` and `collectionRevision` let nothing but the caller refuse the
+ * change.
  * Each write would change the target visibly if it got through, but for `routes/plan` and
  * `places/lookup`, which store nothing.
  */
@@ -99,6 +100,40 @@ const AUTHENTICATED_ENDPOINTS = [
     route: 'plans/{planId}',
     send: (api, { planId }) => api.request(`/plans/${planId}`, { method: 'DELETE' }),
   },
+  { method: 'GET', route: 'collections', send: (api) => api.request('/collections') },
+  {
+    method: 'POST',
+    route: 'collections',
+    send: (api) =>
+      api.sendJson('/collections', {
+        method: 'POST',
+        body: { ...SAMPLE_COLLECTION, id: randomUUID(), name: 'Saved by the wrong caller' },
+      }),
+  },
+  {
+    method: 'GET',
+    route: 'collections/{collectionId}',
+    send: (api, { collectionId }) => api.request(`/collections/${collectionId}`),
+  },
+  {
+    method: 'PUT',
+    route: 'collections/{collectionId}',
+    send: (api, { collectionId, collectionRevision }) =>
+      api.sendJson(`/collections/${collectionId}`, {
+        method: 'PUT',
+        body: {
+          saveId: randomUUID(),
+          revision: collectionRevision,
+          collection: { ...SAMPLE_COLLECTION, name: 'Changed by the wrong caller' },
+        },
+      }),
+  },
+  {
+    method: 'DELETE',
+    route: 'collections/{collectionId}',
+    send: (api, { collectionId }) =>
+      api.request(`/collections/${collectionId}`, { method: 'DELETE' }),
+  },
   {
     method: 'POST',
     route: 'places/lookup',
@@ -122,6 +157,9 @@ const TOUR_SCOPED_ENDPOINTS = AUTHENTICATED_ENDPOINTS.filter(({ route }) =>
 const PLAN_SCOPED_ENDPOINTS = AUTHENTICATED_ENDPOINTS.filter(({ route }) =>
   route.startsWith('plans/{planId}'),
 );
+const COLLECTION_SCOPED_ENDPOINTS = AUTHENTICATED_ENDPOINTS.filter(({ route }) =>
+  route.startsWith('collections/{collectionId}'),
+);
 // Rows for test.each('%s …'): its `$property` titles would quote every string.
 const named = (endpoints) =>
   endpoints.map((endpoint) => [`${endpoint.method} /api/v1/${endpoint.route}`, endpoint]);
@@ -131,5 +169,6 @@ module.exports = {
   AUTHENTICATED_ENDPOINTS,
   TOUR_SCOPED_ENDPOINTS,
   PLAN_SCOPED_ENDPOINTS,
+  COLLECTION_SCOPED_ENDPOINTS,
   named,
 };

@@ -5,6 +5,7 @@ const {
   newId,
   uploadRateLimiter,
   uploadByteLimiter,
+  collectionSaveRateLimiter,
   routePlanRateLimiter,
   placeLookupRateLimiter,
   planSlots,
@@ -33,6 +34,18 @@ describe('system', () => {
     const rider = `rider-${newId()}`;
     const outcome = uploadRateLimiter.take(rider, { nowMs: Date.now() });
     expect(outcome).toEqual({ allowed: true });
+  });
+
+  it('holds a budget of 300 saved collections per rider, apart from the uploads', () => {
+    const rider = `rider-${newId()}`;
+    const now = Date.now();
+    uploadRateLimiter.take(rider, { nowMs: now });
+    const outcomes = Array.from({ length: 301 }, () =>
+      collectionSaveRateLimiter.take(rider, { nowMs: now }),
+    );
+
+    expect(outcomes.filter(({ allowed }) => allowed)).toHaveLength(300);
+    expect(outcomes.at(-1).allowed).toBe(false);
   });
 
   it('holds an allowance of 2 GB of uploads per rider for this instance', () => {

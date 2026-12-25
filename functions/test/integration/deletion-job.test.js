@@ -24,6 +24,10 @@ const withoutAppUser = randomUUID();
 const forActiveUser = randomUUID();
 const OURS = [queuedByApi, withoutAppUser, forActiveUser];
 
+// As a save that ran while the account was deleted could leave them behind.
+const leftBehind = { id: randomUUID(), userId: randomUUID() };
+const OWN_CONTAINERS = [db.collectionsContainer, db.collectionRoutesContainer];
+
 let active;
 let leavingApi;
 
@@ -35,15 +39,18 @@ beforeAll(async () => {
   process.env.COSMOS_DATABASE ??= 'bikebuddy';
   const harness = await connectHarness();
 
-  const leaving = randomUUID();
+  const leaving = leftBehind.userId;
   leavingApi = harness.withToken(
     harness.tokens.tokenFor({ userId: leaving, claims: { oid: queuedByApi } }),
   );
   expect((await leavingApi.request('/me')).status).toBe(200);
   expect((await leavingApi.request('/account', { method: 'DELETE' })).status).toBe(204);
 
+  for (const container of OWN_CONTAINERS) await db.upsertItem(container(), leftBehind);
+
   active = harness.newUser();
   expect((await active.api.request('/me')).status).toBe(200);
+  await active.api.createCollection();
   await db.upsertItem(db.deletionsContainer(), { id: withoutAppUser });
   await db.upsertItem(db.deletionsContainer(), { id: forActiveUser, userId: active.userId });
 }, 60_000);
@@ -75,6 +82,8 @@ const runJob = (graph) =>
         toursContainer: db.toursContainer,
         tracksContainer: db.tracksContainer,
         plansContainer: db.plansContainer,
+        collectionsContainer: db.collectionsContainer,
+        collectionRoutesContainer: db.collectionRoutesContainer,
         usersContainer: db.usersContainer,
         gpxContainer: blobStorage.gpxContainer,
         imagesContainer: blobStorage.imagesContainer,
@@ -91,6 +100,14 @@ test('deletes the identity the API queued and rejects the other two', async () =
   expect(graph.deletedIds()).toEqual([queuedByApi]);
   // The rejected entry's app user keeps everything.
   expect((await active.api.request('/me')).status).toBe(200);
+  expect((await active.api.readJson('/collections')).collections).toHaveLength(1);
+});
+
+test("purged what the deleted rider's collections had left behind", async () => {
+  const { id, userId } = leftBehind;
+  for (const container of OWN_CONTAINERS) {
+    expect(await db.readItem(container(), { id, partitionKey: userId })).toBeUndefined();
+  }
 });
 
 test('refuses the deleted rider, whose access token still counts, until a later run finds the identity gone', async () => {

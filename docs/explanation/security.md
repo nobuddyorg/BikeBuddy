@@ -56,7 +56,18 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   plan; it counts within that partition only, so it cannot name another user's plan. Creating one is refused
   (410) while the account is queued for deletion, and the export and the account
   deletion include plans.
-- User text (tour, plan and stop names, descriptions, profile names) is stored as typed,
+- A collection is a rider's own data too: every collection route loads it through
+  `loadOwnedCollection`, with the partition key from the token. The tour and image
+  ids in it are the rider's claims, never trusted: tours are only looked up in the
+  caller's partition, and blob names are built from the caller's own id. So another
+  rider's tour id finds nothing, is left out of the answer, and nothing says whether
+  it exists; the cover link of the list then names a blob under the caller's own
+  prefix that is not there. The new id, the refusal while the account is queued for
+  deletion, the export and the account deletion are as for plans. The deletion and
+  its job also purge `collectionRoutes`, which nothing writes yet. A document of a
+  kind this version does not know answers 404, so that no save or delete here can
+  destroy what a later release stored.
+- User text (tour, plan, collection and stop names, descriptions, texts, profile names) is stored as typed,
   only trimmed (#574). XSS is prevented where it is shown: the page writes it
   through `textContent` or `value`, and the frontend ESLint config fails on every
   HTML-parsing sink (`innerHTML` other than clearing, `insertAdjacentHTML`,

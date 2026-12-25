@@ -8,6 +8,7 @@ const {
   createRateLimiter,
   uploadRateLimits,
   uploadByteLimits,
+  collectionSaveLimits,
   mapLoadLimits,
   exportLimits,
   ROUTE_PLAN_LIMITS,
@@ -24,6 +25,8 @@ const newId = () => randomUUID();
 // One upload budget for tour and photo uploads, shared by both handlers in this instance (#549).
 const uploadRateLimiter = createRateLimiter(uploadRateLimits(process.env));
 const uploadByteLimiter = createRateLimiter(uploadByteLimits(process.env));
+
+const collectionSaveRateLimiter = createRateLimiter(collectionSaveLimits(process.env));
 
 const mapLoadRateLimiter = createRateLimiter(mapLoadLimits(process.env));
 
@@ -55,6 +58,7 @@ module.exports = {
   newId,
   uploadRateLimiter,
   uploadByteLimiter,
+  collectionSaveRateLimiter,
   mapLoadRateLimiter,
   exportRateLimiter,
   exportSlots,

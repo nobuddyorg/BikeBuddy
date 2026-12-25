@@ -9,6 +9,8 @@ const UPLOADS_PER_HOUR = 100;
 // to import a long ride history, then 1 GB a day.
 const UPLOAD_BYTES_AT_ONCE = 2 * 1024 ** 3;
 const UPLOAD_BYTES_PER_DAY = 1024 ** 3;
+// A collection saves by itself while it is changed: 300 at once, then one every 12 seconds.
+const COLLECTION_SAVES_PER_HOUR = 300;
 // An uncached map holds up the event loop: 60 page loads at once, then one every 10 seconds.
 const MAP_LOAD_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 10 * 1000 });
 // An export reads the whole account, up to about 100 MB: 5 at once, then one every 10 minutes.
@@ -17,6 +19,7 @@ const EXPORT_LIMITS = Object.freeze({ capacity: 5, refillIntervalMs: 10 * 60 * 1
 const ROUTE_PLAN_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
 // Every search and every named stop asks once: a burst of 60, then one every 30 seconds.
 const PLACE_LOOKUP_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
+const UPLOAD_VARIABLE = 'UPLOAD_RATE_LIMIT_PER_HOUR';
 const DOWNLOAD_VARIABLE = 'DOWNLOAD_RATE_LIMIT_PER_HOUR';
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const HOUR_MS = 60 * 60 * 1000;
@@ -86,8 +89,15 @@ function configuredLimits(environment, { variable, defaults }) {
 /** @param {Record<string, string | undefined>} environment */
 const uploadRateLimits = (environment) =>
   configuredLimits(environment, {
-    variable: 'UPLOAD_RATE_LIMIT_PER_HOUR',
+    variable: UPLOAD_VARIABLE,
     defaults: perHour(UPLOADS_PER_HOUR),
+  });
+
+/** @param {Record<string, string | undefined>} environment */
+const collectionSaveLimits = (environment) =>
+  configuredLimits(environment, {
+    variable: UPLOAD_VARIABLE,
+    defaults: perHour(COLLECTION_SAVES_PER_HOUR),
   });
 
 /** @param {Record<string, string | undefined>} environment */
@@ -143,6 +153,7 @@ module.exports = {
   createRateLimiter,
   uploadRateLimits,
   uploadByteLimits,
+  collectionSaveLimits,
   mapLoadLimits,
   exportLimits,
   tooManyRequests,

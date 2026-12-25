@@ -38,6 +38,18 @@ const SAMPLE_PLAN = Object.freeze({
   },
 });
 
+// A collection as the app sends it, before the rider has added anything.
+const SAMPLE_COLLECTION = Object.freeze({
+  kind: 'collection',
+  name: 'Integration Collection',
+  description: '',
+  order: 'date',
+  tourIds: [],
+  highlights: [],
+  dismissedImages: [],
+  texts: [],
+});
+
 function fileForm({ content, type, filename, fields = {} }) {
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) form.append(name, value);
@@ -117,6 +129,16 @@ function apiClient({ baseUrl, headers }) {
       call: 'POST /plans',
     });
 
+  /** Seeds a collection through the API; `changes` differ from the sample. Its first revision. */
+  const createCollection = async (changes = {}) =>
+    expectJson(
+      await sendJson('/collections', {
+        method: 'POST',
+        body: { id: randomUUID(), ...SAMPLE_COLLECTION, ...changes },
+      }),
+      { status: 201, call: 'POST /collections' },
+    );
+
   // Cleanup that fails loudly: the account and everything under it, documents and blobs.
   async function deleteAccount() {
     const response = await request('/account', { method: 'DELETE' });
@@ -134,8 +156,16 @@ function apiClient({ baseUrl, headers }) {
     createTour,
     addPhoto,
     createPlan,
+    createCollection,
     deleteAccount,
   };
 }
 
-module.exports = { UUID_PATTERN, ISO_TIMESTAMP_PATTERN, SAMPLE_GPX, SAMPLE_PLAN, apiClient };
+module.exports = {
+  UUID_PATTERN,
+  ISO_TIMESTAMP_PATTERN,
+  SAMPLE_GPX,
+  SAMPLE_PLAN,
+  SAMPLE_COLLECTION,
+  apiClient,
+};

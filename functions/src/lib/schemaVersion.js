@@ -16,16 +16,21 @@
  * Plan 1: a planned route: its name, `stops` with optional names, the settings, the last calculated
  * `route` figures with its `points`, `createdAt` and `updatedAt`; both route fields are absent
  * where none was found.
+ * Collection 1: `kind` `collection`: its name, description and `order`, `tourIds`, the chosen
+ * `highlights` and optional `cover` (tour and image ids), `dismissedImages`, `texts` by tour, the
+ * `recentSaveIds`, `revision`, `createdAt` and `updatedAt`.
  * User 1: id, name, email, createdAt, and `language` once one is chosen.
  */
 const TOUR_SCHEMA_VERSION = 3;
 const TRACK_SCHEMA_VERSION = 1;
 const PLAN_SCHEMA_VERSION = 1;
+const COLLECTION_SCHEMA_VERSION = 1;
 const USER_SCHEMA_VERSION = 1;
 
 module.exports = {
   TOUR_SCHEMA_VERSION,
   TRACK_SCHEMA_VERSION,
   PLAN_SCHEMA_VERSION,
+  COLLECTION_SCHEMA_VERSION,
   USER_SCHEMA_VERSION,
 };
