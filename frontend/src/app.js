@@ -76,7 +76,7 @@ import {
 } from './ui/modal.js';
 import { cancelConfirm } from './ui/confirm.js';
 import { toast } from './ui/toast.js';
-import { readInitialUrl, initHistory, pushLayer, releaseLayer } from './ui/router.js';
+import { readInitialUrl, initHistory, openLayers, pushLayer, releaseLayer } from './ui/router.js';
 
 const t = i18n.t;
 
@@ -163,8 +163,14 @@ function wireTourActions() {
   });
 }
 
-function describeMapExpandButton(expanded) {
-  const { icon, labelKey } = mapExpandControl({ expanded, mobile: isMobileLayout() });
+const isMapExpanded = () => dom.appLayout.classList.contains('map-expanded');
+const isPhoneMapOpen = () => isMobileLayout() && isMapExpanded();
+
+function describeMapExpandButton() {
+  const { icon, labelKey } = mapExpandControl({
+    expanded: isMapExpanded(),
+    mobile: isMobileLayout(),
+  });
   dom.mapExpandIcon.setAttribute('href', `icons.svg#${icon}`);
   dom.mapExpandButton.setAttribute('aria-label', t(labelKey));
   dom.mapExpandButton.title = t(labelKey);
@@ -175,7 +181,7 @@ function wireMapExpand() {
   dom.mapExpandButton.addEventListener('click', () => {
     restoreMapToAppLayout();
     const expanded = dom.appLayout.classList.toggle('map-expanded');
-    describeMapExpandButton(expanded);
+    describeMapExpandButton();
     const { intoDetail, showFab } = mapExpandTransition({
       expanded,
       tourOpen: !dom.isHidden(dom.detailPanel),
@@ -192,8 +198,13 @@ function wireMapExpand() {
   });
 
   const closeMobileMap = () => {
-    if (dom.appLayout.classList.contains('map-expanded')) dom.mapExpandButton.click();
+    if (isMapExpanded()) dom.mapExpandButton.click();
   };
+  // A turned phone changes what the button does, and may only now owe the map its Back step.
+  whenLayoutChanges(() => {
+    describeMapExpandButton();
+    if (isPhoneMapOpen() && !openLayers().includes(closeMobileMap)) pushLayer(closeMobileMap);
+  });
   dom.mobileMapButton.addEventListener('click', () => {
     dom.mapExpandButton.click();
     // Mobile's map was display:none until now, so its last fitBounds measured a zero-size box.
@@ -242,8 +253,6 @@ function wireModals() {
   dom.lightboxNextButton.addEventListener('click', showNextPhoto);
   dom.lightboxRetryButton.addEventListener('click', retryLightboxImage);
 }
-
-const isPhoneMapOpen = () => isMobileLayout() && dom.appLayout.classList.contains('map-expanded');
 
 function handleEscape(openModalElement) {
   if (!openModalElement && isPhoneMapOpen()) return dom.mapExpandButton.click();

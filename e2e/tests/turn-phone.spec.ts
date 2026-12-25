@@ -103,4 +103,38 @@ staticTest.describe('turning the phone with a tour open', () => {
     await expectRoutesOnMap(page, on, 1);
     await expect(mobileMapFab).toBeHidden();
   });
+
+  staticTest('Back closes a map enlarged before the phone was upright', async ({ on, page }) => {
+    const { mapExpand } = on(page).main.locators.buttons;
+    await page.setViewportSize(LANDSCAPE);
+    await mapExpand.click();
+    await expect(mapExpand).toHaveAccessibleName('Restore panels');
+    await page.setViewportSize(PORTRAIT);
+    await expect(mapExpand).toHaveAccessibleName('Close map');
+
+    await page.goBack();
+
+    await expect(on(page).detail.locators.name).toHaveText('South Loop');
+    await expect(on(page).detail()).toBeVisible();
+    await expect(mapExpand).toHaveAccessibleName('Expand map');
+    await page.goBack();
+    await expect(on(page).detail()).toBeHidden();
+  });
+
+  staticTest(
+    'one Back closes the map, however often the phone was turned',
+    async ({ on, page }) => {
+      const { mapExpand } = on(page).main.locators.buttons;
+      await mapExpand.click();
+      await page.setViewportSize(LANDSCAPE);
+      await expect(mapExpand).toHaveAccessibleName('Restore panels');
+      await page.setViewportSize(PORTRAIT);
+      await expect(mapExpand).toHaveAccessibleName('Close map');
+
+      await page.goBack();
+      await expect(on(page).detail()).toBeVisible();
+      await page.goBack();
+      await expect(on(page).detail()).toBeHidden();
+    },
+  );
 });
