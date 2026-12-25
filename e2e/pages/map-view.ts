@@ -61,6 +61,7 @@ interface MapView {
       toggle: Locator;
       toggleInput: Locator;
       markers: Locator;
+      photos: Locator;
     };
   };
 }
