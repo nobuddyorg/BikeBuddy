@@ -688,8 +688,13 @@ downloads as GPX and can be saved as a plan.
   it is applied again to what the other device saved, and what no longer fits is
   given up and said so. What is not saved stays in the tab (`bb-unsaved-collections`
   in `sessionStorage`, per rider), as an unsaved plan does.
-- **Its screens load on first opening** (`import()` in `collectionList.js`): only the
-  group in the list and the read of it are part of the page.
+- **Its screens load on first opening** (`import()` in `collectionList.js`), and their
+  stylesheets with them, like that of the picture to share: `index.html` links these
+  as `disabled`, which keeps their place in the cascade, and `ui/styles.js` enables
+  them. Only the read of the list is part of the page; what draws the group and a
+  tour's "In: …" loads with the first collection. All of it at once took the signed-in
+  page past Lighthouse's 5 seconds for the largest paint; every module and stylesheet
+  before that paint counts.
 - **A budget of its own for saves** (300, then one every 12 seconds): saving by
   itself would use up the 100 uploads an hour a rider needs for rides and photos.
 - **Reading them shares the map's budget** (60, then one a minute). Cosmos

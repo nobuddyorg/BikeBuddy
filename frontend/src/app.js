@@ -51,7 +51,7 @@ import { renderPlans, setupPlanList } from './ui/planList.js';
 import { setupListControls } from './ui/listControls.js';
 import { setupSidebarTabs } from './ui/sidebarTabs.js';
 import { setupCollections } from './ui/collectionList.js';
-import { setupShareTour } from './ui/shareTour.js';
+import { shareTourButton } from './ui/collectionDom.js';
 import { escapePlanner, setupPlanner } from './ui/planner.js';
 import { debounce } from './lib/debounce.js';
 import {
@@ -147,6 +147,10 @@ function wireTourActions() {
   dom.deleteTourButton.addEventListener('click', deleteSelectedTour);
   dom.editTourButton.addEventListener('click', openEdit);
   dom.downloadGpxButton.addEventListener('click', downloadSelectedGpx);
+  shareTourButton.addEventListener('click', async () => {
+    const { shareSelectedTour } = await import('./ui/shareTour.js');
+    await shareSelectedTour();
+  });
   dom.uploadButton.addEventListener('click', openUpload);
   dom.sidebarUploadButton.addEventListener('click', openUpload);
   dom.editForm.addEventListener('submit', submitEdit);
@@ -263,7 +267,6 @@ async function start() {
   setupListControls();
   setupSidebarTabs();
   setupCollections();
-  setupShareTour();
   await initAuth();
 }
 

@@ -6,8 +6,7 @@ import { loadMapData, redrawSelectedToursInPlace, renderAllRoutes } from './rout
 import { announce, TOURS_LOADED } from './events.js';
 import { isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
-import { openCollection } from './collectionList.js';
-import { renderCollections } from './collectionRows.js';
+import { openCollection, renderCollections } from './collectionList.js';
 import { collectSelectedButton } from './collectionDom.js';
 import { renderTourList } from './tourList.js';
 import { renderSidebarTabs } from './sidebarTabs.js';
