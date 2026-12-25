@@ -133,6 +133,14 @@ describe('several operations', () => {
     });
   });
 
+  it('add no days at all once the hotel of one of them is gone', () => {
+    const [first, second] = TRIP_BODY.days;
+    const end = { kind: 'stay', stayId: 'gone' };
+    const days = [first, { ...second, end }].map((day, index) => ({ ...day, id: `new-${index}` }));
+
+    expectSkipped(TRIP_BODY, { kind: 'insertDays', afterDayId: d6, days, stays: [] });
+  });
+
   it('do nothing to the trip they are given', () => {
     const before = structuredClone(TRIP_BODY);
     applied(TRIP_BODY, changeStop(TRIP_BODY, { stopId: STOP_IDS.a, changes: { visitMinutes: 5 } }));
