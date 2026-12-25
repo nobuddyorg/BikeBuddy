@@ -125,13 +125,13 @@ export const dayColours = (trip) =>
 const nightPlace = ({ end: { stayId, lat, lon, kind } }) =>
   kind === 'place' ? `${lat},${lon}` : (stayId ?? '');
 
-/** Whoever is home already and stays there. @param {Day} day @param {Day | undefined} before */
+/** Whoever is home already and stays there. @param {Day} day @param {Day} before */
 const isRestAtHome = ({ end, stops, lineId }, before) =>
-  end.kind === 'start' && before?.end.kind === 'start' && stops.length === 0 && !lineId;
+  end.kind === 'start' && before.end.kind === 'start' && stops.length === 0 && !lineId;
 
 /** @param {Day[]} run @param {Day} day */
 const continues = (run, day) =>
-  isRestAtHome(day, run.at(-1)) ||
+  isRestAtHome(day, run[run.length - 1]) ||
   (nightPlace(day) !== '' && nightPlace(day) === nightPlace(run[0]));
 
 /**

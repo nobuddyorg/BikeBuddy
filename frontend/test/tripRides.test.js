@@ -149,10 +149,10 @@ describe('daysFromRides', () => {
     const hotel = { kind: 'stay', stayId: 's' };
     const joined = { start: at(0), reached: { place: at(100), end: hotel } };
     const [round, onwards] = read(
-      [ride(at(102), at(150), at(102.2)), ride(at(100), at(150), at(102.5))],
+      [ride(at(102), at(130), at(150), at(102.2)), ride(at(100), at(150), at(102.5))],
       joined,
     ).days;
-    expect(round).toMatchObject({ stops: [at(150)], end: hotel });
+    expect(round).toMatchObject({ stops: [at(130), at(150)], end: hotel });
     expect(onwards.end).toEqual(placeEnd(at(102.5)));
     // From farther away it is a way there, and the file says where it ends.
     expect(read([ride(at(110), at(150), at(110))], joined).days[0]).toMatchObject({

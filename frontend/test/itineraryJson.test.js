@@ -135,6 +135,10 @@ describe('jsonAsLines', () => {
       'hotel: {"name":"Inn"}',
     ]);
     expect(asLines([{ start: ['Trier', 'Metz'] }])).toEqual(['Day 1: Trier > Metz']);
+    expect(asLines([{ start, end: 'Metz', hotel: { name: 'Inn' } }])).toEqual([
+      'Day 1: Trier, DE > Metz',
+      'hotel: {"name":"Inn"}',
+    ]);
     expect(asLines([{ stops: ['Trier', 'Metz', 'Toul'], to: 'Metz' }])).toEqual([
       'Day 1: Trier > Metz > Toul > Metz',
     ]);

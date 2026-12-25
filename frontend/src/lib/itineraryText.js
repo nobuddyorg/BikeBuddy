@@ -11,7 +11,7 @@ import { trimMarksAtEnd } from './trimMarks.js';
 /** @typedef {{ title: string, places: string[], isRest: boolean, km: number, startsElsewhere: boolean }} ItineraryDay
  *   `km` as written, 0 for none; `startsElsewhere` than the day before ended */
 /** @typedef {{ name: string, days: ItineraryDay[], unread: string[], isShortened: boolean }} Itinerary */
-/** @typedef {Omit<ItineraryDay, 'startsElsewhere'> & { number: number, isOpen: boolean, isWritten: boolean }} DayInWork
+/** @typedef {Omit<ItineraryDay, 'startsElsewhere'> & { number: number, isOpen?: boolean, isWritten: boolean }} DayInWork
  *   `isOpen` for places in the lines below; not `isWritten` where only its number is missing */
 /** @typedef {{ days: DayInWork[], unread: string[], lines: string[] }} Block a line that starts days, with those below it */
 
@@ -149,7 +149,7 @@ function blocksOf(lines) {
 function missingDays(before, next) {
   if (!before || !next) return [];
   return Array.from({ length: Math.max(0, next.number - before.number - 1) }, (_, index) => ({
-    ...{ number: before.number + 1 + index, isWritten: false, isOpen: false },
+    ...{ number: before.number + 1 + index, isWritten: false },
     ...{ title: '', places: [], isRest: true, km: 0 },
   }));
 }

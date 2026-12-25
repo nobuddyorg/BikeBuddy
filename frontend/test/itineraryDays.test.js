@@ -64,7 +64,7 @@ describe('a day named twice', () => {
 
   it('gives all its lines back where it says no more', () => {
     const again = ['Day 1 (Friday)', 'by the river', 'Trier > Metz (90 km)'];
-    const { days, unread } = readItinerary(`${ways}\n${again.join('\n')}`);
+    const { days, unread } = readItinerary(`Trip: Hills\n${ways}\n${again.join('\n \n\n""\n')}`);
     expect(days).toHaveLength(2);
     expect(unread).toEqual(again);
   });
