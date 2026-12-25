@@ -2,8 +2,8 @@ import * as i18n from './i18n.js';
 import { sidebarViewState } from '../lib/sidebarView.js';
 import { state } from './state.js';
 import { apiFetch } from './api.js';
-import { redrawSelectedToursInPlace, renderAllRoutes } from './routes.js';
-import { isMobileLayout } from './map.js';
+import { loadMapData, redrawSelectedToursInPlace, renderAllRoutes } from './routes.js';
+import { isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
 import { renderTourList } from './tourList.js';
 import { renderSidebarTabs } from './sidebarTabs.js';
@@ -74,6 +74,7 @@ export async function refreshTours() {
   renderSidebar();
   const mapShowsTours = !isMobileLayout() && !state.planning && !state.selectedTourId;
   if (mapShowsTours) await redrawSelectedToursInPlace();
+  else if (listFollowsMap()) await loadMapData();
 }
 
 // Only the first load has a deep link; consuming it keeps a retry from reopening it.

@@ -34,6 +34,10 @@ async function mockUploads(page: Page, tours: MockTour[], refuse: Record<string,
     const tour = mockTour({
       id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(tours.length).padStart(12, '0')}`,
       name,
+      heatmapData: [
+        [48.02, 11.02],
+        [48.08, 11.08],
+      ],
     });
     tours.push(tour);
     return route.fulfill({
@@ -163,7 +167,22 @@ staticTest.describe('while a tour is open', () => {
     expect(await on(page).map.do.settle()).toBe(zoom);
     await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
     await on(page).detail.do.close();
-    await expect(on(page).map()).toHaveAttribute('data-route-lines', '2');
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '4');
+  });
+
+  staticTest.describe('the in-view list', () => {
+    staticTest.use({ mockAccount: twoTours() });
+
+    staticTest('shows the new tours beside it', async ({ on, page }) => {
+      await on(page).map.do.settle();
+      await on(page).list.do.showOnlyToursInView();
+      await expect(on(page).list.locators.names).toHaveText(['Alpine Loop']);
+
+      answer.open();
+
+      await expect(on(page).list.locators.names).toHaveCount(3);
+      await expect(on(page).list.row('Two').locators.content).toBeVisible();
+    });
   });
 
   staticTest.describe('and the list does not load again', () => {

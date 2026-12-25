@@ -2,7 +2,8 @@ import { queueMapDataLoads } from '../lib/mapData.js';
 import { hasNoPoints, routePointSets, selectionKey } from '../lib/routes.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { isMobileLayout, map, rememberCamera, whenCameraFree } from './map.js';
+import { isMobileLayout, listFollowsMap, map, rememberCamera, whenCameraFree } from './map.js';
+import { announce, TOURS_CHANGED } from './events.js';
 import {
   showElement,
   hideElement,
@@ -73,7 +74,7 @@ export function renderRoutes(pointSets, paddingPx) {
   fitToPoints(pointSets, paddingPx);
 }
 
-async function loadMapData(pendingMapResponse) {
+export async function loadMapData(pendingMapResponse) {
   try {
     await ensureMapData({
       apiFetch,
@@ -81,6 +82,8 @@ async function loadMapData(pendingMapResponse) {
       now: Date.now(),
       pendingResponse: pendingMapResponse,
     });
+    // The in-view list leaves out a tour until its points are there.
+    if (listFollowsMap()) announce(TOURS_CHANGED);
     return true;
   } catch (error) {
     console.error(error);
