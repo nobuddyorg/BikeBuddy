@@ -225,6 +225,10 @@ place; the admin's load them through `loadAdmin`.
   measured on the stored full size (`functions/src/lib/imageFacts.js`). Any of
   them, like `takenAt`, can be missing on an older photo, which means unknown.
   No tour response carries these five; the data export does.
+- A picture to share is made in the browser and stored nowhere: the lines come from
+  `GET /map`, the photo from its signed link, which a script may read because the
+  CORS rule in `infrastructure/storage.tf` names the site (design-decisions.md,
+  "Picture to share").
 - Every error answers `{ "error": "<i18n key>" }` (`ERROR_KEYS` in
   `functions/src/lib/http.js`). An unexpected failure answers 500, or 503 with
   `Retry-After: 5` for Cosmos throttling after the SDK's retries, with the

@@ -181,17 +181,17 @@ export function selectLine(id) {
 }
 
 /**
- * Draws these lines in place of all others; the selected one stays selected if it is among them.
+ * Draws these lines in place of all others, one of them selected: the one that was, unless told.
  *
  * @param {{
  *   lines: MapLine[],
+ *   selected?: string,
  *   onSelect: (id: string) => void,
  *   onMenu: (choice: { id: string, x: number, y: number }) => void,
  * }} options `onSelect` hears what the rider selects on the map, '' for nothing any more, and has to
  *   call selectLine; `onMenu` hears a tap on the selected line, and where in the window it was
  */
-export function showLines({ lines, onSelect, onMenu }) {
-  const selectedBefore = selectedId;
+export function showLines({ lines, selected = selectedId, onSelect, onMenu }) {
   clearRouteLayer();
   hideLines();
   listeners = { onSelect, onMenu };
@@ -203,8 +203,8 @@ export function showLines({ lines, onSelect, onMenu }) {
   ).addTo(map);
   placeDiscs();
   // The camera stays where the rider left it.
-  tappedId = selectedBefore;
-  selectLine(selectedBefore);
+  tappedId = selected;
+  selectLine(selected);
   offerLines(selectableLines);
 }
 

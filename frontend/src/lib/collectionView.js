@@ -82,19 +82,6 @@ export function panelPhotos({ highlights: { chosen, suggested }, tours, atLeast 
   );
 }
 
-/**
- * "3 – 8 June 2027", a single day as one date.
- *
- * @param {{ from: string, to: string, locale: string, timeZone?: string }} range
- */
-export const formatDateRange = ({ from, to, locale, timeZone }) =>
-  new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone,
-  }).formatRange(new Date(from), new Date(to));
-
 // In a group of its own, so that split keeps the numbers: every second run is one.
 const NUMBERS = /(\d(?:[\d.,'’\u00a0\u202f]*\d)?)/;
 

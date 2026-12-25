@@ -14,7 +14,7 @@ auto-signs-in as a dev user.)
 
 Click your avatar (top right) to open your account. From there you can set a
 display name, switch the UI language, export your data, or delete your account
-and all its data.
+with all its tours, plans, collections and photos.
 
 ## Upload a tour
 
@@ -174,8 +174,9 @@ map zoomed far out there are no pins: zoom in to see them.
 
 ## Picture to share
 
-Open a tour and click **Picture to share** for a picture of its line with its name
-and figures, as a **Story**, **Post** or **Square**. Choose one of its photos or
+Open a tour, or a [collection](#collections), and click **Picture to share** for a
+picture of its lines with the name and figures, as a **Story**, **Post** or
+**Square**. Choose one of the photos or
 **No photo**, and which figures it shows. **Share** hands the picture to another
 app; where the browser can't do that, **Save** downloads it.
 
@@ -204,12 +205,14 @@ in your list as they are, and one tour can be in several collections.
   one of its tours. You see all its tours on the map, each in its own colour and
   with its number, and their sums.
 - **Pick a tour** in the list or on the map: its line stands out. Click it again for
-  its menu: open the tour, write something about it, move it, or remove it from the
-  collection.
+  its menu: open the tour, write something about it, make a
+  [picture to share](#picture-to-share) of it, move it, or remove it from the
+  collection. A click beside every line, or **Escape**, lets go.
 - **Order:** by date, until you drag a tour by its grip or use **Move earlier** and
   **Move later**. **Sort by date** in the collection's menu goes back.
 - **Highlights** are suggested from the photos of the tours. The star keeps a photo;
   opened large, it can also become the cover, or go with **Not this one**.
+- **Picture to share** makes one picture of all its tours.
 - **Rename, describe or delete** the collection in its menu. Deleting it never
   deletes a tour or a photo, and **Undo** brings it back for a few seconds.
 

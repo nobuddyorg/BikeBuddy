@@ -185,13 +185,6 @@
   }
 }
 
-/* With "Add to collection" a tour without photos still fits one screen. */
-@media (max-width: 768px) and (max-height: 800px) {
-  .detail-panel .map-container.in-detail {
-    height: 152px;
-  }
-}
-
 /* An open collection */
 
 .collection-panel {
@@ -205,9 +198,11 @@
   background: var(--color-surface);
 }
 
-/* Its lines have colours of their own, and there is no list that could follow the map. */
+/* Its lines have colours of their own; a tour opened from it has the rider's. */
 .app-layout:has(.collection-panel:not(.hidden)):not(:has(.detail-panel:not(.hidden)))
-  :is(#line-style-wrap, #filter-in-view-toggle),
+  #line-style-wrap,
+/* No list is there that could follow the map. */
+.app-layout:has(.collection-panel:not(.hidden)) #filter-in-view-toggle,
 .app-layout:has(.collection-panel:not(.hidden)) .sidebar,
 .app-layout:is(.planning, .map-expanded) .collection-panel {
   display: none;

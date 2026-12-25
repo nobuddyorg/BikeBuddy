@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { newCollection } from '../src/lib/collections.js';
 import {
   figureRuns,
-  formatDateRange,
   highlightsOf,
   panelPhotos,
   picturesByPhoto,
@@ -151,20 +150,6 @@ describe('panelPhotos', () => {
 
   it('show every photo with a star, however many', () => {
     expect(shown({ chosen: [a1, a2, b1], suggested: [b2] }, 2)).toEqual(['b1*', 'a1*', 'a2*']);
-  });
-});
-
-describe('formatDateRange', () => {
-  const range = (from, to, locale) =>
-    formatDateRange({ from, to, locale, timeZone: 'Europe/Berlin' });
-
-  it('names what two days share only once', () => {
-    expect(range('2027-09-03T08:00:00Z', '2027-09-08T08:00:00Z', 'de-DE')).toBe('3.–8. Sept. 2027');
-    expect(range('2026-12-30T08:00:00Z', '2027-01-02T08:00:00Z', 'de-DE')).toMatch(/2026.*2027$/);
-  });
-
-  it('is one date for a single day, in the rider’s time', () => {
-    expect(range('2027-09-02T22:30:00Z', '2027-09-03T20:00:00Z', 'de-DE')).toBe('3. Sept. 2027');
   });
 });
 

@@ -3,6 +3,7 @@ import { formatDate, formatDistance } from '../lib/format.js';
 import * as i18n from './i18n.js';
 import { createIcon, createTextSpan } from './dom.js';
 import * as dom from './collectionDom.js';
+import { createLineDisc } from './lineDisc.js';
 import { isMobileLayout, map } from './map.js';
 import { createRowDrag } from './rowDrag.js';
 
@@ -26,7 +27,7 @@ function scrollArea() {
 
 const bindRideDrag = createRowDrag({
   list: dom.collectionTourList,
-  placeParts: '.collection-disc, .collection-tour-number',
+  placeParts: '.line-disc, .collection-tour-number',
   scrollArea,
 });
 
@@ -59,10 +60,10 @@ export function markRide(tourId) {
   rowOf(tourId)?.scrollIntoView({ block: 'nearest' });
 }
 
-function createDisc({ number, colour, dashed }) {
-  const disc = createTextSpan('collection-disc', String(number));
+function createDisc(ride) {
+  const { colour, dashed } = ride;
+  const disc = createLineDisc(ride);
   disc.setAttribute('aria-hidden', 'true');
-  disc.style.backgroundColor = colour;
   // As its line, whose colour an earlier one has too.
   disc.style.outline = dashed ? `2px dashed ${colour}` : '';
   return disc;

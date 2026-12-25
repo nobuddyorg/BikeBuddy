@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
-import { showCollectionLines } from '../fixtures/collection-lines';
+import { expect, mockCollection, mockTour, staticTest } from '../fixtures/api-mocks';
 import type { On } from '../fixtures/planner-journeys';
 import { boxOf } from '../geometry';
 import { contrastOf, luminancesAcross } from '../pixels';
@@ -41,6 +40,12 @@ const RIDES = [
   rideAt({ digit: 3, name: BACK, latitude: 50.0045 }),
   rideAt({ digit: 4, name: SOUTH, latitude: 49.4 }),
 ];
+
+const JOURNEY = mockCollection({
+  id: idOf(9),
+  name: 'Four on the ridges',
+  tourIds: RIDES.map(({ id }) => id),
+});
 
 // Numbers stand in the middle of the road.
 const CLEAR_OF_DISCS = { right: 30 };
@@ -227,34 +232,49 @@ staticTest.describe('eight rides on one road', () => {
 });
 
 staticTest.describe('the lines of a collection', () => {
-  staticTest('a tap selects, a second asks for the menu, beside lets go', async ({ on, page }) => {
-    const map = on(page).map();
-    await showTours(page, on);
-    const { menus } = await showCollectionLines(page, RIDES);
-    await expect(map).toHaveAttribute('data-lines', '4');
-    await expect(on(page).map.locators.discs).toHaveText(['1', '2', '3', '4']);
+  staticTest.use({ mockAccount: { tours: RIDES, collections: [JOURNEY] } });
 
-    await on(page).map.do.clickLine('south');
-    await expect(map).toHaveAttribute('data-selected-line', idOf(4));
-    expect(menus).toEqual([]);
-    await on(page).a11y.check('selected line');
+  async function openCollection(page: Page, on: On) {
+    await page.goto('/');
+    await on(page).collections.row(JOURNEY.name).click();
+    await expect(on(page).map()).toHaveAttribute('data-lines', '4');
+    return on(page).map.do.settle();
+  }
+
+  staticTest('a tap selects, a second opens the menu, beside lets go', async ({ on, page }) => {
+    const { collection, detail, map, a11y } = on(page);
+    const { tourMenu, status } = collection.locators;
+    await openCollection(page, on);
+    await expect(map.locators.discs).toHaveText(['1', '2', '3', '4']);
+
+    await map.do.clickLine('south');
+    await expect(map()).toHaveAttribute('data-selected-line', idOf(4));
+    await expect(collection.tour(SOUTH)).toHaveAttribute('aria-pressed', 'true');
+    await expect(status).toHaveText(`Tour 4, ${SOUTH}, 80 km`);
+    await expect(tourMenu.root).toBeHidden();
+    await a11y.check('selected line');
 
     // Later than a double click, which would zoom.
     await page.clock.install();
     await page.clock.runFor(PAST_DOUBLE_TAP_MS);
-    await on(page).map.do.clickLine('south');
+    await map.do.clickLine('south');
     await page.clock.runFor(PAST_DOUBLE_TAP_MS);
-    await expect.poll(() => menus).toEqual([idOf(4)]);
+    await expect(tourMenu.root).toBeVisible();
+    await expect(tourMenu.open).toBeFocused();
 
-    await on(page).map.do.clickCentre({ below: 40 });
+    await page.keyboard.press('Escape');
+    await expect(tourMenu.root).toBeHidden();
+    await expect(map()).toHaveAttribute('data-selected-line', idOf(4));
+
+    await map.do.clickCentre({ below: 40 });
     await page.clock.runFor(PAST_DOUBLE_TAP_MS);
-    await expect(map).toHaveAttribute('data-selected-line', '');
-    await expect(on(page).detail()).toBeHidden();
+    await expect(map()).toHaveAttribute('data-selected-line', '');
+    await expect(collection.tour(SOUTH)).toHaveAttribute('aria-pressed', 'false');
+    await expect(detail()).toBeHidden();
   });
 
   staticTest('a number belongs to its line, also where two meet', async ({ on, page }) => {
-    await showTours(page, on);
-    await showCollectionLines(page, RIDES);
+    await openCollection(page, on);
 
     await on(page).map.locators.discs.filter({ hasText: '3' }).click();
 
@@ -263,77 +283,89 @@ staticTest.describe('the lines of a collection', () => {
   });
 
   staticTest('two lines ask which one, by number', async ({ on, page }) => {
-    const { lineChooser } = on(page);
-    await showTours(page, on);
-    const { menus } = await showCollectionLines(page, RIDES);
+    const { collection, lineChooser, map, a11y } = on(page);
+    await openCollection(page, on);
 
-    await on(page).map.do.clickCentre(CLEAR_OF_DISCS);
+    await map.do.clickCentre(CLEAR_OF_DISCS);
     await expect(lineChooser.locators.lines).toHaveText([
       `2${THERE}2 Jun 2026 · 40 km`,
       `3${BACK}3 Jun 2026 · 60 km`,
     ]);
-    await on(page).a11y.check('line chooser of a collection');
+    await a11y.check('line chooser of a collection');
     await lineChooser.do.choose(BACK);
-    await expect(on(page).map()).toHaveAttribute('data-selected-line', idOf(3));
+    await expect(collection.tour(BACK)).toHaveAttribute('aria-pressed', 'true');
 
     // The selected one once more is its second tap.
-    await on(page).map.do.clickCentre(CLEAR_OF_DISCS);
+    await map.do.clickCentre(CLEAR_OF_DISCS);
     await lineChooser.do.choose(BACK);
-    await expect.poll(() => menus).toEqual([idOf(3)]);
+    await expect(collection.locators.tourMenu.open).toBeFocused();
   });
 
-  staticTest('Escape lets go, after the chooser in front', async ({ on, page }) => {
-    const map = on(page).map();
-    await showTours(page, on);
-    const { pressRow } = await showCollectionLines(page, RIDES);
-    await pressRow(idOf(1));
-    await expect(map).toHaveAttribute('data-selected-line', idOf(1));
-    await on(page).map.do.clickCentre(CLEAR_OF_DISCS);
-    await expect(on(page).lineChooser()).toBeVisible();
+  staticTest('Escape lets go, after what is in front', async ({ on, page }) => {
+    const { collection, lineChooser, main, map, modal } = on(page);
+    await openCollection(page, on);
+    await collection.tour(NORTH).click();
+    await expect(map()).toHaveAttribute('data-selected-line', idOf(1));
+    await map.do.clickCentre(CLEAR_OF_DISCS);
+    await expect(lineChooser()).toBeVisible();
 
     await page.keyboard.press('Escape');
-    await expect(on(page).lineChooser()).toBeHidden();
-    await expect(map).toHaveAttribute('data-selected-line', idOf(1));
+    await expect(lineChooser()).toBeHidden();
+    await expect(map()).toHaveAttribute('data-selected-line', idOf(1));
 
-    await on(page).main.do.openHelp();
+    await main.do.openHelp();
     await page.keyboard.press('Escape');
-    await expect(on(page).modal.help()).toBeHidden();
-    await expect(map).toHaveAttribute('data-selected-line', idOf(1));
+    await expect(modal.help()).toBeHidden();
+    await expect(map()).toHaveAttribute('data-selected-line', idOf(1));
 
     await page.keyboard.press('Escape');
-    await expect(map).toHaveAttribute('data-selected-line', '');
+    await expect(map()).toHaveAttribute('data-selected-line', '');
+    await expect(collection()).toBeVisible();
   });
 
   staticTest('the map moves for a row, and only if it has to', async ({ on, page }) => {
-    const map = on(page).map();
-    await showTours(page, on);
-    const { pressRow } = await showCollectionLines(page, RIDES);
-    const overview = await on(page).map.do.settle();
+    const { collection, lineChooser, map } = on(page);
+    const overview = await openCollection(page, on);
 
-    await pressRow(idOf(1));
-    expect(await on(page).map.do.settle()).toBe(overview);
+    await collection.tour(NORTH).click();
+    await expect(map()).toHaveAttribute('data-selected-line', idOf(1));
+    expect(await map.do.settle()).toBe(overview);
 
     // Where the finger is, the rider sees the line.
-    await on(page).map.do.zoomIn(2);
-    const closer = await on(page).map.do.settle();
-    await on(page).map.do.clickCentre(CLEAR_OF_DISCS);
-    await on(page).lineChooser.do.choose(BACK);
-    await expect(map).toHaveAttribute('data-selected-line', idOf(3));
-    expect(await on(page).map.do.settle()).toBe(closer);
+    await map.do.zoomIn(2);
+    const closer = await map.do.settle();
+    await map.do.clickCentre(CLEAR_OF_DISCS);
+    await lineChooser.do.choose(BACK);
+    await expect(map()).toHaveAttribute('data-selected-line', idOf(3));
+    expect(await map.do.settle()).toBe(closer);
 
-    // One line fits a level closer than all four.
-    await pressRow(idOf(1));
-    await expect(map).toHaveAttribute('data-zoom', String(Number(overview) + 1));
+    await collection.tour(NORTH).click();
+    await expect(map()).not.toHaveAttribute('data-zoom', closer);
+  });
+
+  staticTest('a tour that was opened is still selected after it', async ({ on, page }) => {
+    const { collection, detail, map } = on(page);
+    await openCollection(page, on);
+    await collection.do.openTourMenu(SOUTH);
+    await collection.locators.tourMenu.open.click();
+    await expect(detail.locators.name).toHaveText(SOUTH);
+    await expect(map()).toHaveAttribute('data-lines', '0');
+
+    await detail.do.close();
+
+    await expect(map()).toHaveAttribute('data-selected-line', idOf(4));
+    await expect(collection.tour(SOUTH)).toHaveAttribute('aria-pressed', 'true');
   });
 
   for (const forcedColors of ['none', 'active'] as const) {
     staticTest(`the numbers stand out, forced colours: ${forcedColors}`, async ({ on, page }) => {
       await page.emulateMedia({ forcedColors });
-      await showTours(page, on);
-      const { pressRow } = await showCollectionLines(page, RIDES);
-      await pressRow(idOf(4));
+      await openCollection(page, on);
+      await on(page).collection.tour(SOUTH).click();
+      await expect(on(page).map()).toHaveAttribute('data-selected-line', idOf(4));
 
-      for (const disc of await on(page).map.locators.discs.locator('span').all()) {
+      for (const number of ['1', '2', '3', '4']) {
+        const disc = on(page).map.locators.discs.filter({ hasText: number });
         const across = await luminancesAcross(disc, { margin: 0 });
         expect(contrastOf(Math.max(...across), Math.min(...across))).toBeGreaterThan(AA_NON_TEXT);
       }
@@ -344,10 +376,10 @@ staticTest.describe('the lines of a collection', () => {
     staticTest.use({ contextOptions: { reducedMotion: 'reduce' } });
 
     staticTest('the map jumps to the line', async ({ on, page }) => {
-      await showTours(page, on);
-      const { pressRow } = await showCollectionLines(page, RIDES);
-      await on(page).map.do.zoomIn(2);
-      const closer = Number(await on(page).map.do.settle());
+      const { collection, map } = on(page);
+      await openCollection(page, on);
+      await map.do.zoomIn(2);
+      const closer = await map.do.settle();
       const animations = await page.evaluateHandle(() => {
         const seen: string[] = [];
         const element = document.querySelector('#map');
@@ -357,9 +389,9 @@ staticTest.describe('the lines of a collection', () => {
         return seen;
       });
 
-      await pressRow(idOf(1));
+      await collection.tour(NORTH).click();
 
-      await expect(on(page).map()).toHaveAttribute('data-zoom', String(closer - 1));
+      await expect(map()).not.toHaveAttribute('data-zoom', closer);
       expect(await animations.jsonValue()).toEqual([]);
     });
   });

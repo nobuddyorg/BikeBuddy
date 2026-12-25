@@ -24,7 +24,7 @@ const pointSetsOf = (rides) => rides.flatMap(({ tour }) => partsOf(tour.id));
 const isMapElsewhere = () => state.planning || Boolean(state.selectedTourId);
 
 /** Draws them if they changed and no tour is open over them. */
-export function drawRides({ rides, onSelect, onMenu }) {
+export function drawRides({ rides, selected, onSelect, onMenu }) {
   if (isMapElsewhere()) return;
   const lines = rides.map(({ tour, number, colour, dashed }) => ({
     id: tour.id,
@@ -39,7 +39,7 @@ export function drawRides({ rides, onSelect, onMenu }) {
   );
   if (key === drawn) return;
   drawn = key;
-  showLines({ lines, onSelect, onMenu });
+  showLines({ lines, selected, onSelect, onMenu });
   renderPins();
 }
 

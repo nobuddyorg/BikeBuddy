@@ -46,6 +46,18 @@ export interface PlanDocument {
   updatedAt: string;
 }
 
+/** A collection; what it holds of each tour is an id. */
+export interface CollectionDocument {
+  id: string;
+  userId: string;
+  name: string;
+  order: 'date' | 'own';
+  tourIds: string[];
+  highlights: { tourId: string; imageId: string }[];
+  texts: { tourId: string; title: string; text: string; quote: string }[];
+  revision: number;
+}
+
 let stores: { database: Database; blobService: BlobServiceClient } | undefined;
 function openStores() {
   if (!stores) {
@@ -84,6 +96,26 @@ export const devUserTracks = () =>
 export const devUserPlans = () =>
   queryDevUserPartition<PlanDocument>('plans', 'SELECT * FROM c WHERE c.userId = @userId');
 
+export const devUserCollections = () =>
+  queryDevUserPartition<CollectionDocument>(
+    'collections',
+    'SELECT * FROM c WHERE c.userId = @userId',
+  );
+
+/** Azure lets a page read the bytes of a photo (infrastructure/storage.tf), Azurite only if told to. */
+export const letPagesReadPhotos = () =>
+  openStores().blobService.setProperties({
+    cors: [
+      {
+        allowedOrigins: '*',
+        allowedMethods: 'GET,HEAD',
+        allowedHeaders: '*',
+        exposedHeaders: '*',
+        maxAgeInSeconds: 3600,
+      },
+    ],
+  });
+
 // The host creates a container on first use, so a fresh Azurite may not have it yet.
 async function existingBlobContainers(): Promise<ContainerClient[]> {
   const containers = BLOB_CONTAINERS.map((name) =>
@@ -117,17 +149,19 @@ async function deleteDevUserDocument({ container, id }: { container: string; id:
   }
 }
 
-/** Deletes the dev user's profile, tours, tracks, plans and blobs; nothing of any other user. */
+/** Deletes the dev user's profile, tours, tracks, plans, collections and blobs; nothing of any other user. */
 export async function resetDevUser(): Promise<void> {
-  const [tours, tracks, plans] = await Promise.all([
+  const [tours, tracks, plans, collections] = await Promise.all([
     devUserTours(),
     devUserTracks(),
     devUserPlans(),
+    devUserCollections(),
   ]);
   await Promise.all([
     ...tours.map(({ id }) => deleteDevUserDocument({ container: 'tours', id })),
     ...tracks.map(({ id }) => deleteDevUserDocument({ container: 'tracks', id })),
     ...plans.map(({ id }) => deleteDevUserDocument({ container: 'plans', id })),
+    ...collections.map(({ id }) => deleteDevUserDocument({ container: 'collections', id })),
   ]);
   await deleteDevUserDocument({ container: 'users', id: DEV_USER_ID });
   const blobs = await devUserBlobs();

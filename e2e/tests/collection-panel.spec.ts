@@ -293,7 +293,8 @@ staticTest.describe('on a phone', () => {
 
   staticTest('opens a tour over it and comes back', async ({ on, page }) => {
     await openAlps(page, on);
-    const { collection, detail } = on(page);
+    const { collection, detail, map } = on(page);
+    const overview = await map.do.settle();
     await collection.tour(RHINE.name).tap();
     await collection.tour(RHINE.name).tap();
     await collection.locators.tourMenu.open.tap();
@@ -301,5 +302,23 @@ staticTest.describe('on a phone', () => {
     await page.goBack();
     await expect(detail()).toBeHidden();
     await expect(collection.tour(RHINE.name)).toBeInViewport();
+    // Not at the zoom of the small map in the tour's panel.
+    await expect(map()).toHaveAttribute('data-zoom', overview);
+    await expect(map()).toHaveAttribute('data-selected-line', RHINE.id);
+  });
+});
+
+staticTest.describe('on a phone held sideways', () => {
+  staticTest.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  staticTest('has the whole menu of a tour below the top bar', async ({ on, page }) => {
+    await openAlps(page, on);
+    const { collection, detail } = on(page);
+    await collection.do.openTourMenu(VOSGES.name);
+
+    // Playwright refuses to tap what something else covers.
+    await collection.locators.tourMenu.open.tap();
+
+    await expect(detail.locators.name).toHaveText(VOSGES.name);
   });
 });

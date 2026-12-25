@@ -50,6 +50,13 @@ and leaves the search off. Both are empty in `local.settings.json.example`, so a
 local stack answers a search with "not available"; the integration suite sets
 them to its own stub.
 
+Two settings are no app setting but the site's address in `infrastructure/`: the
+`cors` block in `functions.tf` lets the page call the API, and the `cors_rule` in
+`storage.tf` lets it put a photo on a picture to share. Without the second one the
+photos still show in the app, but a picture is made without them; that is also so
+on a local stack until the full-stack suite has given Azurite such a rule
+(`letPagesReadPhotos` in `e2e/tests-fullstack/store.ts`).
+
 Set by the deploy via `infrastructure/` Tofu variables. The deployed app never
 gets `SKIP_AUTH`, and the plan fails while any of the three `ENTRA_*` values
 is empty, so a missing repository variable stops the deploy instead of

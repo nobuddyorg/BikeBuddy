@@ -82,6 +82,15 @@ Serverless bills per **Request Unit (RU)** consumed plus storage.
   out `/points/*` and `/stops/*`. The list selects only a plan's name and
   figures, but Cosmos still loads the whole documents: an estimated 1,000 RU for
   100 plans, not measured.
+- Collections add two containers, which cost nothing by themselves (nothing is
+  written to `collectionRoutes` yet), and at most 100 documents of 100,000
+  characters each per rider: 10 MB in Latin letters. By the same rule of thumb the
+  list of a full account is an estimated 1,000 RU, not measured; it is read once per
+  page load, from the budget it shares with the map, so the
+  [worst case](#worst-case-per-month) stays as it is. Opening one adds a query for
+  its tours. Saves are limited to 300 at once, then one every 12 seconds.
+- A picture to share costs nothing but one more download of its photo: it is made
+  in the browser.
 
 At a few hundred tours and light traffic this stays well under €1. Per-request
 RU is measured, not guessed: see [load testing](how-to/load-testing.md) and the

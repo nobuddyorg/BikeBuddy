@@ -87,6 +87,15 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   its job also purge `collectionRoutes`, which nothing writes yet. A document of a
   kind this version does not know answers 404, so that no save or delete here can
   destroy what a later release stored.
+- A picture to share leaves the app by the rider's own hand and may show where they
+  live, so **Hide home** is on until they turn it off. It covers the start and end of
+  _every_ tour of the rider, and without the points of all of them no picture is made.
+  It is drawn in the browser, and no part of it is sent to the API. **What is left:**
+  the title and the photo are shown as they are; the dialog cannot know what they
+  tell (design-decisions.md, "Picture to share").
+- Changes to a collection that are not saved yet wait in `sessionStorage`, for this
+  tab and this rider only, like an unsaved plan. Signing out asks first, and removes
+  them.
 - User text (tour, plan, collection and stop names, descriptions, texts, profile names) is stored as typed,
   only trimmed (#574). XSS is prevented where it is shown: the page writes it
   through `textContent` or `value`, and the frontend ESLint config fails on every

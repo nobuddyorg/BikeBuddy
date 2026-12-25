@@ -1,11 +1,8 @@
 // The menu of a ride in a collection, at its row or at its line on the map.
-import { menuPlace } from '../lib/layout.js';
 import * as i18n from './i18n.js';
 import { hideElement, isHidden, showElement } from './dom.js';
 import * as dom from './collectionDom.js';
-
-const MARGIN_PX = 8;
-const OFFSET_PX = 4;
+import { placeMenu } from './placeMenu.js';
 
 let open = { tourId: '', opener: undefined };
 
@@ -49,15 +46,7 @@ export function openTourMenu({ tour, place, anchor, opener }) {
   showElement(menu);
   renderTourMenu(place);
   opener()?.setAttribute('aria-expanded', 'true');
-  const { top, left } = menuPlace({
-    anchor,
-    menu: { width: menu.offsetWidth, height: menu.offsetHeight },
-    viewport: { width: document.documentElement.clientWidth, height: window.innerHeight },
-    offset: OFFSET_PX,
-    margin: MARGIN_PX,
-  });
-  menu.style.top = `${top}px`;
-  menu.style.left = `${left}px`;
+  placeMenu({ menu, anchor });
   dom.openCollectionTourButton.focus({ preventScroll: true });
 }
 

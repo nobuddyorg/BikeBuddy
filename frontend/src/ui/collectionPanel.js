@@ -79,7 +79,6 @@ function openRide(tourId) {
   // The enlarged map hides the panel the tour opens in.
   collapseMap();
   selectRide(tourId);
-  clearRides();
   selectTour(tourId);
 }
 
@@ -174,6 +173,9 @@ const onMap = {
     }),
 };
 
+// Drawn anew after a tour that was opened, the map no longer knows which ride is selected.
+const shownOnMap = () => ({ rides: view().rides, selected: selectedRideId, ...onMap });
+
 function render() {
   if (!isLoaded()) return;
   const shown = view();
@@ -185,7 +187,7 @@ function render() {
   setVisible(dom.collectionContent, rides.length > 0);
   renderHighlights({ collectionId: shownId, view: shown });
   renderRides({ rides, texts: collection.texts, onMove: moveRide });
-  drawRides({ rides, ...onMap });
+  drawRides(shownOnMap());
   if (selectedRideId) markSelected();
   const { queue, mergeKey } = heldCollection(shownId);
   renderSaveStatus({ ...queue.status(), mergeKey });
@@ -217,7 +219,7 @@ async function load() {
   if (answer || known) {
     showLoading({ loading: false, failed: false });
     render();
-    await showRides({ rides: view().rides, ...onMap });
+    await showRides(shownOnMap());
   } else if (status === NOT_FOUND) {
     toast(t('errors.collectionNotFound'), { type: 'error' });
     dropCollection(collectionId);
@@ -305,16 +307,21 @@ whenCollectionChanges((collectionId) => {
 });
 whenAnnounced(TOURS_CHANGED, () => {
   if (!shownId) return;
-  if (state.selectedTourId) openedRideId = state.selectedTourId;
+  if (state.selectedTourId) {
+    openedRideId = state.selectedTourId;
+    clearRides();
+  }
   render();
 });
 whenAnnounced(TOURS_LOADED, () => {
-  if (isLoaded()) showRides({ rides: view().rides, ...onMap });
+  if (isLoaded()) showRides(shownOnMap());
 });
 whenAnnounced(TOUR_CLOSED, () => {
   if (!isLoaded() || state.openCollectionId !== shownId) return;
+  // A phone showed the tour on the small map of its panel, which was no place the rider chose.
+  if (isMobileLayout()) forgetFit();
   render();
-  showRides({ rides: view().rides, ...onMap });
+  showRides(shownOnMap());
   if (dom.collectionPanel.contains(document.activeElement)) return;
   if (!focusRide(openedRideId)) dom.collectionTitle.focus();
 });

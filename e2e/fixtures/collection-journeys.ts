@@ -13,10 +13,9 @@ export const message = (key: string, values: Record<string, string | number> = {
     english[key],
   );
 
-const lineAt = (latitude: number): [number, number][] => [
-  [latitude, 7.4],
-  [latitude, 7.9],
-];
+/** 37 km to the east, a point every few hundred metres, as a recorded ride has them. */
+const lineAt = (latitude: number) =>
+  Array.from({ length: 101 }, (_, index): [number, number] => [latitude, 7.4 + index / 200]);
 
 export const RHINE = mockTour({
   id: 'a1111111-1111-4111-8111-111111111111',

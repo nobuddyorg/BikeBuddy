@@ -135,6 +135,7 @@ export function initMapView(page: Page): MapView {
         () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
       );
       await expect(root).not.toHaveAttribute('data-zooming');
+      await expect(root.locator('.leaflet-map-pane')).not.toHaveClass(/leaflet-pan-anim/);
       return (await root.getAttribute('data-zoom')) ?? '';
     },
     paintedPixels: async () =>

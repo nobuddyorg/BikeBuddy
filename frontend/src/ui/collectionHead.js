@@ -1,7 +1,7 @@
 // What an open collection says of itself: its cover, name, dates, sums and description.
 import { collectionTotals } from '../lib/collections.js';
-import { figureRuns, formatDateRange } from '../lib/collectionView.js';
-import { formatDistance, formatDuration, formatElevation } from '../lib/format.js';
+import { figureRuns } from '../lib/collectionView.js';
+import { formatDateRange, formatDistance, formatDuration, formatElevation } from '../lib/format.js';
 import * as i18n from './i18n.js';
 import { createTextSpan, hideElement, setVisible, showElement } from './dom.js';
 import * as dom from './collectionDom.js';
@@ -67,10 +67,9 @@ export function renderHead({ collection, tours, highlights }) {
   renderName(collection.name);
   renderCover({ cover: highlights.cover, tourCount: tours.length });
   const hasTours = tours.length > 0;
+  setVisible(dom.shareCollectionButton, hasTours);
   setVisible(dom.collectionDates, hasTours);
-  dom.collectionDates.textContent = hasTours
-    ? formatDateRange({ from: totals.from, to: totals.to, locale: i18n.intlLocale() })
-    : '';
+  dom.collectionDates.textContent = hasTours ? formatDateRange(totals, i18n.intlLocale()) : '';
   dom.collectionFigures.replaceChildren(...figuresOf(totals).map(createFigure));
   dom.collectionDescription.textContent = collection.description;
   setVisible(dom.collectionDescription, collection.description !== '');
@@ -78,6 +77,7 @@ export function renderHead({ collection, tours, highlights }) {
 
 export function clearHead() {
   renderCover({ tourCount: 1 });
+  hideElement(dom.shareCollectionButton);
   dom.collectionDates.textContent = '';
   dom.collectionFigures.replaceChildren();
   dom.collectionDescription.textContent = '';

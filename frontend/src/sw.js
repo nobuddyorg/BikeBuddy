@@ -135,6 +135,7 @@ const PRECACHE_URLS = [
   'ui/photoRemoval.js',
   'ui/pins.js',
   'ui/popover.js',
+  'ui/placeMenu.js',
   'ui/planData.js',
   'ui/planList.js',
   'ui/planRemoval.js',

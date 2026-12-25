@@ -39,7 +39,7 @@ describe('menuPlace', () => {
     menuPlace({
       anchor: { top: 100, right: 300, bottom: 144, ...anchor },
       menu: { width: 200, height: 250 },
-      viewport: { width: 390, height: 600 },
+      viewport: { top: 50, width: 390, height: 600 },
       offset: 6,
       margin: 16,
     });
@@ -50,13 +50,14 @@ describe('menuPlace', () => {
 
   it('is above it where the window ends', () => {
     expect(place({ top: 284, bottom: 328 }).top).toBe(334);
-    expect(place({ top: 285, bottom: 329 }).top).toBe(29);
+    expect(place({ top: 340, bottom: 384 }).top).toBe(84);
+    expect(place({ top: 285, bottom: 329 }).top).toBe(66);
   });
 
   it('stays whole at every edge', () => {
     expect(place({ right: 100 }).left).toBe(16);
     expect(place({ right: 385 }).left).toBe(174);
-    expect(place({ top: 270, bottom: 400 }).top).toBe(16);
+    expect(place({ top: 270, bottom: 400 }).top).toBe(66);
   });
 });
 
