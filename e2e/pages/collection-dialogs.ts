@@ -7,6 +7,8 @@ interface CollectionDialogs {
     (): Locator;
     /** The checkbox of the collection with this name. */
     collection(name: string): Locator;
+    /** Fills in the name and creates. */
+    create(name: string): Promise<void>;
     locators: { name: Locator; create: Locator; status: Locator; error: Locator; close: Locator };
   };
   /** Name and description. */
@@ -28,12 +30,18 @@ interface CollectionDialogs {
 
 export function initCollectionDialogs(page: Page): CollectionDialogs {
   const collections = page.locator('#collection-picker-list').getByTestId('collection-choice');
+  const newName = page.locator('#collection-picker-name');
+  const create = page.locator('#btn-create-collection');
   return {
     picker: Object.assign(() => page.locator('#collection-picker-modal'), {
-      collection: (name: string) => collections.filter({ hasText: name }),
+      collection: (name: string) => collections.filter({ hasText: name }).getByRole('checkbox'),
+      create: async (name: string) => {
+        await newName.fill(name);
+        await create.click();
+      },
       locators: {
-        name: page.locator('#collection-picker-name'),
-        create: page.locator('#btn-create-collection'),
+        name: newName,
+        create,
         status: page.locator('#collection-picker-status'),
         error: page.locator('#collection-picker-error'),
         close: page.locator('#btn-close-collection-picker'),

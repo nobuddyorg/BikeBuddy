@@ -43,6 +43,8 @@
     <link rel="stylesheet" href="css/planner-view.css" />
     <link rel="stylesheet" href="css/plans.css" />
     <link rel="stylesheet" href="css/collections.css" />
+    <link rel="stylesheet" href="css/collection-tours.css" />
+    <link rel="stylesheet" href="css/collection-dialogs.css" />
     <link rel="stylesheet" href="css/line-selection.css" />
     <link rel="stylesheet" href="css/share.css" />
     <link rel="stylesheet" href="css/profile.css" />
@@ -263,7 +265,7 @@
             <button
               id="btn-collect-selected"
               type="button"
-              class="btn btn-secondary hidden"
+              class="btn btn-secondary"
               data-i18n-aria-label="collection.addTours"
               data-i18n-title="collection.addTours"
             >
@@ -660,60 +662,60 @@
           <h2 id="collection-title" class="detail-title" tabindex="-1"></h2>
           <p id="collection-dates" class="collection-dates"></p>
         </div>
-        <p id="collection-figures" class="collection-figures"></p>
-        <p id="collection-description" class="detail-description"></p>
-        <div class="collection-actions">
-          <button
-            id="btn-share-collection"
-            type="button"
-            class="btn btn-secondary hidden"
-            data-i18n="share.picture"
-          ></button>
-          <div id="collection-menu" class="collection-menu">
+        <div class="collection-facts">
+          <ul id="collection-figures" class="collection-figures"></ul>
+          <div class="collection-actions">
             <button
-              id="btn-collection-menu"
+              id="btn-share-collection"
               type="button"
-              class="btn btn-ghost collection-icon-btn"
-              aria-expanded="false"
-              data-i18n-aria-label="collection.menuAria"
-              data-i18n-title="collection.menuAria"
-            >
-              <svg aria-hidden="true"><use href="icons.svg#more" /></svg>
-            </button>
-            <ul
-              id="collection-menu-list"
-              class="sort-menu-list hidden"
-              data-i18n-aria-label="collection.menuAria"
-            >
-              <li>
-                <button
-                  id="btn-edit-collection"
-                  type="button"
-                  class="sort-menu-option"
-                  data-i18n="collection.edit"
-                ></button>
-              </li>
-              <li>
-                <button
-                  id="btn-sort-collection"
-                  type="button"
-                  class="sort-menu-option"
-                  data-i18n="collection.sortByDate"
-                ></button>
-              </li>
-              <li>
-                <button
-                  id="btn-delete-collection"
-                  type="button"
-                  class="sort-menu-option"
-                  data-i18n="collection.delete"
-                ></button>
-              </li>
-            </ul>
+              class="btn btn-secondary hidden"
+              data-i18n="share.picture"
+            ></button>
+            <div id="collection-menu" class="collection-menu">
+              <button
+                id="btn-collection-menu"
+                type="button"
+                class="btn btn-ghost collection-icon-btn"
+                aria-expanded="false"
+                data-i18n-aria-label="collection.menuAria"
+                data-i18n-title="collection.menuAria"
+              >
+                <svg aria-hidden="true"><use href="icons.svg#more" /></svg>
+              </button>
+              <ul
+                id="collection-menu-list"
+                class="sort-menu-list hidden"
+                data-i18n-aria-label="collection.menuAria"
+              >
+                <li>
+                  <button
+                    id="btn-edit-collection"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="collection.edit"
+                  ></button>
+                </li>
+                <li>
+                  <button
+                    id="btn-sort-collection"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="collection.sortByDate"
+                  ></button>
+                </li>
+                <li>
+                  <button
+                    id="btn-delete-collection"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="collection.delete"
+                  ></button>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
-        <!-- What saving has to say; it stays in place while it is empty. -->
-        <p id="collection-save-status" class="collection-save-status" role="status"></p>
+        <p id="collection-description" class="detail-description collection-description"></p>
         <!-- Which tour is selected, and what a move or a removal did. -->
         <p id="collection-status" class="visually-hidden" role="status"></p>
         <div id="collection-loading" class="tour-loading hidden">
@@ -759,58 +761,60 @@
             <ol id="collection-tour-list" class="collection-tour-list"></ol>
           </section>
         </div>
-        <!-- One menu for every row, placed at the row that opened it. -->
-        <ul id="collection-tour-menu" class="sort-menu-list hidden">
-          <li>
-            <button
-              id="btn-collection-tour-open"
-              type="button"
-              class="sort-menu-option"
-              data-i18n="collection.openTour"
-            ></button>
-          </li>
-          <li>
-            <button
-              id="btn-collection-tour-write"
-              type="button"
-              class="sort-menu-option"
-              data-i18n="collection.writeText"
-            ></button>
-          </li>
-          <li>
-            <button
-              id="btn-collection-tour-share"
-              type="button"
-              class="sort-menu-option hidden"
-              data-i18n="share.picture"
-            ></button>
-          </li>
-          <li>
-            <button
-              id="btn-collection-tour-earlier"
-              type="button"
-              class="sort-menu-option"
-              data-i18n="collection.moveEarlier"
-            ></button>
-          </li>
-          <li>
-            <button
-              id="btn-collection-tour-later"
-              type="button"
-              class="sort-menu-option"
-              data-i18n="collection.moveLater"
-            ></button>
-          </li>
-          <li>
-            <button
-              id="btn-collection-tour-remove"
-              type="button"
-              class="sort-menu-option"
-              data-i18n="collection.removeTour"
-            ></button>
-          </li>
-        </ul>
+        <!-- What saving has to say; it stays in place while it is empty. -->
+        <p id="collection-save-status" class="collection-save-status" role="status"></p>
       </section>
+      <!-- One menu for every row, placed at the row that opened it. -->
+      <ul id="collection-tour-menu" class="sort-menu-list hidden">
+        <li>
+          <button
+            id="btn-collection-tour-open"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="collection.openTour"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-collection-tour-write"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="collection.writeText"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-collection-tour-share"
+            type="button"
+            class="sort-menu-option hidden"
+            data-i18n="share.picture"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-collection-tour-earlier"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="collection.moveEarlier"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-collection-tour-later"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="collection.moveLater"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-collection-tour-remove"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="collection.removeTour"
+          ></button>
+        </li>
+      </ul>
 
       <div id="map-container" class="map-container">
         <button
@@ -997,7 +1001,7 @@
           <button
             id="btn-collect-tour"
             type="button"
-            class="btn btn-secondary btn-full hidden"
+            class="btn btn-secondary btn-full"
             data-i18n="collection.addTours"
           ></button>
           <button
@@ -1056,7 +1060,7 @@
           <p data-i18n-html="help.a9"></p>
           <h3 data-i18n="help.q7"></h3>
           <p data-i18n-html="help.a7"></p>
-          <div id="help-collections" class="hidden">
+          <div id="help-collections">
             <h3 data-i18n="help.q10"></h3>
             <p data-i18n-html="help.a10"></p>
           </div>
@@ -1253,6 +1257,26 @@
       >
         <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#trash" /></svg>
       </button>
+      <button
+        id="btn-close-lightbox"
+        type="button"
+        class="lightbox-icon-btn lightbox-close"
+        data-i18n-aria-label="common.close"
+      >
+        <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+      </button>
+      <div id="lightbox-stage" class="lightbox-stage">
+        <img id="lightbox-img" data-i18n-alt="lightbox.imgAlt" alt="Tour photo" />
+        <div id="lightbox-error" class="lightbox-error hidden">
+          <p data-i18n="detail.photoLoadError"></p>
+          <button
+            type="button"
+            id="btn-lightbox-retry"
+            class="btn btn-secondary"
+            data-i18n="lightbox.retry"
+          ></button>
+        </div>
+      </div>
       <div id="lightbox-memory" class="lightbox-memory hidden">
         <button
           id="btn-lightbox-star"
@@ -1278,26 +1302,6 @@
           class="btn btn-secondary"
           data-i18n="memory.dismiss"
         ></button>
-      </div>
-      <button
-        id="btn-close-lightbox"
-        type="button"
-        class="lightbox-icon-btn lightbox-close"
-        data-i18n-aria-label="common.close"
-      >
-        <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
-      </button>
-      <div id="lightbox-stage" class="lightbox-stage">
-        <img id="lightbox-img" data-i18n-alt="lightbox.imgAlt" alt="Tour photo" />
-        <div id="lightbox-error" class="lightbox-error hidden">
-          <p data-i18n="detail.photoLoadError"></p>
-          <button
-            type="button"
-            id="btn-lightbox-retry"
-            class="btn btn-secondary"
-            data-i18n="lightbox.retry"
-          ></button>
-        </div>
       </div>
       <div id="lightbox-navbar" class="lightbox-navbar">
         <button
@@ -1376,11 +1380,12 @@
         <ul id="collection-picker-list" class="collection-picker-list"></ul>
         <form id="collection-picker-new" class="upload-form">
           <label class="field">
-            <span data-i18n="collection.new"></span>
+            <span id="collection-picker-name-label"></span>
             <input
               id="collection-picker-name"
               type="text"
               maxlength="200"
+              pattern=".*\S.*"
               autocomplete="off"
               required
             />
@@ -1416,7 +1421,14 @@
         <form id="collection-edit-form" class="upload-form">
           <label class="field">
             <span data-i18n="edit.name"></span>
-            <input id="collection-edit-name" type="text" maxlength="200" required />
+            <input
+              id="collection-edit-name"
+              type="text"
+              maxlength="200"
+              pattern=".*\S.*"
+              autocomplete="off"
+              required
+            />
           </label>
           <label class="field">
             <span data-i18n="edit.description"></span>

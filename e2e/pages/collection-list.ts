@@ -18,8 +18,9 @@ interface CollectionList {
       /** "Add to collection" in the panel of a tour. */
       collectTour: Locator;
     };
-    /** "In: Alps 2026" in the panel of a tour. */
+    /** "In: Alps 2026" in the panel of a tour, whose names are buttons. */
     ofTour: Locator;
+    linksOfTour: Locator;
   };
 }
 
@@ -36,6 +37,7 @@ export function initCollectionList(page: Page): CollectionList {
       collectTour: page.locator('#btn-collect-tour'),
     },
     ofTour: page.locator('#detail-collections'),
+    linksOfTour: page.locator('#detail-collections').getByTestId('collection-of-tour'),
   };
   const row = (name: string) => locators.rows.filter({ hasText: name });
   return Object.assign(() => root, { row, locators });

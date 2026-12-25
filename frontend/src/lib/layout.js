@@ -9,16 +9,38 @@ export function menuTop({ buttonBottom, offset, menuHeight, viewportHeight, edge
   return Math.min(buttonBottom + offset, viewportHeight - menuHeight - edgeMargin);
 }
 
+/**
+ * A menu at a button or at a spot on the map: below it, above it where that has no room, and in any
+ * case whole.
+ *
+ * @param {{
+ *   anchor: { top: number, right: number, bottom: number },
+ *   menu: { width: number, height: number },
+ *   viewport: { width: number, height: number },
+ *   offset: number, margin: number,
+ * }} place
+ */
+export function menuPlace({ anchor, menu, viewport, offset, margin }) {
+  const below = anchor.bottom + offset;
+  const fitsBelow = below + menu.height + margin <= viewport.height;
+  const top = fitsBelow ? below : anchor.top - offset - menu.height;
+  return {
+    top: Math.max(margin, top),
+    left: Math.max(margin, Math.min(anchor.right, viewport.width - margin) - menu.width),
+  };
+}
+
 // A dialog's first focusable is its close button; focus starts on the control after it.
 export function initialFocusIndex(focusableCount) {
   return focusableCount > 1 ? 1 : 0;
 }
 
-// Beside an open tour, a phone's map collapses into that tour's preview, not to the list.
-export function mapExpandTransition({ expanded, tourOpen, mobile }) {
+// Beside an open tour, a phone's map collapses into that tour's preview, not to the list; an open
+// collection has its map above it.
+export function mapExpandTransition({ expanded, tourOpen, collectionOpen, mobile }) {
   return {
     intoDetail: !expanded && tourOpen && mobile,
-    showFab: !expanded && !tourOpen,
+    showFab: !expanded && !tourOpen && !collectionOpen,
   };
 }
 

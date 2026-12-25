@@ -19,8 +19,30 @@ const PIN_POINTER_PX = 8;
 // Pins just off-screen are placed too, so a short pan shows them before the next render (#580).
 const PIN_VIEW_MARGIN = 0.25;
 
+const isCollectionShown = () => state.openCollectionId !== '' && state.selectedTourId === null;
+
+// An open collection has only the photos of its own tours.
+function shownTours() {
+  if (!isCollectionShown()) return state.tours;
+  const { tourIds = [] } = state.collections.find(({ id }) => id === state.openCollectionId) ?? {};
+  return state.tours.filter(({ id }) => tourIds.includes(id));
+}
+
 const shownPhotos = () =>
-  geotaggedImages({ tours: state.tours, selectedTourId: state.selectedTourId });
+  geotaggedImages({ tours: shownTours(), selectedTourId: state.selectedTourId });
+
+// From a collection a photo is chosen, never deleted.
+async function openPhotos(photos, index) {
+  if (!isCollectionShown()) {
+    openLightbox(photos, index);
+    return;
+  }
+  const { openCollectionPhotos } = await import('./collectionPhotos.js');
+  openCollectionPhotos(
+    photos.map((photo) => ({ ...photo, imageId: photo.id })),
+    index,
+  );
+}
 
 // L.divIcon's element form: img.src is a property write, never parsed markup.
 function photoPinIcon({ thumbUrl, url }) {
@@ -59,7 +81,7 @@ function createPinMarker(photo, position) {
   });
   marker.on('click', () => {
     const photos = shownPhotos();
-    openLightbox(photos, indexOfImage(photos, photo.id));
+    openPhotos(photos, indexOfImage(photos, photo.id));
   });
   return marker;
 }
