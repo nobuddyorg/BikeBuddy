@@ -12,7 +12,7 @@ import {
   storedNow,
 } from '../fixtures/collection-journeys';
 import type { On } from '../fixtures/planner-journeys';
-import { boxOf } from '../geometry';
+import { boxOf, takesEveryTap } from '../geometry';
 
 // Collections with a keyboard, a screen reader, a thumb, and on the narrowest screen.
 
@@ -233,3 +233,24 @@ staticTest('leave room between the buttons of the lightbox', async ({ on, page }
   expect(second.x - (first.x + first.width)).toBeGreaterThanOrEqual(MIN_GAP_PX);
   expect(third.x - (second.x + second.width)).toBeGreaterThanOrEqual(MIN_GAP_PX);
 });
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+]) {
+  staticTest.describe(`a phone ${viewport.width} wide`, () => {
+    staticTest.use({ viewport, hasTouch: true, isMobile: true });
+
+    staticTest('lets one photo after the other go', async ({ on, page, collectionApi }) => {
+      await openAlps(page, on);
+      await on(page).collection.locators.photos.first().tap();
+      const { dismiss } = on(page).modal.lightbox.locators.buttons;
+      await dismiss.tap();
+      await expect(on(page).main.locators.toasts).toHaveCount(1);
+
+      expect(await takesEveryTap(dismiss)).toBe(true);
+      await dismiss.tap();
+      await expect.poll(() => storedNow(collectionApi)?.dismissedImages).toHaveLength(2);
+    });
+  });
+}
