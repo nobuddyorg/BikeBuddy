@@ -12,6 +12,7 @@ import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
 import { confirmDialog } from './confirm.js';
+import { saveFile } from './saveFile.js';
 import { toast } from './toast.js';
 import { loadPlans, showPlans } from './planData.js';
 import { announce, NEW_PLAN_SAVING } from './events.js';
@@ -317,15 +318,7 @@ async function askToMarkDone() {
   if (confirmed && isSaved()) await markDone();
 }
 
-function downloadGpx() {
-  const file = gpxFile(currentPlan());
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = file.name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
+const downloadGpx = () => saveFile(gpxFile(currentPlan()));
 
 /**
  * @param {{ draft: () => object, isCalculating: () => boolean, onSaved: () => void,

@@ -148,7 +148,7 @@ export const homesOf = (lines) =>
     .map(([lat, lon]) => ({ lat, lon }));
 
 /** @param {LatLon[][]} parts */
-const lengthKm = (parts) =>
+export const lengthKm = (parts) =>
   parts
     .flatMap((part) => part.slice(1).map((point, index) => distanceKm(part[index], point)))
     .reduce((sum, km) => sum + km, 0);

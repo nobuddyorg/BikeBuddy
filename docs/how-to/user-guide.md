@@ -172,6 +172,20 @@ geotagged photos where they were taken: the pointer of each pin marks the place.
 Photos taken at the same spot fan out so each is clickable. Default off. On a
 map zoomed far out there are no pins: zoom in to see them.
 
+## Picture to share
+
+Open a tour and click **Picture to share** for a picture of its line with its name
+and figures, as a **Story**, **Post** or **Square**. Choose one of its photos or
+**No photo**, and which figures it shows. **Share** hands the picture to another
+app; where the browser can't do that, **Save** downloads it.
+
+**Hide home** is on to begin with. It hides every line in a circle around the start
+and end of each tour you have, with a radius of 2 km unless you choose 1, 5 or
+10 km. Your home is not in the middle of the circle, so the line may show again a
+little nearer to it than that on one side. The picture then shows the length of the
+visible line, without riding time or climb. The name and the photo are shown as
+they are: check that they don't tell where you live.
+
 ## Edit or delete a tour
 
 Open a tour, then use **Edit** (name, date and description) or **Delete Tour** in

@@ -1,10 +1,42 @@
 import { Locator, Page } from '@playwright/test';
 
+type Format = 'story' | 'post' | 'square';
+
+/** A place on the picture, in its own pixels. */
+export interface PicturePoint {
+  x: number;
+  y: number;
+}
+
 interface ShareDialog {
   /** Points to self (the modal dialog). */
   (): Locator;
   /** The radio button of a format. */
-  format(format: 'story' | 'post' | 'square'): Locator;
+  format(format: Format): Locator;
+  /** The checkbox of a figure, by its text. */
+  figure(name: string): Locator;
+  /** High-level interactions. */
+  do: {
+    /** From the panel of the open tour. */
+    openForTour(): Promise<void>;
+    chooseFormat(format: Format): Promise<void>;
+    /** "No photo" is number 0. */
+    choosePhoto(index: number): Promise<void>;
+    chooseRadius(kilometres: 1 | 2 | 5 | 10): Promise<void>;
+    showHome(): Promise<void>;
+    submit(): Promise<void>;
+    close(): Promise<void>;
+  };
+  /** What is on the canvas now. */
+  picture: {
+    size(): Promise<{ width: number; height: number }>;
+    /** The corners of all that is drawn in the colour of a single tour's line. */
+    lineBox(): Promise<{ left: number; right: number; top: number; bottom: number }>;
+    /** How many pixels around a place are not the plain ground. */
+    drawnAround(centre: PicturePoint, radius: number): Promise<number>;
+    /** The whole picture, to compare it with another. */
+    content(): Promise<string>;
+  };
   /** Raw locators. */
   locators: {
     /** The canvas the picture is drawn on. */
@@ -14,6 +46,7 @@ interface ShareDialog {
     /** A checkbox for each figure. */
     figures: Locator;
     hideHome: Locator;
+    hideHomeHint: Locator;
     homeRadius: Locator;
     status: Locator;
     error: Locator;
@@ -27,6 +60,9 @@ interface ShareDialog {
   };
 }
 
+const LINE_COLOUR = [0x60, 0xa5, 0xfa];
+const GROUND_COLOUR = [0x1e, 0x29, 0x3b];
+
 export function initShareDialog(page: Page): ShareDialog {
   const root = page.locator('#share-modal');
   const locators = {
@@ -34,6 +70,7 @@ export function initShareDialog(page: Page): ShareDialog {
     photos: page.locator('#share-photos').getByRole('radio'),
     figures: page.locator('#share-figures').getByRole('checkbox'),
     hideHome: page.locator('#share-hide-home'),
+    hideHomeHint: page.locator('#share-home-hint'),
     homeRadius: page.locator('#share-home-radius'),
     status: page.locator('#share-status'),
     error: page.locator('#share-error'),
@@ -43,6 +80,67 @@ export function initShareDialog(page: Page): ShareDialog {
       openForTour: page.locator('#btn-share-tour'),
     },
   };
-  const format = (value: string) => page.locator(`input[name="share-format"][value="${value}"]`);
-  return Object.assign(() => root, { format, locators });
+  const format = (value: Format) => page.locator(`input[name="share-format"][value="${value}"]`);
+  const figure = (name: string) =>
+    page.locator('#share-figures').getByRole('checkbox', { name, exact: true });
+
+  const interactions = {
+    openForTour: async () => locators.buttons.openForTour.click(),
+    chooseFormat: async (value: Format) => format(value).check(),
+    choosePhoto: async (index: number) => locators.photos.nth(index).check(),
+    chooseRadius: async (kilometres: number) => {
+      await locators.homeRadius.selectOption(String(kilometres));
+    },
+    showHome: async () => locators.hideHome.uncheck(),
+    submit: async () => locators.buttons.submit.click(),
+    close: async () => locators.buttons.close.click(),
+  };
+
+  const picture = {
+    size: async () =>
+      locators.preview.evaluate((canvas: HTMLCanvasElement) => ({
+        width: canvas.width,
+        height: canvas.height,
+      })),
+    lineBox: async () =>
+      locators.preview.evaluate((canvas: HTMLCanvasElement, [red, green, blue]) => {
+        const { width, height } = canvas;
+        const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height);
+        const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+        for (let at = 0; at < data.length; at += 4) {
+          if (data[at] !== red || data[at + 1] !== green || data[at + 2] !== blue) continue;
+          const x = (at / 4) % width;
+          const y = Math.floor(at / 4 / width);
+          box.left = Math.min(box.left, x);
+          box.right = Math.max(box.right, x);
+          box.top = Math.min(box.top, y);
+          box.bottom = Math.max(box.bottom, y);
+        }
+        return box;
+      }, LINE_COLOUR),
+    drawnAround: async (centre: PicturePoint, radius: number) =>
+      locators.preview.evaluate(
+        (canvas: HTMLCanvasElement, { centre: { x, y }, radius, ground: [red, green, blue] }) => {
+          const side = 2 * radius + 1;
+          const left = Math.round(x) - radius;
+          const top = Math.round(y) - radius;
+          const { data } = canvas.getContext('2d')!.getImageData(left, top, side, side);
+          return Array.from({ length: side * side }, (_, index) => index).filter((index) => {
+            const isGround =
+              data[4 * index] === red &&
+              data[4 * index + 1] === green &&
+              data[4 * index + 2] === blue;
+            const fromCentre = Math.hypot(
+              (index % side) - radius,
+              Math.floor(index / side) - radius,
+            );
+            return fromCentre <= radius && !isGround;
+          }).length;
+        },
+        { centre, radius, ground: GROUND_COLOUR },
+      ),
+    content: async () =>
+      locators.preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()),
+  };
+  return Object.assign(() => root, { format, figure, do: interactions, picture, locators });
 }

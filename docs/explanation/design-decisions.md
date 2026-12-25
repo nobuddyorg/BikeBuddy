@@ -705,6 +705,28 @@ downloads as GPX and can be saved as a plan.
 - **Links for the highlights and the cover only**, not for every photo of up to
   200 tours; the rest come with `GET /tours/{tourId}` when a ride is opened.
 
+### Picture to share
+
+- **Made in the browser** (`ui/sharePicture.js` on a canvas, `lib/shareLayout.js`
+  for the places on it). Nothing about it reaches our API, and it needs no map
+  tiles, whose terms and tainted canvas it would otherwise have to deal with. The
+  lines follow OpenStreetMap's roads where planned, so the credit is always drawn.
+- **The homes of all the rider's tours are hidden** (`lib/shareLines.js`), not only
+  those of the tours on the picture: a ride may pass the home another one starts
+  from. While the points of any tour are missing there is no picture with
+  **Hide home** on.
+- **Only the visible length is told.** The full length, climb or riding time beside
+  a line with a gap would tell how much is missing, and so how far away home is.
+- **The circle is moved off the home** by a random number kept in the browser
+  (`ui/shareShift.js`). It stays the same there, because circles that differ from
+  picture to picture would together point at the home. **What is left:** another
+  browser, or cleared browser data, draws another number.
+- **The photo is fetched anew** (`cache: 'no-store'`). The copy the page already
+  shows was loaded without CORS and is cached as `immutable`, so the browser would
+  refuse to let the canvas use it.
+- **Numbers on the lines all or none** (`lib/shareDiscs.js`): some without the others
+  would look like rides that are missing.
+
 ### Place search
 
 - **Why Nominatim's public server.** It is free, and it is OpenStreetMap's own

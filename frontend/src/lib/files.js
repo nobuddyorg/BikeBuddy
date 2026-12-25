@@ -53,11 +53,17 @@ export function defaultTourName(fileName) {
   return fileName.replace(/\.gpx$/i, '');
 }
 
-/** As the API names the file of a tour (tourResponse.js). @param {string} name */
-export function gpxFileName(name) {
+/** What every system takes as the name of a file, or the fallback. */
+function fileBase(/** @type {{ name: string, fallback: string }} */ { name, fallback }) {
   const base = name.replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '_');
-  return /[\p{L}\p{N}]/u.test(base) ? `${base}.gpx` : 'bikebuddy-route.gpx';
+  return /[\p{L}\p{N}]/u.test(base) ? base : fallback;
 }
+
+/** As the API names the file of a tour (tourResponse.js). @param {string} name */
+export const gpxFileName = (name) => `${fileBase({ name, fallback: 'bikebuddy-route' })}.gpx`;
+
+/** A picture to share. @param {string} name */
+export const pictureFileName = (name) => `${fileBase({ name, fallback: 'bikebuddy' })}.png`;
 
 // The tour's photo cap counts only the files accepted before this one.
 export function planImageUploads({ files, existingCount }) {

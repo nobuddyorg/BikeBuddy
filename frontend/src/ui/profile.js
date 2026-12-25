@@ -5,6 +5,7 @@ import { state } from './state.js';
 import { apiRequest } from './api.js';
 import { refreshUser, renderNavAuth, endLocalSession } from './auth.js';
 import { toast } from './toast.js';
+import { saveFile } from './saveFile.js';
 import { openModal, closeModal } from './modal.js';
 import {
   showElement,
@@ -130,12 +131,7 @@ async function requestExport() {
     toast(i18n.tApi(message), { type: 'error' });
     return;
   }
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'bikebuddy-export.json';
-  link.click();
-  URL.revokeObjectURL(url);
+  saveFile(new File([await response.blob()], 'bikebuddy-export.json'));
   toast(t('toast.exportDone'), { type: 'success' });
 }
 

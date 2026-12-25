@@ -179,7 +179,8 @@
 
   .map-container.in-detail {
     display: block;
-    height: 200px;
+    /* Lower on a small phone, where a tour without photos fits the screen too. */
+    height: clamp(150px, 100vh - 610px, 200px);
     /* Keeps .map-top-controls clear of .detail-close in the same corner. */
     margin: 32px 0 16px;
   }

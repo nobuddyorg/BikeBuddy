@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { SHARE_FORMATS, shareLayout } from '../src/lib/shareLayout.js';
 
 // Every letter half as wide as the font is high.
-const measure = (text, fontPx) => [...text].length * fontPx * 0.5;
+const measure = (text, { fontPx }) => [...text].length * fontPx * 0.5;
 const ride = (...points) => ({ id: 'a', colour: '#1d4ed8', parts: [points] });
 const LINES = [ride([48, 8], [48.5, 8.2], [49, 9])];
 const FIGURES = [
@@ -15,13 +15,16 @@ const layout = (changes = {}) =>
     format: 'square',
     lines: LINES,
     title: 'Vosges',
+    date: '3 June 2027',
     figures: FIGURES,
     measure,
     ...changes,
   });
 
-const textBoxes = ({ title, credit, figures }) => [
+const textBoxes = ({ title, date, brand, credit, figures }) => [
   ...title,
+  ...date,
+  brand,
   credit,
   ...figures.flatMap(({ value, label }) => [value, label]),
 ];
@@ -55,46 +58,72 @@ describe('shareLayout', () => {
     ]);
   });
 
-  it('stands from top to bottom: title, photo, map, credit, figures', () => {
-    const { title, photo, map, credit, figures } = layout({
+  it('stands from top to bottom: photo, map, title, date, figures, credit', () => {
+    const { photo, map, title, date, figures, brand, credit } = layout({
       photo: { width: 1000, height: 1000 },
     });
 
-    const areas = [title[0], photo, map, credit, figures[0].value];
-    expect(areas.map(({ x }) => x)).toEqual([60, 60, 60, 60, 60]);
-    expect(title[0].y).toBe(60);
-    for (const [index, area] of areas.slice(1).entries()) {
-      expect(area.y).toBeCloseTo(areas[index].y + areas[index].height + 30);
-    }
-    const [{ label }] = figures;
-    expect(label.y + label.height).toBeCloseTo(1020);
-    expect([title[0].width, photo.width, map.width, credit.width]).toEqual([960, 960, 960, 960]);
-    // The map is what the picture is about.
-    expect(photo.height / (photo.height + map.height)).toBeCloseTo(0.45);
+    expect(photo).toMatchObject({ x: 0, y: 0, width: 1080 });
+    expect(map).toMatchObject({ x: 60, y: photo.height, width: 960 });
+    expect(map.height).toBeGreaterThan(300);
+    const [{ value, label }] = figures;
+    const areas = [map, title[0], date[0], value, label, credit];
+    expect([title[0], date[0], value, label, brand].map(({ x }) => x)).toEqual([
+      60, 60, 60, 60, 60,
+    ]);
+    const gaps = areas.slice(1).map((area, index) => area.y - areas[index].y - areas[index].height);
+    expect(gaps.map(Math.round)).toEqual([30, 8, 30, 0, 30]);
+    expect(credit.y + credit.height).toBeCloseTo(1020);
+    // The photo ends halfway between the top and the gap over the title.
+    expect(photo.height).toBeCloseTo((title[0].y - 30) / 2);
   });
 
   it('gives the map the place of what is not there', () => {
-    const { title, map, credit, figures, ...rest } = layout({ title: ' ', figures: [] });
+    const { title, map, date, credit, figures, ...rest } = layout({
+      title: ' ',
+      date: '',
+      figures: [],
+    });
 
-    expect([title, figures]).toEqual([[], []]);
+    expect([title, date, figures]).toEqual([[], [], []]);
     expect('photo' in rest).toBe(false);
     expect(map.y).toBe(60);
     expect(credit.y).toBeCloseTo(map.y + map.height + 30);
     expect(credit.y + credit.height).toBeCloseTo(1020);
   });
 
+  it('keeps the usual gap under a title without a date', () => {
+    const { title, figures } = layout({ date: '' });
+    expect(figures[0].value.y - title[0].y - title[0].height).toBeCloseTo(30);
+  });
+
   it('credits the map in every picture', () => {
     for (const format of SHARE_FORMATS) {
-      const { credit } = layout({ format, title: '', figures: [] });
-      expect(credit).toMatchObject({ text: '© OpenStreetMap contributors', fontPx: 26 });
+      const { brand, credit } = layout({ format, title: '', date: '', figures: [] });
+      expect(credit).toMatchObject({
+        text: '© OpenStreetMap contributors',
+        face: 'text',
+        fontPx: 26,
+      });
+      // At the right edge, in one line with the app's name.
+      expect(credit.x + credit.width).toBe(1020);
+      expect(credit.width).toBe(28 * 13);
+      expect(brand).toEqual({ ...credit, text: 'BikeBuddy', x: 60, width: 9 * 13 });
       expect(credit.height).toBeGreaterThan(26);
     }
   });
 
   it('keeps the top and the bottom of a story free, where apps have their controls', () => {
-    const picture = layout({ format: 'story', photo: { width: 100, height: 100 } });
-    expect(Math.min(...boxes(picture).map(({ y }) => y))).toBe(250);
-    expect(Math.max(...boxes(picture).map(({ y, height }) => y + height))).toBeCloseTo(1670);
+    const top = (picture) => Math.min(...boxes(picture).map(({ y }) => y));
+    const bottom = (picture) => Math.max(...boxes(picture).map(({ y, height }) => y + height));
+    const plain = layout({ format: 'story' });
+    expect(top(plain)).toBe(250);
+    expect(bottom(plain)).toBeCloseTo(1670);
+    // Only a photo lies there.
+    const { photo, ...rest } = layout({ format: 'story', photo: { width: 100, height: 100 } });
+    expect(photo.y).toBe(0);
+    expect(top(rest)).toBeGreaterThan(250);
+    expect(bottom(rest)).toBeCloseTo(1670);
   });
 
   it('lets nothing overlap, leave the picture or outgrow its box, whatever is shown', () => {
@@ -111,6 +140,7 @@ describe('shareLayout', () => {
             lines: fc.array(fc.record({ parts: fc.array(fc.array(point)) })),
             photo: fc.record({ width: size, height: size }),
             title: fc.string({ maxLength: 200, unit: 'grapheme' }),
+            date: fc.string({ maxLength: 40 }),
             figures: fc.array(
               fc.record({
                 value: fc.string({ maxLength: 40 }),
@@ -119,13 +149,14 @@ describe('shareLayout', () => {
               { maxLength: 6 },
             ),
           },
-          { requiredKeys: ['format', 'lines', 'title', 'figures'] },
+          { requiredKeys: ['format', 'lines', 'title', 'date', 'figures'] },
         ),
         (content) => {
           const picture = shareLayout({ ...content, measure });
           const marginY = content.format === 'story' ? 250 : 60;
           const all = boxes(picture);
           const texts = textBoxes(picture);
+          const { photo, ...rest } = picture;
           const room = {
             x: 60,
             y: marginY,
@@ -133,25 +164,28 @@ describe('shareLayout', () => {
             height: picture.height - 2 * marginY + 1e-6,
           };
           const { map } = picture;
+          const picturePage = { x: 0, y: 0, width: picture.width, height: picture.height };
           const mapRoom = {
-            x: map.x + 23.999,
-            y: map.y + 23.999,
-            width: map.width - 47.998,
-            height: map.height - 47.998,
+            x: map.x + 31.999,
+            y: map.y + 31.999,
+            width: map.width - 63.998,
+            height: map.height - 63.998,
           };
           const points = picture.lines
             .flatMap(({ parts }) => parts.flat())
             .map(({ x, y }) => ({ x, y, width: 0, height: 0 }));
 
-          expect(all.filter(({ width, height }) => width <= 0 || height <= 0)).toEqual([]);
-          expect(all.filter((box) => !isInside(box, room))).toEqual([]);
+          // An empty text is as wide as it is.
+          expect(all.filter(({ width, height }) => width < 0 || height <= 0)).toEqual([]);
+          expect(boxes(rest).filter((box) => !isInside(box, room))).toEqual([]);
+          expect(isInside(photo ?? map, picturePage)).toBe(true);
           expect(
             all.filter((one, index) => all.slice(index + 1).some((other) => overlap(one, other))),
           ).toEqual([]);
           expect(
             texts.filter(
               ({ text, fontPx, width, height }) =>
-                measure(text, fontPx) > width || fontPx >= height,
+                measure(text, { fontPx }) > width || fontPx >= height,
             ),
           ).toEqual([]);
           expect(points.filter((point) => !isInside(point, mapRoom))).toEqual([]);
@@ -170,6 +204,13 @@ describe('the title', () => {
     expect(titleOf('a'.repeat(30))).toEqual(['a'.repeat(30)]);
   });
 
+  it('is measured in its own face, which is wider', () => {
+    const wideTitles = (text, { face, fontPx }) =>
+      text.length * fontPx * (face === 'title' ? 1 : 0.5);
+    const { title } = layout({ title: `${'a'.repeat(10)} ${'b'.repeat(10)}`, measure: wideTitles });
+    expect(title.map(({ text }) => text)).toEqual(['a'.repeat(10), 'b'.repeat(10)]);
+  });
+
   it('goes on in a second line, broken between words', () => {
     expect(titleOf('Vosges and Black Forest in June')).toEqual([
       'Vosges and Black Forest in',
@@ -178,7 +219,7 @@ describe('the title', () => {
     expect(titleOf(`${'a'.repeat(30)} bc`)).toEqual(['a'.repeat(30), 'bc']);
     const [first, second] = layout({ title: `${'a'.repeat(30)} bc` }).title;
     expect(second.y).toBeCloseTo(first.y + first.height);
-    expect(first).toMatchObject({ fontPx: 64, x: 60, y: 60, width: 960 });
+    expect(first).toMatchObject({ face: 'title', fontPx: 64, x: 60, width: 960 });
   });
 
   it('breaks inside a word only if it is longer than a line', () => {
@@ -216,37 +257,61 @@ describe('the photo', () => {
     expect(wide.x).toBeCloseTo((8000 - wide.width) / 2);
 
     const tall = layout({ photo: { width: 1000, height: 4000 } }).photo.crop;
-    expect(tall).toMatchObject({ x: 0, width: 1000 });
+    expect(tall.x).toBeCloseTo(0);
+    expect(tall.width).toBeCloseTo(1000);
     expect(tall.width / tall.height).toBeCloseTo(ratio);
     expect(tall.y).toBeCloseTo((4000 - tall.height) / 2);
   });
 });
 
+describe('the date', () => {
+  it('is one line under the title', () => {
+    expect(layout().date).toEqual([
+      expect.objectContaining({ text: '3 June 2027', face: 'text', fontPx: 32, x: 60 }),
+    ]);
+  });
+});
+
 describe('the figures', () => {
-  it('stand side by side, each value over its label', () => {
+  it('stand side by side, each value over its label, as wide as they are', () => {
     const { figures } = layout();
     expect(figures.map(({ value, label }) => [value.text, label.text])).toEqual([
       ['978 km', 'Distance'],
       ['6', 'Days'],
     ]);
     const [first, second] = figures;
-    expect([first.value.x, second.value.x]).toEqual([60, 555]);
-    expect([first.label.x, second.label.x]).toEqual([60, 555]);
-    expect(first.value.width).toBe(465);
-    expect([first.value.fontPx, first.label.fontPx]).toEqual([56, 28]);
+    expect(first.value).toMatchObject({ face: 'title', fontPx: 56, x: 60, width: 6 * 28 });
+    expect(first.label).toMatchObject({ face: 'text', fontPx: 28, x: 60, width: 8 * 14 });
     expect(first.label.y).toBeCloseTo(first.value.y + first.value.height);
+    // After the wider of the two, and a gap.
+    expect([second.value.x, second.label.x]).toEqual([60 + 168 + 72, 60 + 168 + 72]);
   });
 
-  it('shrink together until the longest fits', () => {
+  it('move together before they shrink', () => {
+    // 30 letters of 28 pixels leave 120 for two gaps.
+    const { figures } = layout({
+      figures: ['a'.repeat(15), 'b'.repeat(8), 'c'.repeat(7)].map((value) => ({
+        value,
+        label: 'd',
+      })),
+    });
+    expect(figures.map(({ value }) => value.x)).toEqual([60, 540, 824]);
+    expect(figures.map(({ value }) => value.fontPx)).toEqual([56, 56, 56]);
+  });
+
+  it('shrink together until they fit, also by a wide label', () => {
     const { figures } = layout({
       figures: [
-        { value: '123456789012345678901234567890', label: 'a' },
-        { value: '1', label: 'b' },
+        { value: '1', label: 'a'.repeat(100) },
+        { value: '2'.repeat(10), label: 'b' },
       ],
     });
-    // 465 pixels for 30 letters: 31 pixels each at half a letter per pixel.
+    // 1400 and 280 pixels into 930.
     expect(figures.map(({ value }) => value.fontPx)).toEqual([31, 31]);
-    expect(figures.map(({ label }) => label.fontPx)).toEqual([28, 28]);
+    expect(figures.map(({ label }) => label.fontPx)).toEqual([15, 15]);
+    const last = figures[1].value;
+    expect(last.x + last.width).toBeLessThanOrEqual(1020);
+    expect(last.x).toBeGreaterThanOrEqual(60 + 750 + 30);
   });
 });
 
@@ -256,19 +321,19 @@ describe('the lines', () => {
     const [[west, east]] = lines[0].parts;
 
     expect(lines[0]).toMatchObject({ id: 'a', colour: '#1d4ed8' });
-    expect([west.x, east.x]).toEqual([84, 996]);
+    expect([west.x, east.x]).toEqual([92, 988]);
     const middle = map.y + map.height / 2;
     const north = lines[1].parts[0][0];
     expect(north.x).toBeCloseTo(540);
-    expect(north.y).toBeCloseTo(middle - 0.005 * 912, 1);
-    expect(west.y).toBeCloseTo(middle + 0.005 * 912, 1);
+    expect(north.y).toBeCloseTo(middle - 0.005 * 896, 1);
+    expect(west.y).toBeCloseTo(middle + 0.005 * 896, 1);
   });
 
   it('fill its height when they lead north', () => {
     const { map, lines } = layout({ lines: [ride([40, 5], [50, 5.1])] });
     const [[south, north]] = lines[0].parts;
-    expect(south.y).toBeCloseTo(map.y + map.height - 24);
-    expect(north.y).toBeCloseTo(map.y + 24);
+    expect(south.y).toBeCloseTo(map.y + map.height - 32);
+    expect(north.y).toBeCloseTo(map.y + 32);
     expect((south.x + north.x) / 2).toBeCloseTo(540);
   });
 
@@ -291,15 +356,15 @@ describe('the lines', () => {
     const xOf = (lines) =>
       layout({ lines }).lines.flatMap(({ parts }) => parts.flat().map(({ x }) => Math.round(x)));
 
-    expect(xOf([over])).toEqual([84, 449, 814, 996]);
+    expect(xOf([over])).toEqual([92, 450, 809, 988]);
     expect(xOf([ride([-17, -179], [-17, -178]), ride([-17, 179], [-17, 178])])).toEqual([
-      768, 996, 312, 84,
+      764, 988, 316, 92,
     ]);
-    expect(xOf([ride([-17, 0], [-17, 170], [-17, -170])])).toEqual([84, 900, 996]);
+    expect(xOf([ride([-17, 0], [-17, 170], [-17, -170])])).toEqual([92, 894, 988]);
     // Halfway round is as wide either way.
-    expect(xOf([ride([0, -90], [0, 90])])).toEqual([84, 996]);
+    expect(xOf([ride([0, -90], [0, 90])])).toEqual([92, 988]);
     // The usual count where that is narrower: west and east of Greenwich.
-    expect(xOf([ride([50, -1], [50, 0], [50, 3])])).toEqual([84, 312, 996]);
+    expect(xOf([ride([50, -1], [50, 0], [50, 3])])).toEqual([92, 316, 988]);
   });
 
   it('may all be hidden', () => {

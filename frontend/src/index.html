@@ -1007,7 +1007,7 @@
           <button
             id="btn-share-tour"
             type="button"
-            class="btn btn-secondary btn-full hidden"
+            class="btn btn-secondary btn-full"
             data-i18n="share.picture"
           ></button>
           <button
@@ -1513,36 +1513,44 @@
           ✕
         </button>
         <h2 id="share-title" class="profile-name" data-i18n="share.picture"></h2>
-        <canvas
-          id="share-preview"
-          class="share-preview"
-          role="img"
-          data-i18n-aria-label="share.previewAria"
-        ></canvas>
+        <div class="share-view">
+          <div class="share-frame">
+            <canvas
+              id="share-preview"
+              class="share-preview"
+              role="img"
+              data-i18n-aria-label="share.previewAria"
+            ></canvas>
+          </div>
+          <p id="share-status" class="planner-hint" role="status"></p>
+          <p id="share-error" class="upload-error hidden" role="alert"></p>
+        </div>
         <form id="share-form" class="share-form">
           <fieldset id="share-formats" class="share-choices">
-            <legend data-i18n="share.format"></legend>
-            <label>
-              <input type="radio" name="share-format" value="story" checked />
-              <span data-i18n="share.formatStory"></span>
-            </label>
-            <label>
-              <input type="radio" name="share-format" value="post" />
-              <span data-i18n="share.formatPost"></span>
-            </label>
-            <label>
-              <input type="radio" name="share-format" value="square" />
-              <span data-i18n="share.formatSquare"></span>
-            </label>
+            <legend class="visually-hidden" data-i18n="share.format"></legend>
+            <div class="share-formats">
+              <label>
+                <input type="radio" name="share-format" value="story" checked />
+                <span data-i18n="share.formatStory"></span>
+              </label>
+              <label>
+                <input type="radio" name="share-format" value="post" />
+                <span data-i18n="share.formatPost"></span>
+              </label>
+              <label>
+                <input type="radio" name="share-format" value="square" />
+                <span data-i18n="share.formatSquare"></span>
+              </label>
+            </div>
           </fieldset>
           <fieldset id="share-photo-choice" class="share-choices">
-            <legend data-i18n="share.photo"></legend>
+            <legend class="visually-hidden" data-i18n="share.photo"></legend>
             <!-- "No photo" first, then a radio for each. -->
             <div id="share-photos" class="share-photos"></div>
           </fieldset>
           <fieldset id="share-figure-choice" class="share-choices">
-            <legend data-i18n="share.figures"></legend>
-            <div id="share-figures"></div>
+            <legend class="visually-hidden" data-i18n="share.figures"></legend>
+            <div id="share-figures" class="share-figures"></div>
           </fieldset>
           <div class="share-home">
             <label class="planner-check">
@@ -1554,14 +1562,12 @@
               />
               <span data-i18n="share.hideHome"></span>
             </label>
-            <label id="share-home-radius-field" class="field">
-              <span data-i18n="share.homeRadius"></span>
+            <label id="share-home-radius-field">
+              <span class="visually-hidden" data-i18n="share.homeRadius"></span>
               <select id="share-home-radius"></select>
             </label>
             <p id="share-home-hint" class="planner-hint" data-i18n="share.hideHomeHint"></p>
           </div>
-          <p id="share-status" class="planner-hint" role="status"></p>
-          <p id="share-error" class="upload-error hidden" role="alert"></p>
           <button id="btn-share" type="submit" class="btn btn-primary btn-full"></button>
         </form>
       </div>
