@@ -215,7 +215,11 @@ between:
 For all 19 riders and the admin's 5 GB together: 19 × 3.7 + 5 = 75 GB, €1.50 a
 month, or 19 × 69 + 5 = 1,316 GB, €26, if all have more space. The allowance lives
 in each instance's memory, hence the factor 2, and starts afresh when an instance
-does, so these are figures for instances that keep running.
+does, so these are figures for instances that keep running. As an example of the
+other end, not measured: a fresh allowance every quarter of an hour for a whole
+month would be 30 × 96 × 0.244 GB = 703 GB, **€14 a month** for one rider with
+250 MB. With more space the 100 uploads of at most 10 MB come first:
+30 × 96 × 0.98 GB = 2,813 GB, €57.
 
 ### A day of abuse
 
@@ -232,7 +236,9 @@ What one day can cost while the app runs, whoever causes it:
 The 10,000 RU are a full account of 100 MB at Microsoft's
 [10 RU per 100 KB](https://learn.microsoft.com/en-us/azure/cosmos-db/optimize-cost-reads-writes);
 the 1,000 RU are the same for 100 plans. The bursts at the start and the few
-hundred exports a day allows add about €1 more, which is left out. Before the
+hundred exports a day allows add about €1 more, which is left out. The limits are
+kept in each instance's memory: every further instance in the day brings a rider
+new bursts, 60 × 10,000 + 540 × 1,000 RU = 1.14 million RU, €0.29. Before the
 limits, only some requests had a rate limit of their own, so a single account
 could bring two of the three containers to their ceiling: 2 × €111 + €45 = €267 a day for the database.
 
@@ -266,8 +272,9 @@ stops: 30 × €22.50 = €675, or 30 × €224 = €6,720. Before the limits it
 - **Sign-ups.** The limit on riders holds in BikeBuddy, not at Microsoft, where
   anyone can create a sign-in account. The first 50,000 active users a month are
   free. Whoever is refused can ask again, and each time a few small documents are
-  read, an estimated 10 RU: about €22 a day at 100 a second, which the limit on
-  requests lets nobody reach with fewer than about 150 accounts.
+  read, an estimated 10 RU: about €22 a day at 100 a second. The limit on requests
+  leaves each account 2 instances × (600 + 8,640) = 18,480 a day, so it takes about
+  470 accounts to get there.
 - **What the budget does not see yet**, the day or two described above.
 
 ---

@@ -272,6 +272,9 @@ switch to pause new riders and one per rider for more space.
   two people signing up for the last place exactly one gets it; a counter beside
   the documents, or counting them, would let both in. The place is taken before
   the document is created. If that fails, the same person uses the place again.
+  After it the deletion queue is read once more: a sign-up that crossed the deletion
+  of the same account gives place and document up again, because the deletion job
+  refuses an entry whose rider has a document.
   The dot in the id keeps it apart from riders: a token subject and the ids the
   deletion job accepts never have one.
 - **Created on first need**, from the documents there are, more than the limit if

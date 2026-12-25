@@ -5,7 +5,7 @@ const db = require('./db');
 const { unauthorized, error } = require('./http');
 const { refusePendingDeletion } = require('./pendingDeletion');
 const { admissionRefusal, withRider } = require('./riderLimits');
-const { changeLimits, despiteUnreadableLimits } = require('./serviceLimits');
+const { changeLimits, despiteUnreadableLimits, freePlace } = require('./serviceLimits');
 const { profileFromClaims, newUserDocument } = require('./userProfile');
 
 const OWN_IDS_QUERY = 'SELECT c.id FROM c WHERE c.userId = @userId';
@@ -33,6 +33,25 @@ async function takePlace({ userId, usersContainer, toursContainer, now }) {
 }
 
 /**
+ * The document of a caller who has a place. Both are given up again if the deletion of the account
+ * was queued meanwhile: the deletion job refuses an entry whose rider has a document.
+ */
+async function createProfile(user, { deletionsContainer, usersContainer, now }) {
+  const { userId } = user;
+  const container = usersContainer();
+  // Concurrent first requests race to create the profile; both end with the winner's.
+  const profile = await db.createItemOrReadExisting(container, {
+    document: newUserDocument({ userId, profile: profileFromClaims(user), createdAt: now() }),
+    partitionKey: userId,
+  });
+  const refused = await refusePendingDeletion(user, deletionsContainer);
+  if (!refused) return { user, profile };
+  await db.deleteItemIfExists(container, { id: userId, partitionKey: userId });
+  await freePlace({ usersContainer, userId });
+  return { response: refused };
+}
+
+/**
  * The caller as a rider: 401 without one, 410 while their deletion is queued, 403 for a new one
  * while places are taken or paused. Whoever has a document gets in before the limits are even read.
  *
@@ -48,18 +67,12 @@ async function loadRider(
   if (refused) return { response: refused };
 
   const { userId } = user;
-  const container = usersContainer();
-  const stored = await db.readItem(container, { id: userId, partitionKey: userId });
+  const stored = await db.readItem(usersContainer(), { id: userId, partitionKey: userId });
   if (stored) return { user, profile: stored };
 
   const refusal = await takePlace({ userId, usersContainer, toursContainer, now });
   if (refusal) return { response: error(403, refusal) };
-  // Concurrent first requests race to create the profile; both end with the winner's.
-  const profile = await db.createItemOrReadExisting(container, {
-    document: newUserDocument({ userId, profile: profileFromClaims(user), createdAt: now() }),
-    partitionKey: userId,
-  });
-  return { user, profile };
+  return createProfile(user, { deletionsContainer, usersContainer, now });
 }
 
 module.exports = { loadRider };

@@ -241,7 +241,7 @@ describe('processDeletions', () => {
   });
 
   // An empty or path-like userId would widen the blob prefix past one user.
-  it.each([[''], ['a/b'], ['../x'], [42], [null]])(
+  it.each([[''], ['a/b'], ['../x'], ['service.limits'], [42], [null]])(
     'rejects the queued userId %j before any purge or Graph call',
     async (userId) => {
       const { outcome, purgeAccount, graph, log } = await runReal({

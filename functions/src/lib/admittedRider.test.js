@@ -9,11 +9,14 @@ const CLAIMS = { userName: 'Ada', userEmail: 'ada@example.com' };
 const LIMITS = limitsItem().id;
 
 function setUp({ authenticate = signedInAs('new', CLAIMS), ...documents } = {}) {
-  const { users, tours, collaborators } = riderStores({ users: [limitsItem()], ...documents });
+  const { users, tours, deletions, collaborators } = riderStores({
+    users: [limitsItem()],
+    ...documents,
+  });
   const load = (as = authenticate) =>
     loadRider({}, { ...collaborators, authenticate: as, now: fixedClock });
   const places = () => users.stored(LIMITS, LIMITS).riders;
-  return { users, tours, load, places };
+  return { users, tours, deletions, load, places };
 }
 
 describe('loadRider: a rider', () => {
@@ -149,6 +152,20 @@ describe('loadRider: a new rider', () => {
       status: 410,
       jsonBody: { error: 'errors.accountDeleted' },
     });
+    expect(places()).toEqual([]);
+  });
+
+  // A document left behind would make the deletion job refuse the entry for good.
+  it('keeps no place and no document when the deletion is queued during the sign-up', async () => {
+    const { users, deletions, load, places } = setUp({
+      authenticate: signedInAs('new', { userOid: 'oid-1' }),
+    });
+    users.beforeNext('create', () => deletions.seed({ id: 'oid-1', userId: 'new' }));
+
+    expect(await load()).toEqual({
+      response: { status: 410, jsonBody: { error: 'errors.accountDeleted' } },
+    });
+    expect(users.stored('new', 'new')).toBeUndefined();
     expect(places()).toEqual([]);
   });
 });
