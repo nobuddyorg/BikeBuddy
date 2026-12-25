@@ -8,6 +8,7 @@ const {
   jpegWithExifPayload,
   plainJpeg,
 } = require('../../test/fixtures/jpegs');
+const { TYPES, exifBlock } = require('../../test/fixtures/exifBlocks');
 
 describe('toDecimal', () => {
   it('converts [deg, min, sec] to a decimal', () => {
@@ -125,13 +126,24 @@ describe('extractExif', () => {
 
   it.each([
     ['a clock that was never set', '0000:00:00 00:00:00'],
+    ['the year 0 with a real day', '0000:01:01 00:00:00'],
     ['blanks', '    :  :     :  :  '],
     ['a day that does not exist', '2027:06:31 14:20:11'],
     ['an hour that does not exist', '2027:06:04 25:20:11'],
-    ['a year past four digits once rolled over', '9999:99:01 00:00:00'],
+    ['a month that does not exist', '2027:13:04 14:20:11'],
     ['other text', 'last summer'],
   ])('leaves the time out for %s', async (_label, dateTime) => {
     expect(await extractExif(await jpegTakenAt(dateTime))).toStrictEqual({});
+  });
+
+  it('keeps the time of a photo whose position is broken', async () => {
+    const exif = exifBlock({
+      photo: [{ tag: 0x9003, type: TYPES.text, value: '2027:06:04 14:20:11\0' }],
+      gps: [{ tag: 2, type: TYPES.rational, value: [[48, 0]], count: 4_000_000_000 }],
+    });
+    expect(await extractExif(await jpegWithExifPayload(exif))).toStrictEqual({
+      takenAt: '2027-06-04T14:20:11',
+    });
   });
 
   it('has nothing for an image with no EXIF, without a warning', async () => {

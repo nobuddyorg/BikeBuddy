@@ -469,6 +469,7 @@ Vitest suites (`*.property.test.js` in `functions/src/lib/`,
 | `functions/src/lib/simplify.js`          | ordered subset keeping first/last; idempotent; point budget respected                                                               |
 | `functions/src/lib/validation.js`        | accepted names are 1–200 chars after trimming, stored trimmed; valid DTOs round-trip; UUIDs                                         |
 | `functions/src/lib/extractExif.js`       | coordinates in range or absent, never NaN; hemisphere sets the sign                                                                 |
+| `functions/src/lib/exifTags.js`          | never fails on a block with a TIFF header, whatever follows                                                                         |
 | `frontend/src/lib/stats.js`, `format.js` | totals are sums of parts; formatted values parse back within their rounding                                                         |
 | `frontend/src/lib/url.js`, `tours.js`    | URL state round-trips; sorting is a permutation; pages cover every item once                                                        |
 
