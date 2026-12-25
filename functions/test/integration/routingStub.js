@@ -1,8 +1,8 @@
 'use strict';
 
-// A local stand-in for Valhalla: one motorway due north with a junction every 4 km, over hills whose
-// heights it knows, and two destinations that make it fail. A side road runs along it, for whoever
-// wants an alternative or avoids a position in between.
+// A local stand-in for Valhalla: one motorway due north, or leaning towards where a leg ends, with a
+// junction every 4 km, over hills whose heights it knows, and two destinations that make it fail. A
+// side road runs along it, for whoever wants an alternative or avoids a position in between.
 
 const { once } = require('node:events');
 const { createServer } = require('node:http');
@@ -43,6 +43,17 @@ const onSideRoad = (stretch) => ({
   ]),
 });
 
+// The meridian leant over, so that a leg between two real places ends at both of them.
+const leantTowards =
+  ({ from, to }) =>
+  (stretch) => ({
+    ...stretch,
+    points: stretch.points.map(([latitude, longitude]) => {
+      const share = (latitude - from.lat) / (to.lat - from.lat || 1);
+      return [latitude, longitude + from.lon + share * (to.lon - from.lon)];
+    }),
+  });
+
 const liesBetween = ({ lat }, { from, to }) =>
   lat > Math.min(from.lat, to.lat) && lat < Math.max(from.lat, to.lat);
 
@@ -74,7 +85,9 @@ function plannedTrip(
       const stretches = rideBetween({ ...ends, motorways, junctionFrom });
       return {
         ...valhallaLeg(
-          (bySideRoad || isBlocked ? stretches.map(onSideRoad) : stretches).map(toManeuver),
+          (bySideRoad || isBlocked ? stretches.map(onSideRoad) : stretches)
+            .map(leantTowards(ends))
+            .map(toManeuver),
         ),
         ...(interval && { elevation: heightsBetween(ends, interval) }),
       };
