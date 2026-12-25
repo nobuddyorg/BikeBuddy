@@ -160,8 +160,8 @@ describe('uploadByteLimits', () => {
 });
 
 describe('requestLimits', () => {
-  it('allows 600 requests at once, then one every 3 seconds, by default', () => {
-    expect(requestLimits({})).toEqual({ capacity: 600, refillIntervalMs: 3000 });
+  it('allows 600 requests at once, then one every 10 seconds, by default', () => {
+    expect(requestLimits({})).toEqual({ capacity: 600, refillIntervalMs: 10_000 });
   });
 
   it('takes the requests per hour from REQUEST_RATE_LIMIT_PER_HOUR', () => {
@@ -212,7 +212,7 @@ describe('collectionSaveLimits', () => {
 
 describe('mapLoadLimits and exportLimits', () => {
   it.each([
-    ['60 map loads at once, then one every 10 seconds', mapLoadLimits, 60, 10],
+    ['60 map loads at once, then one a minute', mapLoadLimits, 60, 60],
     ['5 exports at once, then one every 10 minutes', exportLimits, 5, 600],
   ])('allow %s, by default', (_label, limitsFrom, atOnce, secondsForOne) => {
     const limiter = createRateLimiter(limitsFrom({}));

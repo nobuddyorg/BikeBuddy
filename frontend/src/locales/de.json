@@ -103,6 +103,7 @@
   "planner.overLimit": "Es wurde keine Route mit weniger Autobahn gefunden.",
   "planner.gpxName": "Geplante Route",
   "planner.credit": "Route: Valhalla, betrieben vom FOSSGIS e.V., mit Daten von OpenStreetMap. Die Fahrzeiten berücksichtigen keinen Verkehr. Orte: Nominatim, © OpenStreetMap-Mitwirkende.",
+  "planner.reportMapError": "Fehler in der Karte melden",
   "planner.resume": "Weiter planen",
   "planner.new": "Neuer Plan",
   "planner.name": "Name",

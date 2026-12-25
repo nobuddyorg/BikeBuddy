@@ -103,6 +103,7 @@
   "planner.overLimit": "Er is geen route met minder snelweg gevonden.",
   "planner.gpxName": "Geplande route",
   "planner.credit": "Route: Valhalla, beheerd door FOSSGIS e.V., met gegevens van OpenStreetMap. De rijtijden houden geen rekening met verkeer. Plaatsen: Nominatim, © OpenStreetMap-bijdragers.",
+  "planner.reportMapError": "Een fout in de kaart melden",
   "planner.resume": "Verder plannen",
   "planner.new": "Nieuw plan",
   "planner.name": "Naam",

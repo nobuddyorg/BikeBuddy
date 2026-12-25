@@ -60,6 +60,13 @@ Live at [nobuddy.org/BikeBuddy](https://nobuddy.org/BikeBuddy/). How to use it: 
 - **Your data:** export everything or delete your account at any time.
 - **Seven languages, light and dark**, on desktop and phone.
 
+## Host your own copy
+
+Places and space on nobuddy.org are limited, but the code is free: with a GitHub
+and an Azure account you can run BikeBuddy for yourself and your friends, for
+about €2 a month. [Host your own copy](docs/how-to/host-your-own.md) goes through
+it from the first click to the running site.
+
 ## Quickstart
 
 All helper scripts run through a single entry point, `./buddy.sh <group> <command>`
@@ -75,7 +82,7 @@ All helper scripts run through a single entry point, `./buddy.sh <group> <comman
 Full docs live in [`docs/`](docs/README.md), organised by [Diátaxis](https://diataxis.fr):
 
 - **Tutorial** — [Getting started](docs/tutorials/getting-started.md)
-- **How-to** — [User guide](docs/how-to/user-guide.md) · [Developer guide](docs/how-to/developer-guide.md) · [Infrastructure](docs/how-to/infrastructure.md) · [Add a language](docs/how-to/adding-a-language.md) · [Load testing](docs/how-to/load-testing.md)
+- **How-to** — [User guide](docs/how-to/user-guide.md) · [Host your own copy](docs/how-to/host-your-own.md) · [Developer guide](docs/how-to/developer-guide.md) · [Infrastructure](docs/how-to/infrastructure.md) · [Add a language](docs/how-to/adding-a-language.md) · [Load testing](docs/how-to/load-testing.md)
 - **Reference** — [Architecture](docs/reference/architecture.md) · [Configuration](docs/reference/configuration.md) · [Testing](docs/reference/testing.md)
 - **Explanation** — [Design decisions](docs/explanation/design-decisions.md) · [Security](docs/explanation/security.md) · [Cost report](docs/cost-report.md)
 
@@ -86,6 +93,13 @@ Development conventions: [Contributing guide](CONTRIBUTING.md); for AI assistant
 BikeBuddy is a personal hobby project and doesn't accept outside pull requests,
 issues or feature requests; they are closed without review. Want to change
 something? Fork it: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE): use it, change it, host it, and keep the license text. The parts
+other people made (Leaflet, MSAL, the Archivo font, some icons) allow the same;
+their notices are in [third-party-notices.txt](frontend/src/third-party-notices.txt).
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
 
 ## Screenshots
 
