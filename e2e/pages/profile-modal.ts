@@ -21,6 +21,8 @@ interface ProfileModal {
   };
   /** Raw locators. */
   locators: {
+    /** The visible part inside the dimmed overlay, which it fills on a phone. */
+    card: Locator;
     title: Locator;
     email: Locator;
     since: Locator;
@@ -63,6 +65,7 @@ interface ProfileModal {
 export function initProfileModal(page: Page): ProfileModal {
   const root = page.locator('#profile-modal');
   const locators = {
+    card: page.locator('#profile-modal .modal'),
     title: page.locator('#profile-modal-title'),
     email: page.locator('#profile-email'),
     since: page.locator('#profile-since'),
