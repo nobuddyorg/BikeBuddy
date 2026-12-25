@@ -72,14 +72,17 @@ function createOpener(image) {
   return opener;
 }
 
-// The photo that took the deleted one's place, else the last one, else where new ones are added.
+// The photo at that place, else the last one, else where new ones are added.
+function focusPhotoAt(index) {
+  const openers = photoOpeners();
+  (openers[index] ?? openers.at(-1) ?? imageDropzone).focus();
+}
+
 async function deleteTile({ image, tile, opener }) {
   const index = photoOpeners().indexOf(opener);
   await deleteGalleryPhoto(image, tile);
   labelThumbnails();
-  if (tile.isConnected) return;
-  const openers = photoOpeners();
-  (openers[index] ?? openers.at(-1) ?? imageDropzone).focus();
+  if (!tile.isConnected) focusPhotoAt(index);
 }
 
 export function createImageTile(image) {
@@ -157,7 +160,11 @@ async function retryTourImages() {
 }
 
 export function renderGallery(tour) {
+  const focusedIndex = [...imageGrid.children].findIndex((tile) =>
+    tile.contains(document.activeElement),
+  );
   imageGrid.innerHTML = '';
   (tour.images || []).forEach((image) => imageGrid.appendChild(createImageTile(image)));
   labelThumbnails();
+  if (focusedIndex !== -1) focusPhotoAt(focusedIndex);
 }
