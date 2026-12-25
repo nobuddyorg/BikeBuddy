@@ -32,6 +32,8 @@ interface UploadModal {
     /** One row per file of a batch, each with its own status. */
     batchRows: Locator;
     error: Locator;
+    /** Offered once the space is used up: the instructions for a copy of one's own. */
+    hostingLink: Locator;
     /** How far the upload of a single file is. */
     progress: Locator;
     buttons: {
@@ -52,6 +54,7 @@ export function initUploadModal(page: Page): UploadModal {
     dropzoneFilename: page.locator('#dropzone-filename'),
     batchRows: page.locator('#upload-batch').getByTestId('upload-batch-row'),
     error: page.locator('#upload-error'),
+    hostingLink: page.locator('#link-hosting-upload'),
     progress: page.locator('#upload-progress'),
     buttons: {
       submit: page.locator('#btn-submit-upload'),

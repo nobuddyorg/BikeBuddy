@@ -3,7 +3,7 @@ import { planImageUploads, validateImageBatch } from '../lib/files.js';
 import { runWithConcurrency } from '../lib/concurrency.js';
 import { xhrUpload } from './uploadRequest.js';
 import { state } from './state.js';
-import { showElement, hideElement, imageGrid, imageError } from './dom.js';
+import { showElement, hideElement, imageGrid, imageError, photosHostingLink } from './dom.js';
 import { getAccessToken, API_BASE } from './api.js';
 import { renderPins } from './pins.js';
 import {
@@ -18,6 +18,7 @@ const t = i18n.t;
 const UPLOAD_CONCURRENCY = 3;
 // The first was stored, so a retry would upload it twice; the second fails the same way every time.
 const FINAL_FAILURES = ['errors.uploadUnreadable', 'errors.imageUnreadable'];
+const SPACE_USED_UP = 'errors.storageLimit';
 
 function createPendingImageTile({ file, onRetry }) {
   const tile = document.createElement('figure');
@@ -54,6 +55,17 @@ function showImageError(message) {
   showElement(imageError);
 }
 
+// Once for all of them, and readable: a tile has room for little.
+function showSpaceUsedUp() {
+  showImageError(t(SPACE_USED_UP));
+  showElement(photosHostingLink);
+}
+
+function hideImageError() {
+  hideElement(imageError);
+  hideElement(photosHostingLink);
+}
+
 async function uploadOne({ job, tour }) {
   job.tile.showPending();
   try {
@@ -71,17 +83,23 @@ async function uploadOne({ job, tour }) {
   } catch (error) {
     if (FINAL_FAILURES.includes(error.message)) job.tile.setError(t(error.message));
     else job.tile.setRetryableError(i18n.tApi(error.message));
+    if (error.message === SPACE_USED_UP && state.selectedTourId === tour.id) showSpaceUsedUp();
   }
 }
 
 function queueUploads({ files, tour }) {
   const jobs = [];
+  // A retry may follow the deletion that made room: what is said about space is asked anew.
+  const retry = (job) => {
+    hideImageError();
+    return uploadOne({ job, tour });
+  };
   for (const { file, problems } of planImageUploads({
     files,
     existingCount: tour.images?.length || 0,
   })) {
     const job = { file };
-    job.tile = createPendingImageTile({ file, onRetry: () => uploadOne({ job, tour }) });
+    job.tile = createPendingImageTile({ file, onRetry: () => retry(job) });
     imageGrid.appendChild(job.tile.element);
     const [problem] = problems;
     if (problem) job.tile.setError(t(problem.key, problem.params));
@@ -91,7 +109,7 @@ function queueUploads({ files, tour }) {
 }
 
 export async function uploadImages(files) {
-  hideElement(imageError);
+  hideImageError();
   const tourId = state.selectedTourId;
   if (!tourId || files.length === 0) return;
   // The gallery renders once the detail loads; tiles added before then would be wiped.

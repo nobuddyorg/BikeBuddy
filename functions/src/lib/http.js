@@ -41,6 +41,13 @@ const ERROR_KEYS = Object.freeze({
   placeRateLimited: 'errors.placeRateLimited',
   placesUnavailable: 'errors.placesUnavailable',
   busy: 'errors.busy',
+  requestRateLimited: 'errors.requestRateLimited',
+  ridersFull: 'errors.ridersFull',
+  ridersPaused: 'errors.ridersPaused',
+  notAdmin: 'errors.notAdmin',
+  limitsInvalid: 'errors.limitsInvalid',
+  limitsChanged: 'errors.limitsChanged',
+  riderNotFound: 'errors.riderNotFound',
   accountDeleted: 'errors.accountDeleted',
   unexpected: 'errors.unexpected',
 });

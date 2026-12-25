@@ -26,6 +26,7 @@ import {
   uploadProgress,
   uploadProgressBar,
   uploadError,
+  uploadHostingLink,
   submitUploadButton,
 } from './dom.js';
 
@@ -33,6 +34,7 @@ const t = i18n.t;
 
 const NO_ANSWER = 'errors.uploadNetwork';
 const TOUR_MAY_BE_STORED = 'errors.tourUploadNetwork';
+const SPACE_USED_UP = 'errors.storageLimit';
 
 let selectedFiles = [];
 // Several files at once: each becomes a tour named from its file (#782). Empty for one file.
@@ -41,6 +43,11 @@ let batchEntries = [];
 const NO_PLAN = { planId: '', hint: '', onUploaded: async () => {} };
 let ridePlan = NO_PLAN;
 let prefilledName = '';
+
+function hideUploadError() {
+  hideElement(uploadError);
+  hideElement(uploadHostingLink);
+}
 
 function showBatchMode(isBatch) {
   setVisible(uploadSingleFields, !isBatch);
@@ -60,7 +67,7 @@ function resetUploadForm() {
   showBatchMode(false);
   hideElement(gpxDropzoneFilename);
   hideElement(uploadProgress);
-  hideElement(uploadError);
+  hideUploadError();
   showProgress(0);
   gpxDropzone.classList.remove('dragover');
   submitUploadButton.disabled = true;
@@ -76,7 +83,7 @@ function openUploadFor(plan, name) {
   ridePlan = plan;
   uploadPlanHint.textContent = plan.hint;
   setVisible(uploadPlanHint, plan.hint !== '');
-  hideElement(uploadError);
+  hideUploadError();
   openModal(uploadModal);
 }
 
@@ -99,8 +106,11 @@ function showUploadError(message) {
   showElement(uploadError);
 }
 
+// Whoever has no space left can have as much as they like in a copy of their own.
+const offerOwnCopy = (errorKey) => setVisible(uploadHostingLink, errorKey === SPACE_USED_UP);
+
 function selectFile(file) {
-  hideElement(uploadError);
+  hideUploadError();
   batchEntries = [];
   showBatchMode(false);
   if (!file) return;
@@ -122,7 +132,7 @@ export function selectFiles(files) {
     selectFile(files[0]);
     return;
   }
-  hideElement(uploadError);
+  hideUploadError();
   hideElement(gpxDropzoneFilename);
   selectedFiles = [];
   batchEntries = planGpxBatch(files);
@@ -182,7 +192,7 @@ async function submitBatch() {
   const entries = batchEntries;
   const { onUploaded } = ridePlan;
   submitUploadButton.disabled = true;
-  hideElement(uploadError);
+  hideUploadError();
   // Named from its file, as one file is by default; the backend would use the GPX's own name.
   const { stoppedBy } = await sendBatch({
     entries,
@@ -200,6 +210,7 @@ function showBatchOutcome({ summary, stoppedBy }) {
   if (stoppedBy) {
     const reason = i18n.tApi(stoppedBy);
     showUploadError(t('upload.batchStopped', { reason, count: skippedCount(batchEntries) }));
+    offerOwnCopy(stoppedBy);
   }
   if (summary.type === 'success') {
     resetUploadForm();
@@ -227,7 +238,7 @@ export async function submitUpload(event) {
   });
   const ownsForm = () => files === selectedFiles;
   submitUploadButton.disabled = true;
-  hideElement(uploadError);
+  hideUploadError();
   showElement(uploadProgress);
   showProgress(0);
 
@@ -242,7 +253,10 @@ export async function submitUpload(event) {
     });
   } catch (error) {
     const problem = i18n.tApi(error.message);
-    if (ownsForm()) showUploadFailure(problem);
+    if (ownsForm()) {
+      showUploadFailure(problem);
+      offerOwnCopy(error.message);
+    }
     if (!ownsForm() || currentOpenModal() !== uploadModal) {
       toast(t('toast.problemWith', { name: file.name, problem }), { type: 'error' });
     }

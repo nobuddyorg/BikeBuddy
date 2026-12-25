@@ -96,6 +96,7 @@ export const imageGrid = byId('tour-image-grid');
 export const imageDropzone = byId('image-dropzone');
 export const imageFileInput = byId('image-file');
 export const imageError = byId('image-error');
+export const photosHostingLink = byId('link-hosting-photos');
 export const editTourButton = byId('btn-edit-tour');
 export const downloadGpxButton = byId('btn-download-gpx');
 export const deleteTourButton = byId('btn-delete-tour');
@@ -111,6 +112,10 @@ export const profileAvatar = byId('profile-avatar');
 export const profileTitle = byId('profile-modal-title');
 export const profileEmail = byId('profile-email');
 export const profileMemberSince = byId('profile-since');
+export const profileSpaceLabel = byId('profile-space-label');
+export const profileSpace = byId('profile-space');
+export const profileSpaceUsed = byId('profile-space-used');
+export const profileSpaceBar = byId('profile-space-bar');
 export const languageSwitcher = byId('lang-switcher');
 export const languageButton = byId('btn-lang');
 export const languageMenu = byId('lang-menu');
@@ -120,6 +125,7 @@ export const profileNameForm = byId('profile-name-form');
 export const profileNameInput = byId('profile-name-input');
 export const saveProfileNameButton = byId('btn-save-profile-name');
 export const profileNameError = byId('profile-name-error');
+export const adminButton = byId('btn-admin');
 export const signOutButton = byId('btn-logout');
 export const exportDataButton = byId('btn-export-data');
 export const deleteAccountButton = byId('btn-delete-account');
@@ -139,6 +145,7 @@ export const gpxDropzoneFilename = byId('dropzone-filename');
 export const uploadProgress = byId('upload-progress');
 export const uploadProgressBar = byId('upload-progress-bar');
 export const uploadError = byId('upload-error');
+export const uploadHostingLink = byId('link-hosting-upload');
 export const submitUploadButton = byId('btn-submit-upload');
 
 // Lightbox
@@ -238,6 +245,31 @@ export const closeDeleteAccountButton = byId('btn-close-delete-account');
 export const deleteAccountHint = byId('delete-account-hint');
 export const deleteAccountInput = byId('delete-account-input');
 export const deleteAccountConfirmButton = byId('btn-delete-account-confirm');
+
+// Refusal modal: no place, or no new riders
+export const refusalModal = byId('refusal-modal');
+export const closeRefusalButton = byId('btn-close-refusal');
+export const refusalReason = byId('refusal-reason');
+export const refusalAccount = byId('refusal-account');
+export const refusalStatus = byId('refusal-status');
+export const refusalError = byId('refusal-error');
+export const refusalDeleteButton = byId('btn-refusal-delete');
+
+// The admin's page
+export const adminModal = byId('admin-modal');
+export const closeAdminButton = byId('btn-close-admin');
+export const adminTitle = byId('admin-modal-title');
+export const adminLoading = byId('admin-loading');
+export const adminProblem = byId('admin-problem');
+export const adminProblemText = byId('admin-problem-text');
+export const adminRetryButton = byId('btn-admin-retry');
+export const adminContent = byId('admin-content');
+export const adminLimitsForm = byId('admin-limits-form');
+export const adminRiderLimitInput = byId('admin-rider-limit');
+export const adminSpaceLimitInput = byId('admin-space-limit');
+export const adminPauseInput = byId('admin-pause');
+export const adminPlaces = byId('admin-places');
+export const adminRiders = byId('admin-riders');
 
 // Stats modal
 export const statsModal = byId('stats-modal');

@@ -1,7 +1,7 @@
 import { imagesOfTour, indexOfImage } from '../lib/images.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { hideElement, imageGrid, imageError, imageDropzone } from './dom.js';
+import { hideElement, imageGrid, imageError, imageDropzone, photosHostingLink } from './dom.js';
 import { openLightbox } from './lightbox.js';
 import { deleteGalleryPhoto } from './photoRemoval.js';
 import { refreshSelectedTourImages } from './tourData.js';
@@ -11,6 +11,7 @@ const t = i18n.t;
 export function resetImageSection() {
   imageGrid.innerHTML = '';
   hideElement(imageError);
+  hideElement(photosHostingLink);
   imageDropzone.classList.remove('dragover');
 }
 

@@ -5,3 +5,5 @@ https://unpkg.com/leaflet@1.9.4/dist/images/{layers,layers-2x,marker-icon,marker
 Verified against Leaflet's published SRI hashes for 1.9.4:
   leaflet.js  sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=
   leaflet.css sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=
+
+leaflet/LICENSE.txt is LICENSE from the npm package leaflet@1.9.4.

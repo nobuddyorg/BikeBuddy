@@ -1,0 +1,242 @@
+/* The admin's page (ui/admin.js), and what it shares with the profile and the refusal. */
+
+.hosting-link {
+  color: var(--color-primary-text);
+}
+
+.upload-form .hosting-link,
+.tour-images .hosting-link {
+  font-size: 13px;
+}
+
+.tour-images .upload-error {
+  margin-top: 8px;
+}
+
+.tour-images .hosting-link {
+  display: inline-block;
+  margin-top: 4px;
+}
+
+.progress-bar-full {
+  background: var(--color-danger);
+}
+
+#profile-space .progress {
+  margin-top: 4px;
+}
+
+.refusal-modal {
+  text-align: left;
+}
+
+.refusal-modal .profile-name {
+  /* Clears the 44px-wide .modal-close. */
+  margin-right: 28px;
+}
+
+.refusal-modal p {
+  margin-bottom: 12px;
+}
+
+/* Too long for one line on a small phone in some languages. */
+.refusal-modal .btn {
+  white-space: normal;
+}
+
+/* Last once the account is gone, empty before. */
+.refusal-modal #refusal-status {
+  margin-bottom: 0;
+}
+
+.refusal-modal .hosting-link {
+  display: inline-block;
+  margin-bottom: 20px;
+}
+
+.admin-modal {
+  width: min(640px, calc(100vw - 32px));
+  text-align: left;
+}
+
+.admin-modal .profile-name {
+  margin-right: 28px;
+  /* Focused only so that it is read out; nothing can be done with it. */
+  outline: none;
+}
+
+.admin-modal .tour-loading {
+  padding-inline: 0;
+}
+
+#admin-problem .btn {
+  margin-top: 16px;
+}
+
+.admin-modal h3 {
+  font-size: 15px;
+}
+
+.admin-limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.admin-hint {
+  align-self: center;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.admin-limits .btn {
+  justify-self: end;
+  min-height: 44px;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.admin-pause {
+  margin-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.switch {
+  flex-shrink: 0;
+  appearance: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  padding: 3px;
+  background: var(--color-surface-2);
+  /* The muted text shade: an empty switch keeps a visible edge (WCAG 1.4.11). */
+  border: 1px solid var(--color-text-muted);
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.switch::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: var(--color-text-muted);
+  border-radius: 50%;
+}
+
+.switch:checked {
+  background: var(--color-primary-strong);
+  border-color: var(--color-primary-strong);
+}
+
+.switch:checked::before {
+  background: #fff;
+  transform: translateX(16px);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* High contrast drops background colours, and the knob with them. */
+@media (forced-colors: active) {
+  .switch::before,
+  .switch:checked::before {
+    background: ButtonText;
+  }
+}
+
+.admin-riders-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+#admin-places {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.rider-list {
+  list-style: none;
+  margin-top: 8px;
+}
+
+.rider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 24px;
+  padding: 10px 0;
+}
+
+.rider + .rider {
+  border-top: 1px solid var(--color-border);
+}
+
+.rider-head {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.rider-name {
+  font-weight: 600;
+}
+
+.rider-joined {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.rider-space {
+  font-size: 13px;
+}
+
+/* The admin's: no switch beside it. */
+.rider-space:last-child {
+  grid-column: 1 / -1;
+}
+
+.rider-used {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+}
+
+.rider .switch-row {
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .rider {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-limits .admin-hint,
+  .admin-limits .btn {
+    grid-column: 1 / -1;
+  }
+
+  .admin-limits .btn {
+    justify-self: stretch;
+  }
+}

@@ -5,6 +5,7 @@ const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
 // Below this, a distance keeps one decimal; a short ride's tenths matter.
 const WHOLE_KILOMETRES_FROM = 10;
+const BYTES_PER_KILOBYTE = 1024;
 
 /** @param {{ locale: string, unit: string, fractionDigits: number, unitDisplay?: 'short' | 'narrow' }} options */
 function unitFormat({ locale, unit, fractionDigits, unitDisplay = 'short' }) {
@@ -56,6 +57,17 @@ export function formatDuration(seconds, locale) {
   const format = (unit, value) => unitFormat({ locale, unit, fractionDigits: 0 }).format(value);
   if (hours === 0) return format('minute', minutes);
   return `${format('hour', hours)} ${format('minute', minutes)}`;
+}
+
+/** @param {number} bytes @param {string} locale */
+export function formatBytes(bytes, locale) {
+  const megabytes = bytes / BYTES_PER_KILOBYTE ** 2;
+  const inGigabytes = megabytes >= BYTES_PER_KILOBYTE;
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: inGigabytes ? 'gigabyte' : 'megabyte',
+    maximumFractionDigits: 1,
+  }).format(inGigabytes ? megabytes / BYTES_PER_KILOBYTE : megabytes);
 }
 
 export function formatSpeed(kilometresPerHour, locale) {

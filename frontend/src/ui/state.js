@@ -18,6 +18,8 @@ export const state = {
   lineStyle: loadLineStyle(),
   pinLayer: null,
   showPins: false,
+  // In the URL while it is open.
+  adminPage: false,
   loadingTours: false,
   toursLoadFailed: false,
   sort: DEFAULT_SORT,

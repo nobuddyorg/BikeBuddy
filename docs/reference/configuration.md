@@ -2,26 +2,27 @@
 
 ## Backend — `functions/local.settings.json` (or Function App settings)
 
-| Setting                             | Purpose                                                               |
-| ----------------------------------- | --------------------------------------------------------------------- |
-| `COSMOS_CONNECTION_STRING`          | Cosmos DB account connection string                                   |
-| `COSMOS_DATABASE`                   | Database name (`bikebuddy`)                                           |
-| `BLOB_CONNECTION_STRING`            | Blob Storage connection string (`UseDevelopmentStorage=true` locally) |
-| `ENTRA_TENANT_SUBDOMAIN`            | External ID subdomain, e.g. `bikebuddy` for `bikebuddy.ciamlogin.com` |
-| `ENTRA_TENANT_ID`                   | Directory (tenant) GUID                                               |
-| `ENTRA_CLIENT_ID`                   | App registration client id (also the token audience)                  |
-| `SKIP_AUTH`                         | `"true"` skips JWT verification (local dev only)                      |
-| `ENTRA_OIDC_METADATA_URL`           | Test issuer's metadata URL; loopback only, refused inside Azure       |
-| `LOAD_PROFILING`                    | `"true"` logs per-request timings and RU for the load-test report     |
-| `UPLOAD_RATE_LIMIT_PER_HOUR`        | Uploads per rider per hour (default 100, #549); local stacks raise it |
-| `DOWNLOAD_RATE_LIMIT_PER_HOUR`      | Map loads and exports per rider per hour; only local stacks set it    |
-| `ROUTING_URL`                       | Stand-in routing server for tests; loopback only, else startup fails  |
-| `ROUTING_CLIENT_ID`                 | Optional app name for the public routing server (`X-Client-Id`)       |
-| `GEOCODING_URL`                     | Nominatim server for the place search; unset, the search is off       |
-| `GEOCODING_USER_AGENT`              | Names this deployment to that server; unset, the search is off        |
-| `AzureWebJobsStorage`               | Functions host storage (`UseDevelopmentStorage=true` locally)         |
-| `FUNCTIONS_WORKER_RUNTIME`          | `node`                                                                |
-| `FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` | Longest request body in bytes the host accepts (12 MiB); see below    |
+| Setting                             | Purpose                                                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------- |
+| `COSMOS_CONNECTION_STRING`          | Cosmos DB account connection string                                           |
+| `COSMOS_DATABASE`                   | Database name (`bikebuddy`)                                                   |
+| `BLOB_CONNECTION_STRING`            | Blob Storage connection string (`UseDevelopmentStorage=true` locally)         |
+| `ENTRA_TENANT_SUBDOMAIN`            | External ID subdomain, e.g. `bikebuddy` for `bikebuddy.ciamlogin.com`         |
+| `ENTRA_TENANT_ID`                   | Directory (tenant) GUID                                                       |
+| `ENTRA_CLIENT_ID`                   | App registration client id (also the token audience)                          |
+| `SKIP_AUTH`                         | `"true"` skips JWT verification (local dev only)                              |
+| `ENTRA_OIDC_METADATA_URL`           | Test issuer's metadata URL; loopback only, refused inside Azure               |
+| `LOAD_PROFILING`                    | `"true"` logs per-request timings and RU for the load-test report             |
+| `UPLOAD_RATE_LIMIT_PER_HOUR`        | Uploads per rider per hour (default 100, #549); local stacks raise it         |
+| `DOWNLOAD_RATE_LIMIT_PER_HOUR`      | Map loads and exports per rider per hour; only local stacks set it            |
+| `REQUEST_RATE_LIMIT_PER_HOUR`       | All requests of a rider per hour; only local stacks set it                    |
+| `ROUTING_URL`                       | Stand-in routing server for tests; loopback only, else startup fails          |
+| `ROUTING_CLIENT_ID`                 | Optional app name for the public routing server (`X-Client-Id`, `User-Agent`) |
+| `GEOCODING_URL`                     | Nominatim server for the place search; unset, the search is off               |
+| `GEOCODING_USER_AGENT`              | Names this deployment to that server; unset, the search is off                |
+| `AzureWebJobsStorage`               | Functions host storage (`UseDevelopmentStorage=true` locally)                 |
+| `FUNCTIONS_WORKER_RUNTIME`          | `node`                                                                        |
+| `FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` | Longest request body in bytes the host accepts (12 MiB); see below            |
 
 `FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` is a setting of the Functions host, whose own
 default is 210 MB. It must leave room for a 10 MB upload with its multipart
@@ -57,6 +58,30 @@ shipping an API without auth (#545; pinned by
 up set at once, the API refuses the bypass and every request fails with a 500
 rather than silently serving all callers as the shared local dev user.
 
+## The admin
+
+The admin is whoever has `"role": "admin"` on their own user document. It is data,
+not configuration, so that it is neither in this public repository nor in a
+deployment's settings, and no endpoint can set it. To set it:
+
+1. Sign in to BikeBuddy once, so that your user document exists.
+2. In the Azure portal open the Cosmos DB account, then **Data Explorer**, the
+   database, the container `users`, **Items**.
+3. Open the item with your name and e-mail address, add the line
+   `"role": "admin",` and choose **Update**.
+4. Reload BikeBuddy. Your account (the avatar, top right) now has the button
+   **Riders and limits**; its page's address is `#/admin`. This first visit also
+   puts the space limit for the other riders into force.
+
+Removing the line ends the role with the next request.
+
+The same container holds the item `service.limits`: the limits and the list of
+riders. Change them on the admin's page, not by hand. Should a hand edit have
+left it unreadable (new riders and the admin's page answer an error, the log says
+`The stored limits are not readable`), delete that one item. The app creates it
+again from the user documents with the default limits: everybody keeps their
+place, while changed limits, **Pause new riders** and **More space** need setting again.
+
 ## Frontend — `frontend/src/config.js` (generated)
 
 | Field            | Purpose                                          |
@@ -78,8 +103,8 @@ from `config.js.example`.
   `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET` (account-deletion
   job).
 - **`ci` environment secrets:** `CODECOV_TOKEN`, `STRYKER_DASHBOARD_API_KEY`.
-- **Variables** (public, optional — unset = no-auth): `ENTRA_SUBDOMAIN`,
-  `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`.
+- **Variables** (public, required: the deploy fails while one is empty):
+  `ENTRA_SUBDOMAIN`, `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`.
 
 ## Infrastructure variables (`infrastructure/variables.tf`)
 
@@ -87,4 +112,6 @@ from `config.js.example`.
 `budget_contact_email` (required, no default; `deploy.yml` and `destroy.yml`
 pass the `BUDGET_CONTACT_EMAIL` repository secret as `TF_VAR_budget_contact_email`,
 and a locally run `tofu plan` needs the same environment variable),
-`budget_start_date`.
+`budget_start_date` (must lie in the month the budget is created in, and never
+changes afterwards). What a fork has to change in the code itself is in
+[Host your own copy](../how-to/host-your-own.md#4-put-your-names-into-your-copy).

@@ -15,10 +15,12 @@ The vendored files stay byte-identical to the npm packages pinned as exact
 `devDependencies` in `frontend/package.json` (`@azure/msal-browser`,
 `leaflet`), so Dependabot proposes their updates (#564). The `verify-vendor`
 hook (`scripts/quality/verify-vendor.mjs`) fails while `vendor/` differs from
-`node_modules`; after a bump, `node scripts/quality/verify-vendor.mjs --write`
+`node_modules`, their license texts included; after a bump, `node scripts/quality/verify-vendor.mjs --write`
 re-copies the files and rewrites the `.msal-source`/`.leaflet-source`
 provenance with their SHA-256. A bump PR therefore cannot merge with stale
-vendored code.
+vendored code. `frontend/src/third-party-notices.txt` lists everything other
+people made that the site ships, icons and font included, with its license; it is
+published with the site, since those licenses ask for their text in every copy.
 
 MSAL is on 5.x, and `.github/dependabot.yml` still ignores its major updates:
 each changed how the browser receives Entra's answer, and no CI job can sign in
@@ -75,7 +77,9 @@ a user's tours, their tracks and their plans live in one partition each (no
 cross-partition queries). `collections` and `collectionRoutes`, for groups of
 tours and multi-day trips, are partitioned the same way. They are created a
 release before the code that names them: deleting an account purges every
-container it names, so it would fail while one of them is missing.
+container it names, so it would fail while one of them is missing. The one exception to "no
+cross-partition queries" is the list of all users that the limits for riders need
+(see "Limits for riders").
 A tour's points (`heatmapData`) are the large part, so they live apart from the
 tour, in the `tracks` container under the tour's id (#615): every query over the
 tours reads small documents, and only the detail view (one point read) and the
@@ -158,7 +162,8 @@ The order is chosen so a failure leaves something harmless:
   predicate); `DeleteImage` must
   rewrite the array, so it uses `IfMatch` and retries on 412. `GetMe` writes the
   claims only into empty fields, with `IfMatch`, and turns a first-login 409
-  into a re-read.
+  into a re-read. `UpdateProfile` patches the fields it was sent, so it never
+  writes a role back that the operator just took away.
 
 External ID sign-up does not reliably collect a display name, so BikeBuddy owns
 it: the token's `name` fills an empty profile, never overwrites a chosen one
@@ -212,7 +217,8 @@ fetching it again (#580).
 Entra lets anyone sign up, so the API caps what one rider can make it store
 and compute:
 
-- **1,000 tours and 5 GB** per rider (`lib/userQuota.js`), checked by
+- **1,000 tours, and the space the rider has** (250 MB, or 5 GB; see "Limits for
+  riders"; `lib/userQuota.js`), checked by
   `UploadTour` and `UploadImage` before the costly part (the GPX parse, the
   blob writes). The usage is summed from sizes recorded on the documents
   (`gpxBytes` on a tour, `bytes` on each photo entry): one single-partition
@@ -225,22 +231,90 @@ and compute:
   get up to N times that; `maximum_instance_count` (2) bounds N. A shared
   store (Cosmos, Redis) would make it exact at a cost per upload that this
   scale does not need.
-- **2 GB of uploads at once, then 1 GB a day** per rider, counted by a second
+- **250 MB of uploads at once, then 50 MB a day** per rider, counted by a second
   bucket in the same place: the GPX files and resized photos about to be
-  stored. The 5 GB count only what is there now, while a deleted file is billed
-  until its soft delete ends (14 days, #541), so uploading and deleting in turn
-  would escape them. A history of hundreds of tours with photos still fits. The
-  refusal is the upload limit's (`429 errors.rateLimited`).
+  stored. The space counts only what is there now, while a deleted file is billed
+  for up to 28 more days (it stays 14 days as a previous version, and that one 14
+  days in soft delete, #541), so the space limit alone would not bound the bill.
+  With 5 GB of space it is **2 GB at once, then 1 GB a day**, which fits a history
+  of hundreds of tours with photos. The refusal is the upload limit's
+  (`429 errors.rateLimited`).
+- **600 requests at once, then one every 10 seconds** per rider, over all
+  endpoints (`lib/requestGate.js`, called by `authMiddleware`). It bounds what the
+  database is asked for by endpoints without a limit of their own. The admin is
+  exempt; since that takes a read, the role is looked up only once a caller is
+  past the limit, and once a minute at most.
 - **Exports and map loads** per rider: one export at a time, until its answer is
   built, and 5 in a burst, then one every 10 minutes; 60 map loads in a burst,
-  then one every 10 seconds, a page of the map (`?limit`) counting like the
-  whole. An export of a full account is about 97 MB of JSON and stalled the
+  then one a minute (a visit needs one), a page of the map (`?limit`) counting
+  like the whole. An export of a full account is about 97 MB of JSON and stalled the
   event loop for 2 s, an uncached whole map of one for 6 s (measured with
   fakes); five such exports at once ran out of an instance's 2 GB. The map's
   message appears above its retry button.
 - The platform ceiling: at most 2 Flex instances, and a budget that stops the
   Function App once the month's actual spend reaches it
   ([infrastructure.md](../how-to/infrastructure.md#budget-stop)).
+
+## Limits for riders
+
+The operator pays for what everybody stores, so there are places for 20 riders
+with 250 MB each. Both are defaults that the admin changes in the app, with a
+switch to pause new riders and one per rider for more space.
+
+- **Who counts.** A rider is somebody with a document in `users`. Whoever has one
+  gets in with one read of it, before any limit is looked at: a full, paused,
+  missing or unreadable list never shuts anybody out who uses the app already.
+  So does somebody with tours but without a document, from before `GetMe` created
+  one; they get the document back, past the limit if need be.
+- **One item for all of it.** `service.limits` in the `users` container holds the
+  two limits, the pause and the list of places (`id`, `joinedAt`, `moreSpace`).
+  Taking a place replaces the item under its ETag and tries again on a 412, so of
+  two people signing up for the last place exactly one gets it; a counter beside
+  the documents, or counting them, would let both in. The place is taken before
+  the document is created. If that fails, the same person uses the place again.
+  After it the deletion queue is read once more: a sign-up that crossed the deletion
+  of the same account gives place and document up again, because the deletion job
+  refuses an entry whose rider has a document.
+  The dot in the id keeps it apart from riders: a token subject and the ids the
+  deletion job accepts never have one.
+- **Created on first need**, from the documents there are, more than the limit if
+  there are more. There is no migration step, and deleting the item by hand resets the
+  limits to the defaults without removing anybody.
+- **The space limit waits for the admin.** Until an admin has opened the app
+  once, everybody keeps the 5 GB they had, so a deploy before the role is set
+  cannot limit the operator. The first `GET /me` of an admin puts it into force.
+  Whoever then stores more than the limit keeps it all and uploads nothing new.
+- **Unreadable limits** (a hand edit gone wrong; the item is held to the bounds
+  the admin page has): riders carry on, with the space of before; new ones get a
+  500, since letting them in on a guess could go past the limit. How to repair it
+  is in [configuration.md](../reference/configuration.md#the-admin).
+- **A deleted account frees its place**, as the purge's last step and best effort,
+  since a deletion must never wait for it. `GET /admin/riders` repairs what was
+  missed: it adds whoever has a document and no place, and drops a place without
+  a document after an hour, by when a sign-up is long finished. The deletion job
+  runs the same purge, and accepts no more than before.
+- **Changes are made for the limits the admin saw.** `PATCH /admin/limits` sends
+  back the `revision` it was shown, made of the limits themselves, so another
+  change in between answers 409 while a rider joining does not.
+- **Whoever is refused is signed out at once**, only in this browser, with a dialog
+  that stays. Their token is kept in that dialog alone, for the one thing they may
+  still want: `DELETE /account`, as Microsoft keeps the sign-in account they just
+  made. Only the two error keys do this. Any other 403 on `GET /me`, such as Azure's
+  own for a stopped app, ends no session and offers no deletion to a rider.
+- **The admin's page is a dialog with an address** (`#/admin`), so Back, Escape and
+  a bookmark work without a router. Its code loads when it is opened, as hardly
+  anybody does, and the riders' names leave the page when it closes.
+
+**The exception to "no cross-partition queries".** `users` is partitioned by id,
+so "everybody" is a query across all partitions. `db.listUsers` is that query, and
+only `lib/serviceLimits.js` may use it, for creating the item and for the admin's
+page (`test/unit/crossPartitionReads.test.js` fails on a second one). The rule
+protects request paths that riders use from costs that grow with everybody's
+data; this one runs once in the item's life and when the admin opens their page,
+over at most about a hundred small documents. The alternative, a second list to
+keep in step with the documents, would be wrong exactly when it is needed: to
+repair the first. The used space needs no such query: it reads each rider's
+partition on its own, five at a time.
 
 ## API versioning and paging
 
@@ -384,7 +458,10 @@ downloads as GPX and can be saved as a plan.
   an always-on machine with the map data. Valhalla's README asks apps
   published to end users to announce themselves in its GitHub Discussions and
   to send `X-Client-Id`; `ROUTING_CLIENT_ID` in `infrastructure/functions.tf`
-  does the latter, and a fork must put its own site there.
+  does the latter, and a fork must put its own site there. FOSSGIS's
+  [terms](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/)
+  also ask for a User-Agent that names the app, which is the same value, and for
+  a link to report errors in the map, which stands below the planner's credit.
 - **Why at most 10 stops.** The server refuses more in one request ("Exceeded
   max locations: 10"), and splitting a ride into several would work around the
   limit of a service we use for free.
@@ -609,18 +686,23 @@ downloads as GPX and can be saved as a plan.
 `frontend/src/privacy.html` is the Art. 13 GDPR notice. It covers:
 
 - the controller
-- the data processed, including the GPS position read from a photo's EXIF data
-  and the stops, the searched places and the saved plans of the route planner
+- the data processed, including the GPS position read from a photo's EXIF data,
+  the stops, the searched places and the saved plans of the route planner, and the
+  rider's place among the limited ones
 - the purposes and their legal bases
-- the recipients: Microsoft for Azure and Entra, the OpenStreetMap Foundation's
+- the person who runs BikeBuddy: what the admin page shows them of each rider, and
+  that they can also reach the database
+- the other recipients: Microsoft for Azure and Entra, the OpenStreetMap Foundation's
   map tiles, which show it the areas a rider looks at, FOSSGIS e.V. for the
   planner's routes, which receives the stops but not whose they are, the
   OpenStreetMap Foundation again for the place search, which receives the search
   texts, the rough map area and the positions of stops, also without whose they
   are, and GitHub, for Pages and for the daily deletion job, which reads the
   account ID
-- retention, including Entra's 30-day recycle bin, the 7- and 14-day backups,
-  the 90 days of the technical logs, which can hold the account ID, and the two
+- retention, including the sign-in account of somebody who found no place, Entra's
+  30-day recycle bin, the 7-day database backups and the 14 to 28 days of deleted
+  files (the notice says up to 30, as the rule removing them runs a day or two
+  late), the 90 days of the technical logs, which can hold the account ID, and the two
   days or so a deletion stays queued. The 90 days are
   [Azure's default for the Application Insights tables](https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-configure#log-tables-with-90-day-default-retention);
   the 30 days in `infrastructure/monitoring.tf` apply to the workspace's other
@@ -648,7 +730,7 @@ Until the job runs, the identity still signs in, and an access token already
 issued counts for up to about an hour and a half after the identity is gone,
 since the API checks it without asking Entra. So that nothing can be created
 that no process would ever delete (#538), `GetMe`, `UpdateProfile`,
-`UploadTour` and `CreatePlan` answer **410** (`errors.accountDeleted`) to a
+`UploadTour`, `CreatePlan`, `PlanRoute` and `LookUpPlaces` answer **410** (`errors.accountDeleted`) to a
 caller whose object id is queued, and the frontend signs that session out. The job's second purge
 (`lib/accountPurge.js`, the same code the API runs) catches what the API's first
 one missed: a partial failure, or a write from another device in between.
@@ -669,7 +751,7 @@ app data — the bulk of personal data — is already gone).
 
 Deleted data stays in the backups for a bounded time and then expires on its
 own: Cosmos continuous backup can restore it for 7 days, and blob soft delete
-and previous versions keep it for 14 (#541). That window is what makes an
+and previous versions, one after the other, keep it for 14 to 28 (#541). That window is what makes an
 accidental or malicious delete recoverable; nothing outlives it.
 
 What the job accepts (`functions/scripts/lib/deletionJob.js`, unit-tested with
@@ -754,7 +836,8 @@ Runbook, from a machine with `az login` to the subscription:
 
 Infrastructure is OpenTofu with remote azurerm state, so local runs and CI share
 one source of truth. Globally-unique names carry a random suffix so the config
-applies cleanly in any subscription. The state-backend storage account is the one
+applies cleanly in any subscription; what a fork changes is in
+[Host your own copy](../how-to/host-your-own.md). The state-backend storage account is the one
 bootstrap prerequisite (it can't create itself).
 
 The Cosmos account is not zone-redundant: at this scale the cost target wins,
@@ -763,7 +846,8 @@ not redundancy, is the answer to losing data (#541): Cosmos runs continuous
 backup at the free 7-day tier (point-in-time restore into a new account), and
 the storage account keeps deleted blobs and containers for 14 days, with
 versioning so an overwrite is recoverable too; a lifecycle rule expires
-previous versions after the same 14 days. Neither protects against losing the
+previous versions 14 days after their upload, which starts their soft delete, so a
+deleted file is kept, and billed, for 14 to 28 days. Neither protects against losing the
 region, which LRS and a single-region Cosmos account accept for the cost
 target. The restore steps are in the
 [infrastructure guide](../how-to/infrastructure.md#restore-user-data).

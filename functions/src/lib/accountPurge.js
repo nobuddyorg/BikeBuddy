@@ -4,6 +4,7 @@
 const db = require('./db');
 const blobStorage = require('./blobStorage');
 const { userBlobPrefix } = require('./blobNames');
+const { freePlace } = require('./serviceLimits');
 const { settleAll, settleAllLimited } = require('./settle');
 
 const OWN_IDS_QUERY = 'SELECT c.id FROM c WHERE c.userId = @userId';
@@ -45,8 +46,9 @@ async function deleteBlobs({ userId, gpxContainer, imagesContainer }) {
 }
 
 /**
- * Every document and blob of one app user, documents first; each step is idempotent, so a retry,
- * from DeleteAccount or the deletion job, finishes whatever a failure left.
+ * Every document and blob of one app user, documents first, then their place among the riders; each
+ * step is idempotent, so a retry, from DeleteAccount or the deletion job, finishes whatever a
+ * failure left.
  *
  * @param {{ userId: string, toursContainer: () => any, tracksContainer: () => any,
  *   plansContainer: () => any, usersContainer: () => any,
@@ -67,6 +69,7 @@ async function purgeAccountData({
     usersContainer,
   });
   await deleteBlobs({ userId, gpxContainer, imagesContainer });
+  await freePlace({ usersContainer, userId });
 }
 
 module.exports = { purgeAccountData };

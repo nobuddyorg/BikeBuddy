@@ -4,6 +4,7 @@ const { planRide } = require('./index');
 const { createRateLimiter } = require('../lib/rateLimit');
 const { createRiderSlots } = require('../lib/riderSlots');
 const { NoRouteError, RoutingUnavailableError } = require('../lib/valhalla');
+const { riderStores, fullHouse, RIDERS_FULL } = require('../../test/fakes/riderStores');
 const { signedInAs, signedOut, fixedClock } = require('../../test/fakes/collaborators');
 const { jsonRequest } = require('../../test/fakes/jsonRequest');
 const { stretchBetween } = require('../../test/fixtures/stretches');
@@ -19,14 +20,18 @@ const roomyLimiter = () => createRateLimiter({ capacity: 10, refillIntervalMs: 3
 
 function setUp({
   authenticate = signedInAs('u1'),
+  users,
+  queued,
   rateLimiter = roomyLimiter(),
   answer = async () => [[{ stretches: [QUIET_ROAD] }]],
 } = {}) {
   const findRoutes = vi.fn(answer);
   const warn = vi.fn();
+  const { collaborators } = riderStores({ users, queued });
   const planSlots = createRiderSlots(1);
   const run = (readBody, { as = authenticate } = {}) =>
     planRide(jsonRequest(readBody), {
+      ...collaborators,
       authenticate: as,
       rateLimiter,
       planSlots,
@@ -88,6 +93,24 @@ describe('POST /api/routes/plan', () => {
 
     expect(response).toEqual({ status: 401, jsonBody: { error: 'errors.unauthorized' } });
     expect(readBody).not.toHaveBeenCalled();
+    expect(findRoutes).not.toHaveBeenCalled();
+  });
+
+  // The place in the sign-in screen alone would leave the outside service open to anybody.
+  it('answers 403 to a new rider while every place is taken, asking nobody', async () => {
+    const { findRoutes, run, withBody } = setUp({ users: fullHouse() });
+
+    expect(await run(withBody(WISH))).toEqual(RIDERS_FULL);
+    expect(findRoutes).not.toHaveBeenCalled();
+  });
+
+  it('answers 410 while the deletion of the account is queued', async () => {
+    const { findRoutes, run, withBody } = setUp({
+      authenticate: signedInAs('u1', { userOid: 'oid-1' }),
+      queued: [{ id: 'oid-1', userId: 'u1' }],
+    });
+
+    expect((await run(withBody(WISH))).status).toBe(410);
     expect(findRoutes).not.toHaveBeenCalled();
   });
 

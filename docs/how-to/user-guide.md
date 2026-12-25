@@ -10,11 +10,19 @@ through Microsoft, and the account is created on your first sign-in. Before
 signing in you can pick the language under the sign-in button. (Locally the app
 auto-signs-in as a dev user.)
 
+Places are limited. If every place is taken, or new riders are paused, BikeBuddy
+says so after you sign in and signs you out again. Microsoft then still has the
+sign-in account you just made: keep it to try again later, or press **Delete my
+sign-in account** in that message. You can also
+[host your own copy](host-your-own.md) and set the limits yourself.
+
 ## Your account
 
 Click your avatar (top right) to open your account. From there you can set a
 display name, switch the UI language, export your data, or delete your account
-and all its data.
+and all its data. **Space** shows how much of your storage space your tours and
+photos take up. Once it is used up, nothing is lost, but new uploads are refused.
+Delete tours or photos to free space, or [host your own copy](host-your-own.md).
 
 ## Upload a tour
 
@@ -181,3 +189,21 @@ Click **Select** in the sidebar (the checklist icon on a phone) to enter selecti
 off the tours or plans you want to remove, then click **Delete** in the selection bar to remove
 them all at once; the question before it names them. **Cancel**, a second click on **Select** or
 switching to the other tab ends the selection without deleting anything.
+
+## Run BikeBuddy as its admin
+
+If you run BikeBuddy, [make yourself the admin](../reference/configuration.md#the-admin).
+Your account then has the button **Riders and limits**, which opens a page with
+its own address (`#/admin`). Everybody else only finds a notice there. The page shows
+nothing of anybody's rides, photos or email address.
+
+- **Limits**: set how many riders there may be and how much space each has, then
+  press **Save limits**. Lowering a limit removes nobody and deletes nothing;
+  whoever is above it only cannot upload more.
+- **Pause new riders**: nobody new can join until you switch it off. Riders who
+  have a place keep it.
+- **Riders**: name, joining date and used space of each rider, whoever uses the most
+  first. **More space** gives one rider 5 GB. You always have that much yourself.
+
+If you changed the limits on another device meanwhile, BikeBuddy says so and shows
+the current ones, so that you can check and save again.

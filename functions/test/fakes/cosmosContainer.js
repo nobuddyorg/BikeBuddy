@@ -18,10 +18,11 @@ function applyPatch(document, { op, path, value }) {
   document[field] = value;
 }
 
-// SELECT <* | c.a, ARRAY_LENGTH(c.b) AS n, ...> FROM c
+// SELECT <* | c.a, ARRAY_LENGTH(c.b) AS n, ARRAY(SELECT VALUE i.x FROM i IN c.b) AS n, ...> FROM c
 // [WHERE c.x = @x [AND IS_DEFINED(c.y) | AND ARRAY_CONTAINS(@ids, c.id) ...]]
 // [ORDER BY c.y [ASC|DESC]] [OFFSET @offset LIMIT @limit]
-const FIELD = String.raw`(?:c\.\w+|ARRAY_LENGTH\(c\.\w+\) AS \w+)`;
+const VALUES_OF_ITEMS = String.raw`ARRAY\(SELECT VALUE i\.\w+ FROM i IN c\.\w+\) AS \w+`;
+const FIELD = String.raw`(?:c\.\w+|ARRAY_LENGTH\(c\.\w+\) AS \w+|${VALUES_OF_ITEMS})`;
 const QUERY_PATTERN = new RegExp(
   String.raw`^SELECT (?<fields>\*|${FIELD}(?:, ${FIELD})*) FROM c(?: WHERE (?<where>.+?))?` +
     String.raw`(?: ORDER BY c\.(?<orderBy>\w+)(?: (?<direction>ASC|DESC))?)?` +
@@ -45,11 +46,23 @@ function projectionOf(field) {
     return (document) =>
       Array.isArray(document[source]) ? [[alias, document[source].length]] : [];
   }
+  const values = /^ARRAY\(SELECT VALUE i\.(\w+) FROM i IN c\.(\w+)\) AS (\w+)$/.exec(field);
+  if (values) {
+    const [, property, source, alias] = values;
+    return (document) => [
+      [
+        alias,
+        (document[source] ?? [])
+          .map((item) => item[property])
+          .filter((value) => value !== undefined),
+      ],
+    ];
+  }
   const name = field.slice(2);
   return (document) => (name in document ? [[name, document[name]]] : []);
 }
 
-function runQuery(documents, { query, parameters }) {
+function runQuery(documents, { query, parameters = [] }) {
   const match = QUERY_PATTERN.exec(query.replace(/\s+/g, ' ').trim());
   if (!match) throw new Error(`fake Cosmos: unsupported query ${query}`);
   const { fields, where, orderBy, direction, offset, limit } = match.groups;
@@ -68,13 +81,13 @@ function runQuery(documents, { query, parameters }) {
     selected.splice(valueOf(limit));
   }
   if (fields === '*') return selected;
-  const projections = fields.split(/, (?=c\.|ARRAY_LENGTH)/).map(projectionOf);
+  const projections = fields.split(/, (?=c\.|ARRAY)/).map(projectionOf);
   return selected.map((document) =>
     Object.fromEntries(projections.flatMap((project) => project(document))),
   );
 }
 
-function createFakeContainer({ partitionKeyPath, documents = [] }) {
+function createFakeContainer({ partitionKeyPath, documents = [], listable = false }) {
   const stored = new Map();
   const failures = [];
   const hooks = [];
@@ -157,7 +170,8 @@ function createFakeContainer({ partitionKeyPath, documents = [] }) {
       fetchAll: () =>
         perform('query', { spec, options }, () => {
           if (options?.partitionKey === undefined) {
-            throw new Error('fake Cosmos: cross-partition query in a request path');
+            if (!listable) throw new Error('fake Cosmos: cross-partition query in a request path');
+            return { resources: clone(runQuery([...stored.values()], { query: spec })) };
           }
           const partition = [...stored.values()].filter(
             (document) => document[partitionKeyPath] === options.partitionKey,
@@ -182,8 +196,9 @@ function createFakeContainer({ partitionKeyPath, documents = [] }) {
 
 const fakeToursContainer = (documents = []) =>
   createFakeContainer({ partitionKeyPath: 'userId', documents });
+// The only container that may be listed whole (db.listUsers).
 const fakeUsersContainer = (documents = []) =>
-  createFakeContainer({ partitionKeyPath: 'id', documents });
+  createFakeContainer({ partitionKeyPath: 'id', documents, listable: true });
 const fakeTracksContainer = (documents = []) =>
   createFakeContainer({ partitionKeyPath: 'userId', documents });
 const fakePlansContainer = (documents = []) =>

@@ -17,6 +17,8 @@ const { placeLookupSchema } = require('../../src/lib/placeLookupSchema');
 const { MAX_PLANS_PER_USER, planSchema } = require('../../src/lib/plan');
 const { MAX_TOUR_IMAGES } = require('../../src/UploadImage');
 const { MAX_FILE_BYTES } = require('../../src/lib/parseMultipart');
+const { MAX_STORED_BYTES_PER_USER } = require('../../src/lib/userQuota');
+const { limitsChangeSchema } = require('../../src/lib/riderLimits');
 
 const FRONTEND = path.join(__dirname, '../../../frontend/src');
 const SOURCE = path.join(__dirname, '../../src');
@@ -126,6 +128,25 @@ describe('limits', () => {
       readText(path.join(FRONTEND, 'index.html')),
     );
     expect(Number(/max="(\d+)"/.exec(slider)[1])).toBe(MAX_MOTORWAY_KM);
+  });
+
+  test('the space of a rider with more space', async () => {
+    const { MORE_SPACE_BYTES } = await import(path.join(FRONTEND, 'lib/riders.js'));
+    expect(MORE_SPACE_BYTES).toBe(MAX_STORED_BYTES_PER_USER);
+  });
+
+  test.each([
+    ['admin-rider-limit', (riderLimit) => ({ riderLimit })],
+    ['admin-space-limit', (megabytes) => ({ spaceLimitBytes: megabytes * 1024 * 1024 })],
+  ])("#%s takes exactly the admin's limits the API takes", (id, changeOf) => {
+    const accepts = (value) =>
+      limitsChangeSchema.safeParse({ ...changeOf(value), revision: '1' }).success;
+    const html = readText(path.join(FRONTEND, 'index.html'));
+    const [field] = new RegExp(`<input\\s+id="${id}"[^>]*>`).exec(html);
+    const bound = (name) => Number(new RegExp(` ${name}="(\\d+)"`).exec(field)[1]);
+    const [min, max] = [bound('min'), bound('max')];
+
+    expect([min - 1, min, max, max + 1].map(accepts)).toEqual([false, true, true, false]);
   });
 
   // Whether the API takes a text this long, asked of the schemas themselves.

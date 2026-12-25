@@ -17,7 +17,7 @@ const { toSignedImage } = require('../lib/tourImages');
 const { settleAll, withRollback } = require('../lib/settle');
 const { ERROR_KEYS, error } = require('../lib/http');
 const { refuseOverRate } = require('../lib/rateLimit');
-const { refuseOverQuota } = require('../lib/userQuota');
+const { refuseUpload } = require('../lib/riderAllowance');
 
 const MAX_TOUR_IMAGES = 20;
 
@@ -141,13 +141,14 @@ async function uploadImage(
   request,
   {
     authenticate = authMiddleware.authenticate,
+    usersContainer = db.usersContainer,
     toursContainer = db.toursContainer,
     imagesContainer = blobStorage.imagesContainer,
     parseFile = parseMultipart,
     resize = resizeVariants,
     readGps = extractGps,
     rateLimiter = system.uploadRateLimiter,
-    byteLimiter = system.uploadByteLimiter,
+    byteLimiters = system.uploadByteLimiters,
     newId = system.newId,
     now = system.currentTime,
   } = {},
@@ -168,9 +169,15 @@ async function uploadImage(
   const { gps, variants } = photo;
   // What is stored, not what was sent: the original is never kept.
   const bytes = variants.full.length + variants.thumbnail.length;
-  const overQuota = await refuseOverQuota({ userId, toursContainer, adding: { tours: 0, bytes } });
-  if (overQuota) return overQuota;
-  const overAllowance = refuseOverRate(byteLimiter, { userId, now: now(), cost: bytes });
+  const overAllowance = await refuseUpload({
+    userId,
+    profile: await db.readItem(usersContainer(), { id: userId, partitionKey: userId }),
+    adding: { tours: 0, bytes },
+    usersContainer,
+    toursContainer,
+    byteLimiters,
+    now,
+  });
   if (overAllowance) return overAllowance;
   const imageId = newId();
   const blobName = imageBlobName({ userId, tourId: tour.id, imageId });

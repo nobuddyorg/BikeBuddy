@@ -58,6 +58,7 @@ echo "==> Initializing Cosmos database + containers..."
 # One SKIP_AUTH dev user for everything local, so its budgets (#549) are raised; see start-backend.sh.
 export UPLOAD_RATE_LIMIT_PER_HOUR="${UPLOAD_RATE_LIMIT_PER_HOUR:-1000000}"
 export DOWNLOAD_RATE_LIMIT_PER_HOUR="${DOWNLOAD_RATE_LIMIT_PER_HOUR:-1000000}"
+export REQUEST_RATE_LIMIT_PER_HOUR="${REQUEST_RATE_LIMIT_PER_HOUR:-1000000}"
 
 echo "==> Starting Functions API (Node $(node --version))..."
 (cd "$FUNCTIONS_DIRECTORY" && npm run dev) &

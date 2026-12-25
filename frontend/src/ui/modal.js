@@ -30,6 +30,9 @@ export function closeModal(modal) {
   releaseLayer(entry.onHistoryClose);
 }
 
+/** Closes the dialog on top, with its own cleanup. */
+export const closeTopModal = () => openModals.at(-1)?.onHistoryClose();
+
 /** Closes every open dialog, each with its own cleanup, from the top one down. */
 export function closeAllModals() {
   [...openModals].reverse().forEach((entry) => entry.onHistoryClose());

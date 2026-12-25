@@ -89,6 +89,8 @@ interface RoutePlanner {
     stops: Locator;
     /** Tells a screen reader which stop was added. */
     stopStatus: Locator;
+    /** Leads to OpenStreetMap, whose data the routes are made of. */
+    reportMapError: Locator;
     /** What each stop is called, or its coordinates. */
     stopPlaces: Locator;
     /** The buttons of all rows that move a stop up or remove it. */
@@ -199,6 +201,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     checkboxLabels: root.locator('label').filter({ has: roundTrip.or(curvy) }),
     busy: page.locator('#planner-busy'),
     error: page.locator('#planner-error'),
+    reportMapError: page.locator('#planner-report-map-error'),
     outcome: page.locator('#planner-outcome'),
     result: {
       root: page.locator('#planner-result'),

@@ -26,6 +26,11 @@ paths:
     get:
       responses:
         "200": { description: The user's tours (list DTOs) }
+  /admin/riders:
+    get:
+      responses:
+        "200": { description: The limits and every rider's name and used space, for the admin }
+        "403": { description: The caller is not the admin }
   /plans:
     get:
       responses:

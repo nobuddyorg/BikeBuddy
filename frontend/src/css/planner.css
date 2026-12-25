@@ -97,11 +97,6 @@
   display: none;
 }
 
-/* The credit holds text alone, which :has() cannot see. */
-.planner-group.planner-hint {
-  display: block;
-}
-
 .planner-hint {
   color: var(--color-text-muted);
   font-size: 13px;

@@ -46,6 +46,11 @@ const newUserDocument = ({ userId, profile, createdAt }) => ({
   createdAt: createdAt.toISOString(),
 });
 
+// Set by hand in the database (configuration.md, "The admin"); nothing in the API ever writes it.
+const ADMIN_ROLE = 'admin';
+/** @param {{ role?: unknown } | undefined} document the person's own, undefined for none */
+const isAdmin = (document) => document?.role === ADMIN_ROLE;
+
 const toUserResponse = (document) => ({
   id: document.id,
   name: document.name,
@@ -54,4 +59,10 @@ const toUserResponse = (document) => ({
   language: document.language,
 });
 
-module.exports = { profileFromClaims, missingProfileFields, newUserDocument, toUserResponse };
+module.exports = {
+  profileFromClaims,
+  missingProfileFields,
+  newUserDocument,
+  isAdmin,
+  toUserResponse,
+};

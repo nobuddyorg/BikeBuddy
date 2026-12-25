@@ -2,13 +2,16 @@ import * as i18n from './i18n.js';
 import { initials, formatDate } from '../lib/format.js';
 import { parseErrorMessage } from '../lib/upload.js';
 import { state } from './state.js';
-import { apiRequest } from './api.js';
+import { apiRequest, askQuietly } from './api.js';
 import { refreshUser, renderNavAuth, endLocalSession } from './auth.js';
 import { toast } from './toast.js';
 import { openModal, closeModal } from './modal.js';
+import { openAdminPage } from './adminEntry.js';
+import { showSpace } from './spaceBar.js';
 import {
   showElement,
   hideElement,
+  setVisible,
   profileModal,
   profileAvatar,
   profileTitle,
@@ -17,6 +20,11 @@ import {
   profileNameError,
   profileEmail,
   profileMemberSince,
+  profileSpaceLabel,
+  profileSpace,
+  profileSpaceUsed,
+  profileSpaceBar,
+  adminButton,
   deleteAccountModal,
   deleteAccountHint,
   deleteAccountInput,
@@ -28,6 +36,15 @@ const t = i18n.t;
 // Not translated: the phrase must be exact and easy to type in any locale.
 const DELETE_ACCOUNT_PHRASE = 'DELETE';
 
+// What only GET /me answers: a sign-in session, or dev mode without a backend, has none of it.
+function renderAllowance() {
+  const { space, isAdmin } = state.user;
+  setVisible(profileSpaceLabel, Boolean(space));
+  setVisible(profileSpace, Boolean(space));
+  if (space) showSpace({ bar: profileSpaceBar, text: profileSpaceUsed, space });
+  setVisible(adminButton, Boolean(isAdmin));
+}
+
 function renderProfile() {
   profileTitle.textContent = state.user.name || t('profile.yourAccount');
   profileAvatar.textContent = initials(state.user.name || state.user.email);
@@ -37,6 +54,7 @@ function renderProfile() {
     : '—';
   profileNameInput.value = state.user.name || '';
   updateSaveNameState();
+  renderAllowance();
 }
 
 // Saving is offered only for a name that differs from the saved one and is not blank.
@@ -50,11 +68,27 @@ export async function openProfile() {
   renderProfile();
   openModal(profileModal);
 
-  // The join date is on the user document, which the sign-in session may lack.
-  if (!state.user.createdAt) {
-    await refreshUser();
-    renderProfile();
+  if (state.user.createdAt) {
+    await refreshAllowance();
+    return;
   }
+  // The join date is on the user document, which the sign-in session may lack.
+  await refreshUser();
+  if (state.user) renderProfile();
+}
+
+// The used space changes with every upload. Only this part, as a name may be being typed meanwhile;
+// without an answer the last numbers stay.
+async function refreshAllowance() {
+  const { space, isAdmin } = await askQuietly('/api/v1/me');
+  if (!space || !state.user) return;
+  state.user = { ...state.user, space, isAdmin };
+  renderAllowance();
+}
+
+export async function openAdminPageFromProfile() {
+  closeProfile();
+  await openAdminPage();
 }
 
 export function closeProfile() {

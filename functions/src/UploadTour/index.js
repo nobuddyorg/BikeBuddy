@@ -3,7 +3,7 @@
 const { apiRoute } = require('../lib/functionsApp');
 const authMiddleware = require('../middleware/authMiddleware');
 const db = require('../lib/db');
-const { refusePendingDeletion } = require('../lib/pendingDeletion');
+const { loadRider } = require('../lib/admittedRider');
 const blobStorage = require('../lib/blobStorage');
 const system = require('../lib/system');
 const { parseMultipart } = require('../lib/parseMultipart');
@@ -14,12 +14,12 @@ const { gpxBlobName } = require('../lib/blobNames');
 const { settleAll, withRollback } = require('../lib/settle');
 const { nameSchema, tourMetaSchema, tourMetaError } = require('../lib/validation');
 const { toCreatedTourResponse } = require('../lib/tourResponse');
-const { ERROR_KEYS, unauthorized, error } = require('../lib/http');
+const { ERROR_KEYS, error } = require('../lib/http');
 const { TOUR_SCHEMA_VERSION } = require('../lib/schemaVersion');
 const { storedTrackStats } = require('../lib/tourStats');
 const { newTrackDocument } = require('../lib/tourTrack');
 const { refuseOverRate } = require('../lib/rateLimit');
-const { refuseOverQuota } = require('../lib/userQuota');
+const { refuseUpload } = require('../lib/riderAllowance');
 
 const METADATA_FIELDS = ['name', 'description'];
 
@@ -81,22 +81,27 @@ async function uploadTour(
   {
     authenticate = authMiddleware.authenticate,
     deletionsContainer = db.deletionsContainer,
+    usersContainer = db.usersContainer,
     toursContainer = db.toursContainer,
     tracksContainer = db.tracksContainer,
     gpxContainer = blobStorage.gpxContainer,
     parseFile = parseMultipart,
     parseTrack = parseGpxOffThread,
     rateLimiter = system.uploadRateLimiter,
-    byteLimiter = system.uploadByteLimiter,
+    byteLimiters = system.uploadByteLimiters,
     newId = system.newId,
     now = system.currentTime,
   } = {},
 ) {
-  const user = await authenticate(request);
-  if (!user) return unauthorized();
-  const refused = await refusePendingDeletion(user, deletionsContainer);
-  if (refused) return refused;
-  const { userId } = user;
+  const guard = await loadRider(request, {
+    authenticate,
+    deletionsContainer,
+    usersContainer,
+    toursContainer,
+    now,
+  });
+  if (guard.response) return guard.response;
+  const { userId } = guard.user;
   const throttled = refuseOverRate(rateLimiter, { userId, now: now() });
   if (throttled) return throttled;
 
@@ -105,10 +110,15 @@ async function uploadTour(
   const metadata = uploadMetadata(request, upload.file.fields);
   if (!metadata.success) return tourMetaError(metadata.error);
   // Before the parse, which is the costly part (#549).
-  const bytes = upload.file.buffer.length;
-  const overQuota = await refuseOverQuota({ userId, toursContainer, adding: { tours: 1, bytes } });
-  if (overQuota) return overQuota;
-  const overAllowance = refuseOverRate(byteLimiter, { userId, now: now(), cost: bytes });
+  const overAllowance = await refuseUpload({
+    userId,
+    profile: guard.profile,
+    adding: { tours: 1, bytes: upload.file.buffer.length },
+    usersContainer,
+    toursContainer,
+    byteLimiters,
+    now,
+  });
   if (overAllowance) return overAllowance;
   const gpx = await readTrack(upload.file.buffer, parseTrack);
   if (gpx.response) return gpx.response;
