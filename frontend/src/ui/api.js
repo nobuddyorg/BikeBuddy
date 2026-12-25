@@ -113,6 +113,18 @@ export async function apiRequest(path, options = {}) {
   }
 }
 
+/** For what the rider did not ask for: answers nothing where it fails, and ends no session. */
+export async function askQuietly(path) {
+  try {
+    const token = await acquireSilently({ forceRefresh: false });
+    const response = await fetch(API_BASE + path, withBearer({}, token));
+    return response.ok ? await response.json() : {};
+  } catch (error) {
+    console.warn(error);
+    return {};
+  }
+}
+
 /**
  * The request that deletes the account, for a rider this browser is about to sign out: it takes
  * its token along. Without one the API answers 401, which the caller shows.

@@ -85,15 +85,26 @@ staticTest.describe('without a place', () => {
   staticTest('a 403 that is not about places takes nobody’s session', async ({ on, page }) => {
     await fakeEntra(page);
     await page.route('**/api/v1/health', (route) => json(route, { body: { status: 'ok' } }));
-    await page.route('**/api/v1/me', (route) =>
-      route.fulfill({ status: 403, contentType: 'text/html', body: '<h1>Web app stopped</h1>' }),
-    );
+    let refusals = 0;
+    await page.route('**/api/v1/me', async (route) => {
+      await route.fulfill({
+        status: 403,
+        contentType: 'text/html',
+        body: '<h1>Web app stopped</h1>',
+      });
+      refusals += 1;
+    });
     await page.goto('/');
     await on(page).main.locators.buttons.login.click();
+    await expect.poll(() => refusals).toBe(1);
 
-    await expect(on(page).main.locators.userMenu).toBeVisible();
-    await expect(on(page).list.locators.container).toBeVisible();
+    // Opening the profile asks again: by its answer, the first one has been dealt with.
+    await on(page).main.do.openProfile();
+    await expect.poll(() => refusals).toBe(2);
+
+    await expect(on(page).modal.profile()).toBeVisible();
     await expect(on(page).modal.refusal()).toBeHidden();
+    await expect(on(page).main.locators.userMenu).toBeVisible();
   });
 
   staticTest('a deletion that failed can be tried again', async ({ on, page }) => {
@@ -126,6 +137,25 @@ staticTest('the profile counts the space afresh each time', async ({ on, page })
 
   await expect(on(page).modal.profile.locators.space).toHaveText('40 MB of 250 MB used');
   await on(page).a11y.check('profile');
+});
+
+staticTest.describe('while the API refuses', () => {
+  staticTest.use({ allowedConsoleErrors: { matching: [/status of 401/] } });
+
+  staticTest('the profile stays open, with the last numbers', async ({ on, page }) => {
+    await mockMe(page, { space: { usedBytes: 40 * MEGABYTE, limitBytes: 250 * MEGABYTE } });
+    await page.goto('/');
+    await expect(on(page).main.locators.userMenu).toBeVisible();
+    await page.route('**/api/v1/me', (route) =>
+      json(route, { status: 401, body: { error: 'errors.unauthorized' } }),
+    );
+
+    await Promise.all([page.waitForResponse('**/api/v1/me'), on(page).main.do.openProfile()]);
+
+    await expect(on(page).modal.profile.locators.space).toHaveText('40 MB of 250 MB used');
+    await expect(on(page).modal.profile()).toBeVisible();
+    await expect(on(page).main.locators.alerts).toHaveCount(0);
+  });
 });
 
 staticTest.describe('with the space used up', () => {

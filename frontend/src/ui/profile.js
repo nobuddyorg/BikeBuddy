@@ -2,7 +2,7 @@ import * as i18n from './i18n.js';
 import { initials, formatDate } from '../lib/format.js';
 import { parseErrorMessage } from '../lib/upload.js';
 import { state } from './state.js';
-import { apiRequest } from './api.js';
+import { apiRequest, askQuietly } from './api.js';
 import { refreshUser, renderNavAuth, endLocalSession } from './auth.js';
 import { toast } from './toast.js';
 import { openModal, closeModal } from './modal.js';
@@ -80,10 +80,8 @@ export async function openProfile() {
 // The used space changes with every upload. Only this part, as a name may be being typed meanwhile;
 // without an answer the last numbers stay.
 async function refreshAllowance() {
-  const { response } = await apiRequest('/api/v1/me');
-  if (!response?.ok) return;
-  const { space, isAdmin } = await response.json();
-  if (!state.user) return;
+  const { space, isAdmin } = await askQuietly('/api/v1/me');
+  if (!space || !state.user) return;
   state.user = { ...state.user, space, isAdmin };
   renderAllowance();
 }

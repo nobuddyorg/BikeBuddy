@@ -9,6 +9,10 @@
   font-size: 13px;
 }
 
+.tour-images .upload-error {
+  margin-top: 8px;
+}
+
 .tour-images .hosting-link {
   display: inline-block;
   margin-top: 4px;
@@ -35,6 +39,11 @@
   margin-bottom: 12px;
 }
 
+/* Last once the account is gone, empty before. */
+.refusal-modal #refusal-status {
+  margin-bottom: 0;
+}
+
 .refusal-modal .hosting-link {
   display: inline-block;
   margin-bottom: 20px;
@@ -46,14 +55,9 @@
 }
 
 .admin-modal .profile-name {
-  width: fit-content;
-  max-width: calc(100% - 28px);
-}
-
-.admin-modal .profile-name:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
+  margin-right: 28px;
+  /* Focused only so that it is read out; nothing can be done with it. */
+  outline: none;
 }
 
 .admin-modal .tour-loading {
@@ -218,9 +222,13 @@
 }
 
 @media (max-width: 480px) {
-  .admin-limits,
   .rider {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-limits .admin-hint,
+  .admin-limits .btn {
+    grid-column: 1 / -1;
   }
 
   .admin-limits .btn {

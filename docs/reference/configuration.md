@@ -70,8 +70,8 @@ deployment's settings, and no endpoint can set it. To set it:
 3. Open the item with your name and e-mail address, add the line
    `"role": "admin",` and choose **Update**.
 4. Reload BikeBuddy. Your account (the avatar, top right) now has the button
-   **Riders and limits**; its page's address is `#/admin`. This first visit also puts the space limit for the other
-   riders into force.
+   **Riders and limits**; its page's address is `#/admin`. This first visit also
+   puts the space limit for the other riders into force.
 
 Removing the line ends the role with the next request.
 
@@ -80,7 +80,7 @@ riders. Change them on the admin's page, not by hand. Should a hand edit have
 left it unreadable (new riders and the admin's page answer an error, the log says
 `The stored limits are not readable`), delete that one item. The app creates it
 again from the user documents with the default limits: everybody keeps their
-place, while changed limits, the pause and "more space" need setting again.
+place, while changed limits, **Pause new riders** and **More space** need setting again.
 
 ## Frontend — `frontend/src/config.js` (generated)
 

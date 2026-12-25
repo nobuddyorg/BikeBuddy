@@ -21,8 +21,8 @@ sign-in account** in that message. You can also
 Click your avatar (top right) to open your account. From there you can set a
 display name, switch the UI language, export your data, or delete your account
 and all its data. **Space** shows how much of your storage space your tours and
-photos take up. Once it is used up, an upload is refused; deleting tours or photos
-frees space.
+photos take up. Once it is used up, nothing is lost, but new uploads are refused.
+Delete tours or photos to free space, or [host your own copy](host-your-own.md).
 
 ## Upload a tour
 
@@ -194,7 +194,8 @@ switching to the other tab ends the selection without deleting anything.
 
 If you run BikeBuddy, [make yourself the admin](../reference/configuration.md#the-admin).
 Your account then has the button **Riders and limits**, which opens a page with
-its own address (`#/admin`). For everybody else that page stays empty.
+its own address (`#/admin`). Everybody else only finds a notice there. The page shows
+nothing of anybody's rides, photos or email address.
 
 - **Limits**: set how many riders there may be and how much space each has, then
   press **Save limits**. Lowering a limit removes nobody and deletes nothing;

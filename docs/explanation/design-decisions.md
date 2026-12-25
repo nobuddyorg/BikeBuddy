@@ -681,18 +681,23 @@ downloads as GPX and can be saved as a plan.
 `frontend/src/privacy.html` is the Art. 13 GDPR notice. It covers:
 
 - the controller
-- the data processed, including the GPS position read from a photo's EXIF data
-  and the stops, the searched places and the saved plans of the route planner
+- the data processed, including the GPS position read from a photo's EXIF data,
+  the stops, the searched places and the saved plans of the route planner, and the
+  rider's place among the limited ones
 - the purposes and their legal bases
-- the recipients: Microsoft for Azure and Entra, the OpenStreetMap Foundation's
+- the person who runs BikeBuddy: what the admin page shows them of each rider, and
+  that they can also reach the database
+- the other recipients: Microsoft for Azure and Entra, the OpenStreetMap Foundation's
   map tiles, which show it the areas a rider looks at, FOSSGIS e.V. for the
   planner's routes, which receives the stops but not whose they are, the
   OpenStreetMap Foundation again for the place search, which receives the search
   texts, the rough map area and the positions of stops, also without whose they
   are, and GitHub, for Pages and for the daily deletion job, which reads the
   account ID
-- retention, including Entra's 30-day recycle bin, the 7-day database backups and the 14 to 28 days of deleted files,
-  the 90 days of the technical logs, which can hold the account ID, and the two
+- retention, including the sign-in account of somebody who found no place, Entra's
+  30-day recycle bin, the 7-day database backups and the 14 to 28 days of deleted
+  files (the notice says up to 30, as the rule removing them runs a day or two
+  late), the 90 days of the technical logs, which can hold the account ID, and the two
   days or so a deletion stays queued. The 90 days are
   [Azure's default for the Application Insights tables](https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-configure#log-tables-with-90-day-default-retention);
   the 30 days in `infrastructure/monitoring.tf` apply to the workspace's other

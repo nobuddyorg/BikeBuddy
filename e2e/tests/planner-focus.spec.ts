@@ -155,7 +155,7 @@ staticTest('the map by keyboard shows its focus and its centre', async ({ on, pa
   expect(Math.max(unfocused.edge, unfocused.centre)).toBeLessThan(AA_NON_TEXT);
 
   // The last control of an empty planner.
-  await locators.curvy.focus();
+  await locators.reportMapError.focus();
   await page.keyboard.press('Tab');
 
   await expect(map).toBeFocused();
