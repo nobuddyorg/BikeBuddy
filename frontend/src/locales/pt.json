@@ -97,6 +97,7 @@
   "planner.overLimit": "Não foi encontrada nenhuma rota com menos autoestrada.",
   "planner.gpxName": "Rota planeada",
   "planner.credit": "Rota: Valhalla, gerido pela FOSSGIS e.V., com dados do OpenStreetMap. Os tempos não têm em conta o trânsito. Locais: Nominatim, © colaboradores do OpenStreetMap.",
+  "planner.reportMapError": "Comunicar um erro no mapa",
   "planner.resume": "Continuar a planear",
   "planner.new": "Novo plano",
   "planner.name": "Nome",

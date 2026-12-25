@@ -97,6 +97,7 @@
   "planner.overLimit": "No route with less motorway was found.",
   "planner.gpxName": "Planned route",
   "planner.credit": "Route: Valhalla, run by FOSSGIS e.V., with OpenStreetMap data. Times do not include traffic. Places: Nominatim, © OpenStreetMap contributors.",
+  "planner.reportMapError": "Report an error in the map",
   "planner.resume": "Continue planning",
   "planner.new": "New plan",
   "planner.name": "Name",

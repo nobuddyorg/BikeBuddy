@@ -69,14 +69,14 @@ describe('system', () => {
       return (await Promise.allSettled(admitted)).map(({ status }) => status);
     }
 
-    it('is 600 requests at once, then one every 3 seconds', async () => {
+    it('is 600 requests at once, then one every 10 seconds', async () => {
       const rider = `rider-${newId()}`;
 
       const outcomes = await outcomesOf(rider, { requests: 600 });
 
       expect(new Set(outcomes)).toEqual(new Set(['fulfilled']));
       await expect(requestGate.admit(rider, Date.now())).rejects.toMatchObject({
-        retryAfterSeconds: 3,
+        retryAfterSeconds: 10,
       });
     });
 

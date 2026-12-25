@@ -235,15 +235,15 @@ and compute:
   With 5 GB of space it is **2 GB at once, then 1 GB a day**, which fits a history
   of hundreds of tours with photos. The refusal is the upload limit's
   (`429 errors.rateLimited`).
-- **600 requests at once, then one every 3 seconds** per rider, over all
+- **600 requests at once, then one every 10 seconds** per rider, over all
   endpoints (`lib/requestGate.js`, called by `authMiddleware`). It bounds what the
   database is asked for by endpoints without a limit of their own. The admin is
   exempt; since that takes a read, the role is looked up only once a caller is
   past the limit, and once a minute at most.
 - **Exports and map loads** per rider: one export at a time, until its answer is
   built, and 5 in a burst, then one every 10 minutes; 60 map loads in a burst,
-  then one every 10 seconds, a page of the map (`?limit`) counting like the
-  whole. An export of a full account is about 97 MB of JSON and stalled the
+  then one a minute (a visit needs one), a page of the map (`?limit`) counting
+  like the whole. An export of a full account is about 97 MB of JSON and stalled the
   event loop for 2 s, an uncached whole map of one for 6 s (measured with
   fakes); five such exports at once ran out of an instance's 2 GB. The map's
   message appears above its retry button.
@@ -443,7 +443,10 @@ downloads as GPX and can be saved as a plan.
   an always-on machine with the map data. Valhalla's README asks apps
   published to end users to announce themselves in its GitHub Discussions and
   to send `X-Client-Id`; `ROUTING_CLIENT_ID` in `infrastructure/functions.tf`
-  does the latter, and a fork must put its own site there.
+  does the latter, and a fork must put its own site there. FOSSGIS's
+  [terms](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/)
+  also ask for a User-Agent that names the app, which is the same value, and for
+  a link to report errors in the map, which stands below the planner's credit.
 - **Why at most 10 stops.** The server refuses more in one request ("Exceeded
   max locations: 10"), and splitting a ride into several would work around the
   limit of a service we use for free.

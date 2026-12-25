@@ -97,6 +97,7 @@
   "planner.overLimit": "Aucun itinéraire avec moins d'autoroute n'a été trouvé.",
   "planner.gpxName": "Itinéraire planifié",
   "planner.credit": "Itinéraire : Valhalla, exploité par FOSSGIS e.V., avec les données OpenStreetMap. Les temps ne tiennent pas compte du trafic. Lieux : Nominatim, © les contributeurs d'OpenStreetMap.",
+  "planner.reportMapError": "Signaler une erreur sur la carte",
   "planner.resume": "Continuer la planification",
   "planner.new": "Nouvel itinéraire",
   "planner.name": "Nom",

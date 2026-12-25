@@ -2,27 +2,27 @@
 
 ## Backend — `functions/local.settings.json` (or Function App settings)
 
-| Setting                             | Purpose                                                               |
-| ----------------------------------- | --------------------------------------------------------------------- |
-| `COSMOS_CONNECTION_STRING`          | Cosmos DB account connection string                                   |
-| `COSMOS_DATABASE`                   | Database name (`bikebuddy`)                                           |
-| `BLOB_CONNECTION_STRING`            | Blob Storage connection string (`UseDevelopmentStorage=true` locally) |
-| `ENTRA_TENANT_SUBDOMAIN`            | External ID subdomain, e.g. `bikebuddy` for `bikebuddy.ciamlogin.com` |
-| `ENTRA_TENANT_ID`                   | Directory (tenant) GUID                                               |
-| `ENTRA_CLIENT_ID`                   | App registration client id (also the token audience)                  |
-| `SKIP_AUTH`                         | `"true"` skips JWT verification (local dev only)                      |
-| `ENTRA_OIDC_METADATA_URL`           | Test issuer's metadata URL; loopback only, refused inside Azure       |
-| `LOAD_PROFILING`                    | `"true"` logs per-request timings and RU for the load-test report     |
-| `UPLOAD_RATE_LIMIT_PER_HOUR`        | Uploads per rider per hour (default 100, #549); local stacks raise it |
-| `DOWNLOAD_RATE_LIMIT_PER_HOUR`      | Map loads and exports per rider per hour; only local stacks set it    |
-| `REQUEST_RATE_LIMIT_PER_HOUR`       | All requests of a rider per hour; only local stacks set it            |
-| `ROUTING_URL`                       | Stand-in routing server for tests; loopback only, else startup fails  |
-| `ROUTING_CLIENT_ID`                 | Optional app name for the public routing server (`X-Client-Id`)       |
-| `GEOCODING_URL`                     | Nominatim server for the place search; unset, the search is off       |
-| `GEOCODING_USER_AGENT`              | Names this deployment to that server; unset, the search is off        |
-| `AzureWebJobsStorage`               | Functions host storage (`UseDevelopmentStorage=true` locally)         |
-| `FUNCTIONS_WORKER_RUNTIME`          | `node`                                                                |
-| `FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` | Longest request body in bytes the host accepts (12 MiB); see below    |
+| Setting                             | Purpose                                                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------- |
+| `COSMOS_CONNECTION_STRING`          | Cosmos DB account connection string                                           |
+| `COSMOS_DATABASE`                   | Database name (`bikebuddy`)                                                   |
+| `BLOB_CONNECTION_STRING`            | Blob Storage connection string (`UseDevelopmentStorage=true` locally)         |
+| `ENTRA_TENANT_SUBDOMAIN`            | External ID subdomain, e.g. `bikebuddy` for `bikebuddy.ciamlogin.com`         |
+| `ENTRA_TENANT_ID`                   | Directory (tenant) GUID                                                       |
+| `ENTRA_CLIENT_ID`                   | App registration client id (also the token audience)                          |
+| `SKIP_AUTH`                         | `"true"` skips JWT verification (local dev only)                              |
+| `ENTRA_OIDC_METADATA_URL`           | Test issuer's metadata URL; loopback only, refused inside Azure               |
+| `LOAD_PROFILING`                    | `"true"` logs per-request timings and RU for the load-test report             |
+| `UPLOAD_RATE_LIMIT_PER_HOUR`        | Uploads per rider per hour (default 100, #549); local stacks raise it         |
+| `DOWNLOAD_RATE_LIMIT_PER_HOUR`      | Map loads and exports per rider per hour; only local stacks set it            |
+| `REQUEST_RATE_LIMIT_PER_HOUR`       | All requests of a rider per hour; only local stacks set it                    |
+| `ROUTING_URL`                       | Stand-in routing server for tests; loopback only, else startup fails          |
+| `ROUTING_CLIENT_ID`                 | Optional app name for the public routing server (`X-Client-Id`, `User-Agent`) |
+| `GEOCODING_URL`                     | Nominatim server for the place search; unset, the search is off               |
+| `GEOCODING_USER_AGENT`              | Names this deployment to that server; unset, the search is off                |
+| `AzureWebJobsStorage`               | Functions host storage (`UseDevelopmentStorage=true` locally)                 |
+| `FUNCTIONS_WORKER_RUNTIME`          | `node`                                                                        |
+| `FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` | Longest request body in bytes the host accepts (12 MiB); see below            |
 
 `FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` is a setting of the Functions host, whose own
 default is 210 MB. It must leave room for a 10 MB upload with its multipart

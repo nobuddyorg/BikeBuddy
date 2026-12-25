@@ -93,6 +93,16 @@ staticTest.describe('planning a route', () => {
       .toEqual({ stops, motorwayKm: 45, curvy: false, roundTrip: false });
   });
 
+  staticTest('says where to report an error in the map', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).planner.do.open();
+
+    await expect(on(page).planner.locators.reportMapError).toHaveAttribute(
+      'href',
+      'https://www.openstreetmap.org/fixthemap',
+    );
+  });
+
   staticTest('says when no route has as little motorway as asked for', async ({ on, page }) => {
     await page.route(PLAN_URL, (route) =>
       json(route, { body: { ...PLANNED_ROUTE, withinMotorwayLimit: false } }),

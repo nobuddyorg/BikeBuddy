@@ -97,6 +97,7 @@
   "planner.overLimit": "No se ha encontrado ninguna ruta con menos autopista.",
   "planner.gpxName": "Ruta planificada",
   "planner.credit": "Ruta: Valhalla, gestionado por FOSSGIS e.V., con datos de OpenStreetMap. Los tiempos no tienen en cuenta el tráfico. Lugares: Nominatim, © colaboradores de OpenStreetMap.",
+  "planner.reportMapError": "Informar de un error en el mapa",
   "planner.resume": "Seguir planificando",
   "planner.new": "Nuevo plan",
   "planner.name": "Nombre",

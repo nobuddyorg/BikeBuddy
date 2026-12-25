@@ -97,6 +97,7 @@
   "planner.overLimit": "Nessun percorso trovato con meno autostrada.",
   "planner.gpxName": "Percorso pianificato",
   "planner.credit": "Percorso: Valhalla, gestito da FOSSGIS e.V., con dati di OpenStreetMap. I tempi non tengono conto del traffico. Luoghi: Nominatim, © i collaboratori di OpenStreetMap.",
+  "planner.reportMapError": "Segnala un errore nella mappa",
   "planner.resume": "Continua a pianificare",
   "planner.new": "Nuovo percorso",
   "planner.name": "Nome",

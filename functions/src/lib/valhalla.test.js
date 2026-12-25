@@ -118,14 +118,17 @@ describe('the request to Valhalla', () => {
     expect(sent().body).not.toHaveProperty('alternates');
   });
 
-  it('names the app in X-Client-Id only when one is configured', async () => {
+  it('names the app in X-Client-Id and User-Agent only when one is configured', async () => {
     const named = setUp({ clientId: 'bikebuddy' });
     const unnamed = setUp({ clientId: '' });
 
     await named.findRoutes(REQUEST);
     await unnamed.findRoutes(REQUEST);
 
-    expect(named.sent().headers['X-Client-Id']).toBe('bikebuddy');
+    expect(named.sent().headers).toMatchObject({
+      'X-Client-Id': 'bikebuddy',
+      'User-Agent': 'bikebuddy',
+    });
     expect(unnamed.sent().headers).toStrictEqual({ 'Content-Type': 'application/json' });
   });
 });
