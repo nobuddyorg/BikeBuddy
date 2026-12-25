@@ -214,7 +214,7 @@ function takeBack(tap) {
   stops = tap.stops;
   dom.plannerStopStatus.textContent = '';
   selectStop(tap.selectedIndex);
-  report.takenBack(tap.route);
+  tap.bringAnswerBack();
   if (!hasSelectedStop()) return;
   withdrawNewestUndo();
   focusStop(tap.selectedIndex);
@@ -229,7 +229,12 @@ export function tapMap({ latlng, containerPoint: { x, y }, originalEvent }) {
     zoomInAt(latlng);
     return;
   }
-  lastTap = { ...tap, stops, selectedIndex: selectedStopIndex(), route: report.route() };
+  lastTap = {
+    ...tap,
+    stops,
+    selectedIndex: selectedStopIndex(),
+    bringAnswerBack: report.rememberAnswer(),
+  };
   addTappedStop(latlng);
 }
 
@@ -275,7 +280,7 @@ export function takeStops(taken) {
 
 /**
  * @param {{ changed: () => void, named: () => void, route: () => object | null,
- *   takenBack: (route: object | null) => void }} planner
+ *   rememberAnswer: () => () => void }} planner
  */
 export function setupStopEditing(planner) {
   report = planner;

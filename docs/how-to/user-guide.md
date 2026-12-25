@@ -68,8 +68,9 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 2. Set your start, stops and destination (2 to 10 in all): type a place or
    address and press **Search**, then pick a result; tap the map; or use **Add
    map centre**. A tap on the route puts the stop in between; anywhere else it
-   becomes the new destination. A double tap zooms in and adds nothing. By keyboard, tab to the map and move it with the
-   arrow keys: a cross marks its centre.
+   becomes the new destination. A double tap zooms in and adds nothing. By
+   keyboard, tab to the map and move it with the arrow keys: a cross marks its
+   centre.
    - **Change the order**: drag a stop in the list by the dots at its left; with a
      mouse, anywhere on it. By keyboard, press ↑ or ↓ on the stop. **Reverse
      route** turns all of them round; a round trip keeps its start.
@@ -97,10 +98,11 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 ![Route planner with four stops, the motorway limit, and the planned route on the map](../assets/screenshots/plan-route.png)
 
 The route follows every change; a round trip takes a few seconds longer to
-find. Until the new route is there, the old one stays on the map, pale. Distance,
-riding time and motorway kilometres stay in view at the lower edge; the motorway
-part turns red if it is more than you allowed. Riding times do not include traffic. If a place is not found, add its town
-or county, or tap the map instead.
+find. Until the new route is there, the old one stays on the map, pale; a stop
+tapped on it meanwhile goes last. Distance, riding time and motorway kilometres
+stay in view at the lower edge; the motorway part turns red if it is more than
+you allowed. Riding times do not include traffic. If a place is not found, add
+its town or county, or tap the map instead.
 
 ## Open, change or finish a saved plan
 

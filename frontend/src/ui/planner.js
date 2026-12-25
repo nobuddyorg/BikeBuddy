@@ -118,6 +118,19 @@ function renderPlan() {
   showRoute(route);
 }
 
+/** Answers the way back to the answer, or the search for one, that is there now. */
+function rememberAnswer() {
+  const before = { route, revision, calculating, problem: dom.plannerError.textContent };
+  return () => {
+    ({ revision, calculating } = before);
+    renderStops();
+    nameStops();
+    showProblem(before.problem);
+    showRoute(before.route);
+    plan();
+  };
+}
+
 /** A new plan starts among the rider's tours, which is also where a search then looks first. */
 async function showOwnRegion() {
   const isUnplaced = () => state.planning && currentStops().length === 0 && showsInitialView();
@@ -305,10 +318,7 @@ export function setupPlanner() {
     changed: wishChanged,
     named: renderSaveControls,
     route: () => route,
-    takenBack: (before) => {
-      route = before;
-      renderPlan();
-    },
+    rememberAnswer,
   });
   keepDraftWhileAway(unsavedDraft);
   // The planner can be open before a cold backend has answered with the tours.

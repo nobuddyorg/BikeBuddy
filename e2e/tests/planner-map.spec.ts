@@ -1,8 +1,17 @@
-import { expect, json, mockPlan, mockTour, staticTest } from '../fixtures/api-mocks';
+import {
+  expect,
+  json,
+  mockPlan,
+  mockTour,
+  PLANNED_ROUTE,
+  ROUTE_NOT_FOUND,
+  staticTest,
+} from '../fixtures/api-mocks';
 import { mapEntry, placesAnswer } from '../fixtures/api-responses';
 import {
   DESTINATION,
   PLACES_URL,
+  PLAN_URL,
   START,
   VIA,
   gate,
@@ -52,6 +61,49 @@ staticTest.describe('two quick taps', () => {
     // The next tap is a stop again.
     await on(page).planner.do.tapMap({ x: 0.2, y: 0.8 });
     await expect(locators.stops).toHaveCount(3);
+  });
+
+  staticTest('on one spot leave a search for a route running', async ({ on, page }) => {
+    const wishes = sentWishes(page);
+    const answer = gate();
+    const { locators } = on(page).planner;
+    await page.route(PLAN_URL, async (route) => {
+      await answer.opened;
+      return json(route, { body: PLANNED_ROUTE });
+    });
+    await openPlanner(page, on);
+    await on(page).planner.do.tapMap(START);
+    await on(page).planner.do.tapMap(DESTINATION);
+    await expect.poll(() => wishes).toHaveLength(1);
+
+    await on(page).planner.do.doubleTapMap(VIA);
+    await expect(locators.stops).toHaveCount(2);
+    await expect(locators.busy).toBeVisible();
+    answer.open();
+
+    await expect(locators.buttons.downloadGpx).toBeEnabled();
+    expect(wishes).toHaveLength(1);
+  });
+
+  staticTest.describe('after a route was refused', () => {
+    staticTest.use({ allowedConsoleErrors: { matching: [/status of 400/] } });
+
+    staticTest('leave the reason on screen', async ({ on, page }) => {
+      const wishes = sentWishes(page);
+      const { locators } = on(page).planner;
+      await page.route(PLAN_URL, (route) => json(route, { status: 400, body: ROUTE_NOT_FOUND }));
+      await openPlanner(page, on);
+      await on(page).planner.do.tapMap(START);
+      await on(page).planner.do.tapMap(DESTINATION);
+      await expect(locators.error).toBeVisible();
+
+      await on(page).planner.do.doubleTapMap(VIA);
+
+      await expect(locators.stops).toHaveCount(2);
+      await expect(locators.error).toBeVisible();
+      await expect(locators.buttons.retry).toBeVisible();
+      expect(wishes).toHaveLength(1);
+    });
   });
 
   staticTest('on two spots are two stops', async ({ on, page }) => {

@@ -435,7 +435,8 @@ downloads as GPX and can be saved as a plan.
   sorts a stop in by a route the plan no longer has.
 - **A double tap zooms** (`tapMap` in `ui/plannerEditing.js`). The first tap adds
   its stop at once, as waiting for a second one would delay every stop; the
-  second takes it back, before the 600 ms are over that a route request waits.
+  second takes it back, before the 600 ms are over that a route request waits. A
+  search that was running goes on, so zooming in meanwhile costs no request.
 - **An empty planner opens on the rider's tours**, whose map data a phone
   otherwise loads with its map: a place search prefers what is near the map's
   centre.
