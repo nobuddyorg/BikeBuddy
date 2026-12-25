@@ -90,6 +90,23 @@ describe('PUT /api/collections/{collectionId}', () => {
     expect(collections.stored(COLLECTION_ID, 'u1').name).toBe('Saved elsewhere');
   });
 
+  it('answers a save sent twice at once with what the other one stored', async () => {
+    const { collections, run, written } = setUp();
+    collections.beforeNext('replace', async () => {
+      expect((await run()).status).toBe(200);
+    });
+
+    expect(await run()).toStrictEqual({
+      status: 200,
+      jsonBody: { id: COLLECTION_ID, revision: 4, updatedAt: NOW.toISOString() },
+    });
+    expect(written()).toHaveLength(2);
+    expect(collections.stored(COLLECTION_ID, 'u1')).toMatchObject({
+      recentSaveIds: [SAVE_ID],
+      revision: 4,
+    });
+  });
+
   it('answers 404 when the collection is deleted between the read and the write', async () => {
     const { collections, run } = setUp();
     collections.beforeNext('replace', () => collections.item(COLLECTION_ID, 'u1').delete());

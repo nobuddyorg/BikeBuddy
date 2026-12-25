@@ -208,6 +208,18 @@ describe('PUT /api/collections/{collectionId}', () => {
     expect((await read(id)).collection).toMatchObject({ name: 'Newer', revision: 3 });
   });
 
+  test('one save sent several times at once answers 200 every time and is written once', async () => {
+    const { id } = await rider.api.createCollection();
+    const twice = { saveId: randomUUID(), revision: 1, name: 'Impatient' };
+
+    const responses = await Promise.all([save(id, twice), save(id, twice), save(id, twice)]);
+
+    expect(responses.map(({ status }) => status)).toEqual([200, 200, 200]);
+    const answers = await Promise.all(responses.map((response) => response.json()));
+    for (const answer of answers) expect(answer).toMatchObject({ id, revision: 2 });
+    expect((await read(id)).collection).toMatchObject({ name: 'Impatient', revision: 2 });
+  });
+
   test('a later save from an old revision answers 409 and changes nothing', async () => {
     const { id } = await rider.api.createCollection();
     expect((await save(id, { revision: 1, name: 'Newer' })).status).toBe(200);

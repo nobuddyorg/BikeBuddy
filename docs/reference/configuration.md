@@ -13,8 +13,8 @@
 | `SKIP_AUTH`                         | `"true"` skips JWT verification (local dev only)                      |
 | `ENTRA_OIDC_METADATA_URL`           | Test issuer's metadata URL; loopback only, refused inside Azure       |
 | `LOAD_PROFILING`                    | `"true"` logs per-request timings and RU for the load-test report     |
-| `UPLOAD_RATE_LIMIT_PER_HOUR`        | Uploads per rider per hour (default 100, #549); local stacks raise it |
-| `DOWNLOAD_RATE_LIMIT_PER_HOUR`      | Map loads and exports per rider per hour; only local stacks set it    |
+| `UPLOAD_RATE_LIMIT_PER_HOUR`        | Uploads (100, #549) and collection saves (300) per rider and hour     |
+| `DOWNLOAD_RATE_LIMIT_PER_HOUR`      | Map loads, collection reads and exports; only local stacks set either |
 | `ROUTING_URL`                       | Stand-in routing server for tests; loopback only, else startup fails  |
 | `ROUTING_CLIENT_ID`                 | Optional app name for the public routing server (`X-Client-Id`)       |
 | `GEOCODING_URL`                     | Nominatim server for the place search; unset, the search is off       |

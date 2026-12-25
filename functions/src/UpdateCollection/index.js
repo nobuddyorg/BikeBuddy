@@ -16,16 +16,22 @@ const savedResponse = (document) => ({
   jsonBody: toSavedCollectionResponse(document),
 });
 
-// Another save or a delete can land between the read and this write.
-async function replaceCollection(container, { document, partitionKey, etag }) {
+// Sent again because its answer got lost: it is stored already.
+const holdsSave = ({ recentSaveIds }, saveId) => recentSaveIds.includes(saveId);
+
+// Another save, this very one sent twice, or a delete can land between the read and this write.
+async function replaceCollection(container, { document, partitionKey, etag, saveId }) {
   try {
     await db.replaceItemIfMatch(container, { document, partitionKey, etag });
+    return savedResponse(document);
   } catch (replaceError) {
-    if (replaceError.code === 412) return error(409, ERROR_KEYS.collectionChanged);
-    if (replaceError.code === 404) return error(404, ERROR_KEYS.collectionNotFound);
-    throw replaceError;
+    if (![404, 412].includes(replaceError.code)) throw replaceError;
   }
-  return savedResponse(document);
+  const current = await db.readItem(container, { id: document.id, partitionKey });
+  if (!current) return error(404, ERROR_KEYS.collectionNotFound);
+  return holdsSave(current, saveId)
+    ? savedResponse(current)
+    : error(409, ERROR_KEYS.collectionChanged);
 }
 
 async function updateCollection(
@@ -50,14 +56,14 @@ async function updateCollection(
   const save = collectionSaveSchema.safeParse(await readJsonBody(request));
   if (!save.success) return error(400, ERROR_KEYS.collectionInvalid);
   const { saveId, revision, collection } = save.data;
-  // Sent again because its answer got lost: it is stored already.
-  if (stored.recentSaveIds.includes(saveId)) return savedResponse(stored);
+  if (holdsSave(stored, saveId)) return savedResponse(stored);
   if (revision !== stored.revision) return error(409, ERROR_KEYS.collectionChanged);
 
   return replaceCollection(collectionsContainer(), {
     document: savedCollectionDocument(stored, { collection, saveId, updatedAt: now() }),
     partitionKey: user.userId,
     etag: stored._etag,
+    saveId,
   });
 }
 

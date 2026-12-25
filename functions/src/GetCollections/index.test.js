@@ -2,6 +2,7 @@
 
 const { getCollections } = require('./index');
 const { MAX_ITEMS_PER_REQUEST } = require('../lib/db');
+const { createRateLimiter } = require('../lib/rateLimit');
 const { fakeCollectionsContainer } = require('../../test/fakes/cosmosContainer');
 const { fakeImagesContainer } = require('../../test/fakes/blobContainer');
 const {
@@ -29,9 +30,11 @@ const FOREIGN = collectionDocument({ id: 'c9', userId: 'u2' });
 function setUp({
   authenticate = signedInAs('u1'),
   documents = [WITHOUT_COVER, NEWER, TRIP, FOREIGN],
+  capacity = 10,
 } = {}) {
   const collections = fakeCollectionsContainer(documents);
   const images = fakeImagesContainer();
+  const rateLimiter = createRateLimiter({ capacity, refillIntervalMs: 10_000 });
   const run = () =>
     getCollections(
       {},
@@ -39,6 +42,7 @@ function setUp({
         authenticate,
         collectionsContainer: () => collections,
         imagesContainer: async () => images,
+        rateLimiter,
         now: fixedClock,
       },
     );
@@ -103,6 +107,18 @@ describe('GET /api/collections', () => {
 
     expect((await run()).jsonBody).toEqual({ collections: [] });
     expect(images.calls).toEqual([]);
+  });
+
+  it('answers 429 without reading any once the caller has read too often', async () => {
+    const { collections, run } = setUp({ capacity: 1 });
+    await run();
+
+    expect(await run()).toEqual({
+      status: 429,
+      headers: { 'Retry-After': '10' },
+      jsonBody: { error: 'errors.collectionRateLimited' },
+    });
+    expect(collections.calls).toHaveLength(1);
   });
 
   it('returns 401 without reading anything when the caller is not signed in', async () => {

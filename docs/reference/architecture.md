@@ -117,11 +117,12 @@ plan through `loadOwnedPlan`, the collection-scoped ones the collection through
   100,000.
   - `POST` takes the fields and the `id` (a UUID) the collection is to have, and
     answers 201 with `{ id, revision, updatedAt }`. Sent again, it changes nothing
-    and answers what is stored: a `revision` above 1 was changed since.
+    and answers what is stored: a `revision` above 1 was changed since. Deleted
+    by another request at that moment, it answers 404 and stays deleted.
   - `PUT` takes `{ saveId, revision, collection }`: a new UUID for each save, the
     revision it was read at, and all the fields. It answers 200 with
     `{ id, revision, updatedAt }`, for one of the last ten saves sent again too,
-    without writing.
+    even at the same moment, without writing it twice.
   - `GET /collections` answers `{ collections: [...] }`, each with `id`, `kind`,
     `name`, `tourCount`, `updatedAt` and, where a cover is chosen, its signed
     `coverUrl`; the link of a deleted photo reads nothing. `tourCount` counts a
@@ -165,8 +166,8 @@ plan through `loadOwnedPlan`, the collection-scoped ones the collection through
 - A rider can keep 100 saved plans. Saving one counts towards the 100 uploads
   an hour. Plans live in their own container and never count as tours.
 - A rider can keep 100 collections. Creating and saving them has a budget of its
-  own, 300 in a burst, then one every 12 seconds; opening one shares the budget
-  of `GET /map`. Both answer `429 errors.collectionRateLimited`.
+  own, 300 in a burst, then one every 12 seconds; listing them and opening one
+  share the budget of `GET /map`. All answer `429 errors.collectionRateLimited`.
 - `heatmapData` (the downsampled track points the map draws as routes) is
   stored apart from the tour, in the `tracks` container under the tour's id
   (#615). It is excluded from the tour list and from Cosmos indexing;

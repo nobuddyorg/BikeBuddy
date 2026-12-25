@@ -23,6 +23,21 @@ async function isOverLimit(container, { collectionId, userId }) {
   return stored.length >= MAX_COLLECTIONS_PER_USER && !stored.some(({ id }) => id === collectionId);
 }
 
+// An id counts within the caller's partition only: another rider's of that id is never met.
+async function storeNewCollection(container, document) {
+  const stored = await db.createItemOrReadExisting(container, {
+    document,
+    partitionKey: document.userId,
+  });
+  // Stored by an earlier request and deleted just now: sent again, it must not come back.
+  if (!stored) return error(404, ERROR_KEYS.collectionNotFound);
+  return {
+    status: 201,
+    headers: { Location: `/api/v1/collections/${document.id}` },
+    jsonBody: toSavedCollectionResponse(stored),
+  };
+}
+
 async function createCollection(
   request,
   {
@@ -51,17 +66,10 @@ async function createCollection(
   if (await isOverLimit(collectionsContainer(), { collectionId, userId })) {
     return error(409, ERROR_KEYS.collectionLimit);
   }
-
-  // An id counts within the caller's partition only: another rider's of that id is never met.
-  const stored = await db.createItemOrReadExisting(collectionsContainer(), {
-    document: newCollectionDocument({ collectionId, userId, collection, createdAt: now() }),
-    partitionKey: userId,
-  });
-  return {
-    status: 201,
-    headers: { Location: `/api/v1/collections/${collectionId}` },
-    jsonBody: toSavedCollectionResponse(stored),
-  };
+  return storeNewCollection(
+    collectionsContainer(),
+    newCollectionDocument({ collectionId, userId, collection, createdAt: now() }),
+  );
 }
 
 apiRoute('CreateCollection', {

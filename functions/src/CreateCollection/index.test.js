@@ -74,6 +74,17 @@ describe('POST /api/collections', () => {
     expect(collections.stored(COLLECTION_ID, 'u1')).toMatchObject(stored);
   });
 
+  it('answers 404 to a repeated request when the collection is deleted just then', async () => {
+    const { collections, run } = setUp({ documents: [collectionDocument()] });
+    collections.beforeNext('read', () => collections.item(COLLECTION_ID, 'u1').delete());
+
+    expect(await run()).toEqual({
+      status: 404,
+      jsonBody: { error: 'errors.collectionNotFound' },
+    });
+    expect(collections.all()).toEqual([]);
+  });
+
   it("never meets another rider's collection of the same id", async () => {
     const theirs = collectionDocument({ userId: 'u2', name: 'Theirs', revision: 9 });
     const { collections, run } = setUp({ documents: [theirs] });

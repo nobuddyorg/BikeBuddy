@@ -6,30 +6,30 @@
 openapi: 3.0.3
 info:
   title: BikeBuddy API (read-only surface)
-  version: '1'
+  version: "1"
 servers:
   - url: http://127.0.0.1:7071/api/v1
 paths:
   /health:
     get:
       responses:
-        '200': { description: Liveness }
+        "200": { description: Liveness }
   /me:
     get:
       responses:
-        '200': { description: The signed-in user (provisioned on first call) }
+        "200": { description: The signed-in user (provisioned on first call) }
   /me/export:
     get:
       responses:
-        '200': { description: "All of the user's data as JSON, with signed links to their files" }
+        "200": { description: "All of the user's data as JSON, with signed links to their files" }
   /tours:
     get:
       responses:
-        '200': { description: The user's tours (list DTOs) }
+        "200": { description: The user's tours (list DTOs) }
   /plans:
     get:
       responses:
-        '200': { description: The user's saved plans (list DTOs) }
+        "200": { description: The user's saved plans (list DTOs) }
   /plans/{planId}:
     get:
       parameters:
@@ -40,12 +40,12 @@ paths:
           # A well-formed id that does not exist: exercises the not-found path.
           example: 00000000-0000-4000-8000-000000000000
       responses:
-        '200': { description: One plan with its stops and route }
-        '404': { description: Not the caller's plan }
+        "200": { description: One plan with its stops and route }
+        "404": { description: Not the caller's plan }
   /collections:
     get:
       responses:
-        '200': { description: The user's collections (list DTOs) }
+        "200": { description: The user's collections (list DTOs) }
   /collections/{collectionId}:
     get:
       parameters:
@@ -56,12 +56,12 @@ paths:
           # A well-formed id that does not exist: exercises the not-found path.
           example: 00000000-0000-4000-8000-000000000000
       responses:
-        '200': { description: One collection with its tours and highlights }
-        '404': { description: Not the caller's collection }
+        "200": { description: One collection with its tours and highlights }
+        "404": { description: Not the caller's collection }
   /map:
     get:
       responses:
-        '200': { description: Map polylines for every tour }
+        "200": { description: Map polylines for every tour }
   /tours/{tourId}:
     get:
       parameters:
@@ -72,5 +72,5 @@ paths:
           # A well-formed id that does not exist: exercises the not-found path.
           example: 00000000-0000-4000-8000-000000000000
       responses:
-        '200': { description: One tour with its track and images }
-        '404': { description: Not the caller's tour }
+        "200": { description: One tour with its track and images }
+        "404": { description: Not the caller's tour }

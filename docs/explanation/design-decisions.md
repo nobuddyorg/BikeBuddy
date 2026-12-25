@@ -532,13 +532,16 @@ downloads as GPX and can be saved as a plan.
 - **A revision and a save id.** Collections save by themselves while they are
   changed, so an answer that got lost is common, and must not look like a change on
   another device. The document remembers its last ten save ids: one of those sent
-  again is answered with the current state and written once. Any other save from
-  an old revision, or one that loses the race to the write (`IfMatch`), answers
-  `409 errors.collectionChanged`.
+  again is answered with the current state and written once, also when both arrive
+  together. Any other save from an old revision, or one that loses the race to the
+  write (`IfMatch`), answers `409 errors.collectionChanged`.
 - **Creating is repeatable.** The app picks the id, as for plans, but a repeated
   request is answered with what is stored, not with a conflict.
 - **A budget of its own for saves** (300, then one every 12 seconds): saving by
   itself would use up the 100 uploads an hour a rider needs for rides and photos.
+- **Reading them shares the map's budget** (60, then one every 10 seconds). Cosmos
+  bills a query by the documents it loads, not by the few fields the list answers,
+  and a rider's 100 collections can hold tens of megabytes of texts.
 - **Highlights** (`lib/highlights.js`) are suggested on every read and never
   stored: up to 24 with the chosen ones. The first round takes the sharpest photo
   of each tour that has none, so no ride is missing; further rounds add the next
