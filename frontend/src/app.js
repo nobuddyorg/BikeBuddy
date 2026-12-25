@@ -39,7 +39,7 @@ import { setupListControls } from './ui/listControls.js';
 import { setupSidebarTabs } from './ui/sidebarTabs.js';
 import { setupCollections } from './ui/collectionList.js';
 import { shareTourButton } from './ui/collectionDom.js';
-import { escapePlanner, loadPlanner, setupPlannerEntry } from './ui/plannerEntry.js';
+import { escapePlanner, preloadPlanner, setupPlannerEntry } from './ui/plannerEntry.js';
 import { loadProfile } from './ui/profileEntry.js';
 import { loadStats, loadUpload } from './ui/screens.js';
 import { debounce } from './lib/debounce.js';
@@ -209,7 +209,7 @@ window.addEventListener('unhandledrejection', (event) => reportUnexpectedError(e
 
 // Ahead of their first use, so that a tap opens them at once.
 async function preloadScreens() {
-  const loads = [loadPlanner, loadUpload, loadProfile, loadStats].map((load) => load());
+  const loads = [preloadPlanner, loadUpload, loadProfile, loadStats].map((load) => load());
   for (const { reason } of await Promise.allSettled(loads)) {
     // A tap tries again, and says so if that fails too.
     if (reason) console.warn(reason);

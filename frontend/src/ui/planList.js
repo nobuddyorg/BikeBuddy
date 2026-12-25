@@ -27,8 +27,11 @@ function rowMeta({ distanceKm, durationSeconds, updatedAt }) {
 
 async function openFromRow(row, planId) {
   row.setAttribute('aria-busy', 'true');
-  await openPlan(planId);
-  row.removeAttribute('aria-busy');
+  try {
+    await openPlan(planId);
+  } finally {
+    row.removeAttribute('aria-busy');
+  }
 }
 
 async function confirmRemoval({ plans, ...question }) {

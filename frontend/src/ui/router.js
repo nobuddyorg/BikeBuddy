@@ -96,6 +96,19 @@ export async function whenHistorySettled() {
 /** The open layers, bottom first. */
 export const openLayers = () => [...layerStack];
 
+/**
+ * Answers a function that tells whether the rider has gone elsewhere since: to the other tab, or into
+ * a selection, a tour or a dialog.
+ */
+export function noteWhereabouts() {
+  const layersBefore = openLayers();
+  const tabBefore = state.sidebarTab;
+  return () =>
+    state.selectMode ||
+    state.sidebarTab !== tabBefore ||
+    layerStack.some((layer) => !layersBefore.includes(layer));
+}
+
 // The entry Back lands on still shows the URL from before the layer closed, or the filters changed
 // under it. Signed out it stays, so that signing in again opens the same tour.
 function syncUrlAfterBack() {

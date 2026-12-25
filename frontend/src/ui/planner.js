@@ -13,8 +13,8 @@ import {
 } from './routes.js';
 import { clearPins } from './pins.js';
 import { selectTour } from './tourPanel.js';
-import { openLayers, pushLayer, releaseLayer, whenHistorySettled } from './router.js';
-import { currentOpenModal } from './modal.js';
+import { pushLayer, releaseLayer, whenHistorySettled } from './router.js';
+import { currentOpenModal, openModalCount } from './modal.js';
 import { showPoints, drawPlannedRoute, fadePlannedRoute, clearPlannerMap } from './plannerMap.js';
 import {
   currentStops,
@@ -157,8 +157,9 @@ export function openPlanner() {
   map.on('click', tapMap);
   refreshMapSize();
   renderPlan();
-  pushLayer(closePlanner);
-  dom.plannerTitle.focus();
+  // A dialog opened while the planner loaded stays on top.
+  pushLayer(closePlanner, { below: openModalCount() });
+  if (!currentOpenModal()) dom.plannerTitle.focus();
   showOwnRegion();
 }
 
@@ -187,22 +188,16 @@ async function startNewPlan() {
 }
 
 /** Opens a saved plan with its stored route, so it costs no route request; one half changed goes on. */
-export async function openPlan(planId) {
+export async function openPlan(planId, { wentElsewhere }) {
   if (hasChangesTo(planId)) {
     openPlanner();
     return;
   }
-  if (!(await mayDropPlan())) return;
+  // Without a question there is no wait: whatever was tapped after this must also run after it.
+  if (isUnsaved() && !(await mayDropPlan())) return;
   openingPlanId = planId;
-  const layersBefore = openLayers();
-  const tabBefore = state.sidebarTab;
   const { answer, status, problem } = await fetchPlan(planId);
-  // The other tab, a selection, a tour or a dialog begun while waiting is where the rider is now.
-  const wentElsewhere =
-    state.selectMode ||
-    state.sidebarTab !== tabBefore ||
-    openLayers().some((layer) => !layersBefore.includes(layer));
-  if (openingPlanId !== planId || wentElsewhere) return;
+  if (openingPlanId !== planId || wentElsewhere()) return;
   if (status === 404) {
     toast(problem, { type: 'error' });
     await loadPlans();

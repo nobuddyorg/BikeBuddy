@@ -2,11 +2,12 @@
 import * as i18n from './i18n.js';
 import { planRouteButton } from './dom.js';
 import { hasKeptDraft, keepDraft } from './keptDraft.js';
+import { noteWhereabouts } from './router.js';
 import { lazily } from './screens.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
 
-export const loadPlanner = lazily(() => import('./planner.js'));
+const loadPlanner = lazily(() => import('./planner.js'));
 
 // Until the rider first enters it there is no plan to ask about, to keep or to drop.
 let planner;
@@ -15,20 +16,36 @@ let planner;
 async function withPlanner(action) {
   const loaded = await loadPlanner();
   if (!state.user) return;
-  planner = loaded;
+  if (!planner) {
+    planner = loaded;
+    // Before any other plan could take the place of one that is still kept.
+    planner.resumeKeptDraft();
+  }
   await action();
 }
 
-/** Opens a saved plan. @param {string} planId */
-export const openPlan = (planId) => withPlanner(() => planner.openPlan(planId));
+/** Ahead of the first tap. A plan still kept waits for that tap: loaded without it, the planner drops it. */
+export async function preloadPlanner() {
+  if (!hasKeptDraft()) await loadPlanner();
+}
+
+/** Opens a saved plan, unless the rider goes elsewhere before it is there. @param {string} planId */
+export function openPlan(planId) {
+  const wentElsewhere = noteWhereabouts();
+  return withPlanner(() => planner.openPlan(planId, { wentElsewhere }));
+}
 
 /** Brings back the plan that was unsaved when the page was left or its rider's session ended. */
 export async function resumeKeptDraft() {
   if (!hasKeptDraft()) return;
+  if (planner) {
+    planner.resumeKeptDraft();
+    return;
+  }
   try {
-    await withPlanner(() => planner.resumeKeptDraft());
+    await withPlanner(() => {});
   } catch (error) {
-    // The tours are still to be loaded, and the plan waits for the next load of the page.
+    // The tours are still to be loaded, and the plan waits for the next try.
     console.warn(error);
     toast(i18n.t('toast.unexpectedError'), { type: 'error' });
   }
@@ -45,7 +62,11 @@ export function discardPlan() {
 }
 
 /** Asks first if there are changes to lose. @returns {Promise<boolean>} */
-export const mayDropPlan = async () => (planner ? planner.mayDropPlan() : true);
+export async function mayDropPlan() {
+  // One that is kept but not on screen yet would go without the question.
+  if (!planner) await resumeKeptDraft();
+  return planner ? planner.mayDropPlan() : true;
+}
 
 /** The stored plan is going away. @param {string} planId */
 export const detachPlan = (planId) => planner?.detachPlan(planId);
