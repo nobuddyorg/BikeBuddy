@@ -24,6 +24,15 @@ const ACTIONS = {
   'move-night': ({ dataset: { dayId } }) => openMoveNight({ dayId }),
 };
 
+function markRows() {
+  const { dayId } = selectedInTrip();
+  for (const head of dom.tripDays.querySelectorAll('[data-action="select-day"]')) {
+    const isSelected = head.dataset.dayId === dayId;
+    head.setAttribute('aria-expanded', String(isSelected));
+    head.closest('li').classList.toggle('selected', isSelected);
+  }
+}
+
 /** All days and nights anew; the focus stays on what it was on. */
 export function renderDays() {
   const { activeElement } = document;
@@ -42,7 +51,7 @@ export function renderDays() {
     ...(stayIdOf(reading.day) || reading.kind === 'open' ? [createNightRow(reading, known)] : []),
   ]);
   dom.tripDays.replaceChildren(...items);
-  markSelectedRows();
+  markRows();
   if (!action) return;
   const same = [...dom.tripDays.querySelectorAll(`[data-action="${action}"]`)].find(
     ({ dataset }) => dataset.dayId === dayId && dataset.stayId === stayId,
@@ -50,15 +59,10 @@ export function renderDays() {
   same?.focus({ preventScroll: true });
 }
 
-/** Marks what is selected; the map does the same in tripMap.js. */
+/** Marks what was selected and shows it; the map does the same in tripMap.js. */
 export function markSelectedRows() {
-  const { dayId } = selectedInTrip();
-  for (const head of dom.tripDays.querySelectorAll('[data-action="select-day"]')) {
-    const isSelected = head.dataset.dayId === dayId;
-    head.setAttribute('aria-expanded', String(isSelected));
-    head.closest('li').classList.toggle('selected', isSelected);
-    if (isSelected) head.closest('li').scrollIntoView({ block: 'nearest' });
-  }
+  markRows();
+  dom.tripDays.querySelector('.selected')?.scrollIntoView({ block: 'nearest' });
 }
 
 export function setupDays() {

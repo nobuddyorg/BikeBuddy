@@ -798,6 +798,14 @@ downloads as GPX and can be saved as a plan.
   (`tripChanges.js`, `tripBlocks.js`, `tripTurning.js`, `tripCopies.js`) answer the reason
   where it is not possible, and never make a trip the API refuses. Undo puts the whole trip
   back (`tripHistory.js`), so it is refused once another device's change has come in.
+- **One store for the open trip** (`ui/tripStore.js`): screens read `trip()` and `routes()`,
+  change it only through `change(operation, { label })` and draw again on `TRIP_CHANGED`,
+  so each change is saved, kept and undone the same way. It shares the holding of open
+  documents (`ui/heldDocuments.js`) with the collections, but not their list: both come in
+  one answer and are parted at once (`ui/collectionData.js`), so that no picker offers a trip.
+- **The app asks for missing routes one after another**, the selected day first, and only
+  for a day whose change is saved. It keeps routes by what shapes them, never by the day,
+  so a day that moves or a change taken back has its route at once.
 - **Nights in a row at one place belong together**, be it a hotel or only a place on the
   map: they get their hotel together, and a day that arrives moves with them. Days that
   lead home do not, since each can be ridden in any order; only the days of rest at home
