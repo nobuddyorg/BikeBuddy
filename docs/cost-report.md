@@ -83,23 +83,29 @@ Serverless bills per **Request Unit (RU)** consumed plus storage.
   figures, but Cosmos still loads the whole documents: an estimated 1,000 RU for
   100 plans, not measured.
 - Collections and trips add two containers, which cost nothing by themselves, and at most 100 documents of 100,000
-  characters each per rider: 10 MB in Latin letters. By the same rule of thumb the
-  list of a full account is an estimated 1,000 RU, not measured; it is read once per
-  page load, from the budget it shares with the map, so the
+  characters each per rider: a collection is 100 KB in Latin letters, a trip with every
+  list at its limit 270 KB, and 470 KB in Chinese characters (calculated from the schema),
+  so 47 MB for 100 of them. By the same rule of thumb the list of a full account is an
+  estimated 1,000 RU in the first case and up to 4,700 in the last, not measured; it is
+  read once per page load, from the budget it shares with the map, so the
   [worst case](#worst-case-per-month) stays as it is. Opening one adds a query for
-  its tours. Saves are limited to 300 at once, then one every 12 seconds.
+  its tours. Saves are limited to 300 at once, then one every 12 seconds. Whether one
+  more fits is a count, which Cosmos answers from its index for a few RU; reading the
+  ids would load all 100 documents. One too many is written and deleted again, up to
+  500 RU.
 - A trip of 28 days with every list full is 64 KB, the longest route of a day 104 KB,
   and 10.5 KB without its points (measured on the test fixture). By Microsoft's rule
   of thumb of 10 RU to read and 50 RU to write 100 KB, all of these are estimates, as
   the emulator answers 1 RU for everything:
 
-  | Request                                 | RU                                    |
-  | --------------------------------------- | ------------------------------------- |
-  | Open a trip of 28 days                  | up to 300: one read and one query     |
-  | Save it                                 | about 45                              |
-  | Calculate and store a day               | about 80                              |
-  | Read a stored day                       | about 20                              |
-  | Clean up at 300 routes, before the next | up to 3,500, and 50 per deleted route |
+  | Request                                 | RU, a trip of 64 KB          | One of 470 KB |
+  | --------------------------------------- | ---------------------------- | ------------- |
+  | Open a trip of 28 days                  | up to 300: a read, a query   | up to 340     |
+  | Save it                                 | about 45                     | about 280     |
+  | Calculate and store a day               | about 80                     | about 160     |
+  | Read a stored day                       | about 20                     | about 60      |
+  | Clean up at 300 routes, before the next | up to 3,800 (100 such trips) | up to 7,800   |
+  | Delete a route, then or with its trip   | about 60                     | about 60      |
 
   Opening one shares the map's budget, and so does the clean-up, which only a rider at
   the limit causes. Both cost less than a read of the map with a full account, so the
@@ -107,8 +113,9 @@ Serverless bills per **Request Unit (RU)** consumed plus storage.
   it reckons with for any other request. A route is deleted once for each time it was
   stored.
 
-- 300 day routes are at most 31 MB per rider, 0.6 GB or about €0.14 a month for 20
-  riders at the limit. A data export grows by the same 31 MB at most.
+- 300 day routes are at most 31 MB per rider, and 100 of the largest trips 47 MB: for 20
+  riders at both limits 1.6 GB or about €0.36 a month, and €0.73 for reading the list at
+  30 visits each. A data export grows by the same 78 MB at most.
 - A picture to share costs nothing but one more download of its photo: it is made
   in the browser.
 
@@ -267,7 +274,8 @@ What one day can cost while the app runs, whoever causes it:
 The 10,000 RU are a full account of 100 MB at Microsoft's
 [10 RU per 100 KB](https://learn.microsoft.com/en-us/azure/cosmos-db/optimize-cost-reads-writes);
 the 1,000 RU are the same for 100 plans. The bursts at the start and the few
-hundred exports a day allows add about €1 more, which is left out. The limits are
+hundred exports a day allows (up to 18,800 RU each, with every plan, trip and day route)
+add about €2 more, which is left out. The limits are
 kept in each instance's memory: every further instance in the day brings a rider
 new bursts, 60 × 10,000 + 540 × 1,000 RU = 1.14 million RU, €0.29. Before the
 limits, only some requests had a rate limit of their own, so a single account
