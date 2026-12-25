@@ -114,7 +114,7 @@ describe('days and places', () => {
     });
   });
 
-  it.each(['1.º dia: ', '1º día: ', 'Day 1️⃣: ', 'Day 1 🏍️: ', 'Day 1 🛏 - '])(
+  it.each(['1.º dia: ', '1º día: ', 'Day 1️⃣: ', 'Day 1 🏍️: ', 'Day 1 🛏 - ', 'Day 1 (Friday)'])(
     'knows "%s"',
     (head) => {
       expect(readItinerary(`${head}Trier > Metz`).days).toEqual([
@@ -362,6 +362,11 @@ describe('distances', () => {
     ]) {
       expect(readItinerary(`Day 1: Trier, DE, Metz, FR ${distance}`).days).toEqual([
         day({ places: ['Trier, DE', 'Metz, FR'], km: 188 }),
+      ]);
+    }
+    for (const distance of ['(188 km)', '[188 km]', ': 188 km', '| 188 km', '~188 km', '≈188 km']) {
+      expect(placesIn(`Day 1: Trier, DE, Metz, FR${distance}`)).toEqual([
+        ['Trier, DE', 'Metz, FR'],
       ]);
     }
     expect(placesIn('Day 1: Trier, LA Rochelle')).toEqual([['Trier', 'LA Rochelle']]);

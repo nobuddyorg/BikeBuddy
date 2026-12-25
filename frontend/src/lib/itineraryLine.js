@@ -8,7 +8,7 @@ import { AT, DAY, REST, TO_DAY } from './itineraryWords.js';
 /** @typedef {{ places: string[], isRest: boolean, km: number, remarks: string[] }} Route
  *   `km` is 0 where none are written; `remarks` is what belongs to no place */
 /** @typedef {{ first: number, last: number, isNumberOnly: boolean, head: string, note: string, behind: string }} DayHead
- *   `note` as in "Day 1 (Friday)" */
+ *   `note` as in "Day 1 (Friday)", or in "Day 1/5": the first of five, or the first and the fifth */
 
 // What the search for places takes.
 const MAX_PLACE_LENGTH = 200;
@@ -16,7 +16,7 @@ const MAX_PLACE_LENGTH = 200;
 const DAY_NUMBERS = `(?:${DAY}) ?(\\d{1,2})(?!\\d)(?: ?(?:-|–|${TO_DAY}) ?(\\d{1,2})(?!\\d))?`;
 const NUMBERED_DAY = `(\\d{1,2})(?:\\.?º|\\.|er|e|st|nd|rd|th)? ?(?:${DAY})(?![a-z])`;
 const DAY_HEAD = new RegExp(`^(?:${DAY_NUMBERS}|${NUMBERED_DAY}|(\\d{1,2})[.):](?= ))`);
-const NOTE = /^ ?\(([^()]*)\)/;
+const NOTE = /^ ?(?:\(([^()]*)\)|(\/ ?\d{1,2})(?!\d))/;
 const IN_BRACKETS = /^\(([^()]*)\)$/;
 const MARKS = /^[\s:.)|,–—-]+/;
 // Also an emoji between a day and its route.
@@ -27,7 +27,7 @@ const REST_PLACE = new RegExp(`(?:^|\\()(?:${REST})\\)?$`);
 const AT_WORD = new RegExp(`^(?:${AT}) `);
 
 const KILOMETRES = /(?<!\d|\d[.,])(\d[.,]\d{3}|\d{1,4}(?:[.,]\d{1,2})?) ?km(?![a-z])/i;
-const THOUSANDS = /[.,](?=\d{3}$)/;
+const THOUSANDS = /[.,](?=\d{3})/;
 const ABOUT = /(?<!\p{L})(?:ca\.?|circa|etwa|about|approx\.?|rund|env\.?)$/iu;
 const MARKS_BEFORE_DISTANCE = ' ([~≈,:|-–—';
 const OPEN_BRACKET = /[([][^()[\]]*$/;
@@ -41,13 +41,13 @@ export function dayHead(line) {
   const [{ length }, day, lastDay, numberedDay, number] = found;
   const first = Number(day ?? numberedDay ?? number);
   const behind = line.slice(length);
-  const [noted = '', note = ''] = NOTE.exec(behind) ?? [];
+  const [noted = '', inBrackets, lastOrAll] = NOTE.exec(behind) ?? [];
   return {
     first,
     last: Number(lastDay ?? first),
     isNumberOnly: number !== undefined,
     head: line.slice(0, length),
-    note,
+    note: inBrackets ?? lastOrAll ?? '',
     behind: behind.slice(noted.length).replace(BEFORE_ROUTE, ''),
   };
 }

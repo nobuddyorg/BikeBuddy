@@ -37,6 +37,57 @@ describe('a day named twice', () => {
     });
   });
 
+  it('has its way from the text below where an overview names no more than a region', () => {
+    const wanted = [
+      day({ places: ['Trier', 'Metz'], km: 90 }),
+      day({ places: ['Metz', 'Toul', 'Nancy'] }),
+    ];
+    const overview = 'Day 1: Mosel (90 km)\nDay 2: Lorraine\n';
+    for (const below of [
+      'Day 1: Trier > Metz\nDay 2: Metz > Toul > Nancy',
+      'Day 1\nTrier > Metz\nDay 2:\nMetz\nToul\nNancy',
+    ]) {
+      const { days, unread } = readItinerary(overview + below);
+      expect(days).toEqual(wanted);
+      expect(unread).toEqual(['Mosel', 'Lorraine']);
+    }
+    expect(readItinerary('Day 1: 90 km\nDay 1: Trier').days).toEqual([
+      day({ places: ['Trier'], km: 90 }),
+    ]);
+    expect(readItinerary('Day 1: 90 km\nDay 1: Rest in Trier').days).toEqual([
+      day({ places: ['Trier'], isRest: true, km: 90 }),
+    ]);
+    expect(placesIn('Day 1: Trier\nDay 2: Metz\nDay 1: Trier\nDay 2: Nancy')).toEqual([
+      ...[['Trier'], ['Metz'], ['Nancy']],
+    ]);
+  });
+
+  it('gives all its lines back where it says no more', () => {
+    const again = ['Day 1 (Friday)', 'by the river', 'Trier > Metz (90 km)'];
+    const { days, unread } = readItinerary(`${ways}\n${again.join('\n')}`);
+    expect(days).toHaveLength(2);
+    expect(unread).toEqual(again);
+  });
+
+  it('rests or rides, whichever is said of it', () => {
+    expect(readItinerary('Day 1: Rest\nDay 1: Rest in Metz').days).toEqual([
+      day({ isRest: true, places: ['Metz'] }),
+    ]);
+    expect(readItinerary('Day 1: Rest\nDay 1: Trier > Metz').days).toHaveLength(2);
+    expect(readItinerary('Day 1: Trier > Metz\nDay 1: Rest')).toMatchObject({
+      days: [{ isRest: false }],
+      unread: ['Day 1: Rest'],
+    });
+  });
+
+  it('counts once, however long the trip', () => {
+    const all = Array.from({ length: 42 }, (_, index) => `Day ${index + 1}: Trier > Metz`);
+    const below = all.map((line) => line.replace('>', '> Toul >'));
+    const { days } = readItinerary([...all, ...below].join('\n'));
+    expect(days).toHaveLength(42);
+    expect(days.every(({ places }) => places.length === 3)).toBe(true);
+  });
+
   it('is another one where it leads elsewhere, as in a second week', () => {
     expect(placesIn(`${ways}\nDay 1: Nancy > Metz\nDay 2: Metz > Trier`)).toEqual([
       ...[
@@ -48,6 +99,7 @@ describe('a day named twice', () => {
     ]);
     expect(placesIn('Day 1: Trier > Metz\nDay 1: Trier > Nancy')).toHaveLength(2);
     expect(placesIn('Day 1: Trier > Metz\nDay 1: Nancy > Metz')).toHaveLength(2);
+    expect(placesIn('Day 1: Ab > C\nDay 1: A > Bc')).toHaveLength(2);
   });
 });
 
@@ -87,10 +139,31 @@ describe('a day left out', () => {
     expect(readItinerary('Day 1-3: Trier > Metz\nDay 4: Metz > Trier').days).toHaveLength(2);
   });
 
+  it('has its number behind a slash, where another one may tell how many days there are', () => {
+    const rest = 'Day 1: Trier > Metz\nDay 2/3: Rest in Metz\nDay 4: Metz > Trier';
+    expect(readItinerary(rest)).toMatchObject({
+      days: [{}, { isRest: true, places: ['Metz'] }, { isRest: true, places: [] }, {}],
+      unread: ['/3'],
+    });
+    expect(readItinerary('Day 1/12: Trier > Metz\nDay 2 / 12: Rest')).toMatchObject({
+      days: [day({ places: ['Trier', 'Metz'] }), { isRest: true }],
+      unread: ['/12', '/ 12'],
+    });
+    expect(readItinerary('Day 1/123: Trier > Metz')).toMatchObject({
+      days: [{ title: '123' }],
+      unread: [],
+    });
+  });
+
   it('counts among the most a trip holds', () => {
     const last = (number) => readItinerary(`Day 1: Trier > Metz\nDay ${number}: Metz > Trier`);
     expect(last(42).days).toHaveLength(42);
     expect(last(43)).toMatchObject({ days: [{}], unread: ['Day 43: Metz > Trier'] });
+    const beyond = 'Day 43\nMetz > Trier';
+    expect(readItinerary(`Day 1: Trier > Metz\n${beyond}`)).toMatchObject({
+      days: [{}],
+      unread: beyond.split('\n'),
+    });
   });
 });
 
