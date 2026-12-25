@@ -19,12 +19,12 @@ const toSavedCollectionResponse = ({ id, revision, updatedAt }) => ({ id, revisi
 /**
  * A row of the list. The cover is not looked up, so the link of a deleted photo reads nothing.
  *
- * @param {{ id: string, kind: string, name: string, tourCount: number, updatedAt: string,
+ * @param {{ id: string, kind: string, name: string, tourIds: string[], updatedAt: string,
  *   cover?: PictureReference }} row
  * @param {Signing} signing
  */
-async function toCollectionSummary({ id, kind, name, tourCount, updatedAt, cover }, signing) {
-  const summary = { id, kind, name, tourCount, updatedAt };
+async function toCollectionSummary({ id, kind, name, tourIds, updatedAt, cover }, signing) {
+  const summary = { id, kind, name, tourCount: tourIds.length, tourIds, updatedAt };
   if (!cover) return summary;
   const blobName = imageBlobName({ ...cover, userId: signing.userId });
   return { ...summary, coverUrl: await signing.signUrl(thumbnailBlobName(blobName)) };

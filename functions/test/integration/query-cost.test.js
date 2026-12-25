@@ -187,7 +187,7 @@ describe('hot query guards', () => {
     const response = await getCollections({}, handlerCollaborators);
 
     expect(response.jsonBody.collections).toEqual([
-      expect.objectContaining({ id: COLLECTION_ID, tourCount: TOURS }),
+      expect.objectContaining({ id: COLLECTION_ID, tourIds: seededIds }),
     ]);
     expect(requests.filter((request) => !request.queryPlan)).toHaveLength(1);
     expectOnlyPartition(requests, USER_ID);

@@ -11,7 +11,12 @@ const {
   fixedClock,
   signedUrlParts,
 } = require('../../test/fakes/collaborators');
-const { TOUR_ID, IMAGE_ID, collectionDocument } = require('../../test/fixtures/collections');
+const {
+  TOUR_ID,
+  OTHER_TOUR_ID,
+  IMAGE_ID,
+  collectionDocument,
+} = require('../../test/fixtures/collections');
 
 const { cover, ...WITHOUT_COVER } = collectionDocument({
   id: 'c1',
@@ -63,6 +68,7 @@ describe('GET /api/collections', () => {
             kind: 'collection',
             name: 'After work',
             tourCount: 1,
+            tourIds: [TOUR_ID],
             coverUrl: expect.any(String),
             updatedAt: '2026-02-01T00:00:00.000Z',
           },
@@ -71,6 +77,7 @@ describe('GET /api/collections', () => {
             kind: 'collection',
             name: 'Alps 2026',
             tourCount: 2,
+            tourIds: [TOUR_ID, OTHER_TOUR_ID],
             updatedAt: '2026-01-01T00:00:00.000Z',
           },
         ],
@@ -91,7 +98,7 @@ describe('GET /api/collections', () => {
     });
   });
 
-  it("asks only the token user's partition, and never for what a collection holds", async () => {
+  it("asks only the token user's partition, and never for the texts and highlights", async () => {
     const { collections, run } = setUp();
 
     await run();
@@ -99,7 +106,7 @@ describe('GET /api/collections', () => {
     expect(collections.calls).toHaveLength(1);
     const [{ spec, options }] = collections.calls;
     expect(options).toEqual({ partitionKey: 'u1', maxItemCount: MAX_ITEMS_PER_REQUEST });
-    expect(spec.query).not.toMatch(/texts|highlights|c\.tourIds,|\*/);
+    expect(spec.query).not.toMatch(/texts|highlights|description|\*/);
   });
 
   it('answers an empty list for a rider without collections, touching no photo', async () => {

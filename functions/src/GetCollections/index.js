@@ -10,9 +10,9 @@ const { toCollectionSummary } = require('../lib/collectionResponse');
 const { ERROR_KEYS, unauthorized } = require('../lib/http');
 const { refuseOverRate } = require('../lib/rateLimit');
 
-// The list projection: what a collection holds stays out of it, but for the number of its tours.
+// The list projection: of what a collection holds, only which tours, for the app to mark them.
 const LIST_QUERY =
-  'SELECT c.id, c.kind, c.name, c.updatedAt, c.cover, ARRAY_LENGTH(c.tourIds) AS tourCount ' +
+  'SELECT c.id, c.kind, c.name, c.updatedAt, c.cover, c.tourIds ' +
   'FROM c WHERE c.userId = @userId ORDER BY c.updatedAt DESC';
 
 async function getCollections(

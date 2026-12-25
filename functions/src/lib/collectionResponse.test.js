@@ -70,21 +70,22 @@ describe('toCollectionSummary', () => {
     id: COLLECTION_ID,
     kind: 'collection',
     name: 'Alps 2026',
-    tourCount: 2,
+    tourIds: [TOUR_ID, OTHER_TOUR_ID],
     updatedAt: '2026-01-02T10:00:00.000Z',
   };
+  const summary = { ...row, tourCount: 2 };
 
   it('links the thumbnail of the chosen cover, named from the ids and the caller', async () => {
     const cover = { tourId: TOUR_ID, imageId: IMAGE_ID, userId: 'u2' };
 
     expect(await toCollectionSummary({ ...row, cover }, SIGNING)).toStrictEqual({
-      ...row,
+      ...summary,
       coverUrl: `signed:u1/${TOUR_ID}/${IMAGE_ID}_thumb.jpg`,
     });
   });
 
   it('has no link without a cover', async () => {
-    expect(await toCollectionSummary(row, SIGNING)).toStrictEqual(row);
+    expect(await toCollectionSummary(row, SIGNING)).toStrictEqual(summary);
   });
 });
 

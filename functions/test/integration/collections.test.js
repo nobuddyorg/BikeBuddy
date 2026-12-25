@@ -42,7 +42,7 @@ const deleteTour = async (tourId) => {
 };
 
 describe('POST and GET /api/collections', () => {
-  test('a collection is read back whole with its tours, and listed without them', async () => {
+  test('a collection is read back whole with its tours, and listed with their ids alone', async () => {
     const id = randomUUID();
     const first = await rider.api.createTour({ name: 'First' });
     const second = await rider.api.createTour({ name: 'Second' });
@@ -95,6 +95,7 @@ describe('POST and GET /api/collections', () => {
       kind: 'collection',
       name: SAMPLE_COLLECTION.name,
       tourCount: 2,
+      tourIds: [second, first],
       updatedAt,
     });
     expect(blobNameOf(coverUrl)).toBe(`${rider.userId}/${first}/${photo.id}_thumb.jpg`);
@@ -259,7 +260,7 @@ describe('a tour deleted while it is in a collection', () => {
       partitionKey: rider.userId,
     });
     expect(JSON.stringify(stored)).not.toContain(doomed);
-    expect((await readList())[0].tourCount).toBe(1);
+    expect((await readList())[0]).toMatchObject({ tourCount: 1, tourIds: [kept] });
   }, 60_000);
 });
 
