@@ -44,6 +44,41 @@ const CONTAINERS = [
       excludedPaths: [{ path: '/points/*' }, { path: '/stops/*' }],
     },
   },
+  {
+    id: 'collections',
+    partitionKey: '/userId',
+    indexingPolicy: {
+      indexingMode: 'consistent',
+      automatic: true,
+      includedPaths: [{ path: '/*' }],
+      excludedPaths: [
+        { path: '/days/*' },
+        { path: '/stays/*' },
+        { path: '/ideas/*' },
+        { path: '/tourIds/*' },
+        { path: '/highlights/*' },
+        { path: '/texts/*' },
+        { path: '/dismissedImages/*' },
+        { path: '/recentSaveIds/*' },
+        { path: '/retiredRouteIds/*' },
+      ],
+    },
+  },
+  {
+    id: 'collectionRoutes',
+    partitionKey: '/userId',
+    indexingPolicy: {
+      indexingMode: 'consistent',
+      automatic: true,
+      includedPaths: [{ path: '/*' }],
+      excludedPaths: [
+        { path: '/points/*' },
+        { path: '/outline/*' },
+        { path: '/profile/*' },
+        { path: '/checkpoints/*' },
+      ],
+    },
+  },
 ];
 
 // The client is built from these parts, so the endpoint checked is the one it connects to.

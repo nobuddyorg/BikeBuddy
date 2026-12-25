@@ -137,3 +137,54 @@ resource "azurerm_cosmosdb_sql_container" "plans" {
     prevent_destroy = true
   }
 }
+
+# Groups of tours, and multi-day trips.
+resource "azurerm_cosmosdb_sql_container" "collections" {
+  name                = "collections"
+  resource_group_name = azurerm_resource_group.main.name
+  account_name        = azurerm_cosmosdb_account.main.name
+  database_name       = azurerm_cosmosdb_sql_database.main.name
+  partition_key_paths = ["/userId"]
+
+  indexing_policy {
+    indexing_mode = "consistent"
+    included_path { path = "/*" }
+    # Never queried; indexing them would only raise the write RU.
+    excluded_path { path = "/days/*" }
+    excluded_path { path = "/stays/*" }
+    excluded_path { path = "/ideas/*" }
+    excluded_path { path = "/tourIds/*" }
+    excluded_path { path = "/highlights/*" }
+    excluded_path { path = "/texts/*" }
+    excluded_path { path = "/dismissedImages/*" }
+    excluded_path { path = "/recentSaveIds/*" }
+    excluded_path { path = "/retiredRouteIds/*" }
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# One calculated route per day of a trip: a changed name or note never rewrites its points.
+resource "azurerm_cosmosdb_sql_container" "collection_routes" {
+  name                = "collectionRoutes"
+  resource_group_name = azurerm_resource_group.main.name
+  account_name        = azurerm_cosmosdb_account.main.name
+  database_name       = azurerm_cosmosdb_sql_database.main.name
+  partition_key_paths = ["/userId"]
+
+  indexing_policy {
+    indexing_mode = "consistent"
+    included_path { path = "/*" }
+    # Never queried; indexing them would only raise the write RU.
+    excluded_path { path = "/points/*" }
+    excluded_path { path = "/outline/*" }
+    excluded_path { path = "/profile/*" }
+    excluded_path { path = "/checkpoints/*" }
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
