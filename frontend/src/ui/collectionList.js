@@ -72,6 +72,7 @@ async function loadPanel(collectionId) {
 /** Opens it from its row, from a tour that is in it, or from a link; an unknown one leaves the URL. */
 export async function openCollection(collectionId) {
   const { selectedTourId } = state;
+  state.awaitedScreen = { name: '' };
   // At once, or the tours would be drawn on the map meanwhile.
   state.openCollectionId = collectionId;
   await whenCollectionsListed();
@@ -81,7 +82,8 @@ export async function openCollection(collectionId) {
   // Signed out, or on to another collection.
   if (state.openCollectionId !== collectionId) return;
   // On to a tour or the planner, which are not to be closed again.
-  const hasMovedOn = state.planning || state.selectedTourId !== selectedTourId;
+  const isPlannerNext = state.planning || state.awaitedScreen.name === 'planner';
+  const hasMovedOn = isPlannerNext || state.selectedTourId !== selectedTourId;
   if (!isKnown || hasMovedOn) {
     leaveLink();
     return;
