@@ -39,7 +39,7 @@ import {
   saveState,
 } from './plannerSave.js';
 import { loadPlans } from './planData.js';
-import { keepDraft, keepDraftWhileAway, takeDraft } from './keptDraft.js';
+import { keepDraft, keepDraftIfHidden, keepDraftWhileAway, takeDraft } from './keptDraft.js';
 import { toast } from './toast.js';
 import {
   plannerSettings,
@@ -274,13 +274,12 @@ export function resumeKeptDraft() {
   const kept = takeDraft();
   if (!kept || isUnsaved()) return;
   takePlan(kept, kept.saved);
-  if (kept.closed) {
-    keepOnlyUnsaved();
-    return;
+  if (!kept.closed) {
+    if (state.planning) renderPlan();
+    else openPlanner();
+    showPoints([...stopPoints(), ...(route?.points ?? [])]);
   }
-  if (state.planning) renderPlan();
-  else openPlanner();
-  showPoints([...stopPoints(), ...(route?.points ?? [])]);
+  keepOnlyUnsaved();
 }
 
 function stopPlanning() {
@@ -299,9 +298,11 @@ function stopPlanning() {
 // Closed, a plan that is stored as it is makes way for a new one, and so do a name and settings
 // left without stops; any other plan stays for its rider to go on with.
 function keepOnlyUnsaved() {
-  if (state.planning) return;
-  if (!state.user || stops.length === 0 || (isSaved() && !isUnsaved())) dropPlan();
-  dom.planRouteButton.textContent = t(stops.length > 0 ? 'planner.resume' : 'planner.open');
+  if (!state.planning) {
+    if (!state.user || stops.length === 0 || (isSaved() && !isUnsaved())) dropPlan();
+    dom.planRouteButton.textContent = t(stops.length > 0 ? 'planner.resume' : 'planner.open');
+  }
+  keepDraftIfHidden(unsavedDraft);
 }
 
 // Back closes it through here too.

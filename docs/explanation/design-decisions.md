@@ -472,8 +472,9 @@ downloads as GPX and can be saved as a plan.
   language and a phone that dropped the tab in the background. So the plan waits in
   `sessionStorage` with its Entra account id: it is gone with the tab, taken out as
   soon as someone is signed in, before anything loads, and shown only to the same
-  rider. It is written when the page goes and while it is hidden, since a phone
-  gives no other sign before dropping it; back on screen it is removed again.
+  rider. It is written when the page goes and when it is hidden, since a phone
+  gives no other sign before dropping it, and again when a save, a finished ride
+  or the sign-in changes it while hidden; back on screen it is removed again.
   Therefore neither the logo's reload nor the language asks about unsaved changes;
   signing out does.
   A plan that is stored as it is, an empty one, and any plan after signing out or

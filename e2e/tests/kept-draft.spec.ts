@@ -3,6 +3,7 @@ import { expect, json, mockPlan, mockTour, staticTest } from '../fixtures/api-mo
 import { DEV_USER } from '../fixtures/api-responses';
 import type { PlanApi } from '../fixtures/plan-api';
 import { fakeEntra, type FakeEntra } from '../fixtures/fake-entra';
+import { acceptRide } from '../fixtures/ride-upload';
 import {
   gate,
   loseAnswersToChanges,
@@ -149,6 +150,54 @@ staticTest('a hidden page keeps its plan, as a phone may drop it', async ({ on, 
   await on(page).main.do.hidePage();
   expect(await keptPlan(page)).not.toBeNull();
 
+  await on(page).main.do.showPage();
+  expect(await keptPlan(page)).toBeNull();
+});
+
+staticTest('a plan saved behind a hidden page is no longer kept', async ({ on, page, planApi }) => {
+  const answer = gate();
+  await planRouteFromHere(page, on);
+  await page.route('**/api/v1/plans', async (route) => {
+    await answer.opened;
+    return route.fallback();
+  });
+  await on(page).planner.do.save();
+  await on(page).main.do.hidePage();
+  expect(await keptPlan(page)).not.toBeNull();
+
+  answer.open();
+
+  await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
+  expect(planApi.stored()).toHaveLength(2);
+  expect(await keptPlan(page)).toBeNull();
+});
+
+staticTest('a plan ridden behind a hidden page is no longer kept', async ({ on, page }) => {
+  const stored = gate();
+  const ride = mockTour({ id: '11111111-1111-4111-8111-111111111111', name: 'Alb by night' });
+  await acceptRide(page, { ride, before: stored.opened });
+  await on(page).plans.do.open(ALB.name);
+  await on(page).planner.do.setName(ride.name);
+  await on(page).planner.do.markAsRidden();
+  await on(page).main.do.hidePage();
+  expect(await keptPlan(page)).not.toBeNull();
+
+  stored.open();
+
+  await expect(on(page).planner()).toBeHidden();
+  expect(await keptPlan(page)).toBeNull();
+});
+
+staticTest('a plan back behind a hidden page is kept again', async ({ on, page }) => {
+  await planRouteFromHere(page, on);
+  await page.addInitScript(() =>
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }),
+  );
+
+  await page.reload();
+
+  await expect(on(page).planner.locators.stops).toHaveCount(2);
+  expect(await keptPlan(page)).not.toBeNull();
   await on(page).main.do.showPage();
   expect(await keptPlan(page)).toBeNull();
 });
