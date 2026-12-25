@@ -156,6 +156,19 @@ export async function uploadGpx(ride) {
 // While an upload runs the dialog can be opened for something else, so both kinds keep what they
 // were started with and leave a form alone that is no longer theirs.
 
+// An open tour keeps the map; closing it draws the new routes.
+async function showBatchTours() {
+  if (!state.selectedTourId) {
+    await loadTours();
+    return;
+  }
+  try {
+    await refreshTours();
+  } catch {
+    toast(t('toast.toursLoadError'), { type: 'error' });
+  }
+}
+
 // One list reload and one toast for the whole batch, and no detail panel.
 async function submitBatch() {
   const entries = batchEntries;
@@ -172,7 +185,7 @@ async function submitBatch() {
   if (entries === batchEntries) showBatchOutcome({ summary, stoppedBy });
   toast(t(summary.key, summary.params), { type: summary.type });
   if (summary.type === 'success') await onUploaded();
-  await loadTours();
+  await showBatchTours();
 }
 
 function showBatchOutcome({ summary, stoppedBy }) {
