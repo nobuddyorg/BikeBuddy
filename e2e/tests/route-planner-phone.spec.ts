@@ -73,6 +73,9 @@ staticTest('shows the map and the stops together', async ({ on, page }) => {
 
 for (const { screen, viewport } of [
   { screen: 'a phone', viewport: { width: 390, height: 844 } },
+  { screen: 'a phone held sideways', viewport: { width: 844, height: 390 } },
+  { screen: 'a small phone held sideways', viewport: { width: 740, height: 360 } },
+  { screen: 'a phone showing two apps', viewport: { width: 360, height: 402 } },
   { screen: 'a low desktop window', viewport: { width: 1366, height: 650 } },
 ]) {
   staticTest.describe(`on ${screen}`, () => {

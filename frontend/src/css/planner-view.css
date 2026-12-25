@@ -1,28 +1,10 @@
-/* What has to be seen while planning: the phone's map, its marks for the keyboard, and what the route search says. */
+/*
+ * What has to be seen while planning: the phone's map, its marks for the keyboard, and what the
+ * route search says. How much of it stays put depends on the window's height:
+ * under 280px (400 % zoom) nothing, from there on the notice, on a phone from 480px on also the map.
+ */
 
-/* The phone shows map and stops together. */
-@media (max-width: 768px) {
-  /* Keeps a focused control out from under the navbar. */
-  html:has(.app-layout.planning) {
-    scroll-padding-top: var(--navbar-height);
-  }
-
-  .app-layout.planning .map-container {
-    display: block;
-    flex: none;
-    order: -1;
-    height: 45vh;
-  }
-
-  .planner-panel {
-    width: 100%;
-    border-right: none;
-    overflow: visible;
-  }
-}
-
-/* A lower window (400 % zoom, a phone held sideways) has no room for anything that stays put. */
-@media (min-height: 401px) {
+@media (min-height: 280px) {
   /*
    * Both follow the settings, out of sight below the stops while a phone's map is tapped. Until
    * scrolled to they stand at the lower edge.
@@ -50,8 +32,34 @@
   }
 }
 
-/* There the page scrolls, not the panel: the map stays put while the stops scroll below it. */
-@media (max-width: 768px) and (min-height: 401px) {
+/* The phone shows map and stops together, and the page scrolls, not the panel. */
+@media (max-width: 768px) {
+  /* Keeps a focused control out from under the navbar. */
+  html:has(.app-layout.planning) {
+    scroll-padding-top: var(--navbar-height);
+  }
+
+  .app-layout.planning .map-container {
+    display: block;
+    flex: none;
+    order: -1;
+    height: 45vh;
+  }
+
+  .planner-panel {
+    width: 100%;
+    border-right: none;
+    overflow: visible;
+  }
+
+  .planner-busy:has(> :not(.hidden)),
+  .planner-group:has(> #planner-error:not(.hidden)) {
+    bottom: 0;
+  }
+}
+
+/* The map stays put while the stops scroll below it, with room for them above the notice. */
+@media (max-width: 768px) and (min-height: 480px) {
   html:has(.app-layout.planning) {
     scroll-padding-top: calc(var(--navbar-height) + 45vh);
   }
@@ -60,11 +68,6 @@
     position: sticky;
     top: var(--navbar-height);
     z-index: 1;
-  }
-
-  .planner-busy:has(> :not(.hidden)),
-  .planner-group:has(> #planner-error:not(.hidden)) {
-    bottom: 0;
   }
 }
 
