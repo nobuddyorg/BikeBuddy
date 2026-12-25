@@ -1,13 +1,16 @@
 // The menu of a ride in a collection, at its row or at its line on the map.
 import * as i18n from './i18n.js';
-import { hideElement, isHidden, showElement } from './dom.js';
 import * as dom from './collectionDom.js';
-import { placeMenu } from './placeMenu.js';
+import { createRowMenu } from './rowMenu.js';
 
-let open = { tourId: '', opener: undefined };
+const menu = createRowMenu({
+  menu: dom.collectionTourMenu,
+  elsewhere: () => dom.collectionTitle,
+});
 
-const isOpen = () => !isHidden(dom.collectionTourMenu);
-export const isTourMenuOpen = (tourId) => isOpen() && open.tourId === tourId;
+export const isTourMenuOpen = (tourId) => menu.about() === tourId;
+
+export const closeTourMenu = menu.close;
 
 /** Which moves are possible; the pressed one gives the focus on where it is not any more. */
 export function renderTourMenu({ index, count }) {
@@ -19,19 +22,9 @@ export function renderTourMenu({ index, count }) {
   if (activeElement === later && later.disabled) (earlier.disabled ? null : earlier)?.focus();
 }
 
-export function closeTourMenu() {
-  if (!isOpen()) return;
-  const hadFocus = dom.collectionTourMenu.contains(document.activeElement);
-  hideElement(dom.collectionTourMenu);
-  const opener = open.opener();
-  opener?.setAttribute('aria-expanded', 'false');
-  if (hadFocus) (opener ?? dom.collectionTitle).focus();
-  open = { tourId: '', opener: undefined };
-}
-
 /** Another device may have taken out the ride it is about. @param {string[]} tourIds those there are */
 export function closeTourMenuWithout(tourIds) {
-  if (!tourIds.includes(open.tourId)) closeTourMenu();
+  if (!tourIds.includes(menu.about())) closeTourMenu();
 }
 
 /**
@@ -40,25 +33,22 @@ export function closeTourMenuWithout(tourIds) {
  *   place: { index: number, count: number },
  *   anchor: { top: number, right: number, bottom: number },
  *   opener: () => HTMLElement | null,
- * }} choice `anchor` in the window; `opener` answers what gets the focus back, as a move draws the rows
- *   anew
+ * }} choice `anchor` and `opener` as in rowMenu.js
  */
 export function openTourMenu({ tour, place, anchor, opener }) {
-  closeTourMenu();
-  open = { tourId: tour.id, opener };
-  const menu = dom.collectionTourMenu;
-  menu.setAttribute('aria-label', i18n.t('collection.tourMenuAria', { name: tour.name }));
-  showElement(menu);
   renderTourMenu(place);
-  opener()?.setAttribute('aria-expanded', 'true');
-  placeMenu({ menu, anchor });
-  dom.openCollectionTourButton.focus({ preventScroll: true });
+  menu.open({
+    about: tour.id,
+    label: i18n.t('collection.tourMenuAria', { name: tour.name }),
+    anchor,
+    opener,
+  });
 }
 
 /** @param {{ [name: string]: (tourId: string) => void }} actions; after a move the menu stays open */
 export function setupTourMenu({ onOpen, onWrite, onShare, onEarlier, onLater, onRemove }) {
   const closing = (action) => () => {
-    const { tourId } = open;
+    const tourId = menu.about();
     closeTourMenu();
     action(tourId);
   };
@@ -66,25 +56,6 @@ export function setupTourMenu({ onOpen, onWrite, onShare, onEarlier, onLater, on
   dom.writeCollectionTourButton.addEventListener('click', closing(onWrite));
   dom.shareCollectionTourButton.addEventListener('click', closing(onShare));
   dom.removeCollectionTourButton.addEventListener('click', closing(onRemove));
-  dom.moveCollectionTourEarlierButton.addEventListener('click', () => onEarlier(open.tourId));
-  dom.moveCollectionTourLaterButton.addEventListener('click', () => onLater(open.tourId));
-
-  document.addEventListener('pointerdown', ({ target }) => {
-    // The button that opened it closes it itself, or its click would open it again.
-    if (!isOpen() || open.opener()?.contains(target)) return;
-    if (!dom.collectionTourMenu.contains(target)) closeTourMenu();
-  });
-  dom.collectionTourMenu.addEventListener('focusout', ({ relatedTarget }) => {
-    if (relatedTarget && !dom.collectionTourMenu.contains(relatedTarget)) closeTourMenu();
-  });
-  // Capture phase, as in popover.js: a dialog or the planner must not use the same Escape.
-  document.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key !== 'Escape' || !isOpen()) return;
-      event.preventDefault();
-      closeTourMenu();
-    },
-    { capture: true },
-  );
+  dom.moveCollectionTourEarlierButton.addEventListener('click', () => onEarlier(menu.about()));
+  dom.moveCollectionTourLaterButton.addEventListener('click', () => onLater(menu.about()));
 }

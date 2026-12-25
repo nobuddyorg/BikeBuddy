@@ -15,6 +15,11 @@ export const showAllCollectionsButton = byId('btn-show-all-collections');
 export const collectionsLoadError = byId('collections-load-error');
 export const retryCollectionsButton = byId('btn-retry-collections');
 
+// The groups of trips, and the ways to a new one; tripDom.js holds the rest
+export const tripList = byId('trip-list');
+export const pastTripList = byId('past-trip-list');
+export const newTripButton = byId('btn-new-trip');
+
 // Collection panel
 export const collectionPanel = byId('collection-panel');
 export const closeCollectionButton = byId('btn-close-collection');
@@ -66,6 +71,7 @@ export const collectionPickerStatus = byId('collection-picker-status');
 export const collectionPickerError = byId('collection-picker-error');
 export const collectionEditModal = byId('collection-edit-modal');
 export const closeCollectionEditButton = byId('btn-close-collection-edit');
+export const collectionEditTitle = byId('collection-edit-title');
 export const collectionEditForm = byId('collection-edit-form');
 export const collectionEditNameInput = byId('collection-edit-name');
 export const collectionEditDescriptionInput = byId('collection-edit-description');

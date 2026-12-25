@@ -20,8 +20,7 @@ import { removePlans } from './planRemoval.js';
 import { addPlan, changePlan, CONFLICT } from './planStoring.js';
 import { adoptName, currentName, followStops, renderSuggestion, showName } from './plannerName.js';
 import { deletePlan } from './plannerRequests.js';
-import { loadUpload } from './screens.js';
-import { uploadGpx } from './uploadModal.js';
+import { openUploadForPlan, uploadGpx } from './uploadModal.js';
 import { loadTours } from './sidebar.js';
 import { showTab } from './sidebarTabs.js';
 import { selectNewTour } from './tourPanel.js';
@@ -269,9 +268,8 @@ async function finishRiddenPlan(ridden) {
 
 const riddenPlan = () => ({ ...currentPlan(), id: saved.id, updatedAt: saved.updatedAt });
 
-async function uploadRide() {
+function uploadRide() {
   const plan = riddenPlan();
-  const { openUploadForPlan } = await loadUpload();
   openUploadForPlan({
     planId: plan.id,
     name: plan.name,

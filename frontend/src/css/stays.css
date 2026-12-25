@@ -1,0 +1,42 @@
+/* The dialogs of a night: where to sleep, the hotel and its booking. */
+
+.stay-dialog .btn,
+.stay-dialog input,
+.stay-dialog select {
+  min-height: 44px;
+}
+
+.stay-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.move-night-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.push-night {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.stay-alternatives {
+  margin-top: 20px;
+}
+
+.stay-alternative-list,
+.booking-found-list {
+  list-style: none;
+}
+
+.stay-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

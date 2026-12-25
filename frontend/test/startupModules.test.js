@@ -23,11 +23,15 @@ const LOADED_LATER = [
   'ui/admin.js',
   'ui/collectionPanel.js',
   'ui/collectionPicker.js',
+  'ui/newTrip.js',
   'ui/planner.js',
   'ui/plannerSave.js',
   'ui/profile.js',
   'ui/shareDialog.js',
   'ui/statsModal.js',
+  'ui/tripPanel.js',
+  'ui/tripRows.js',
+  'ui/tripStore.js',
   'ui/uploadModal.js',
 ];
 

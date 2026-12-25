@@ -231,6 +231,7 @@
 }
 
 .field input,
+.field select,
 .field textarea {
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
@@ -242,6 +243,7 @@
 }
 
 .field input:focus,
+.field select:focus,
 .field textarea:focus {
   outline: 2px solid var(--color-primary);
   outline-offset: -1px;

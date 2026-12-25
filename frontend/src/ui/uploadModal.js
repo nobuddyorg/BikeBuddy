@@ -275,9 +275,7 @@ async function submitUpload(event) {
   await selectNewTour(created.id);
 }
 
-export function setup() {
-  // No backdrop here: a stray click must not throw typed text away (#778).
-  closeUploadButton.addEventListener('click', closeUpload);
-  uploadForm.addEventListener('submit', submitUpload);
-  wireDropzone({ zone: gpxDropzone, input: gpxFileInput, onFiles: selectFiles });
-}
+// No backdrop here: a stray click must not throw typed text away (#778).
+closeUploadButton.addEventListener('click', closeUpload);
+uploadForm.addEventListener('submit', submitUpload);
+wireDropzone({ zone: gpxDropzone, input: gpxFileInput, onFiles: selectFiles });

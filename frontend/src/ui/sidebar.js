@@ -84,12 +84,12 @@ export async function refreshTours() {
 
 // Only the first load has a deep link; consuming it keeps a retry from reopening it.
 async function openDeepLink() {
-  const { tourId, collectionId } = consumeDeepLink();
+  const { tourId, collectionId, dayId } = consumeDeepLink();
   // Opened behind the planner, it would take the phone's map and the next Back step; after a tour
   // uploaded while the list loaded, that tour's place.
   const isPlannerNext = state.planning || state.awaitedScreen.name === 'planner';
   if (isPlannerNext || state.selectedTourId) return;
-  if (collectionId) await openCollection(collectionId);
+  if (collectionId) await openCollection(collectionId, { dayId });
   if (!tourId) return;
   if (state.tours.some((tour) => tour.id === tourId)) await selectTour(tourId);
   else syncUrl(); // an unknown or deleted tour leaves the URL

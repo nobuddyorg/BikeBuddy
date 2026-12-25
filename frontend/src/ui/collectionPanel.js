@@ -301,7 +301,6 @@ menu.setupTourMenu({
 setupCollectionMenu({ view, change, close: frame.close });
 dom.collectionTourList.addEventListener('click', pressRow);
 dom.closeCollectionButton.addEventListener('click', frame.close);
-dom.retryCollectionButton.addEventListener('click', load);
 dom.chooseHighlightsButton.addEventListener('click', chooseHighlights);
 dom.shareCollectionButton.addEventListener('click', () =>
   shareRides(view().rides, view().collection.name),

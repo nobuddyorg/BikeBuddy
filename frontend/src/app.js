@@ -41,7 +41,7 @@ import { setupCollections } from './ui/collectionList.js';
 import { shareTourButton } from './ui/collectionDom.js';
 import { escapePlanner, loadPlanner, setupPlannerEntry } from './ui/plannerEntry.js';
 import { loadProfile } from './ui/profileEntry.js';
-import { loadStats, loadUpload, openOnTap } from './ui/screens.js';
+import { lazily, openOnTap } from './ui/screens.js';
 import { debounce } from './lib/debounce.js';
 import {
   populateSortSelect,
@@ -118,6 +118,9 @@ function wireAccount() {
     openOnTap({ name: 'profile', load: loadProfile, open: ({ openProfile }) => openProfile() }),
   );
 }
+
+const loadStats = lazily(() => import('./ui/statsModal.js'));
+const loadUpload = lazily(() => import('./ui/uploadModal.js'));
 
 function wireStats() {
   dom.statsButton.addEventListener('click', () =>

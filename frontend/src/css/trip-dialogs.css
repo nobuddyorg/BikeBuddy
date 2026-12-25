@@ -1,0 +1,80 @@
+/* The dialogs that make a trip, change its settings and take it out again. */
+
+:is(
+    #trip-date-modal,
+    #trip-defaults-modal,
+    #trip-day-modal,
+    #trip-idea-modal,
+    #trip-plans-modal,
+    #trip-gpx-modal,
+    #trip-text-modal,
+    #trip-export-modal
+  )
+  :is(.btn, input, select) {
+  min-height: 44px;
+}
+
+.trip-choice-message {
+  margin-bottom: 12px;
+}
+
+.trip-choice-message:empty {
+  display: none;
+}
+
+.trip-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.trip-choice {
+  width: 100%;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.trip-search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trip-plan-list,
+.trip-check-list,
+.trip-notices {
+  list-style: none;
+}
+
+.trip-ways {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: none;
+}
+
+.trip-way {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.trip-way .planner-hint {
+  display: block;
+}
+
+.trip-text-step {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.trip-text-dialog form + form {
+  margin-top: 24px;
+}
+
+.trip-export-part + .trip-export-part {
+  margin-top: 24px;
+}

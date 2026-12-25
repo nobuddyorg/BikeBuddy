@@ -5,14 +5,14 @@ import { openLayers } from './router.js';
 import { state } from './state.js';
 
 /**
- * Answers a function that loads the module of a screen once and runs its `setup`; after a failure the
- * next call asks the network again.
+ * Answers a function that loads the module of a screen once and runs its `setup`, if it has one; after
+ * a failure the next call asks the network again.
  */
 export function lazily(importScreen) {
   let loading;
   const load = async () => {
     const screen = await importScreen();
-    screen.setup();
+    screen.setup?.();
     return screen;
   };
   return async () => {
@@ -55,6 +55,3 @@ export async function openOnTap({ name, load, open }) {
     if (state.awaitedScreen === awaited) state.awaitedScreen = { name: '' };
   }
 }
-
-export const loadStats = lazily(() => import('./statsModal.js'));
-export const loadUpload = lazily(() => import('./uploadModal.js'));

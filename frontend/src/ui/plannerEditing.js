@@ -16,15 +16,8 @@ import { isDoubleTap } from '../lib/gestures.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
-import { map, isMobileLayout } from './map.js';
-import {
-  drawStops,
-  insertionIndexAt,
-  showPoints,
-  showStopOnMap,
-  toStop,
-  zoomInAt,
-} from './plannerMap.js';
+import { map, isMobileLayout, positionOf } from './map.js';
+import { drawStops, insertionIndexAt, showPoints, showStopOnMap, zoomInAt } from './plannerMap.js';
 import { focusStop, renderStopRows, showStopPlaces } from './plannerStops.js';
 import {
   deselectStop,
@@ -206,7 +199,7 @@ function placeStop(stop, index = stops.length) {
   announceAddedStop(index);
 }
 
-const addStopAt = (position) => placeStop(toStop(position));
+const addStopAt = (position) => placeStop(positionOf(position));
 
 /** The first of the two taps was no stop: everything is again as it was before it. */
 function takeBack(tap) {
@@ -241,7 +234,7 @@ export function tapMap({ latlng, containerPoint: { x, y }, originalEvent }) {
 // On the route the stop goes between the two it lies between.
 function addTappedStop(latlng) {
   if (isFull() && !hasSelectedStop()) toast(t('planner.full'));
-  placeStop(toStop(latlng), insertionIndexAt(latlng, { stops, route: report.route() }));
+  placeStop(positionOf(latlng), insertionIndexAt(latlng, { stops, route: report.route() }));
 }
 
 function addMapCentre() {

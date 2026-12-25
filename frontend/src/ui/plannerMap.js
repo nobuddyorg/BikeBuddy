@@ -1,7 +1,7 @@
 import { insertionIndex } from '../lib/routeSection.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { map, whenCameraFree } from './map.js';
+import { map, positionOf, whenCameraFree } from './map.js';
 import { ALL_TOURS_PADDING_PX, fitToPoints } from './routes.js';
 
 const t = i18n.t;
@@ -43,14 +43,8 @@ function createStopMarker({ stop, index, label, selected, onMoved }) {
   marker.on('add', () => {
     marker.getElement().dataset.testid = 'planner-pin';
   });
-  marker.on('dragend', () => onMoved(index, toStop(marker.getLatLng())));
+  marker.on('dragend', () => onMoved(index, positionOf(marker.getLatLng())));
   return marker;
-}
-
-/** A map dragged across the date line gives longitudes past 180, which the API refuses. */
-export function toStop(position) {
-  const { lat, lng } = position.wrap();
-  return { lat, lon: lng };
 }
 
 /**

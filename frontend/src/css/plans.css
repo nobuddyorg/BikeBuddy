@@ -1,13 +1,23 @@
 /* The sidebar's two lists, planned and done, and the planned one. */
 
 /* Outlined: beside the filled fields below, a filled button would pass for one more. */
+.plan-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.plan-actions:has(> :not(.hidden)) {
+  margin: 12px 16px 0;
+}
+
 .btn.plan-route-btn {
+  flex: 1 1 auto;
+  min-height: 44px;
   background: var(--color-surface);
   border-color: var(--color-primary);
   color: var(--color-primary-text);
-  flex: none;
-  min-height: 44px;
-  margin: 12px 16px 0;
 }
 
 /* Without the controls between them, the button would touch the tabs. */

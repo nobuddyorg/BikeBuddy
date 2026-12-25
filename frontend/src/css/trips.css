@@ -1,0 +1,141 @@
+/* The groups of trips in both lists, and the frame of an open trip. It builds on the styles of a
+   collection; days are in trip-days.css, nights in stays.css, dialogs in trip-dialogs.css. */
+
+.trip-group-title {
+  padding: 12px 16px 4px;
+}
+
+.trip-show-all {
+  min-height: 44px;
+}
+
+/* An open trip, and the panel that makes a new one */
+
+.trip-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 0 16px;
+}
+
+.trip-head .detail-title {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.trip-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.trip-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Placed by script, as the panel scrolls (placeMenu.js). */
+.trip-menu,
+#trip-menu-list {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(300px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+/* Above the enlarged map (responsive.css). */
+.trip-menu {
+  z-index: 1060;
+}
+
+.trip-menu .sort-menu-option {
+  min-height: 44px;
+}
+
+.trip-dates {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.trip-date-btn {
+  min-height: 44px;
+  color: var(--color-primary-text);
+}
+
+.trip-figures {
+  flex: none;
+  min-height: 0;
+  padding: 4px 16px 0;
+}
+
+.trip-figures:empty,
+.trip-panel .collection-description:empty {
+  display: none;
+}
+
+.trip-route-status {
+  padding: 8px 16px 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.trip-route-status:empty {
+  display: none;
+}
+
+.trip-hints,
+.trip-more {
+  padding: 16px 16px 0;
+}
+
+.trip-panel .images-title {
+  margin: 0;
+}
+
+.trip-hint-list,
+.trip-idea-list,
+.trip-to-cancel-list {
+  list-style: none;
+}
+
+.trip-panel .collection-section-head {
+  margin-top: 0;
+}
+
+/* A new trip */
+
+.new-trip {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 16px 16px;
+}
+
+.new-trip-question {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.new-trip-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.new-trip .btn {
+  min-height: 44px;
+}

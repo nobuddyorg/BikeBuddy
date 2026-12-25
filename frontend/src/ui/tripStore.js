@@ -80,8 +80,8 @@ export function saving() {
   return { ...queue.status(), mergeKey };
 }
 
-/** Saves what waits, such as when the panel closes. */
-export const saveNow = () => openEntry()?.queue.flush();
+/** Saves what waits, as when the panel closes. @param {string} tripId */
+export const saveNow = (tripId) => holder.held(tripId)?.queue.flush();
 
 /**
  * The one way to change the open trip: saved by itself, taken back by `undo`.
