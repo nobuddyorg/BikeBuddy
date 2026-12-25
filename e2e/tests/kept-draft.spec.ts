@@ -19,6 +19,7 @@ import {
 // mid-planning, as signing in again leaves the page for Entra and loads it anew.
 
 const english = messagesIn('en');
+const TOKEN_URL = '**/oauth2/v2.0/token*';
 
 const ALB = mockPlan({ id: '33333333-3333-4333-8333-333333333333', name: 'Swabian Alb' });
 
@@ -220,6 +221,52 @@ staticTest('a plan goes with its account, even behind a hidden page', async ({ o
   await expect(on(page).main.locators.buttons.login).toBeVisible();
   await expect.poll(() => keptPlan(page)).toBeNull();
 });
+
+staticTest(
+  'a name still being looked up when the account goes leaves no trace',
+  async ({ on, page }) => {
+    const nameAnswer = gate();
+    const deletion = gate();
+    const token = gate();
+    let isTokenHeld = false;
+    await page.route(
+      '**/api/v1/places/lookup',
+      async (route) => {
+        await nameAnswer.opened;
+        return route.fallback();
+      },
+      { times: 1 },
+    );
+    await page.route('**/api/v1/account', async (route) => {
+      await deletion.opened;
+      return route.fulfill({ status: 204 });
+    });
+    const lookup = page.waitForRequest('**/api/v1/places/lookup');
+    await planRouteFromHere(page, on);
+    await lookup;
+    await on(page).main.do.openProfile();
+    const deletionSent = page.waitForRequest('**/api/v1/account');
+    await on(page).modal.profile.do.deleteAccount();
+    await deletionSent;
+    await page.route(TOKEN_URL, async (route) => {
+      isTokenHeld = true;
+      await token.opened;
+      return route.fallback();
+    });
+
+    // The name of the next stop is asked for once the first has come.
+    nameAnswer.open();
+    await expect.poll(() => isTokenHeld).toBe(true);
+    deletion.open();
+    await expect(on(page).main.locators.buttons.login).toBeVisible();
+    const answered = page.waitForResponse(TOKEN_URL);
+    token.open();
+    await answered;
+
+    await expect.poll(() => keptPlan(page)).toBeNull();
+    await expect(on(page).main.locators.alerts).toHaveCount(0);
+  },
+);
 
 staticTest.describe('with an answer that got lost before', () => {
   staticTest.use({
