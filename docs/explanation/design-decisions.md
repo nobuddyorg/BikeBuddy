@@ -15,10 +15,12 @@ The vendored files stay byte-identical to the npm packages pinned as exact
 `devDependencies` in `frontend/package.json` (`@azure/msal-browser`,
 `leaflet`), so Dependabot proposes their updates (#564). The `verify-vendor`
 hook (`scripts/quality/verify-vendor.mjs`) fails while `vendor/` differs from
-`node_modules`; after a bump, `node scripts/quality/verify-vendor.mjs --write`
+`node_modules`, their license texts included; after a bump, `node scripts/quality/verify-vendor.mjs --write`
 re-copies the files and rewrites the `.msal-source`/`.leaflet-source`
 provenance with their SHA-256. A bump PR therefore cannot merge with stale
-vendored code.
+vendored code. `frontend/src/third-party-notices.txt` lists everything other
+people made that the site ships, icons and font included, with its license; it is
+published with the site, since those licenses ask for their text in every copy.
 
 MSAL is on 5.x, and `.github/dependabot.yml` still ignores its major updates:
 each changed how the browser receives Entra's answer, and no CI job can sign in
@@ -605,7 +607,7 @@ downloads as GPX and can be saved as a plan.
   texts, the rough map area and the positions of stops, also without whose they
   are, and GitHub, for Pages and for the daily deletion job, which reads the
   account ID
-- retention, including Entra's 30-day recycle bin, the 7- and 14-day backups,
+- retention, including Entra's 30-day recycle bin, the 7-day database backups and the 14 to 28 days of deleted files,
   the 90 days of the technical logs, which can hold the account ID, and the two
   days or so a deletion stays queued. The 90 days are
   [Azure's default for the Application Insights tables](https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-configure#log-tables-with-90-day-default-retention);
@@ -655,7 +657,7 @@ app data — the bulk of personal data — is already gone).
 
 Deleted data stays in the backups for a bounded time and then expires on its
 own: Cosmos continuous backup can restore it for 7 days, and blob soft delete
-and previous versions keep it for 14 (#541). That window is what makes an
+and previous versions, one after the other, keep it for 14 to 28 (#541). That window is what makes an
 accidental or malicious delete recoverable; nothing outlives it.
 
 What the job accepts (`functions/scripts/lib/deletionJob.js`, unit-tested with
@@ -740,7 +742,8 @@ Runbook, from a machine with `az login` to the subscription:
 
 Infrastructure is OpenTofu with remote azurerm state, so local runs and CI share
 one source of truth. Globally-unique names carry a random suffix so the config
-applies cleanly in any subscription. The state-backend storage account is the one
+applies cleanly in any subscription; what a fork changes is in
+[Host your own copy](../how-to/host-your-own.md). The state-backend storage account is the one
 bootstrap prerequisite (it can't create itself).
 
 The Cosmos account is not zone-redundant: at this scale the cost target wins,
@@ -749,7 +752,8 @@ not redundancy, is the answer to losing data (#541): Cosmos runs continuous
 backup at the free 7-day tier (point-in-time restore into a new account), and
 the storage account keeps deleted blobs and containers for 14 days, with
 versioning so an overwrite is recoverable too; a lifecycle rule expires
-previous versions after the same 14 days. Neither protects against losing the
+previous versions 14 days after their upload, which starts their soft delete, so a
+deleted file is kept, and billed, for 14 to 28 days. Neither protects against losing the
 region, which LRS and a single-region Cosmos account accept for the cost
 target. The restore steps are in the
 [infrastructure guide](../how-to/infrastructure.md#restore-user-data).

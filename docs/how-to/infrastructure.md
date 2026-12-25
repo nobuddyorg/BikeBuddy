@@ -1,5 +1,8 @@
 # Infrastructure (OpenTofu)
 
+This page is about running the existing deployment. To set up one of your own from
+nothing, follow [Host your own copy](host-your-own.md).
+
 All Azure resources for BikeBuddy live in `infrastructure/`: the resource
 group, Cosmos DB (serverless), Storage, the Flex Consumption Functions app and
 a monthly budget alert. Production changes reach Azure one way only: merge to
@@ -135,12 +138,16 @@ keeps working.
 What stays recoverable, and for how long (#541; pinned by
 `infrastructure/tests/backup.tftest.hcl`):
 
-| Data                                    | Mechanism                                   | Window  |
-| --------------------------------------- | ------------------------------------------- | ------- |
-| Cosmos: all five containers             | Continuous backup, point-in-time restore    | 7 days  |
-| Blobs: GPX files, photos, thumbnails    | Soft delete, versioning (previous versions) | 14 days |
-| Blob containers                         | Container soft delete                       | 14 days |
-| OpenTofu state (`bikebuddy-tfstate-rg`) | Versioning, soft delete (`setup-state`)     | 30 days |
+| Data                                    | Mechanism                                | Window        |
+| --------------------------------------- | ---------------------------------------- | ------------- |
+| Cosmos: all five containers             | Continuous backup, point-in-time restore | 7 days        |
+| Blobs: GPX files, photos, thumbnails    | Versioning, then soft delete             | 14 to 28 days |
+| Blob containers                         | Container soft delete                    | 14 days       |
+| OpenTofu state (`bikebuddy-tfstate-rg`) | Versioning, soft delete (`setup-state`)  | 30 days       |
+
+Blobs have a range because the two run one after the other: a deleted file first
+becomes a previous version, which a rule removes 14 days after the **upload**, and
+is then soft-deleted for another 14 days ([cost report](../cost-report.md#deleted-files-are-billed-for-up-to-28-days)).
 
 Past the window the data is gone for good, which is also what bounds how long
 a deleted account's data lingers (design decisions, "Account deletion").

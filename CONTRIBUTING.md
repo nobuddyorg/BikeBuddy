@@ -6,8 +6,9 @@ BikeBuddy is a personal hobby project. I don't accept pull requests, issues or
 feature requests from outside the project; they are closed without review.
 
 Want to change something? **Fork it.** The [MIT License](LICENSE) lets you
-use, change and redistribute the code in your own fork, no need to ask. There
-is no support for forks.
+use, change and redistribute the code in your own fork, no need to ask. Want to
+run your own copy? [Host your own copy](docs/how-to/host-your-own.md) has every
+step. There is no support for forks.
 
 Found a security vulnerability? Report it privately as described in the
 [security policy](SECURITY.md).
