@@ -13,12 +13,12 @@
 | `SKIP_AUTH`                         | `"true"` skips JWT verification (local dev only)                              |
 | `ENTRA_OIDC_METADATA_URL`           | Test issuer's metadata URL; loopback only, refused inside Azure               |
 | `LOAD_PROFILING`                    | `"true"` logs per-request timings and RU for the load-test report             |
-| `UPLOAD_RATE_LIMIT_PER_HOUR`        | Uploads (100, #549) and collection saves (300) per rider and hour             |
-| `DOWNLOAD_RATE_LIMIT_PER_HOUR`      | Map loads, collection reads and exports; only local stacks set it             |
+| `UPLOAD_RATE_LIMIT_PER_HOUR`        | Uploads (100, #549), collection and trip saves (300) per rider and hour       |
+| `DOWNLOAD_RATE_LIMIT_PER_HOUR`      | Map loads, collection and trip reads, exports; only local stacks set it       |
 | `REQUEST_RATE_LIMIT_PER_HOUR`       | All requests of a rider per hour; only local stacks set it                    |
 | `ROUTING_URL`                       | Stand-in routing server for tests; loopback only, else startup fails          |
 | `ROUTING_CLIENT_ID`                 | Optional app name for the public routing server (`X-Client-Id`, `User-Agent`) |
-| `GEOCODING_URL`                     | Nominatim server for the place search; unset, the search is off               |
+| `GEOCODING_URL`                     | Nominatim server for places and hotels nearby; unset, both are off            |
 | `GEOCODING_USER_AGENT`              | Names this deployment to that server; unset, the search is off                |
 | `AzureWebJobsStorage`               | Functions host storage (`UseDevelopmentStorage=true` locally)                 |
 | `FUNCTIONS_WORKER_RUNTIME`          | `node`                                                                        |
@@ -37,9 +37,10 @@ The account-deletion job (`functions/scripts/process-deletions.js`) also reads
 does.
 
 Unset, `ROUTING_URL` means FOSSGIS's public Valhalla server, on a local stack
-too; the integration suite sets it to its own stub. Production leaves it unset
-and names itself in `ROUTING_CLIENT_ID` (`infrastructure/functions.tf`); a fork
-must put its own site there (design-decisions.md, "Route planner").
+too, for the planner and for the days of a trip; the integration suite sets it to
+its own stub. Production leaves it unset and names itself in `ROUTING_CLIENT_ID`
+(`infrastructure/functions.tf`); a fork must put its own site there
+(design-decisions.md, "Route planner").
 
 The `GEOCODING_*` settings work the other way round: only a deployment that sets
 both has a place search. They are in `infrastructure/functions.tf`, not

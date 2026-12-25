@@ -742,8 +742,9 @@ downloads as GPX and can be saved as a plan.
 - **A trip is one document** (`lib/tripSchema.js`): days, stops, hotels and ideas are
   read, changed and saved together, and 100,000 characters of text are the limit of
   all. How a trip is read, that is which days are ridden and from where to where, is
-  one rule in two places (`lib/trip.js` and `frontend/src/lib/tripDays.js`), which the
-  same examples test (`test/fixtures/trips.js`).
+  one rule in two places (`lib/trip.js` and `frontend/src/lib/tripDays.js`), which one
+  test holds together (`test/unit/tripContract.test.js`), as it does the limits and what
+  the API takes with what the app makes.
 - **Routes are stored apart**, one item for each different route of a trip
   (`collectionRoutes`), as tracks are apart from tours. The document stays small to
   save, and opening a trip reads the routes without their points: one point read and one
@@ -763,10 +764,35 @@ downloads as GPX and can be saved as a plan.
   route as soon as no day names it would lose what an undo needs a moment later. At the
   limit those no trip names go, but for the last hour's, which an unfinished import may
   still be about to name. The clean-up reads every trip of the rider, so for a
-  calculated day it runs only once the request has its turn at the routing server.
+  calculated day it runs only once the request has its turn at the routing server, and
+  each time it takes from the budget of the map, the other read of a whole account.
 - **A rider's own line is taken as it is.** The browser sends it once under an id the
   day then names; the first line stored under an id stays. Its time is an estimate from
   its length, and nothing asks the routing server about it.
+- **What a rider does to a trip is an operation** (`frontend/src/lib/tripOperations.js`),
+  as for collections, and waits in the same save queue. The functions that make one
+  (`tripChanges.js`, `tripBlocks.js`, `tripTurning.js`, `tripCopies.js`) answer the reason
+  where it is not possible, and never make a trip the API refuses. Undo puts the whole trip
+  back (`tripHistory.js`), so it is refused once another device's change has come in.
+- **Nights in a row at one place belong together**, be it a hotel or only a place on the
+  map: they get their hotel together, and a day that arrives moves with them. Days that
+  lead home do not, since each can be ridden in any order.
+- **Text is read by rules, not by an AI service** (`itineraryText.js`, `bookingText.js`):
+  no cost, no further company that sees a trip, the same answer each time. The app gives the
+  rider a question to put to an assistant of their own, whose answer has a layout it can
+  read. What is not understood is shown as such, a date that can be read in two ways is
+  asked about, and nothing is saved before the rider agrees.
+- **The places of an itinerary are chosen as a chain** (`placeChain.js`): of all hits for all
+  names, those that make the shortest ride. The first hit for "Munster, FR" is a village
+  more than 100 km from the one a ride through the Vosges means. A name whose hits lie more
+  than 30 km apart is marked for the rider to check.
+- **A GPX becomes days in two ways** (`tripImport.js`): as the line it is, or as up to nine
+  points of it that can be moved, with the roads between them calculated anew.
+- **A trip leaves as a file, a GPX or calendar entries**, all made in the browser. Times in
+  the calendar are local without a time zone, as a rider's day is. Each entry keeps its id
+  and the trip counts its exports (`calendarSequence`), so a calendar changes the entries it
+  has; what is no longer in the trip is written once more as cancelled, for which the device
+  remembers what it exported last.
 
 ### Picture to share
 

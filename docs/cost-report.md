@@ -101,9 +101,11 @@ Serverless bills per **Request Unit (RU)** consumed plus storage.
   | Read a stored day                       | about 20                              |
   | Clean up at 300 routes, before the next | up to 3,500, and 50 per deleted route |
 
-  Opening one shares the map's budget. Calculating a day is limited like a route
-  plan, so the clean-up, which only a rider at the limit causes, runs at most once
-  per calculated day.
+  Opening one shares the map's budget, and so does the clean-up, which only a rider at
+  the limit causes. Both cost less than a read of the map with a full account, so the
+  [worst case](#a-day-of-abuse) stays as it is. The rest is far below the 1,000 RU that
+  it reckons with for any other request. A route is deleted once for each time it was
+  stored.
 
 - 300 day routes are at most 31 MB per rider, 0.6 GB or about €0.14 a month for 20
   riders at the limit. A data export grows by the same 31 MB at most.
@@ -142,7 +144,9 @@ day, which stays inside the workspace's free monthly ingestion (0.1 × 31 = 3.1 
 Routes come from FOSSGIS's public Valhalla server and places from the
 OpenStreetMap Foundation's public Nominatim server, both free under a fair-use
 policy the API paces itself for (design decisions, "Route planner"). Nothing
-switches to a paid service if either is down.
+switches to a paid service if either is down. A new trip of 12 riding days asks for
+12 routes, a hotel moved for the day before and after it, and renaming, new dates,
+undo and a copy of the trip for none.
 
 ### Bandwidth (egress) — €0
 

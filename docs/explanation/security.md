@@ -103,6 +103,18 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   deletion and its job purge what is left. **What is left:** if the deletion of a
   route fails, it stays, readable for nobody but in the rider's own export, until the
   next clean-up at 300 routes, or the account's deletion.
+- What a rider pastes or opens for a trip (an itinerary, a booking confirmation, a
+  GPX, another rider's trip file) is read in the browser and sent nowhere; only the
+  place names go to the place search. Each reader takes a limited length and time
+  that grows with it, not faster. The GPX reader knows no document type and no
+  entity but XML's own five. A trip file must have exactly the shape the API takes
+  (`lib/tripShape.js`), every id in it is replaced, and the API checks the trip
+  again when it is saved. Links count only as `https:` without a user name or password.
+- A trip file for somebody else never holds a booking, and notes, prices, phone
+  numbers and links only if the rider wants them in. With the home hidden it holds
+  no start, no place and no line near it. **What is left:** a text that names the
+  home, such as the title of a day, is not looked through; without that choice the
+  home is in the file, as it is in the GPX of a day that starts there.
 - A picture to share leaves the app by the rider's own hand and may show where they
   live, so **Hide home** is on until they turn it off. It covers the start and end of
   _every_ tour of the rider, and without the points of all of them no picture is made.

@@ -204,6 +204,9 @@ place; the admin's load them through `loadAdmin`.
     collection, or a trip deleted meanwhile), `409 errors.collectionRouteLimit` (300
     routes, all in use) and `429 errors.collectionRateLimited`. See
     design-decisions.md, "Trips".
+  - The rules for changing, importing and exporting a trip are pure modules in
+    `frontend/src/lib/` (`trip*.js`, `day*.js`, `booking*.js`, `itinerary*.js`,
+    `calendarFile.js`). No screen uses them yet.
 - **Place lookup** (`POST /places/lookup`): the JSON body is
   `{ text, near?: { lat, lon }, language }` for a search, with 2 to 200
   characters of text and `near` preferring the area around it,
@@ -212,8 +215,9 @@ place; the admin's load them through `loadAdmin`.
   The answer is `{ places: [{ name, detail, kind?, lat, lon }] }`, at most five for a
   text, one for a position and twelve hotels, the nearest first. A hotel can have
   `phone`, `website`, `checkInFromMinute`, `checkInUntilMinute` and
-  `checkOutUntilMinute`, each only as a trip can store it. `kind` is `castle`, `mountain`, `pass` or `viewpoint`, only
-  for a text and only where one of them fits. Errors: `400 errors.placeInvalid`,
+  `checkOutUntilMinute`, each only as a trip can store it. `kind` is `castle`,
+  `mountain`, `pass` or `viewpoint`, only for a text and only where one of them
+  fits. Errors: `400 errors.placeInvalid`,
   `429 errors.placeRateLimited` with `Retry-After`, and
   `503 errors.placesUnavailable` with `Retry-After: 30`, also where the search
   is switched off. See design-decisions.md, "Place search".
@@ -251,8 +255,9 @@ place; the admin's load them through `loadAdmin`.
   the plan list and the index. The route of a trip's day is an item of its own in
   `collectionRoutes`, and its points come only with the day that is opened.
 - A rider can keep 300 day routes; when they are used up, those that no trip names
-  any more, and that are older than an hour, go first. Calculating one counts as a
-  route plan, a stored one only as a request, a rider's own line as a save.
+  any more, and that are older than an hour, go first, which counts as a read of the
+  map. Calculating one counts as a route plan, a stored one only as a request, a
+  rider's own line as a save.
 - Responses are projected, never the raw stored document: Cosmos system
   properties (`_rid`, `_self`, `_etag`, `_ts`) and `userId` stay server-side.
   `ExportData` returns every field of the caller's documents except those
