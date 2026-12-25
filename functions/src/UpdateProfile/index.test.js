@@ -1,7 +1,8 @@
 'use strict';
 
 const { updateProfile } = require('./index');
-const { fakeUsersContainer, cosmosError } = require('../../test/fakes/cosmosContainer');
+const { cosmosError } = require('../../test/fakes/cosmosContainer');
+const { riderStores, fullHouse, RIDERS_FULL } = require('../../test/fakes/riderStores');
 const { signedInAs, signedOut, fixedClock, NOW } = require('../../test/fakes/collaborators');
 const { jsonRequest } = require('../../test/fakes/jsonRequest');
 
@@ -14,13 +15,11 @@ function setUp({
   authenticate = signedInAs('u1', { userEmail: 'ada@example.com' }),
   queued = [],
 } = {}) {
-  const users = fakeUsersContainer(profiles);
-  const deletions = fakeUsersContainer(queued);
+  const { users, collaborators } = riderStores({ users: profiles, queued });
   const run = (readBody) =>
     updateProfile(jsonRequest(readBody), {
+      ...collaborators,
       authenticate,
-      usersContainer: () => users,
-      deletionsContainer: () => deletions,
       now: fixedClock,
     });
   const withBody = (body) => async () => body;
@@ -69,14 +68,17 @@ describe('PATCH /api/me', () => {
   });
 
   it('creates the profile when GET /api/me has not run yet', async () => {
-    const { users, run, withBody } = setUp({ profiles: [] });
+    const { users, run, withBody } = setUp({
+      profiles: [],
+      authenticate: signedInAs('u1', { userName: 'Ada', userEmail: 'ada@example.com' }),
+    });
 
     const response = await run(withBody({ language: 'fr' }));
 
     expect(response.status).toBe(200);
     expect(users.stored('u1', 'u1')).toMatchObject({
       id: 'u1',
-      name: null,
+      name: 'Ada',
       email: 'ada@example.com',
       language: 'fr',
       createdAt: NOW.toISOString(),
@@ -92,8 +94,42 @@ describe('PATCH /api/me', () => {
     expect(users.stored('u2', 'u2')).toEqual(expect.objectContaining(OTHER_USER));
     expect(users.calls.map(({ operation, id }) => [operation, id])).toEqual([
       ['read', 'u1'],
-      ['upsert', 'u1'],
+      ['patch', 'u1'],
     ]);
+  });
+
+  // The role is set by hand in the database, and a request can neither give, take nor read it.
+  it.each([
+    ['gives nobody the admin role', STORED, undefined],
+    ['leaves the admin role where it is', { ...STORED, role: 'admin' }, 'admin'],
+  ])('%s, whatever the body or the token says', async (_label, stored, role) => {
+    const { users, run, withBody } = setUp({
+      profiles: [stored],
+      authenticate: signedInAs('u1', { role: 'admin', roles: ['admin'] }),
+    });
+
+    const response = await run(withBody({ name: 'Ada', role: 'owner', isAdmin: true }));
+
+    expect(users.stored('u1', 'u1').role).toBe(role);
+    expect(users.calls.at(-1).operations).toEqual([{ op: 'set', path: '/name', value: 'Ada' }]);
+    expect(Object.keys(response.jsonBody)).not.toContain('role');
+  });
+
+  it('keeps a role taken away while the name is saved', async () => {
+    const { users, run, withBody } = setUp({ profiles: [{ ...STORED, role: 'admin' }] });
+    users.beforeNext('patch', () => users.seed(STORED));
+
+    await run(withBody({ name: 'Ada' }));
+
+    expect(users.stored('u1', 'u1')).toMatchObject({ name: 'Ada' });
+    expect(users.stored('u1', 'u1')).not.toHaveProperty('role');
+  });
+
+  it('answers 403 to a new rider while every place is taken, storing no profile', async () => {
+    const { users, run, withBody } = setUp({ profiles: fullHouse() });
+
+    expect(await run(withBody({ name: 'Ada' }))).toEqual(RIDERS_FULL);
+    expect(users.stored('u1', 'u1')).toBeUndefined();
   });
 
   it.each([
@@ -112,13 +148,13 @@ describe('PATCH /api/me', () => {
   });
 
   it('returns 400 for a body that is not JSON, writing nothing', async () => {
-    const { users, run } = setUp();
+    const { run, writes } = setUp();
 
     const response = await run(async () => undefined);
 
     expect(response.status).toBe(400);
     expect(response.jsonBody.error).toBe(INVALID);
-    expect(users.calls).toEqual([]);
+    expect(writes()).toEqual([]);
   });
 
   it('rethrows a body read failure that is not malformed JSON', async () => {

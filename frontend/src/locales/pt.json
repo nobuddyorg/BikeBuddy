@@ -291,6 +291,13 @@
   "errors.placesUnavailable": "A pesquisa de locais não está disponível neste momento. Em alternativa, toca no mapa.",
   "errors.busy": "O BikeBuddy está ocupado neste momento. Tenta novamente daqui a pouco.",
   "errors.unexpected": "Algo correu mal. Tenta novamente.",
+  "errors.requestRateLimited": "Foram muitos pedidos em pouco tempo. Espera um minuto e tenta novamente.",
+  "errors.ridersFull": "O BikeBuddy está cheio: todos os lugares estão ocupados.",
+  "errors.ridersPaused": "De momento, o BikeBuddy não aceita novas pessoas.",
+  "errors.notAdmin": "Esta página é só para quem gere o BikeBuddy.",
+  "errors.limitsInvalid": "Verifica os limites que introduziste.",
+  "errors.limitsChanged": "Os limites foram alterados entretanto. Recarrega a página e tenta novamente.",
+  "errors.riderNotFound": "Esta pessoa já não está aqui.",
   "errors.accountDeleted": "Esta conta está a ser eliminada. Já não pode ser usada.",
 
   "toast.toursLoadError": "Não foi possível carregar os teus percursos. Verifica a tua ligação e tenta novamente.",

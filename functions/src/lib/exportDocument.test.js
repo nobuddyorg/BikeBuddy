@@ -1,6 +1,6 @@
 'use strict';
 
-const { toExportDocument, toExportTour } = require('./exportDocument');
+const { toExportDocument, toExportProfile, toExportTour } = require('./exportDocument');
 
 describe('toExportDocument', () => {
   it('keeps every field of the stored document but the Cosmos system properties', () => {
@@ -24,6 +24,14 @@ describe('toExportDocument', () => {
       heatmapData: [[48.1, 11.5]],
       images: [{ id: 'i1', blobName: 'u1/t1/i1.jpg' }],
     });
+  });
+});
+
+describe('toExportProfile', () => {
+  it('keeps what the rider gave, and never reads the admin role out', () => {
+    const stored = { id: 'u1', name: 'Ada', language: 'de', role: 'admin', _etag: '"1"' };
+
+    expect(toExportProfile(stored)).toEqual({ id: 'u1', name: 'Ada', language: 'de' });
   });
 });
 

@@ -19,6 +19,10 @@ beforeAll(async () => {
   hurriedRider = harness.newUser();
 });
 
+afterAll(async () => {
+  await Promise.all([rider?.api.deleteAccount(), hurriedRider?.api.deleteAccount()]);
+});
+
 const lookUp = (body, { as = rider } = {}) =>
   as.api.sendJson('/places/lookup', { method: 'POST', body });
 

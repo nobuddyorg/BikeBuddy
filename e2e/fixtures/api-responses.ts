@@ -72,6 +72,8 @@ export const DEV_USER = {
   name: 'Local Dev',
   email: 'dev@localhost',
   createdAt: '2026-01-01T00:00:00.000Z',
+  isAdmin: false,
+  space: { usedBytes: 0, limitBytes: 5 * 1024 ** 3 },
 };
 
 const STATS_UNKNOWN: TourStats = {

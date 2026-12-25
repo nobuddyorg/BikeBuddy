@@ -11,6 +11,10 @@ beforeAll(async () => {
   rider = (await connectHarness()).newUser();
 });
 
+afterAll(async () => {
+  await rider?.api.deleteAccount();
+});
+
 const plan = (body) => rider.api.sendJson('/routes/plan', { method: 'POST', body });
 
 describe('POST /api/routes/plan', () => {

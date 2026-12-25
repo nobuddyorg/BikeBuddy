@@ -6,7 +6,12 @@ const { randomUUID } = require('node:crypto');
 const { exportData } = require('../../src/ExportData/index');
 const { getMapData } = require('../../src/GetMapData/index');
 const { uploadTour } = require('../../src/UploadTour/index');
+const { getTours } = require('../../src/GetTours/index');
+const { usersContainer, patchItem } = require('../../src/lib/db');
+const { withFailureResponse } = require('../../src/lib/failureResponse');
+const { isStoredAdmin } = require('../../src/lib/loadAdmin');
 const { createRateLimiter } = require('../../src/lib/rateLimit');
+const { createRequestGate } = require('../../src/lib/requestGate');
 const { fixedClock, signedInAs } = require('../fakes/collaborators');
 const { SAMPLE_GPX } = require('./api');
 const { connectHarness } = require('./harness');
@@ -60,6 +65,35 @@ it.each([
   expect((await load(randomUUID())).status).toBe(200);
 });
 
+it('answers 429 for any request over the general limit, but not to the admin', async () => {
+  await rider.api.readJson('/me');
+  const requestGate = createRequestGate({
+    requests: createRateLimiter({ capacity: 1, refillIntervalMs: 60_000 }),
+    roleChecks: createRateLimiter({ capacity: 2, refillIntervalMs: 60_000 }),
+    isAdmin: (userId) => isStoredAdmin(usersContainer(), userId),
+  });
+  // As authMiddleware does it once a token is verified.
+  const authenticate = async () => {
+    await requestGate.admit(rider.userId, fixedClock().getTime());
+    return { userId: rider.userId };
+  };
+  const list = () =>
+    withFailureResponse(() => getTours({ query: new URLSearchParams() }, { authenticate }))({}, {});
+  expect((await list()).status).toBe(200);
+
+  expect(await list()).toEqual({
+    status: 429,
+    headers: { 'Retry-After': '60' },
+    jsonBody: { error: 'errors.requestRateLimited' },
+  });
+  await patchItem(usersContainer(), {
+    id: rider.userId,
+    partitionKey: rider.userId,
+    operations: [{ op: 'set', path: '/role', value: 'admin' }],
+  });
+  expect((await list()).status).toBe(200);
+});
+
 it('answers 429 for an export while another one of the same rider runs', async () => {
   const responses = await Promise.all(
     Array.from({ length: 10 }, () => rider.api.request('/me/export')),
@@ -82,7 +116,7 @@ it('counts the bytes of a tour that was deleted again towards the upload allowan
       { query: new URLSearchParams(), headers: new Headers() },
       {
         authenticate: signedInAs(rider.userId),
-        byteLimiter,
+        byteLimiters: { full: byteLimiter, small: byteLimiter },
         parseFile: async () => ({
           filename: 'ride.gpx',
           mimeType: 'application/gpx+xml',

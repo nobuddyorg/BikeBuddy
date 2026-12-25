@@ -4,7 +4,8 @@ const sharp = require('sharp');
 const { uploadImage } = require('./index');
 const { UnreadableImageError } = require('../lib/decodeImage');
 const { createRateLimiter } = require('../lib/rateLimit');
-const { fakeToursContainer, cosmosError } = require('../../test/fakes/cosmosContainer');
+const { cosmosError } = require('../../test/fakes/cosmosContainer');
+const { MEBIBYTE, limitsItem, riderStores } = require('../../test/fakes/riderStores');
 const { fakeImagesContainer } = require('../../test/fakes/blobContainer');
 const {
   signedInAs,
@@ -42,25 +43,30 @@ const fileOf =
   });
 const clientError = (message) => Object.assign(new Error(message), { status: 400 });
 
+/** The same limiter whichever allowance the rider has. */
+const limitersWith = (byteLimiter) => ({ full: byteLimiter, small: byteLimiter });
+
 function setUp({
   documents = [TOUR, OTHER_USERS_TOUR],
+  users,
   authenticate = signedInAs('u1'),
   ...overrides
 } = {}) {
-  const tours = fakeToursContainer(documents);
+  const { tours, collaborators } = riderStores({ users, tours: documents });
   const images = fakeImagesContainer();
   const run = (tourId = TOUR_ID, options = {}) =>
     uploadImage(
       { params: { tourId } },
       {
         authenticate,
-        toursContainer: () => tours,
+        usersContainer: collaborators.usersContainer,
+        toursContainer: collaborators.toursContainer,
         imagesContainer: async () => images,
         parseFile: fileOf(JPEG),
         resize: async () => ({ full: FULL, thumbnail: THUMBNAIL }),
         readGps: async () => null,
         rateLimiter: { take: () => ({ allowed: true }) },
-        byteLimiter: { take: () => ({ allowed: true }) },
+        byteLimiters: limitersWith({ take: () => ({ allowed: true }) }),
         newId: idsInOrder(IMAGE_ID),
         now: fixedClock,
         ...overrides,
@@ -447,7 +453,7 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
         refillIntervalMs: 1000,
       });
       const { images, run, storedImages } = setUp({
-        byteLimiter,
+        byteLimiters: limitersWith(byteLimiter),
         newId: idsInOrder(IMAGE_ID, OTHER_TOUR_ID),
       });
       expect((await run()).status).toBe(201);
@@ -465,7 +471,10 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
 
     it('takes nothing off the allowance for a photo the storage limit refuses', async () => {
       const byteLimiter = { take: vi.fn(() => ({ allowed: true })) };
-      const { run } = setUp({ documents: [{ ...TOUR, gpxBytes: 5 * GIGABYTE }], byteLimiter });
+      const { run } = setUp({
+        documents: [{ ...TOUR, gpxBytes: 5 * GIGABYTE }],
+        byteLimiters: limitersWith(byteLimiter),
+      });
 
       expect((await run()).status).toBe(400);
       expect(byteLimiter.take).not.toHaveBeenCalled();
@@ -477,6 +486,25 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
         ...Array.from({ length: 999 }, (_, index) => ({ id: `t${index}`, userId: 'u1' })),
       ];
       const { run } = setUp({ documents });
+
+      expect((await run()).status).toBe(201);
+    });
+
+    it.each([
+      ['refuses a photo past the space limit of a rider', { id: 'u1' }, 400],
+      ['takes the same photo from the admin', { id: 'u1', role: 'admin' }, 201],
+    ])('%s', async (_label, user, status) => {
+      const { run } = setUp({
+        users: [user, limitsItem({ riderIds: ['u1'] })],
+        documents: [{ ...TOUR, gpxBytes: 250 * MEBIBYTE }],
+      });
+
+      expect((await run()).status).toBe(status);
+    });
+
+    // An account from before there were documents: its own tour is what makes it a rider.
+    it('takes a photo from a rider without a document', async () => {
+      const { run } = setUp({ users: [limitsItem({ riderIds: ['u1'] })] });
 
       expect((await run()).status).toBe(201);
     });

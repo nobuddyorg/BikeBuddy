@@ -7,7 +7,7 @@ const blobStorage = require('../lib/blobStorage');
 const system = require('../lib/system');
 const { gpxBlobName, imageBlobName } = require('../lib/blobNames');
 const { compressedResponse } = require('../lib/compression');
-const { toExportDocument, toExportTour } = require('../lib/exportDocument');
+const { toExportDocument, toExportProfile, toExportTour } = require('../lib/exportDocument');
 const { gpxDownloadDisposition } = require('../lib/tourResponse');
 const { ERROR_KEYS, unauthorized } = require('../lib/http');
 const { refuseOverRate, tooManyRequests } = require('../lib/rateLimit');
@@ -67,7 +67,7 @@ async function wholeAccount({
     jsonBody: {
       exportedAt: requestTime.toISOString(),
       linksExpireAt: blobStorage.sasExpiresOn(requestTime).toISOString(),
-      user: profile ? toExportDocument(profile) : null,
+      user: profile ? toExportProfile(profile) : null,
       tours: await Promise.all(tours.map((tour) => withSignedLinks(tour, signers))),
       plans: plans.map(toExportDocument),
     },

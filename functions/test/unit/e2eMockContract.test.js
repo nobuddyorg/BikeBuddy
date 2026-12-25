@@ -21,9 +21,9 @@ const { PlacesUnavailableError } = require('../../src/lib/nominatim');
 const {
   fakeToursContainer,
   fakeTracksContainer,
-  fakeUsersContainer,
   fakePlansContainer,
 } = require('../fakes/cosmosContainer');
+const { riderStores } = require('../fakes/riderStores');
 const { fakeImagesContainer, fakeGpxContainer } = require('../fakes/blobContainer');
 const { signedInAs, fixedClock } = require('../fakes/collaborators');
 const { jsonRequest } = require('../fakes/jsonRequest');
@@ -45,6 +45,12 @@ let createPlanApi;
 beforeAll(async () => {
   mocks = await import('../../../e2e/fixtures/api-responses.ts');
   ({ createPlanApi } = await import('../../../e2e/fixtures/plan-api.ts'));
+});
+
+// The dev user, who is a rider already.
+const asRider = () => ({
+  ...riderStores({ users: [mocks.DEV_USER] }).collaborators,
+  authenticate: signedInAs(USER_ID),
 });
 
 // What a static spec might hold: a track with a segment break, a pinned and an unpinned photo.
@@ -124,16 +130,7 @@ const mocked = (body, status = 200) => asSent({ status, jsonBody: body });
 
 describe('the static e2e mocks answer as the handlers do', () => {
   it('GET /api/v1/me', async () => {
-    const users = fakeUsersContainer([mocks.DEV_USER]);
-    const response = await getMe(
-      {},
-      {
-        authenticate: signedInAs(USER_ID),
-        usersContainer: () => users,
-        deletionsContainer: () => fakeUsersContainer(),
-        now: fixedClock,
-      },
-    );
+    const response = await getMe({}, { ...asRider(), now: fixedClock });
 
     expect(asSent(response)).toStrictEqual(mocked(mocks.DEV_USER));
   });
@@ -180,7 +177,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
       planRide(
         jsonRequest(async () => wish),
         {
-          authenticate: signedInAs(USER_ID),
+          ...asRider(),
           rateLimiter: { take: () => ({ allowed: true }) },
           routing: { findRoutes },
           now: fixedClock,
@@ -238,9 +235,8 @@ describe('the static e2e mocks answer as the handlers do', () => {
     function bothSides() {
       const container = fakePlansContainer(plans().map(stored));
       const shared = {
-        authenticate: signedInAs(USER_ID),
+        ...asRider(),
         plansContainer: () => container,
-        deletionsContainer: () => fakeUsersContainer(),
         rateLimiter: { take: () => ({ allowed: true }) },
         now: fixedClock,
       };
@@ -334,7 +330,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
       lookUpPlaces(
         jsonRequest(async () => lookup),
         {
-          authenticate: signedInAs(USER_ID),
+          ...asRider(),
           rateLimiter,
           places: { findPlaces },
           now: fixedClock,

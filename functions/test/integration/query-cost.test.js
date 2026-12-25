@@ -9,6 +9,7 @@ const { getTour } = require('../../src/GetTour/index');
 const { getPlans } = require('../../src/GetPlans/index');
 const { exportData } = require('../../src/ExportData/index');
 const { purgeAccountData } = require('../../src/lib/accountPurge');
+const { LIMITS_ID } = require('../../src/lib/riderLimits');
 const { createHeatmapCache } = require('../../src/lib/heatmapCache');
 const { fakeGpxContainer, fakeImagesContainer } = require('../fakes/blobContainer');
 const { signedInAs, fixedClock } = require('../fakes/collaborators');
@@ -187,6 +188,16 @@ describe('hot query guards', () => {
     await purgeAccountData({ ...handlerCollaborators, userId: purgedUser });
 
     expect(requests.filter((request) => request.operation === 'delete')).toHaveLength(10);
-    expectOnlyPartition(requests, purgedUser);
+    // The limits item is the one thing beside it: the rider's place in there is freed.
+    const [limits, own] = [
+      requests.filter(({ partitionKey }) => partitionKey === inPartition(LIMITS_ID)),
+      requests.filter(({ partitionKey }) => partitionKey !== inPartition(LIMITS_ID)),
+    ];
+    // Written only if the admin's page, which another spec opens, has listed this user meanwhile.
+    expect(limits[0].operation).toBe('read');
+    expect(['read', 'replace']).toEqual(
+      expect.arrayContaining(limits.map(({ operation }) => operation)),
+    );
+    expectOnlyPartition(own, purgedUser);
   });
 });

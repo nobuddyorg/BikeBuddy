@@ -4,7 +4,8 @@ const {
   currentTime,
   newId,
   uploadRateLimiter,
-  uploadByteLimiter,
+  uploadByteLimiters,
+  requestGate,
   routePlanRateLimiter,
   placeLookupRateLimiter,
   planSlots,
@@ -13,6 +14,8 @@ const {
   exportRateLimiter,
   exportSlots,
 } = require('./system');
+const db = require('./db');
+const { fakeUsersContainer } = require('../../test/fakes/cosmosContainer');
 
 describe('system', () => {
   it('reads the current time', () => {
@@ -35,14 +38,53 @@ describe('system', () => {
     expect(outcome).toEqual({ allowed: true });
   });
 
-  it('holds an allowance of 2 GB of uploads per rider for this instance', () => {
-    const rider = `rider-${newId()}`;
-    const nowMs = Date.now();
+  it.each([
+    ['2 GB', uploadByteLimiters.full, 2 * 1024 ** 3],
+    ['250 MB, for a rider under the space limit,', uploadByteLimiters.small, 250 * 1024 ** 2],
+  ])(
+    'holds an allowance of %s of uploads per rider for this instance',
+    (_label, limiter, atOnce) => {
+      const rider = `rider-${newId()}`;
+      const nowMs = Date.now();
 
-    expect(uploadByteLimiter.take(rider, { nowMs, cost: 2 * 1024 ** 3 })).toEqual({
-      allowed: true,
+      expect(limiter.take(rider, { nowMs, cost: atOnce })).toEqual({ allowed: true });
+      expect(limiter.take(rider, { nowMs }).allowed).toBe(false);
+    },
+  );
+
+  describe('the request limit', () => {
+    const ADMIN = { id: 'admin-of-this-test', role: 'admin' };
+
+    beforeEach(() => {
+      const users = fakeUsersContainer([ADMIN]);
+      vi.spyOn(db, 'usersContainer').mockReturnValue(users);
     });
-    expect(uploadByteLimiter.take(rider, { nowMs }).allowed).toBe(false);
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    async function outcomesOf(userId, { requests }) {
+      const nowMs = Date.now();
+      const admitted = Array.from({ length: requests }, () => requestGate.admit(userId, nowMs));
+      return (await Promise.allSettled(admitted)).map(({ status }) => status);
+    }
+
+    it('is 600 requests at once, then one every 3 seconds', async () => {
+      const rider = `rider-${newId()}`;
+
+      const outcomes = await outcomesOf(rider, { requests: 600 });
+
+      expect(new Set(outcomes)).toEqual(new Set(['fulfilled']));
+      await expect(requestGate.admit(rider, Date.now())).rejects.toMatchObject({
+        retryAfterSeconds: 3,
+      });
+    });
+
+    it('is not for the admin, by the role in the stored document', async () => {
+      const outcomes = await outcomesOf(ADMIN.id, { requests: 700 });
+
+      expect(new Set(outcomes)).toEqual(new Set(['fulfilled']));
+    });
   });
 
   it.each([

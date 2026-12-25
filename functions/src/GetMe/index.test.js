@@ -1,7 +1,14 @@
 'use strict';
 
 const { getMe } = require('./index');
-const { fakeUsersContainer, cosmosError } = require('../../test/fakes/cosmosContainer');
+const { cosmosError } = require('../../test/fakes/cosmosContainer');
+const {
+  MEBIBYTE,
+  limitsItem,
+  riderStores,
+  fullHouse,
+  RIDERS_FULL,
+} = require('../../test/fakes/riderStores');
 const { signedInAs, signedOut, fixedClock, NOW } = require('../../test/fakes/collaborators');
 
 const CLAIMS = { userName: 'Ada', userEmail: 'ada@example.com' };
@@ -11,22 +18,28 @@ const STORED = {
   email: 'ada@example.com',
   createdAt: '2026-01-01T00:00:00.000Z',
 };
+const LIMITS = limitsItem({ riderIds: ['u1', 'u2'] });
+const SPACE = { usedBytes: 0, limitBytes: 250 * MEBIBYTE };
 const OTHER_USER = { id: 'u2', name: 'Grace', email: 'grace@example.com', createdAt: 'x' };
 
 function setUp({
   profiles = [STORED, OTHER_USER],
+  limits = LIMITS,
+  documents = [],
   authenticate = signedInAs('u1', CLAIMS),
   queued = [],
 } = {}) {
-  const users = fakeUsersContainer(profiles);
-  const deletions = fakeUsersContainer(queued);
+  const { users, collaborators } = riderStores({
+    users: [...profiles, limits],
+    tours: documents,
+    queued,
+  });
   const run = () =>
     getMe(
       {},
       {
+        ...collaborators,
         authenticate,
-        usersContainer: () => users,
-        deletionsContainer: () => deletions,
         now: fixedClock,
       },
     );
@@ -41,7 +54,12 @@ describe('GET /api/me', () => {
     const response = await run();
 
     expect(response.status).toBe(200);
-    expect(response.jsonBody).toStrictEqual({ ...STORED, language: undefined });
+    expect(response.jsonBody).toStrictEqual({
+      ...STORED,
+      language: undefined,
+      isAdmin: false,
+      space: SPACE,
+    });
     expect(writes()).toEqual([]);
   });
 
@@ -57,7 +75,10 @@ describe('GET /api/me', () => {
     const response = await run();
 
     expect(response.jsonBody.name).toBe('Grace');
-    expect(users.calls).toEqual([{ operation: 'read', id: 'u2', partitionKey: 'u2' }]);
+    expect(users.calls).toEqual([
+      { operation: 'read', id: 'u2', partitionKey: 'u2' },
+      { operation: 'read', id: LIMITS.id, partitionKey: LIMITS.id },
+    ]);
   });
 
   it('creates the profile from the token on first sign-in', async () => {
@@ -180,6 +201,71 @@ describe('GET /api/me', () => {
     users.failOn('create', { error: cosmosError(503, 'Service unavailable') });
 
     await expect(run()).rejects.toThrow('Service unavailable');
+  });
+
+  it('answers 403 to a new rider while every place is taken, creating no profile', async () => {
+    const [limits] = fullHouse();
+    const { users, run, writes } = setUp({ profiles: [], limits });
+
+    expect(await run()).toEqual(RIDERS_FULL);
+    expect(users.stored('u1', 'u1')).toBeUndefined();
+    expect(writes()).toEqual([]);
+  });
+
+  describe('the space', () => {
+    it('counts the GPX files and photos of the caller alone', async () => {
+      const { run } = setUp({
+        documents: [
+          { id: 't1', userId: 'u1', gpxBytes: 100, images: [{ id: 'i1', bytes: 20 }] },
+          { id: 't2', userId: 'u2', gpxBytes: 5000 },
+        ],
+      });
+
+      expect((await run()).jsonBody.space).toEqual({ ...SPACE, usedBytes: 120 });
+    });
+
+    it('is no reason to fail while the limits cannot be read', async () => {
+      const { run } = setUp({ limits: { ...LIMITS, riders: 'gone' } });
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        const response = await run();
+
+        expect(response.status).toBe(200);
+        expect(response.jsonBody.space.limitBytes).toBe(5 * 1024 ** 3);
+      } finally {
+        logged.mockRestore();
+      }
+    });
+  });
+
+  describe('the admin', () => {
+    const ADMIN = { ...STORED, role: 'admin' };
+    const UNSEEN = { ...LIMITS, adminSeen: false };
+    const adminSeen = (users) => users.stored(LIMITS.id, LIMITS.id).adminSeen;
+
+    it('is told so, keeps the full space and brings the space limit into force', async () => {
+      const { users, run } = setUp({ profiles: [ADMIN], limits: UNSEEN });
+
+      const { jsonBody } = await run();
+
+      expect(jsonBody).toMatchObject({
+        isAdmin: true,
+        space: { usedBytes: 0, limitBytes: 5 * 1024 ** 3 },
+      });
+      expect(Object.keys(jsonBody)).not.toContain('role');
+      expect(adminSeen(users)).toBe(true);
+    });
+
+    it('is nobody a token claims to be', async () => {
+      const { users, run } = setUp({
+        limits: UNSEEN,
+        authenticate: signedInAs('u1', { ...CLAIMS, role: 'admin', roles: ['admin'] }),
+      });
+
+      expect((await run()).jsonBody.isAdmin).toBe(false);
+      expect(users.stored('u1', 'u1')).not.toHaveProperty('role');
+      expect(adminSeen(users)).toBe(false);
+    });
   });
 
   it('returns 401 without reading or writing when the caller is not signed in', async () => {

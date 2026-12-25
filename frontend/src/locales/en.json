@@ -291,6 +291,13 @@
   "errors.placesUnavailable": "Place search is not available right now. Tap the map instead.",
   "errors.busy": "BikeBuddy is busy right now. Please try again in a moment.",
   "errors.unexpected": "Something went wrong. Please try again.",
+  "errors.requestRateLimited": "That was a lot of requests in a short time. Please wait a minute and try again.",
+  "errors.ridersFull": "BikeBuddy is full: every place for riders is taken.",
+  "errors.ridersPaused": "BikeBuddy isn't taking new riders at the moment.",
+  "errors.notAdmin": "This page is only for the person who runs BikeBuddy.",
+  "errors.limitsInvalid": "Please check the limits you entered.",
+  "errors.limitsChanged": "The limits were changed in the meantime. Please reload and try again.",
+  "errors.riderNotFound": "This rider is no longer here.",
   "errors.accountDeleted": "This account is being deleted. It can't be used any more.",
 
   "toast.toursLoadError": "Couldn’t load your tours. Check your connection and try again.",

@@ -291,6 +291,13 @@
   "errors.placesUnavailable": "Die Ortssuche ist gerade nicht verfügbar. Tippe stattdessen auf die Karte.",
   "errors.busy": "BikeBuddy ist gerade ausgelastet. Bitte versuche es gleich noch einmal.",
   "errors.unexpected": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+  "errors.requestRateLimited": "Das waren sehr viele Anfragen in kurzer Zeit. Bitte warte eine Minute und versuche es dann erneut.",
+  "errors.ridersFull": "BikeBuddy ist voll: Alle Plätze sind vergeben.",
+  "errors.ridersPaused": "BikeBuddy nimmt gerade niemanden neu auf.",
+  "errors.notAdmin": "Diese Seite ist nur für die Person, die BikeBuddy betreibt.",
+  "errors.limitsInvalid": "Bitte prüfe die eingegebenen Grenzwerte.",
+  "errors.limitsChanged": "Die Grenzwerte wurden inzwischen geändert. Bitte lade neu und versuche es noch einmal.",
+  "errors.riderNotFound": "Diese Person ist nicht mehr dabei.",
   "errors.accountDeleted": "Dieses Konto wird gerade gelöscht und kann nicht mehr verwendet werden.",
 
   "toast.toursLoadError": "Deine Touren konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",

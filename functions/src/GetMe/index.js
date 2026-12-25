@@ -3,25 +3,16 @@
 const { apiRoute } = require('../lib/functionsApp');
 const authMiddleware = require('../middleware/authMiddleware');
 const db = require('../lib/db');
-const { refusePendingDeletion } = require('../lib/pendingDeletion');
+const { loadRider } = require('../lib/admittedRider');
+const { loadAllowance, noteAdminSeen } = require('../lib/riderAllowance');
 const system = require('../lib/system');
-const { unauthorized } = require('../lib/http');
 const {
   profileFromClaims,
   missingProfileFields,
-  newUserDocument,
+  isAdmin,
   toUserResponse,
 } = require('../lib/userProfile');
-
-// Concurrent first requests race to create the profile; both end with the winner's.
-async function readOrCreateProfile({ container, userId, claims, now }) {
-  const stored = await db.readItem(container, { id: userId, partitionKey: userId });
-  if (stored) return stored;
-  return db.createItemOrReadExisting(container, {
-    document: newUserDocument({ userId, profile: claims, createdAt: now() }),
-    partitionKey: userId,
-  });
-}
+const { readUsage } = require('../lib/userQuota');
 
 // Fills empty fields only if unchanged since read: a name chosen meanwhile wins.
 async function backfillProfile({ container, userId, stored, claims }) {
@@ -39,6 +30,14 @@ async function backfillProfile({ container, userId, stored, claims }) {
   }
 }
 
+async function readSpace({ userId, profile, usersContainer, toursContainer, now }) {
+  const [{ storedBytes }, { limitBytes }] = await Promise.all([
+    readUsage({ userId, toursContainer }),
+    loadAllowance({ userId, profile, usersContainer, now }),
+  ]);
+  return { usedBytes: storedBytes, limitBytes };
+}
+
 // Token claims only fill empty fields: a name or email the user chose is never overwritten.
 async function getMe(
   request,
@@ -46,21 +45,31 @@ async function getMe(
     authenticate = authMiddleware.authenticate,
     deletionsContainer = db.deletionsContainer,
     usersContainer = db.usersContainer,
+    toursContainer = db.toursContainer,
     now = system.currentTime,
   } = {},
 ) {
-  const user = await authenticate(request);
-  if (!user) return unauthorized();
-  const refused = await refusePendingDeletion(user, deletionsContainer);
-  if (refused) return refused;
+  const guard = await loadRider(request, {
+    authenticate,
+    deletionsContainer,
+    usersContainer,
+    toursContainer,
+    now,
+  });
+  if (guard.response) return guard.response;
 
-  const { userId } = user;
-  const container = usersContainer();
-  const claims = profileFromClaims(user);
-  const stored = await readOrCreateProfile({ container, userId, claims, now });
-  const profile = await backfillProfile({ container, userId, stored, claims });
+  const { userId } = guard.user;
+  const profile = await backfillProfile({
+    container: usersContainer(),
+    userId,
+    stored: guard.profile,
+    claims: profileFromClaims(guard.user),
+  });
+  const admin = isAdmin(profile);
+  if (admin) await noteAdminSeen({ usersContainer, now });
+  const space = await readSpace({ userId, profile, usersContainer, toursContainer, now });
 
-  return { status: 200, jsonBody: toUserResponse(profile) };
+  return { status: 200, jsonBody: { ...toUserResponse(profile), isAdmin: admin, space } };
 }
 
 apiRoute('GetMe', {

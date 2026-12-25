@@ -5,7 +5,7 @@ const authMiddleware = require('../middleware/authMiddleware');
 const db = require('../lib/db');
 const system = require('../lib/system');
 const { readJsonBody } = require('../lib/jsonBody');
-const { refusePendingDeletion } = require('../lib/pendingDeletion');
+const { loadRider } = require('../lib/admittedRider');
 const { refuseOverRate } = require('../lib/rateLimit');
 const {
   MAX_PLANS_PER_USER,
@@ -13,7 +13,7 @@ const {
   newPlanDocument,
   toPlanSummaryResponse,
 } = require('../lib/plan');
-const { ERROR_KEYS, unauthorized, error } = require('../lib/http');
+const { ERROR_KEYS, error } = require('../lib/http');
 
 const OWN_IDS_QUERY = 'SELECT c.id FROM c WHERE c.userId = @userId';
 
@@ -43,16 +43,22 @@ async function createPlan(
   {
     authenticate = authMiddleware.authenticate,
     deletionsContainer = db.deletionsContainer,
+    usersContainer = db.usersContainer,
+    toursContainer = db.toursContainer,
     plansContainer = db.plansContainer,
     rateLimiter = system.uploadRateLimiter,
     now = system.currentTime,
   } = {},
 ) {
-  const user = await authenticate(request);
-  if (!user) return unauthorized();
-  const refused = await refusePendingDeletion(user, deletionsContainer);
-  if (refused) return refused;
-  const { userId } = user;
+  const guard = await loadRider(request, {
+    authenticate,
+    deletionsContainer,
+    usersContainer,
+    toursContainer,
+    now,
+  });
+  if (guard.response) return guard.response;
+  const { userId } = guard.user;
   const throttled = refuseOverRate(rateLimiter, { userId, now: now() });
   if (throttled) return throttled;
 

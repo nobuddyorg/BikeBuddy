@@ -4,6 +4,7 @@ const { lookUpPlaces } = require('./index');
 const { createRateLimiter } = require('../lib/rateLimit');
 const { createRiderSlots } = require('../lib/riderSlots');
 const { PlacesUnavailableError } = require('../lib/nominatim');
+const { riderStores, fullHouse, RIDERS_FULL } = require('../../test/fakes/riderStores');
 const { signedInAs, signedOut, fixedClock } = require('../../test/fakes/collaborators');
 const { jsonRequest } = require('../../test/fakes/jsonRequest');
 
@@ -15,14 +16,18 @@ const limiterOf = (capacity) => createRateLimiter({ capacity, refillIntervalMs: 
 
 function setUp({
   authenticate = signedInAs('u1'),
+  users,
+  queued,
   rateLimiter = limiterOf(10),
   answer = async () => [PLACE],
 } = {}) {
   const findPlaces = vi.fn(answer);
   const warn = vi.fn();
+  const { collaborators } = riderStores({ users, queued });
   const lookupSlots = createRiderSlots(2);
   const run = (readBody, { as = authenticate } = {}) =>
     lookUpPlaces(jsonRequest(readBody), {
+      ...collaborators,
       authenticate: as,
       rateLimiter,
       lookupSlots,
@@ -72,6 +77,24 @@ describe('POST /api/places/lookup', () => {
 
     expect(response).toEqual({ status: 401, jsonBody: { error: 'errors.unauthorized' } });
     expect(readBody).not.toHaveBeenCalled();
+    expect(findPlaces).not.toHaveBeenCalled();
+  });
+
+  // The place in the sign-in screen alone would leave the outside service open to anybody.
+  it('answers 403 to a new rider while every place is taken, asking nobody', async () => {
+    const { findPlaces, run, withBody } = setUp({ users: fullHouse() });
+
+    expect(await run(withBody(SEARCH))).toEqual(RIDERS_FULL);
+    expect(findPlaces).not.toHaveBeenCalled();
+  });
+
+  it('answers 410 while the deletion of the account is queued', async () => {
+    const { findPlaces, run, withBody } = setUp({
+      authenticate: signedInAs('u1', { userOid: 'oid-1' }),
+      queued: [{ id: 'oid-1', userId: 'u1' }],
+    });
+
+    expect((await run(withBody(SEARCH))).status).toBe(410);
     expect(findPlaces).not.toHaveBeenCalled();
   });
 
