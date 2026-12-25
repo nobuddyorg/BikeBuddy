@@ -14,6 +14,7 @@ const LIBRARIES = [
     files: [
       ['lib/msal-browser.min.js', 'msal-browser.min.js'],
       ['lib/redirect-bridge/msal-redirect-bridge.min.js', 'msal-redirect-bridge.min.js'],
+      ['LICENSE', 'msal-LICENSE.txt'],
     ],
   },
   {
@@ -22,6 +23,7 @@ const LIBRARIES = [
     files: [
       ['dist/leaflet.js', 'leaflet/leaflet.js'],
       ['dist/leaflet.css', 'leaflet/leaflet.css'],
+      ['LICENSE', 'leaflet/LICENSE.txt'],
       ...['layers', 'layers-2x', 'marker-icon', 'marker-icon-2x', 'marker-shadow'].map((image) => [
         `dist/images/${image}.png`,
         `leaflet/images/${image}.png`,

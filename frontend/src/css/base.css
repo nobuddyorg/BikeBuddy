@@ -465,8 +465,9 @@ body.privacy-page.i18n-loading .privacy {
   color: var(--color-primary-text);
 }
 
-/* Its links in the app: the header, the sign-in prompt, the help and the profile. */
+/* Its links in the app, and the planner's to OpenStreetMap. */
 .auth-privacy a,
+.planner-hint a,
 .help-privacy a,
 .profile-privacy-link {
   color: var(--color-primary-text);

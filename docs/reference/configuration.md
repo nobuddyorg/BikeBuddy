@@ -102,8 +102,8 @@ from `config.js.example`.
   `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET` (account-deletion
   job).
 - **`ci` environment secrets:** `CODECOV_TOKEN`, `STRYKER_DASHBOARD_API_KEY`.
-- **Variables** (public, optional — unset = no-auth): `ENTRA_SUBDOMAIN`,
-  `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`.
+- **Variables** (public, required: the deploy fails while one is empty):
+  `ENTRA_SUBDOMAIN`, `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`.
 
 ## Infrastructure variables (`infrastructure/variables.tf`)
 
@@ -111,4 +111,6 @@ from `config.js.example`.
 `budget_contact_email` (required, no default; `deploy.yml` and `destroy.yml`
 pass the `BUDGET_CONTACT_EMAIL` repository secret as `TF_VAR_budget_contact_email`,
 and a locally run `tofu plan` needs the same environment variable),
-`budget_start_date`.
+`budget_start_date` (must lie in the month the budget is created in, and never
+changes afterwards). What a fork has to change in the code itself is in
+[Host your own copy](../how-to/host-your-own.md#4-put-your-names-into-your-copy).
