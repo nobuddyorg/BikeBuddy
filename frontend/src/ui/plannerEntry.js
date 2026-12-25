@@ -55,7 +55,11 @@ export function discardPlan() {
 }
 
 /** Asks first if there are changes to lose. @returns {Promise<boolean>} */
-export const mayDropPlan = async () => (planner ? planner.mayDropPlan() : true);
+export async function mayDropPlan() {
+  // One that is kept but not on screen yet would go without the question.
+  if (!planner) await resumeKeptDraft();
+  return planner ? planner.mayDropPlan() : true;
+}
 
 /** The stored plan is going away. @param {string} planId */
 export const detachPlan = (planId) => planner?.detachPlan(planId);

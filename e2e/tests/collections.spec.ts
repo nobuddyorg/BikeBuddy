@@ -230,6 +230,18 @@ staticTest.describe('an account with a collection', () => {
     await expect(on(page).collections()).toBeHidden();
   });
 
+  staticTest('is listed alone where the API names other kinds too', async ({ on, page }) => {
+    await page.route('**/api/v1/collections', async (route) => {
+      const { id, name, tourIds } = ALPS;
+      const summary = { id, name, tourIds, tourCount: tourIds.length, kind: 'collection' };
+      const trip = { ...summary, id: '99999999-9999-4999-8999-999999999999', name: 'Two weeks' };
+      return json(route, { body: { collections: [summary, { ...trip, kind: 'trip' }] } });
+    });
+    await page.goto('/');
+
+    await expect(on(page).collections.locators.rows).toHaveText([/Vosges and back/]);
+  });
+
   staticTest('is found by its name', async ({ on, page }) => {
     await page.goto('/');
     const { collections, list } = on(page);
