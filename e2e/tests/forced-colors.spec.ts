@@ -23,7 +23,8 @@ staticTest('a focused field and drop area look focused', async ({ on, page }) =>
   await expect(description).toBeFocused();
   expect(largestChange(idleDescription, await across(description))).toBeGreaterThan(0.5);
 
-  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
   await expect(dropzone).toBeFocused();
   expect(largestChange(idleDropzone, await across(dropzone))).toBeGreaterThan(0.5);
 });

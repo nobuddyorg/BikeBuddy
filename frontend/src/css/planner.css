@@ -49,6 +49,14 @@
   padding: 0;
 }
 
+/* The name of a saved plan, in full in its field and its tooltip. */
+.planner-head .detail-title:not([title='']) {
+  flex-basis: 7em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The focus goes there to keep the keyboard closed; a finger needs no frame around a heading. */
 @media (pointer: coarse) {
   .planner-head .detail-title:focus-visible {
@@ -199,8 +207,13 @@
   padding-inline: 8px;
 }
 
-.planner-actions .btn-danger-quiet {
+.planner-actions :is(.btn-full, .btn-danger-quiet) {
   flex-basis: 100%;
+}
+
+/* What follows the ride stands apart from saving. */
+#planner-saved-actions {
+  margin-top: 12px;
 }
 
 .planner-setting,

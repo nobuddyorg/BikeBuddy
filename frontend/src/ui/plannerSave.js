@@ -4,9 +4,7 @@ import {
   hasUnsavedChanges,
   planBody,
   planContent,
-  planName,
   planSummary,
-  suggestPlanName,
   withoutPlan,
   withPlan,
 } from '../lib/plans.js';
@@ -17,8 +15,10 @@ import { confirmDialog } from './confirm.js';
 import { toast } from './toast.js';
 import { loadPlans, showPlans } from './planData.js';
 import { announce, NEW_PLAN_SAVING } from './events.js';
-import { makeRoomForPlan, removePlans } from './planRemoval.js';
-import { createPlan, fetchPlan, updatePlan, deletePlan } from './plannerRequests.js';
+import { removePlans } from './planRemoval.js';
+import { addPlan, changePlan, CONFLICT } from './planStoring.js';
+import { adoptName, currentName, followStops, renderSuggestion, showName } from './plannerName.js';
+import { deletePlan } from './plannerRequests.js';
 import { openUploadForPlan, uploadGpx } from './uploadModal.js';
 import { loadTours } from './sidebar.js';
 import { showTab } from './sidebarTabs.js';
@@ -26,7 +26,6 @@ import { selectNewTour } from './tourPanel.js';
 
 const t = i18n.t;
 
-const CONFLICT = 409;
 // Changed or deleted on another device: what is on screen is now a plan of its own.
 const DETACHING_STATUSES = [404, CONFLICT];
 
@@ -46,34 +45,46 @@ let saving = Promise.resolve();
 // The id that save writes to; empty once the rider has deleted that plan.
 let savingId = '';
 
-function suggestedName() {
-  const { key, params } = suggestPlanName(planner.draft());
-  return t(key, params);
+function currentPlan() {
+  const draft = planner.draft();
+  return { ...draft, name: currentName(draft) };
 }
 
-const currentPlan = () => ({
-  ...planner.draft(),
-  name: planName({ typed: dom.plannerNameInput.value, suggested: suggestedName() }),
-});
-
 export const isSaved = () => saved !== null;
+export const savedPlanId = () => saved?.id;
 export const isUnsaved = () => hasUnsavedChanges(currentPlan(), saved);
+
+const isInPlanner = (planId) => [saved?.id, newPlanId].includes(planId);
+
+/** Whether the planner holds changes to this plan of the list. */
+export const hasChangesTo = (planId) => isInPlanner(planId) && isUnsaved();
 
 /** Asks first if there are changes to lose. */
 export async function mayDropPlan() {
   if (!isUnsaved()) return true;
   return confirmDialog({
     title: t('planner.discardTitle'),
-    message: t('planner.discardMessage'),
+    message: t('planner.discardMessage', { name: currentPlan().name }),
     confirmLabel: t('planner.discard'),
   });
 }
 
+function renderTitle() {
+  dom.plannerTitle.textContent = saved?.name ?? t('planner.title');
+  dom.plannerTitle.title = saved?.name ?? '';
+}
+
 export function renderSaveControls() {
-  const { stops, route } = planner.draft();
+  const draft = planner.draft();
+  const { stops, route } = draft;
+  // A name changed behind a save would leave the plan unsaved once that is answered.
+  if (!sending && isUnsaved()) followStops(draft);
+  renderTitle();
   dom.setVisible(dom.plannerSaveForm, stops.length >= 2);
-  dom.plannerNameInput.placeholder = suggestedName();
+  renderSuggestion(draft);
   dom.plannerSaveButton.disabled = planner.isCalculating();
+  dom.plannerSaveAsNewButton.disabled = planner.isCalculating();
+  dom.setVisible(dom.plannerSaveAsNewButton, isSaved());
   dom.plannerDownloadButton.disabled = route === null;
   dom.setVisible(dom.newPlanButton, stops.length > 0 || isSaved());
   dom.setVisible(dom.plannerSavedActions, isSaved());
@@ -81,6 +92,7 @@ export function renderSaveControls() {
   // `disabled` would take the focus off the button just pressed; whenIdle ignores it instead.
   for (const button of [
     dom.plannerSaveButton,
+    dom.plannerSaveAsNewButton,
     dom.plannerUploadRideButton,
     dom.plannerMarkDoneButton,
     dom.deletePlanButton,
@@ -125,32 +137,13 @@ export function showSavedPlan(plan, stored = plan) {
   saved = stored;
   newPlanId = plan?.newPlanId ?? '';
   unanswered = plan?.unanswered ?? [];
-  dom.plannerNameInput.value = plan?.name ?? '';
+  showName(plan?.name ?? '', planner.draft());
   showSaveProblem('');
 }
 
 function setSending(value) {
   sending = value;
   renderSaveControls();
-}
-
-async function changePlan({ id, updatedAt }, { body, sent }) {
-  const change = await updatePlan(id, { plan: body, updatedAt });
-  if (change.status !== CONFLICT) return change;
-  // The newer version may be the rider's own, from a save whose answer got lost.
-  const { answer: stored, ...failure } = await fetchPlan(id);
-  if (!stored) return failure;
-  if (!sent.includes(planContent(stored))) return change;
-  return updatePlan(id, { plan: body, updatedAt: stored.updatedAt });
-}
-
-async function addPlan(id, change) {
-  await makeRoomForPlan();
-  const creation = await createPlan({ ...change.body, id });
-  if (creation.status !== CONFLICT) return creation;
-  // An earlier try has stored it, and its answer got lost. Only as created is it that try's.
-  const { answer: stored, ...failure } = await fetchPlan(id);
-  return stored ? changePlan({ id, updatedAt: stored.createdAt }, change) : failure;
 }
 
 function sendPlan(plan) {
@@ -197,8 +190,7 @@ async function save() {
 function adoptSaved(plan) {
   saved = plan;
   unanswered = [];
-  // The name stays as stored, even when a stop changes later.
-  if (dom.plannerNameInput.value.trim() === '') dom.plannerNameInput.value = plan.name;
+  adoptName(plan.name);
   planner.onSaved();
 }
 
@@ -215,17 +207,35 @@ function detachIfGone(status) {
   loadPlans();
 }
 
+function startSaving() {
+  saving = save();
+}
+
+// The stored plan stays in the list as it is.
+function saveAsNew() {
+  detach();
+  // This button is gone until the new plan is stored.
+  dom.plannerSaveButton.focus();
+  startSaving();
+}
+
 /** The stored plan is going away: what is left of it in the planner is a plan of its own. */
 export function detachPlan(planId) {
   if (savingId === planId) savingId = '';
-  if (![saved?.id, newPlanId].includes(planId)) return;
+  if (!isInPlanner(planId)) return;
   detach();
   renderSaveControls();
 }
 
 // Undo brings back the plan as stored, not the changes on screen.
 async function removeShownPlan() {
-  if (!(await mayDropPlan())) return;
+  const confirmed = await confirmDialog({
+    title: t('confirm.deletePlanTitle'),
+    message: t('confirm.deletePlanMessage', { name: saved.name }),
+    confirmLabel: t('common.delete'),
+  });
+  // As in askToMarkDone.
+  if (!confirmed || !isSaved()) return;
   const summary = planSummary(saved);
   planner.leavePlan();
   removePlans([summary]);
@@ -324,10 +334,8 @@ function downloadGpx() {
  */
 export function setupPlannerSave(plannerSide) {
   planner = plannerSide;
-  const startSaving = () => {
-    saving = save();
-  };
   dom.plannerSaveForm.addEventListener('submit', whenIdle(startSaving));
+  dom.plannerSaveAsNewButton.addEventListener('click', whenIdle(saveAsNew));
   dom.plannerNameInput.addEventListener('input', renderSaveControls);
   dom.plannerDownloadButton.addEventListener('click', downloadGpx);
   dom.plannerUploadRideButton.addEventListener('click', whenIdle(uploadRide));

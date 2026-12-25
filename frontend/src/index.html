@@ -548,6 +548,12 @@
                 class="btn btn-secondary"
                 data-i18n="detail.downloadGpx"
               ></button>
+              <button
+                id="btn-planner-save-as-new"
+                type="button"
+                class="btn btn-secondary btn-full hidden"
+                data-i18n="planner.saveAsNew"
+              ></button>
             </div>
             <p id="planner-save-status" class="planner-hint planner-save-status" role="status"></p>
           </form>
@@ -907,6 +913,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="upload-modal-title"
+      aria-describedby="upload-plan-hint"
     >
       <div class="modal">
         <button id="btn-close-upload" class="modal-close" data-i18n-aria-label="common.close">
@@ -914,6 +921,13 @@
         </button>
         <h2 id="upload-modal-title" class="profile-name" data-i18n="upload.title"></h2>
         <form id="upload-form" class="upload-form">
+          <p id="upload-plan-hint" class="hidden"></p>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button">
+            <input id="upload-file" type="file" accept=".gpx" multiple hidden />
+            <p class="dropzone-text pointer-fine-only" data-i18n-html="upload.dropText"></p>
+            <p class="dropzone-text pointer-coarse-only" data-i18n-html="upload.dropTextTouch"></p>
+            <p id="dropzone-filename" class="dropzone-filename hidden"></p>
+          </div>
           <!-- One file only: a batch names each tour from its file (#782). -->
           <div id="upload-single-fields" class="upload-single-fields">
             <label class="field">
@@ -934,12 +948,6 @@
                 data-i18n-placeholder="upload.descPlaceholder"
               ></textarea>
             </label>
-          </div>
-          <div id="dropzone" class="dropzone" tabindex="0" role="button">
-            <input id="upload-file" type="file" accept=".gpx" multiple hidden />
-            <p class="dropzone-text pointer-fine-only" data-i18n-html="upload.dropText"></p>
-            <p class="dropzone-text pointer-coarse-only" data-i18n-html="upload.dropTextTouch"></p>
-            <p id="dropzone-filename" class="dropzone-filename hidden"></p>
           </div>
           <ul
             id="upload-batch"

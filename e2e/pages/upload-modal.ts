@@ -21,6 +21,8 @@ interface UploadModal {
   };
   /** Raw locators. */
   locators: {
+    /** Says that the ride replaces its plan, when it is uploaded for one. */
+    planHint: Locator;
     name: Locator;
     description: Locator;
     file: Locator;
@@ -40,6 +42,7 @@ interface UploadModal {
 export function initUploadModal(page: Page): UploadModal {
   const root = page.locator('#upload-modal');
   const locators = {
+    planHint: page.locator('#upload-plan-hint'),
     name: page.locator('#upload-name'),
     description: page.locator('#upload-description'),
     file: page.locator('#upload-file'),

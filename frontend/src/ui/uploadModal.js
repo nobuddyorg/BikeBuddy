@@ -16,6 +16,7 @@ import {
   setVisible,
   uploadModal,
   uploadForm,
+  uploadPlanHint,
   uploadNameInput,
   uploadDescriptionInput,
   uploadSingleFields,
@@ -37,7 +38,7 @@ let selectedFiles = [];
 // Several files at once: each becomes a tour named from its file (#782). Empty for one file.
 let batchEntries = [];
 // The saved plan whose ride is being uploaded; none for an upload of its own.
-const NO_PLAN = { planId: '', onUploaded: async () => {} };
+const NO_PLAN = { planId: '', hint: '', onUploaded: async () => {} };
 let ridePlan = NO_PLAN;
 let prefilledName = '';
 
@@ -68,6 +69,8 @@ function openUploadFor(plan, name) {
     prefilledName = name;
   }
   ridePlan = plan;
+  uploadPlanHint.textContent = plan.hint;
+  setVisible(uploadPlanHint, plan.hint !== '');
   hideElement(uploadError);
   openModal(uploadModal);
 }
@@ -79,7 +82,7 @@ export function openUpload() {
 
 /** `onUploaded` runs once the ride is stored, for a batch once all of it is. */
 export function openUploadForPlan({ planId, name, onUploaded }) {
-  openUploadFor({ planId, onUploaded }, name);
+  openUploadFor({ planId, onUploaded, hint: t('upload.replacesPlan', { name }) }, name);
 }
 
 export function closeUpload() {

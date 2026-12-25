@@ -2,6 +2,7 @@ import { expect, json, mockPlan, PLANNED_ROUTE, staticTest } from '../fixtures/a
 import { FAILED, FOUND_PLACES } from '../fixtures/api-responses';
 import {
   VIA,
+  discardQuestion,
   messagesIn,
   openPlanner,
   planRoute,
@@ -48,6 +49,7 @@ staticTest.describe('saving a new plan', () => {
 
     await expect(locators.save.status).toHaveText(english['toast.planSaved']);
     await expect(locators.save.name).toHaveValue('Rüdesheim – Rüdesheim am Rhein');
+    await expect(locators.title).toHaveText('Rüdesheim – Rüdesheim am Rhein');
     await expect(locators.save.savedActions).toBeVisible();
     expect(planApi.stored()).toEqual([
       {
@@ -117,6 +119,8 @@ staticTest.describe('a saved plan', () => {
 
       await openAlb(page, on);
 
+      await expect(locators.title).toHaveText(ALB.name);
+      await expect(locators.title).toHaveAttribute('title', ALB.name);
       await expect(locators.stopPlaces).toHaveText(['Schwäbisch Gmünd', 'Augsburg']);
       await expect(locators.save.name).toHaveValue(ALB.name);
       await expect(locators.result.distance).toHaveText('86 km');
@@ -183,6 +187,7 @@ staticTest.describe('a saved plan', () => {
     await on(page).planner.do.startNewPlan();
 
     await expect(locators.stops).toHaveCount(0);
+    await expect(locators.title).toHaveText(english['planner.title']);
     await expect(on(page).modal.confirm()).toBeHidden();
     await expect(locators.pins).toHaveCount(0);
     await expect(locators.result.root).toBeHidden();
@@ -201,7 +206,7 @@ staticTest.describe('a saved plan', () => {
     await expect(locators.stops).toHaveCount(3);
 
     await on(page).planner.do.startNewPlan();
-    await expect(confirm.locators.message).toHaveText(english['planner.discardMessage']);
+    await expect(confirm.locators.message).toHaveText(discardQuestion(ALB.name));
     await on(page).a11y.check('unsaved changes of a plan');
     await confirm.do.dismiss();
     await expect(confirm()).toBeHidden();
@@ -214,6 +219,50 @@ staticTest.describe('a saved plan', () => {
     expect(planApi.stored()).toEqual([LAKE, ALB]);
   });
 
+  staticTest('goes on half changed when it is picked again', async ({ on, page }) => {
+    const { locators } = on(page).planner;
+    await openAlb(page, on);
+    await on(page).planner.do.tapMap(VIA);
+    await expect(locators.stops).toHaveCount(3);
+    await on(page).planner.do.close();
+
+    await on(page).plans.do.open(ALB.name);
+
+    await expect(on(page).modal.confirm()).toBeHidden();
+    await expect(locators.stops).toHaveCount(3);
+    await expect(locators.title).toHaveText(ALB.name);
+  });
+
+  staticTest('stays as it is beside a variant of it', async ({ on, page, planApi }) => {
+    const { locators } = on(page).planner;
+    await openAlb(page, on);
+    await on(page).planner.do.setName('Alb without motorway');
+    await on(page).planner.do.limitMotorway(0);
+    await expect(locators.result.root).toBeVisible();
+
+    await on(page).planner.do.saveAsNew();
+
+    await expect(locators.save.status).toHaveText(english['toast.planSaved']);
+    await expect(locators.title).toHaveText('Alb without motorway');
+    await expect(locators.buttons.save).toBeFocused();
+    expect(planApi.stored()).toEqual([
+      LAKE,
+      ALB,
+      expect.objectContaining({ name: 'Alb without motorway', motorwayKm: 0 }),
+    ]);
+    // From here on it is the variant that is changed.
+    await on(page).planner.do.setName('Alb, small roads');
+    await on(page).planner.do.save();
+    await expect(locators.title).toHaveText('Alb, small roads');
+    expect(planApi.stored().map(({ name }) => name)).toEqual([
+      LAKE.name,
+      ALB.name,
+      'Alb, small roads',
+    ]);
+    await on(page).planner.do.close();
+    await expect(on(page).plans.row('Alb, small roads')).toBeFocused();
+  });
+
   staticTest('asks before it replaces an unsaved draft', async ({ on, page }) => {
     const { locators } = on(page).planner;
     const { confirm } = on(page).modal;
@@ -222,6 +271,8 @@ staticTest.describe('a saved plan', () => {
     await expect(locators.buttons.open).toHaveText(english['planner.resume']);
 
     await on(page).plans.do.pick(LAKE.name);
+    // The draft in question, not the plan just tapped.
+    await expect(confirm.locators.message).toHaveText(discardQuestion('Planned route'));
     await confirm.do.dismiss();
     await expect(confirm()).toBeHidden();
     await expect(on(page).planner()).toBeHidden();
@@ -251,6 +302,7 @@ staticTest.describe('a plan changed on another device', () => {
 
     await expect(locators.save.error).toHaveText(english['errors.planChanged']);
     await expect(locators.save.savedActions).toBeHidden();
+    await expect(locators.title).toHaveText(english['planner.title']);
     await expect(locators.save.name).toHaveValue('Swabian Alb by day');
     await on(page).a11y.check('plan changed on another device');
     expect(planApi.stored().map(({ name }) => name)).toEqual(['Swabian Alb by night']);

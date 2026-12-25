@@ -475,6 +475,10 @@ downloads as GPX and can be saved as a plan.
   done tab is named after the rides where "done" alone would mislead: "Ridden" in English, where "Done"
   reads as a button; "Completati" and "Concluídos", as "Fatti" and "Feitos" also
   mean facts and deeds; "Erledigt" in German, as "Gefahren" also means dangers.
+- **A suggested name follows the stops** (`ui/plannerName.js`), as a plan saved
+  without a name would otherwise be called the wrong way round once it is reversed.
+  A name the rider typed stays, and so does that of a stored plan nobody has
+  changed when the names of its places arrive late: it would count as unsaved.
 - **No backfill.** Plans are a new document type with a version of their own
   (`PLAN_SCHEMA_VERSION`); no existing document changes.
 - **100 plans per rider**, about 10 MB at the most points a route can have.
@@ -512,6 +516,8 @@ downloads as GPX and can be saved as a plan.
   leaves a plan too many, never a lost ride.
   **Mark as ridden** asks first instead of offering Undo: undoing would have to
   delete the new tour, and a failure there would leave a ride that never was.
+  Uploading the recording needs no question, but its dialog names the plan it
+  replaces.
 
 ### Place search
 
