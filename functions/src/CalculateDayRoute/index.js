@@ -30,7 +30,7 @@ const lineSchema = z
       .array(z.tuple([stopSchema.shape.lat, stopSchema.shape.lon]))
       .min(2)
       .max(MAX_ROUTE_POINTS),
-    heights: z.array(z.int().min(LOWEST_METRES).max(HIGHEST_METRES)),
+    heights: z.array(z.int().min(LOWEST_METRES).max(HIGHEST_METRES)).max(MAX_ROUTE_POINTS),
   })
   .refine(({ points, heights }) => heights.length === 0 || heights.length === points.length);
 /** Either a day of the stored trip, or a line to keep for a day that names it. */
@@ -160,4 +160,4 @@ apiRoute('CalculateDayRoute', {
   handler: (request) => calculateDayRoute(request),
 });
 
-module.exports = { calculateDayRoute };
+module.exports = { calculateDayRoute, wantedRouteSchema };

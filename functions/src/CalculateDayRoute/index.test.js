@@ -1,6 +1,6 @@
 'use strict';
 
-const { calculateDayRoute } = require('./index');
+const { calculateDayRoute, wantedRouteSchema } = require('./index');
 const { newDayRouteDocument } = require('../lib/dayRoute');
 const { createRateLimiter } = require('../lib/rateLimit');
 const { createRiderSlots } = require('../lib/riderSlots');
@@ -291,6 +291,14 @@ describe('POST /api/collections/{collectionId}/routes', () => {
       expect(await run({ ...LINE, ...change })).toEqual(refusal(400, 'collectionInvalid'));
       expect(written()).toEqual([]);
     });
+  });
+
+  it('refuses a body full of heights without a look at each, which would hold up the others', () => {
+    const { error } = wantedRouteSchema.safeParse({ ...LINE, heights: Array(170_000).fill('x') });
+
+    const [, issuesOfLine] = error.issues[0].errors;
+    expect(issuesOfLine).toHaveLength(1);
+    expect(issuesOfLine[0]).toMatchObject({ code: 'too_big', maximum: 5000 });
   });
 
   it.each([
