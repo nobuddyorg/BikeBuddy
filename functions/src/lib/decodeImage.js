@@ -18,15 +18,15 @@ class UnreadableImageError extends Error {
 }
 
 /**
- * Answers with what `read` gets out of the image.
+ * Answers with what `read` gets out of the image; `raw` describes a buffer of bare pixels.
  *
  * @template Answer
  * @param {Buffer} buffer
- * @param {{ read: (image: import('sharp').Sharp) => Promise<Answer>, maxInputPixels?: number }} options
+ * @param {{ read: (image: import('sharp').Sharp) => Promise<Answer>, maxInputPixels?: number, raw?: import('sharp').CreateRaw }} options
  * @returns {Promise<Answer>}
  */
-async function decodeImage(buffer, { read, maxInputPixels = MAX_INPUT_PIXELS }) {
-  const image = sharp(buffer, { limitInputPixels: maxInputPixels });
+async function decodeImage(buffer, { read, maxInputPixels = MAX_INPUT_PIXELS, raw }) {
+  const image = sharp(buffer, { limitInputPixels: maxInputPixels, raw });
   try {
     return await read(image);
   } catch (error) {

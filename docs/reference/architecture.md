@@ -48,7 +48,7 @@ for a client that accepts brotli or gzip (#578).
 | `POST /tours`                             | UploadTour — parse GPX, downsample, store                                    |
 | `PATCH /tours/{tourId}`                   | EditTour — name, description, date                                           |
 | `DELETE /tours/{tourId}`                  | DeleteTour — the document, then its GPX and photo blobs                      |
-| `POST /tours/{tourId}/images`             | UploadImage — resize, extract GPS, store                                     |
+| `POST /tours/{tourId}/images`             | UploadImage — resize, read EXIF, measure, store                              |
 | `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage                                                                  |
 | `POST /routes/plan`                       | PlanRoute — a motorbike route through 2–10 stops; stores nothing             |
 | `GET /plans`                              | GetPlans — the caller's saved plans, last changed first (no stops or points) |
@@ -141,7 +141,13 @@ plan through `loadOwnedPlan`, in the caller's partition.
   hours).
 - GPX > 5,000 trackpoints is downsampled before storing (keeps docs < 2 MB).
 - Image GPS (EXIF) is read from the original before resize strips it; stored as
-  `lat`/`lon` on the image record and used for map pins.
+  `lat`/`lon` on the image record and used for map pins. The time the photo was
+  taken is stored beside it as `takenAt`: the camera's local time without a zone
+  (`2027-06-04T14:20:11`), absent where the photo has none or an impossible one.
+- Each image record also holds `width`, `height`, `sharpness` and `look`,
+  measured on the stored full size (`functions/src/lib/imageFacts.js`). Any of
+  them, like `takenAt`, can be missing on an older photo, which means unknown.
+  No tour response carries these five; the data export does.
 - Every error answers `{ "error": "<i18n key>" }` (`ERROR_KEYS` in
   `functions/src/lib/http.js`). An unexpected failure answers 500, or 503 with
   `Retry-After: 5` for Cosmos throttling after the SDK's retries, with the

@@ -196,7 +196,7 @@ const parser = new XMLParser({
   parseTagValue: false,
 });
 
-// Also rejects NaN, which would poison the distance; bounds match extractGps.js.
+// Also rejects NaN, which would poison the distance; bounds match extractExif.js.
 const isValidPoint = ({ latitude, longitude }) =>
   latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
 

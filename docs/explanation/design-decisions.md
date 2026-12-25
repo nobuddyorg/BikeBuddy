@@ -103,6 +103,23 @@ short-lived **SAS URLs** rather than public containers.
   quality does not degrade through chained re-encodes. The thumbnail is 320 px,
   the detail grid tile at typical device pixel ratios (#466); photos from before
   #466 fall back to the full image.
+- Each photo entry keeps facts for picking pictures later: `takenAt` from the
+  original's EXIF, and `width`, `height`, `sharpness` (variance of a Laplacian
+  on a grey copy fitted into 256 × 256) and `look` (a 64-bit difference hash, 16
+  hex characters: near-identical pictures differ in few bits). They are stored
+  now because the original, and with it `takenAt`, is gone after the upload.
+  - `takenAt` has no time zone, because EXIF names none. `exif-reader` turns 31
+    June into 1 July, so a time counts only if the EXIF block holds it as read.
+  - The other four are measured on the stored full size, not on the original, so
+    the upload and the backfill give one file the same values. The thumbnail
+    would be cheaper, but its JPEG quality hides the difference: a sharp 12 MP
+    test picture measured 230 on the original, 231 on the full size and 84 on
+    the thumbnail.
+  - Cost on a 12 MP photo (a 3.2 MB JPEG, 10 runs of 40 uploads each, before
+    and after): the handler took a median of 153 and 176 ms, 235 and 262 ms of
+    CPU, with a peak memory of 293 and 310 MB. The entry grows by about 100
+    bytes.
+  - No response carries them until a page needs them.
 - The 100-megapixel input limit sits far below `sharp`'s ~268 MP default, so a
   decompression bomb is refused before it allocates.
 - A photo `sharp` cannot decode, damaged or over that limit, answers
@@ -574,8 +591,9 @@ downloads as GPX and can be saved as a plan.
 `frontend/src/privacy.html` is the Art. 13 GDPR notice. It covers:
 
 - the controller
-- the data processed, including the GPS position read from a photo's EXIF data
-  and the stops, the searched places and the saved plans of the route planner
+- the data processed, including the GPS position and the time read from a photo's
+  EXIF data, what is measured on the stored copy, and the stops, the searched
+  places and the saved plans of the route planner
 - the purposes and their legal bases
 - the recipients: Microsoft for Azure and Entra, the OpenStreetMap Foundation's
   map tiles, which show it the areas a rider looks at, FOSSGIS e.V. for the
@@ -712,6 +730,13 @@ Runbook, from a machine with `az login` to the subscription:
    it read, so a photo added meanwhile fails that tour and a rerun takes it.
    Until it has run, older sizes count as nothing: the quota under-counts,
    never refuses wrongly.
+   Last `image-facts` (`backfillImageFacts.js`), which takes a version-3 tour
+   to 4: it downloads each photo's full size, measures `width`, `height`,
+   `sharpness` and `look` as an upload does, and sets the `images` array under
+   the ETag it read. The dry run downloads and measures too, so it shows what
+   would fail. `takenAt` cannot be added: the original is gone. A photo whose
+   blob is missing keeps its facts unknown, as every photo does until this has
+   run; no reader needs them.
 4. Put the dry-run and apply summaries in the PR or issue that needed the
    backfill: that is the record that it ran.
 

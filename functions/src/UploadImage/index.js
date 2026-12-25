@@ -9,7 +9,8 @@ const { loadOwnedTour } = require('../lib/ownedTour');
 const { parseMultipart } = require('../lib/parseMultipart');
 const { UnreadableImageError } = require('../lib/decodeImage');
 const { resizeVariants } = require('../lib/resizeImage');
-const { extractGps } = require('../lib/extractGps');
+const { extractExif } = require('../lib/extractExif');
+const { imageFacts } = require('../lib/imageFacts');
 const { imageBlobName, thumbnailBlobName } = require('../lib/blobNames');
 const { isJpegOrPng } = require('../lib/fileSignatures');
 const { isImageContentType } = require('../lib/validation');
@@ -37,10 +38,10 @@ async function readImageUpload(request, parseFile) {
 }
 
 // Only the original still has EXIF; nothing mutates the buffer, so both read it at once.
-async function decodePhoto(buffer, { readGps, resize }) {
+async function decodePhoto(buffer, { readExif, resize, readFacts }) {
   try {
-    const [gps, variants] = await Promise.all([readGps(buffer), resize(buffer)]);
-    return { gps, variants };
+    const [exif, variants] = await Promise.all([readExif(buffer), resize(buffer)]);
+    return { exif, variants, facts: await readFacts(variants.full) };
   } catch (decodeError) {
     if (!(decodeError instanceof UnreadableImageError)) throw decodeError;
     console.warn(`upload: unreadable photo (${decodeError.message})`);
@@ -145,7 +146,8 @@ async function uploadImage(
     imagesContainer = blobStorage.imagesContainer,
     parseFile = parseMultipart,
     resize = resizeVariants,
-    readGps = extractGps,
+    readExif = extractExif,
+    readFacts = imageFacts,
     rateLimiter = system.uploadRateLimiter,
     byteLimiter = system.uploadByteLimiter,
     newId = system.newId,
@@ -163,9 +165,9 @@ async function uploadImage(
   const upload = await readImageUpload(request, parseFile);
   if (upload.response) return upload.response;
 
-  const photo = await decodePhoto(upload.file.buffer, { readGps, resize });
+  const photo = await decodePhoto(upload.file.buffer, { readExif, resize, readFacts });
   if (photo.response) return photo.response;
-  const { gps, variants } = photo;
+  const { exif, variants, facts } = photo;
   // What is stored, not what was sent: the original is never kept.
   const bytes = variants.full.length + variants.thumbnail.length;
   const overQuota = await refuseOverQuota({ userId, toursContainer, adding: { tours: 0, bytes } });
@@ -177,7 +179,7 @@ async function uploadImage(
   const container = await imagesContainer();
   await storeVariants(container, { blobName, variants });
 
-  const image = { id: imageId, blobName, bytes, ...(gps && { lat: gps.lat, lon: gps.lon }) };
+  const image = { id: imageId, blobName, bytes, ...exif, ...facts };
   const recorded = await recordImage(toursContainer(), {
     tour,
     userId,
