@@ -30,6 +30,7 @@ export const FUNCTIONS_TARGETS = [
   'src/lib/compression.js',
   'src/lib/exportDocument.js',
   'src/lib/decodeImage.js',
+  'src/lib/exifTags.js',
   'src/lib/extractGps.js',
   'src/lib/failureResponse.js',
   'src/lib/fileSignatures.js',

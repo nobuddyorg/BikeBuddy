@@ -100,7 +100,9 @@ inline and is read the same way until `backfillTracks.js` moves them (see
 
 Originals are never stored: uploads are resized to ≤2000px with `sharp` and
 re-encoded as JPEG. GPS is read from the **original** EXIF before resize strips
-it, so geotagged photos can appear as map pins. Private blobs are served via
+it, so geotagged photos can appear as map pins. `lib/exifTags.js` looks up the
+fields of the position and reads nothing else, so an upload costs what its size
+allows, whatever the block claims to hold. Private blobs are served via
 short-lived **SAS URLs** rather than public containers.
 
 - Both sizes are rendered from the original, never one from the other, so
