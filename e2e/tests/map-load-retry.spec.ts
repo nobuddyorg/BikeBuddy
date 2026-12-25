@@ -91,4 +91,28 @@ staticTest.describe('when the map data fails to load but the tours do not', () =
     await expect(on(page).map.locators.loadError).toBeHidden();
     await expect(on(page).map.locators.empty).toBeHidden();
   });
+
+  staticTest('opening a tour takes the error off its route', async ({ on, page }) => {
+    await expect(on(page).map.locators.loadError).toBeVisible();
+
+    await on(page).list.row('Alpine Loop').do.click();
+
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+    await expect(on(page).map.locators.loadError).toBeHidden();
+  });
+
+  staticTest.describe('on a phone', () => {
+    staticTest.use({ viewport: { width: 390, height: 844 } });
+
+    staticTest('the retry button loads the routes too', async ({ on, page }) => {
+      await on(page).main.do.openMobileMap();
+      await expect(on(page).map.locators.loadError).toBeVisible();
+      mapFailing = false;
+
+      await on(page).map.do.retryLoad();
+
+      await expect(on(page).map()).toHaveAttribute('data-route-lines', '2');
+      await expect(on(page).map.locators.loadError).toBeHidden();
+    });
+  });
 });

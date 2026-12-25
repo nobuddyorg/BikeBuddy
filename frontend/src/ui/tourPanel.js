@@ -37,6 +37,7 @@ import {
   focusTourRow,
   appLayout,
   mapEmptyOverlay,
+  mapLoadErrorOverlay,
   mapLoadingOverlay,
   mobileMapButton,
   detailPanel,
@@ -71,6 +72,7 @@ async function focusTourOnMap(tour) {
   if (state.selectedTourId !== tour.id) return false;
   if (!loaded) toast(t('toast.tourDetailError'), { type: 'error' });
   hideElement(mapEmptyOverlay);
+  hideElement(mapLoadErrorOverlay);
   hideElement(mapLoadingOverlay);
   renderRoutes(routePointSets([tour]), SINGLE_TOUR_PADDING_PX);
   renderPins();

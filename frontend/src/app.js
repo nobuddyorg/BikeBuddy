@@ -156,7 +156,11 @@ function wireTourActions() {
     await renderAllRoutes();
   });
   dom.retryToursButton.addEventListener('click', loadTours);
-  dom.retryMapButton.addEventListener('click', loadTours);
+  dom.retryMapButton.addEventListener('click', async () => {
+    await loadTours();
+    // The phone layout leaves the routes to its open map.
+    if (isPhoneMapOpen()) await renderSelectedToursRoutes();
+  });
   dom.pinToggleCheckbox.addEventListener('change', () => {
     state.showPins = dom.pinToggleCheckbox.checked;
     renderPins();
