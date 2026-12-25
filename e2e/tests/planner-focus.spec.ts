@@ -37,7 +37,8 @@ for (const { layout, viewport } of [
       const { locators } = on(page).planner;
       await page.goto('/');
       await on(page).plans.do.open(LONG.name);
-      await locators.stops.nth(7).scrollIntoViewIfNeeded();
+      // Leaves the moved stop clear of the selection's bar, which no row may lie under.
+      await locators.stops.nth(5).scrollIntoViewIfNeeded();
       const before = await boxOf(locators.stops.nth(6));
 
       await on(page).planner.do.moveStopUp(7);
