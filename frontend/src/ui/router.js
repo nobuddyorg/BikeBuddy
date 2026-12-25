@@ -57,9 +57,10 @@ export function syncUrl() {
   history.replaceState(history.state, '', currentUrl());
 }
 
-// Back pops the entry and runs `close` once; the open path must never call it itself.
-export function pushLayer(close) {
-  layerStack.push(close);
+// Back pops the entry and runs `close` once; the open path must never call it itself. `below` is
+// how many open layers stay on top of it.
+export function pushLayer(close, { below = 0 } = {}) {
+  layerStack.splice(layerStack.length - below, 0, close);
   matchEntriesToLayers();
 }
 
@@ -70,6 +71,13 @@ export function releaseLayer(close) {
   // An entry carries only its depth, so one is as good as another for a layer below the top.
   layerStack.splice(index, 1);
   matchEntriesToLayers();
+}
+
+/** Resolves once no step back is on its way: one landing later cancels a navigation begun before it. */
+export async function whenHistorySettled() {
+  while (ownBackPending) {
+    await new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+  }
 }
 
 /** The open layers, bottom first. */

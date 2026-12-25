@@ -5,34 +5,43 @@ import { apiRequest } from './api.js';
 
 const t = i18n.t;
 
-async function readAnswer(response) {
-  try {
-    return { answer: await response.json() };
-  } catch (error) {
-    console.error(error);
-    return { problem: t('errors.network') };
-  }
-}
+// A round trip asks the routing server about six times, each answered within ten seconds or not at all.
+const ROUTE_LIMIT_MS = 60_000;
 
 // `problem` is ready to show; `status` tells which one it was.
 async function ask(path, options) {
   const { response, networkError } = await apiRequest(path, options);
   if (networkError) return { problem: t('errors.network') };
-  if (response.ok) return readAnswer(response);
-  return {
-    status: response.status,
-    problem: i18n.tApi(parseErrorMessage(await response.text(), t('errors.unexpected'))),
-  };
+  try {
+    if (response.ok) return { answer: await response.json() };
+    const message = parseErrorMessage(await response.text(), t('errors.unexpected'));
+    return { status: response.status, problem: i18n.tApi(message) };
+  } catch (error) {
+    console.error(error); // broken off, or no JSON
+    return { problem: t('errors.network') };
+  }
 }
 
-const send = (path, { method, body }) =>
+const send = (path, { method, body, signal }) =>
   ask(path, {
     method,
+    signal,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
 
-export const requestRoute = (wish) => send('/api/v1/routes/plan', { method: 'POST', body: wish });
+/** Ends in any case: until it does, the plan can neither be saved nor be calculated anew. */
+export async function requestRoute(wish) {
+  const limit = new AbortController();
+  const timer = setTimeout(() => limit.abort(), ROUTE_LIMIT_MS);
+  const answer = await send('/api/v1/routes/plan', {
+    method: 'POST',
+    body: wish,
+    signal: limit.signal,
+  });
+  clearTimeout(timer);
+  return answer;
+}
 
 /** @param {{ text: string, near: object } | { at: object }} lookup a search, or a position to name */
 export const lookUpPlaces = (lookup) =>

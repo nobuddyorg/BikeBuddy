@@ -286,6 +286,32 @@ staticTest.describe('a stop set on the map', () => {
     await expect(locators.stopPlaces).toHaveText(['Mainufer 1']);
   });
 
+  staticTest.describe('refused for too many lookups', () => {
+    staticTest.use({ allowedConsoleErrors: { matching: [/status of 429 .*\/places\/lookup/] } });
+
+    staticTest('gets its name with the next change after a pause', async ({ on, page }) => {
+      await page.clock.install();
+      await page.route(PLACES_URL, (route) =>
+        json(route, { status: 429, body: PLACES_RATE_LIMITED }),
+      );
+      const { locators } = on(page).planner;
+      await openPlanner(page, on);
+      await on(page).planner.do.tapMap(START);
+      const refused = page.waitForResponse(PLACES_URL);
+      await page.clock.runFor(PAST_EVERY_DELAY_MS);
+      await (await refused).finished();
+      await expect(locators.stopPlaces).toHaveText([COORDINATES]);
+
+      await nameStops(page, { street: 'Waldweg' });
+      await page.clock.runFor(PAST_OUTAGE_PAUSE_MS);
+      await on(page).planner.do.tapMap(DESTINATION);
+      await expect(locators.stopPlaces).toHaveCount(2);
+      await page.clock.runFor(PAST_EVERY_DELAY_MS);
+
+      await expect(locators.stopPlaces.first()).toHaveText(/^Waldweg/);
+    });
+  });
+
   staticTest.describe('while the place service is down', () => {
     staticTest.use({ allowedConsoleErrors: { matching: [/status of 503 .*\/places\/lookup/] } });
 

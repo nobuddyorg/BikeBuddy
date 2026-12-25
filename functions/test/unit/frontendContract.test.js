@@ -51,6 +51,13 @@ describe('API error bodies', () => {
   });
 });
 
+describe('the privacy notice', () => {
+  // Azure's default for the Application Insights tables; the workspace's retention_in_days skips them.
+  test.each(localeCodes())('says in %s.json that the logs are kept for 90 days', (code) => {
+    expect(locale(code)['privacy.retentionLogs']).toMatch(/\b90\b/);
+  });
+});
+
 describe('supported languages', () => {
   const sorted = (codes) => [...codes].sort();
 

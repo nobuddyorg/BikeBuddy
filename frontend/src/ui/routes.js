@@ -1,13 +1,16 @@
 import { queueMapDataLoads } from '../lib/mapData.js';
 import { hasNoPoints, routePointSets, selectionKey } from '../lib/routes.js';
+import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { isMobileLayout, map, rememberCamera, whenCameraFree } from './map.js';
+import { isMobileLayout, listFollowsMap, map, rememberCamera, whenCameraFree } from './map.js';
+import { announce, TOURS_CHANGED } from './events.js';
 import {
   showElement,
   hideElement,
   setVisible,
   mapEmptyOverlay,
   mapLoadErrorOverlay,
+  mapLoadErrorReason,
   mapLoadingOverlay,
 } from './dom.js';
 import { apiFetch } from './api.js';
@@ -71,7 +74,7 @@ export function renderRoutes(pointSets, paddingPx) {
   fitToPoints(pointSets, paddingPx);
 }
 
-async function loadMapData(pendingMapResponse) {
+export async function loadMapData(pendingMapResponse) {
   try {
     await ensureMapData({
       apiFetch,
@@ -79,18 +82,24 @@ async function loadMapData(pendingMapResponse) {
       now: Date.now(),
       pendingResponse: pendingMapResponse,
     });
+    // The in-view list leaves out a tour until its points are there.
+    if (listFollowsMap()) announce(TOURS_CHANGED);
     return true;
   } catch (error) {
     console.error(error);
+    mapLoadErrorReason.textContent = i18n.tApi(error.problem ?? '');
     return false;
   }
 }
 
 async function loadAllPointSets(pendingMapResponse) {
+  const openBefore = state.selectedTourId;
   showElement(mapLoadingOverlay);
   const loaded = await loadMapData(pendingMapResponse);
   hideElement(mapLoadingOverlay);
-  return { pointSets: routePointSets(state.tours), loaded };
+  // The map shows that tour by now, and must not leave it for the overview.
+  const tourOpened = state.selectedTourId !== null && state.selectedTourId !== openBefore;
+  return { pointSets: routePointSets(state.tours), loaded, tourOpened };
 }
 
 function showOverlays({ pointSets, loaded }) {
@@ -104,15 +113,16 @@ function showOverlays({ pointSets, loaded }) {
 const fitAllRoutes = (pointSets) => renderRoutes(pointSets, ALL_TOURS_PADDING_PX);
 
 export async function renderAllRoutes({ pendingMapResponse } = {}) {
-  const { pointSets, loaded } = await loadAllPointSets(pendingMapResponse);
+  const { pointSets, loaded, tourOpened } = await loadAllPointSets(pendingMapResponse);
+  if (tourOpened) return;
   fitAllRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }
 
 // Closing a tour on desktop leaves the camera alone; only "Show all tours" re-fits.
 export async function redrawAllRoutesInPlace() {
-  const { pointSets, loaded } = await loadAllPointSets();
-  if (state.planning) return;
+  const { pointSets, loaded, tourOpened } = await loadAllPointSets();
+  if (state.planning || tourOpened) return;
   drawRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }

@@ -21,6 +21,11 @@
     overflow-y: hidden;
   }
 
+  /* Covered by the open tour, the list must not take the focus or be read out. */
+  .app-layout:has(.detail-panel:not(.hidden)) .sidebar {
+    visibility: hidden;
+  }
+
   .app-layout {
     /* Scrolled to the end, the map button covers no row. */
     padding-bottom: 84px;
@@ -177,8 +182,11 @@
     height: 200px;
     /* Keeps .map-top-controls clear of .detail-close in the same corner. */
     margin: 32px 0 16px;
+  }
+
+  /* Not the container: it would cut the line style menu off with the map. */
+  .map-container.in-detail #map {
     border-radius: 8px;
-    overflow: hidden;
   }
 
   .detail-panel {
@@ -213,6 +221,16 @@
   /* The title would push the navbar buttons off narrow screens. */
   .navbar-title {
     display: none;
+  }
+}
+
+/* Thumb-sized (WCAG 2.5.5), also on a phone held sideways, which has the desktop layout. */
+@media (max-width: 768px), (pointer: coarse) {
+  .btn-full,
+  .confirm-modal-actions .btn,
+  .map-empty-card .btn,
+  .navbar-actions > button {
+    min-height: 44px;
   }
 }
 

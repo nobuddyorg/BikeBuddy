@@ -6,7 +6,7 @@ import {
   refreshMapSize,
   moveMapIntoDetailPanel,
   restoreMapToAppLayout,
-  whenLeavingMobileLayout,
+  whenLayoutChanges,
 } from './ui/map.js';
 import * as dom from './ui/dom.js';
 import { signIn, signOut, initAuth, relayAuthResponse } from './ui/auth.js';
@@ -26,6 +26,7 @@ import {
 import { openStatsModal, closeStatsModal } from './ui/statsModal.js';
 import {
   closeDetailPanel,
+  moveMapToLayout,
   selectTour,
   openEdit,
   closeEdit,
@@ -55,7 +56,7 @@ import { renderPins } from './ui/pins.js';
 import { renderPlans, setupPlanList } from './ui/planList.js';
 import { setupListControls } from './ui/listControls.js';
 import { setupSidebarTabs } from './ui/sidebarTabs.js';
-import { escapePlanner, mayDropPlan, setupPlanner } from './ui/planner.js';
+import { escapePlanner, setupPlanner } from './ui/planner.js';
 import { debounce } from './lib/debounce.js';
 import { mapExpandControl, mapExpandTransition } from './lib/layout.js';
 import {
@@ -71,11 +72,12 @@ import {
   trapFocus,
   wireModalClose,
   currentOpenModal,
+  openModalCount,
   wireDropzone,
 } from './ui/modal.js';
 import { cancelConfirm } from './ui/confirm.js';
 import { toast } from './ui/toast.js';
-import { readInitialUrl, initHistory, pushLayer, releaseLayer } from './ui/router.js';
+import { readInitialUrl, initHistory, openLayers, pushLayer, releaseLayer } from './ui/router.js';
 
 const t = i18n.t;
 
@@ -115,8 +117,7 @@ function wireMapEvents() {
   map.on('moveend', renderInViewList);
   // Pins are placed for the view alone (#580), so a pan needs them as much as a zoom.
   map.on('moveend', debounce(renderPins, DEBOUNCE_MS));
-  // The phone layout left the routes unloaded until its map opened.
-  whenLeavingMobileLayout(renderSelectedToursRoutes);
+  whenLayoutChanges(moveMapToLayout);
 }
 
 function wireAccount() {
@@ -156,15 +157,25 @@ function wireTourActions() {
     await renderAllRoutes();
   });
   dom.retryToursButton.addEventListener('click', loadTours);
-  dom.retryMapButton.addEventListener('click', loadTours);
+  dom.retryMapButton.addEventListener('click', async () => {
+    await loadTours();
+    // The phone layout leaves the routes to its open map.
+    if (isPhoneMapOpen()) await renderSelectedToursRoutes();
+  });
   dom.pinToggleCheckbox.addEventListener('change', () => {
     state.showPins = dom.pinToggleCheckbox.checked;
     renderPins();
   });
 }
 
-function describeMapExpandButton(expanded) {
-  const { icon, labelKey } = mapExpandControl({ expanded, mobile: isMobileLayout() });
+const isMapExpanded = () => dom.appLayout.classList.contains('map-expanded');
+const isPhoneMapOpen = () => isMobileLayout() && isMapExpanded();
+
+function describeMapExpandButton() {
+  const { icon, labelKey } = mapExpandControl({
+    expanded: isMapExpanded(),
+    mobile: isMobileLayout(),
+  });
   dom.mapExpandIcon.setAttribute('href', `icons.svg#${icon}`);
   dom.mapExpandButton.setAttribute('aria-label', t(labelKey));
   dom.mapExpandButton.title = t(labelKey);
@@ -172,24 +183,35 @@ function describeMapExpandButton(expanded) {
 
 // The expanded map hides .detail-panel, so a map previewed inside it moves out and back.
 function wireMapExpand() {
-  let expandedFromDetail = false;
   dom.mapExpandButton.addEventListener('click', () => {
-    const wasInDetail = dom.mapContainer.classList.contains('in-detail');
-    if (wasInDetail) restoreMapToAppLayout();
+    restoreMapToAppLayout();
     const expanded = dom.appLayout.classList.toggle('map-expanded');
-    describeMapExpandButton(expanded);
-    const transition = mapExpandTransition({ expanded, wasInDetail, expandedFromDetail });
-    expandedFromDetail = transition.expandedFromDetail;
-    if (transition.returnToDetail) moveMapIntoDetailPanel();
-    dom.setVisible(dom.mobileMapButton, transition.showFab);
+    describeMapExpandButton();
+    const { intoDetail, showFab } = mapExpandTransition({
+      expanded,
+      tourOpen: !dom.isHidden(dom.detailPanel),
+      mobile: isMobileLayout(),
+    });
+    if (intoDetail) moveMapIntoDetailPanel();
+    dom.setVisible(dom.mobileMapButton, showFab);
+    // The pressed button is hidden or moved now; the other one is the way back.
+    const showsMapButton = showFab && isMobileLayout();
+    (showsMapButton ? dom.mobileMapButton : dom.mapExpandButton).focus();
     refreshMapSize();
     if (!expanded) releaseLayer(closeMobileMap);
     else if (isMobileLayout()) pushLayer(closeMobileMap);
   });
 
   const closeMobileMap = () => {
-    if (dom.appLayout.classList.contains('map-expanded')) dom.mapExpandButton.click();
+    if (isMapExpanded()) dom.mapExpandButton.click();
   };
+  // A turned phone changes what the button does, and may only now owe the map its Back step, which
+  // comes after those of the dialogs in front of it.
+  whenLayoutChanges(() => {
+    describeMapExpandButton();
+    if (!isPhoneMapOpen() || openLayers().includes(closeMobileMap)) return;
+    pushLayer(closeMobileMap, { below: openModalCount() });
+  });
   dom.mobileMapButton.addEventListener('click', () => {
     dom.mapExpandButton.click();
     // Mobile's map was display:none until now, so its last fitBounds measured a zero-size box.
@@ -199,9 +221,7 @@ function wireMapExpand() {
 
 function wireModals() {
   dom.helpButton.addEventListener('click', () => openModal(dom.helpModal));
-  dom.brandReloadButton.addEventListener('click', async () => {
-    if (await mayDropPlan()) window.location.reload();
-  });
+  dom.brandReloadButton.addEventListener('click', () => window.location.reload());
   wireModalClose({
     modal: dom.helpModal,
     closeButton: dom.closeHelpButton,
@@ -242,6 +262,7 @@ function wireModals() {
 }
 
 function handleEscape(openModalElement) {
+  if (!openModalElement && isPhoneMapOpen()) return dom.mapExpandButton.click();
   if (!openModalElement) return escapePlanner();
   if (openModalElement === dom.lightboxModal) return closeLightbox();
   if (openModalElement === dom.confirmModal) return cancelConfirm();

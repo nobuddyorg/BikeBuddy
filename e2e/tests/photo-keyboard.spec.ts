@@ -53,3 +53,38 @@ for (const key of ['Enter', ' ']) {
     },
   );
 }
+
+staticTest('deleting photos keeps the focus among them', async ({ on, page }) => {
+  const { deleteButtons, dropzone, openers } = on(page).detail.locators.photos;
+  const deleteByKeyboard = async (index: number) => {
+    await deleteButtons.nth(index).focus();
+    await page.keyboard.press('Enter');
+    await on(page).modal.confirm.locators.buttons.ok.press('Enter');
+  };
+
+  await deleteByKeyboard(1);
+  await expect(openers).toHaveCount(2);
+  await expect(openers.nth(1)).toBeFocused();
+  await expect(openers.nth(1)).toHaveAccessibleName('Photo 2 of 2');
+
+  await deleteByKeyboard(1);
+  await expect(openers).toHaveCount(1);
+  await expect(openers.nth(0)).toBeFocused();
+
+  await deleteByKeyboard(0);
+  await expect(openers).toHaveCount(0);
+  await expect(dropzone).toBeFocused();
+});
+
+staticTest('taking a photo delete back focuses that photo', async ({ on, page }) => {
+  const { deleteButtons, openers } = on(page).detail.locators.photos;
+  await deleteButtons.nth(1).focus();
+  await page.keyboard.press('Enter');
+  await on(page).modal.confirm.locators.buttons.ok.press('Enter');
+  await expect(openers).toHaveCount(2);
+
+  await page.keyboard.press('Control+z');
+
+  await expect(openers).toHaveCount(3);
+  await expect(openers.nth(1)).toBeFocused();
+});

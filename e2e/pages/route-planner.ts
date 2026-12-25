@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { boxOf } from '../geometry';
+import { initConfirmModal } from './confirm-modal';
 
 /** A place on the map, as fractions of its width and height: 0/0 is the top left corner. */
 interface MapSpot {
@@ -16,6 +17,8 @@ interface RoutePlanner {
     close(): Promise<void>;
     /** Taps the map, which adds a stop there. */
     tapMap(spot: MapSpot): Promise<void>;
+    /** The same with a finger, which needs `hasTouch`. */
+    touchMap(spot: MapSpot): Promise<void>;
     addMapCentre(): Promise<void>;
     /** Double-clicks a found place near its right end, above where a stop's buttons come to lie. */
     doubleClickPlace(index: number): Promise<void>;
@@ -23,6 +26,8 @@ interface RoutePlanner {
     searchPlace(text: string): Promise<void>;
     /** Takes a found place as the next stop. */
     pickPlace(index: number): Promise<void>;
+    /** The same with a finger, which needs `hasTouch`. */
+    touchPlace(index: number): Promise<void>;
     startNewPlan(): Promise<void>;
     moveStopUp(index: number): Promise<void>;
     removeStop(index: number): Promise<void>;
@@ -38,6 +43,8 @@ interface RoutePlanner {
     setName(name: string): Promise<void>;
     save(): Promise<void>;
     uploadRide(): Promise<void>;
+    /** Up to the question that comes first. */
+    askToMarkAsRidden(): Promise<void>;
     markAsRidden(): Promise<void>;
     deletePlan(): Promise<void>;
   };
@@ -176,22 +183,26 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     },
   };
 
+  const positionOf = async ({ x, y }: MapSpot) => {
+    const { width, height } = await boxOf(map);
+    return { x: width * x, y: height * y };
+  };
+
   const interactions = {
     open: async () => {
       await locators.buttons.open.click();
       await expect(root).toBeVisible();
     },
     close: async () => locators.buttons.close.click(),
-    tapMap: async ({ x, y }: MapSpot) => {
-      const { width, height } = await boxOf(map);
-      await map.click({ position: { x: width * x, y: height * y } });
-    },
+    tapMap: async (spot: MapSpot) => map.click({ position: await positionOf(spot) }),
+    touchMap: async (spot: MapSpot) => map.tap({ position: await positionOf(spot) }),
     addMapCentre: async () => locators.buttons.addMapCentre.click(),
     searchPlace: async (text: string) => {
       await locators.search.input.fill(text);
       await locators.search.input.press('Enter');
     },
     pickPlace: async (index: number) => locators.search.places.nth(index).click(),
+    touchPlace: async (index: number) => locators.search.places.nth(index).tap(),
     doubleClickPlace: async (index: number) => {
       const place = locators.search.places.nth(index);
       const { width, height } = await boxOf(place);
@@ -221,7 +232,11 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     setName: async (name: string) => locators.save.name.fill(name),
     save: async () => locators.buttons.save.click(),
     uploadRide: async () => locators.buttons.uploadRide.click(),
-    markAsRidden: async () => locators.buttons.markAsRidden.click(),
+    askToMarkAsRidden: async () => locators.buttons.markAsRidden.click(),
+    markAsRidden: async () => {
+      await locators.buttons.markAsRidden.click();
+      await initConfirmModal(page).do.confirm();
+    },
     deletePlan: async () => locators.buttons.deletePlan.click(),
   };
   return Object.assign(() => root, { locators, do: interactions });

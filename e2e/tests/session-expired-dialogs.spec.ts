@@ -86,6 +86,8 @@ staticTest('the edit dialog opens again after signing in', async ({ on, page }) 
   await page.route(refused, refuse);
   await on(page).modal.edit.do.submit();
   await expectSignedOut(page, on);
+  // The end of the session alone, without the name of a tour that is no longer on screen.
+  await expect(on(page).main.locators.alerts).toHaveCount(1);
   await page.unroute(refused, refuse);
 
   await on(page).main.locators.buttons.login.click();

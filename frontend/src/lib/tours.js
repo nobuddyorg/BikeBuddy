@@ -261,12 +261,22 @@ export function toDateInputValue(iso, timeZone) {
   return `${year}-${month}-${day}`;
 }
 
-export function buildTourPatch({ name, description, date, createdAt }) {
+/**
+ * Only what differs from what the form was filled with: any other field may have changed on another
+ * device, and must stay as stored.
+ */
+export function buildTourPatch({ filled, typed, createdAt }) {
   return {
-    name: name.trim(),
-    description: description.trim(),
-    createdAt: withUpdatedDate(createdAt, date),
+    ...(typed.name !== filled.name && { name: typed.name.trim() }),
+    ...(typed.description !== filled.description && { description: typed.description.trim() }),
+    ...(typed.date !== filled.date && { createdAt: withUpdatedDate(createdAt, typed.date) }),
   };
+}
+
+/** The tours as just listed; one known before is kept, with its track, photos and stats. */
+export function withKnownTours(listed, known) {
+  const knownById = new Map(known.map((tour) => [tour.id, tour]));
+  return listed.map((tour) => Object.assign(knownById.get(tour.id) ?? {}, tour));
 }
 
 export function removeToursById(tours, ids) {

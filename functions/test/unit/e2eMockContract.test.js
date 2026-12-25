@@ -182,7 +182,6 @@ describe('the static e2e mocks answer as the handlers do', () => {
         {
           authenticate: signedInAs(USER_ID),
           rateLimiter: { take: () => ({ allowed: true }) },
-          ridersPlanning: new Set(),
           routing: { findRoutes },
           now: fixedClock,
         },

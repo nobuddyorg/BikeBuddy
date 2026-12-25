@@ -1,10 +1,15 @@
 import * as i18n from './i18n.js';
 import { toast } from './toast.js';
+import { currentOpenModal } from './modal.js';
+import { toastContainer } from './dom.js';
 import { createPendingActions } from '../lib/pendingActions.js';
+import { isUndoShortcut } from '../lib/shortcuts.js';
 
 const t = i18n.t;
 
 const UNDO_GRACE_MS = 6000;
+const UNDO_KEYS = 'Control+Z Meta+Z';
+const TEXT_FIELD = 'textarea, input:not([type="checkbox"], [type="range"], [type="color"])';
 
 const pendingActions = createPendingActions({
   setTimer: (callback, delayMs) => setTimeout(callback, delayMs),
@@ -18,6 +23,19 @@ window.addEventListener('pagehide', () => pendingActions.flushAll());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') pendingActions.flushAll();
 });
+
+// By Tab, Undo is further away than the grace period lasts.
+function pressNewestUndo(event) {
+  if (!isUndoShortcut(event) || event.target.matches(TEXT_FIELD)) return;
+  const undoButton = [...toastContainer.querySelectorAll('[aria-keyshortcuts]')].at(-1);
+  if (!undoButton) return;
+  event.preventDefault();
+  const focused = document.activeElement;
+  undoButton.click();
+  // Undo focuses what it brought back, which lies behind an open dialog.
+  if (currentOpenModal()) focused.focus();
+}
+document.addEventListener('keydown', pressNewestUndo);
 
 /** What the pending actions are about, so a refetch in the Undo window does not bring it back. */
 export const pendingKeys = () => pendingActions.pendingKeys();
@@ -50,6 +68,7 @@ export function scheduleUndoable({ message, commit, revert, keys = [] }) {
     onRelease: action.resume,
     action: {
       label: t('toast.undo'),
+      shortcut: { keys: UNDO_KEYS, hint: t('toast.undoHint') },
       onClick: () => {
         if (action.undo()) revert();
         else toast(t('toast.undoTooLate'), { type: 'error' });

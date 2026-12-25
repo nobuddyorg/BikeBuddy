@@ -24,6 +24,9 @@ and all its data.
 
 The tour appears in the sidebar and on the map; the view jumps to its route.
 
+If the connection drops during the upload, the tour may have been saved all the
+same. BikeBuddy reads your list again; look there before you upload it a second time.
+
 To bring in a ride history, drop or choose several `.gpx` files at once. Each
 becomes its own tour, named from its file (rename it afterwards), and the
 dialog lists every file with its own progress or error. Files that are not GPX
@@ -43,6 +46,8 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
   plan's date is the day you last changed it.
 - **Delete several**: click **Select**, tick what should go and click **Delete**. On a
   phone, you can also hold an entry to start selecting, or swipe a single one to the right.
+- **Undo a delete**: for six seconds after deleting a tour, plan or photo, click **Undo**
+  or press **Ctrl+Z** (**Cmd+Z** on a Mac). In a text field the keys undo your typing instead.
 
 ## Read the map
 
@@ -63,7 +68,8 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 2. Set your start, stops and destination (2 to 10 in all): type a place or
    address and press **Search**, then pick a result; tap the map; or use **Add
    map centre**. Drag a stop to move it; ↑ and ✕ in the list reorder and remove
-   stops.
+   stops. By keyboard, tab to the map and move it with the arrow keys: a cross
+   marks its centre.
 3. Turn on **Round trip, back to the start** to add the way home from your last
    stop. It takes other roads than the way out where it can; for some
    destinations it still repeats most of them.
@@ -76,7 +82,8 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
    It applies to the way out, and only without stops in between; with them, you
    choose the curves by where you place them.
 6. Click **Save plan** to keep it in your account; without a name of your own it
-   gets the suggested one. **Download GPX** gives you the file for your satnav.
+   gets the suggested one. **Download GPX** gives you the file for your satnav,
+   named after the plan.
 
 ![Route planner with four stops, the motorway limit, and the planned route on the map](../assets/screenshots/plan-route.png)
 
@@ -96,17 +103,19 @@ up to 100.
   saving once more keeps your version as a new plan.
 - **After the ride**: open the plan and click **Upload the ride** to add the
   recording from your satnav as a tour. Without a recording, **Mark as ridden**
-  adds the planned route itself, with today's date and no riding time. Either
-  way the plan leaves **Planned** and the tour is under **Ridden**. If you change the plan while the ride is still
+  adds the planned route itself, with today's date and no riding time; it asks
+  first, as this cannot be undone. Either way the plan leaves **Planned** and
+  the tour is under **Ridden**. If you change the plan while the ride is still
   being added, your changes stay open as a new plan; if you save them, the plan
   stays in **Planned**.
 - **Delete**: open the plan and click **Delete plan**; you can undo it for a few
   seconds.
 
 **New plan** starts an empty one. If you close the planner without saving, your
-draft stays until you reload the page: **Continue planning** brings it back. If
-your session ends while you plan, the route stays on screen, and it is back after
-you sign in again in the same browser tab.
+draft stays: **Continue planning** brings it back. It also survives a reload and
+the change to another app on your phone, in the same browser tab; it is gone once
+you sign out, which asks first, or close the tab. If your session ends while you plan, the route
+stays on screen, and it is back after you sign in again in that tab.
 
 ## Read a tour's stats
 
@@ -116,6 +125,12 @@ elevation gain, duration (start to finish) and average speed, plus moving time
 elevation loss, and the lowest and highest point. A stat the GPX can't give,
 such as elevation from a file without heights, shows as **—**; the extra stats
 appear only when the tour has them.
+
+## See your statistics
+
+Click the statistics button beside the sort menu to see your total distance and
+number of rides, the distance of this year and last year, your average ride, and
+the distance and rides of each year. **Longest ride** opens that tour.
 
 ## Photos
 
@@ -133,8 +148,9 @@ so each is clickable. Default off.
 
 ## Edit or delete a tour
 
-Open a tour, then use **Edit** (name/description) or **Delete Tour** in the
-detail panel.
+Open a tour, then use **Edit** (name, date and description) or **Delete Tour** in
+the detail panel. An edit changes only what you changed in the form, so a name or
+description you wrote on another device in the meantime stays.
 
 ## Select and delete several at once
 

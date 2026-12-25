@@ -49,6 +49,17 @@ BikeBuddy – Your ride, your routes, your memories. Upload GPX tours from any r
 [![Last commit](https://img.shields.io/github/last-commit/nobuddyorg/BikeBuddy)](https://github.com/nobuddyorg/BikeBuddy/commits/main)
 [![License: MIT](https://img.shields.io/github/license/nobuddyorg/BikeBuddy)](LICENSE)
 
+## Features
+
+Live at [nobuddy.org/BikeBuddy](https://nobuddy.org/BikeBuddy/). How to use it: [user guide](docs/how-to/user-guide.md).
+
+- **Your rides on one map:** upload one or many GPX files, search and sort them, and see distance, moving time, climb and yearly statistics.
+- **Photos:** attach pictures to a tour; geotagged ones appear on the map where they were taken.
+- **Motorbike route planner:** pick stops by place search or on the map, limit the motorway kilometres, prefer curvy roads, and close the loop with a round trip.
+- **Planned and ridden:** save plans to your account, change them later, download them as GPX, and turn them into tours after the ride.
+- **Your data:** export everything or delete your account at any time.
+- **Seven languages, light and dark**, on desktop and phone.
+
 ## Quickstart
 
 All helper scripts run through a single entry point, `./buddy.sh <group> <command>`
@@ -76,6 +87,8 @@ BikeBuddy is a personal hobby project and doesn't accept outside pull requests,
 issues or feature requests; they are closed without review. Want to change
 something? Fork it: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Screenshot
+## Screenshots
 
 ![BikeBuddy map view with ride routes and the Planned and Ridden tabs](docs/assets/screenshots/map-overview.png)
+
+![Route planner with four stops, the motorway limit, and the planned route on the map](docs/assets/screenshots/plan-route.png)

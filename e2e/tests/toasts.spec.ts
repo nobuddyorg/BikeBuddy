@@ -67,6 +67,66 @@ staticTest(
   },
 );
 
+staticTest.describe('Undo from the keyboard', () => {
+  for (const shortcut of ['Control+z', 'Meta+z']) {
+    staticTest(`${shortcut} takes back the newest delete first`, async ({ on, page }) => {
+      await page.goto('/');
+      await on(page).list.row('Alps crossing').do.click();
+      await on(page).detail.do.deleteTour();
+      await on(page).list.row('Lake loop').do.click();
+      await on(page).detail.do.deleteTour();
+      await expect(on(page).main.locators.undoHint.last()).toHaveText(/Ctrl\+Z.*to undo/);
+
+      await page.keyboard.press(shortcut);
+      await expect(on(page).list.row('Lake loop').locators.content).toBeFocused();
+      await expect(on(page).list.row('Alps crossing')()).toHaveCount(0);
+
+      await page.keyboard.press(shortcut);
+      await expect(on(page).list.row('Alps crossing').locators.content).toBeFocused();
+      await expect(on(page).main.locators.toasts).toHaveCount(0);
+    });
+  }
+
+  staticTest('it also takes back the only match of a search', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.do.search('Alps');
+    await expect(on(page).list.locators.names).toHaveText(['Alps crossing']);
+    await on(page).list.row('Alps crossing').do.click();
+    await on(page).detail.do.deleteTour();
+    await expect(on(page).tabs.locators.done).toBeFocused();
+
+    await page.keyboard.press('Control+z');
+
+    await expect(on(page).list.row('Alps crossing').locators.content).toBeFocused();
+    await expect(on(page).list.locators.search).toHaveValue('Alps');
+  });
+
+  staticTest('it leaves the focus in an open dialog', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alps crossing').do.click();
+    await on(page).detail.do.deleteTour();
+    await on(page).main.do.openHelp();
+
+    await page.keyboard.press('Control+z');
+
+    await expect(on(page).list.row('Alps crossing')()).toHaveCount(1);
+    await expect(on(page).modal.help().locator(':focus')).toHaveCount(1);
+  });
+
+  staticTest('in a text field it undoes the typing alone', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alps crossing').do.click();
+    await on(page).detail.do.deleteTour();
+    await on(page).list.locators.search.focus();
+    await page.keyboard.type('Lake');
+
+    await page.keyboard.press('Control+z');
+
+    await expect(on(page).list.locators.search).not.toHaveValue('Lake');
+    await expect(on(page).main.locators.toastActions).toHaveCount(1);
+  });
+});
+
 staticTest.describe('an error toast', () => {
   staticTest.use({ allowedConsoleErrors: { matching: [/status of 500/, /answered 500/] } });
 
@@ -84,6 +144,23 @@ staticTest.describe('an error toast', () => {
 
     await on(page).main.do.dismissToast();
     await expect(on(page).main.locators.alerts).toHaveCount(0);
+  });
+
+  staticTest('shows once, however often the same thing fails', async ({ on, page }) => {
+    await page.route('**/api/v1/tours/*', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+    );
+    await page.goto('/');
+    await on(page).list.row('Alps crossing').do.click();
+    const { alerts } = on(page).main.locators;
+    await expect(alerts).toHaveCount(1);
+    const first = await alerts.elementHandle();
+
+    await on(page).list.row('Lake loop').do.click();
+
+    // A new element, which a screen reader reads out again.
+    await expect.poll(() => first?.evaluate((element) => element.isConnected)).toBe(false);
+    await expect(alerts).toHaveCount(1);
   });
 });
 

@@ -1,16 +1,26 @@
 // @ts-check
 'use strict';
 
-const { ERROR_KEYS } = require('./http');
+const { ERROR_KEYS, error } = require('./http');
 
 // A tour with its 20 photos is 21 uploads: five of those an hour, then one every 36 seconds.
 const UPLOADS_PER_HOUR = 100;
+// Deleted uploads leave the storage limit, but are billed for 14 more days: 2 GB at once, enough
+// to import a long ride history, then 1 GB a day.
+const UPLOAD_BYTES_AT_ONCE = 2 * 1024 ** 3;
+const UPLOAD_BYTES_PER_DAY = 1024 ** 3;
+// An uncached map holds up the event loop: 60 page loads at once, then one every 10 seconds.
+const MAP_LOAD_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 10 * 1000 });
+// An export reads the whole account, up to about 100 MB: 5 at once, then one every 10 minutes.
+const EXPORT_LIMITS = Object.freeze({ capacity: 5, refillIntervalMs: 10 * 60 * 1000 });
 // Every moved stop plans again: a burst of 60, then one every 30 seconds.
 const ROUTE_PLAN_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
 // Every search and every named stop asks once: a burst of 60, then one every 30 seconds.
 const PLACE_LOOKUP_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
+const DOWNLOAD_VARIABLE = 'DOWNLOAD_RATE_LIMIT_PER_HOUR';
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 // Past this many riders in one instance, the least recently seen is forgotten (a full bucket).
 const MAX_TRACKED_KEYS = 10000;
 
@@ -24,25 +34,27 @@ function createRateLimiter({ capacity, refillIntervalMs, maxKeys = MAX_TRACKED_K
   const buckets = new Map();
 
   /**
-   * Spends one token of `key`'s bucket at `nowMs`.
+   * Spends `cost` tokens of `key`'s bucket at `nowMs`, or none if it holds fewer.
    *
+   * @param {string} key
+   * @param {{ nowMs: number, cost?: number }} spending
    * @returns {{ allowed: true } | { allowed: false, retryAfterSeconds: number }}
    */
-  function take(key, nowMs) {
+  function take(key, { nowMs, cost = 1 }) {
     const bucket = buckets.get(key) ?? { tokens: capacity, updatedAt: nowMs };
     const tokens = Math.min(
       capacity,
       bucket.tokens + (nowMs - bucket.updatedAt) / refillIntervalMs,
     );
     buckets.delete(key);
-    if (tokens < 1) {
+    if (tokens < cost) {
       buckets.set(key, { tokens, updatedAt: nowMs });
       return {
         allowed: false,
-        retryAfterSeconds: Math.ceil(((1 - tokens) * refillIntervalMs) / 1000),
+        retryAfterSeconds: Math.ceil(((cost - tokens) * refillIntervalMs) / 1000),
       };
     }
-    buckets.set(key, { tokens: tokens - 1, updatedAt: nowMs });
+    buckets.set(key, { tokens: tokens - cost, updatedAt: nowMs });
     if (buckets.size > maxKeys) buckets.delete(buckets.keys().next().value);
     return { allowed: true };
   }
@@ -50,34 +62,78 @@ function createRateLimiter({ capacity, refillIntervalMs, maxKeys = MAX_TRACKED_K
   return { take };
 }
 
+const perHour = (/** @type {number} */ requests) => ({
+  capacity: requests,
+  refillIntervalMs: HOUR_MS / requests,
+});
+
 /**
- * The upload budget: `UPLOAD_RATE_LIMIT_PER_HOUR`, or 100. Only local stacks set it, since they run
+ * The limits a `variable` sets per hour, or the defaults. Only local stacks set one, since they run
  * every test as one dev user (scripts/development/start-backend.sh); a malformed value fails.
  *
  * @param {Record<string, string | undefined>} environment
+ * @param {{ variable: string, defaults: { capacity: number, refillIntervalMs: number } }} setting
  */
-function uploadRateLimits(environment) {
-  const configured = environment.UPLOAD_RATE_LIMIT_PER_HOUR;
-  if (configured !== undefined && !POSITIVE_INTEGER.test(configured)) {
-    throw new Error(`UPLOAD_RATE_LIMIT_PER_HOUR must be a positive integer, not "${configured}"`);
+function configuredLimits(environment, { variable, defaults }) {
+  const configured = environment[variable];
+  if (configured === undefined) return defaults;
+  if (!POSITIVE_INTEGER.test(configured)) {
+    throw new Error(`${variable} must be a positive integer, not "${configured}"`);
   }
-  const perHour = configured === undefined ? UPLOADS_PER_HOUR : Number(configured);
-  return { capacity: perHour, refillIntervalMs: HOUR_MS / perHour };
+  return perHour(Number(configured));
+}
+
+/** @param {Record<string, string | undefined>} environment */
+const uploadRateLimits = (environment) =>
+  configuredLimits(environment, {
+    variable: 'UPLOAD_RATE_LIMIT_PER_HOUR',
+    defaults: perHour(UPLOADS_PER_HOUR),
+  });
+
+/** @param {Record<string, string | undefined>} environment */
+const mapLoadLimits = (environment) =>
+  configuredLimits(environment, {
+    variable: DOWNLOAD_VARIABLE,
+    defaults: MAP_LOAD_LIMITS,
+  });
+
+/** @param {Record<string, string | undefined>} environment */
+const exportLimits = (environment) =>
+  configuredLimits(environment, {
+    variable: DOWNLOAD_VARIABLE,
+    defaults: EXPORT_LIMITS,
+  });
+
+/**
+ * The upload allowance in bytes, which grows with the upload budget where a local stack raises it.
+ *
+ * @param {Record<string, string | undefined>} environment
+ */
+function uploadByteLimits(environment) {
+  const scale = uploadRateLimits(environment).capacity / UPLOADS_PER_HOUR;
+  return {
+    capacity: UPLOAD_BYTES_AT_ONCE * scale,
+    refillIntervalMs: DAY_MS / (UPLOAD_BYTES_PER_DAY * scale),
+  };
 }
 
 /**
+ * @param {string} errorKey
+ * @param {number} retryAfterSeconds
+ */
+const tooManyRequests = (errorKey, retryAfterSeconds) => ({
+  ...error(429, errorKey),
+  headers: { 'Retry-After': String(retryAfterSeconds) },
+});
+
+/**
  * @param {{ take: ReturnType<typeof createRateLimiter>['take'] }} limiter
- * @param {{ userId: string, now: Date, errorKey?: string }} request
+ * @param {{ userId: string, now: Date, cost?: number, errorKey?: string }} request
  * @returns {object | null} the 429 to send, or null to carry on
  */
-function refuseOverRate(limiter, { userId, now, errorKey = ERROR_KEYS.rateLimited }) {
-  const outcome = limiter.take(userId, now.getTime());
-  if (outcome.allowed) return null;
-  return {
-    status: 429,
-    headers: { 'Retry-After': String(outcome.retryAfterSeconds) },
-    jsonBody: { error: errorKey },
-  };
+function refuseOverRate(limiter, { userId, now, cost = 1, errorKey = ERROR_KEYS.rateLimited }) {
+  const outcome = limiter.take(userId, { nowMs: now.getTime(), cost });
+  return outcome.allowed ? null : tooManyRequests(errorKey, outcome.retryAfterSeconds);
 }
 
 module.exports = {
@@ -86,5 +142,9 @@ module.exports = {
   PLACE_LOOKUP_LIMITS,
   createRateLimiter,
   uploadRateLimits,
+  uploadByteLimits,
+  mapLoadLimits,
+  exportLimits,
+  tooManyRequests,
   refuseOverRate,
 };

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
@@ -66,9 +66,11 @@ describe('service worker precache list', () => {
 // Runs sw.js against a fake worker scope: its listeners, a Map for the cache, a stubbed network.
 const SCOPE = 'https://nobuddy.org/BikeBuddy/';
 
-function loadWorker(network) {
+function loadWorker(network, { cacheNames = [] } = {}) {
   const listeners = {};
   const cached = new Map();
+  const openedCaches = [];
+  const deletedCaches = [];
   const keyOf = (request) =>
     new URL(typeof request === 'string' ? request : request.url, SCOPE).href;
   const cache = {
@@ -76,10 +78,13 @@ function loadWorker(network) {
     put: async (request, response) => cached.set(keyOf(request), { response }),
   };
   const caches = {
-    open: async () => cache,
+    open: async (name) => {
+      openedCaches.push(name);
+      return cache;
+    },
     match: async (request) => cached.get(keyOf(request))?.response,
-    keys: async () => [],
-    delete: async () => true,
+    keys: async () => cacheNames,
+    delete: async (name) => deletedCaches.push(name),
   };
   class ScopedRequest extends Request {
     constructor(url, init) {
@@ -100,7 +105,18 @@ function loadWorker(network) {
     network,
     ScopedRequest,
   );
-  return { listeners, cached, keyOf };
+  return { listeners, cached, keyOf, openedCaches, deletedCaches };
+}
+
+// Resolves once what the listener handed to waitUntil() has settled.
+async function dispatchLifecycle(listener) {
+  let done;
+  listener({
+    waitUntil: (promise) => {
+      done = promise;
+    },
+  });
+  await done;
 }
 
 // Resolves once the response and every waitUntil() it started have settled.
@@ -191,16 +207,36 @@ describe('service worker fetch strategy (#544)', () => {
 
   it('precaches every file past the HTTP cache, which may still hold the last deploy', async () => {
     const worker = loadWorker(offline);
-    let installed;
-    worker.listeners.install({
-      waitUntil: (promise) => {
-        installed = promise;
-      },
-    });
-    await installed;
+    await dispatchLifecycle(worker.listeners.install);
 
     const requests = [...worker.cached.values()].map((entry) => entry.request);
     expect(requests).toHaveLength(PRECACHE_URLS.length);
     for (const request of requests) expect(request.cache).toBe('reload');
+  });
+
+  // GitHub Pages lets the browser keep each file for ten minutes, each from its own moment on.
+  it.each([
+    ['a module', asset('ui/routes.js')],
+    ['the page', { method: 'GET', mode: 'navigate', url: SCOPE }],
+  ])('asks the server for %s, whatever the HTTP cache still holds', async (_label, request) => {
+    const network = vi.fn(async () => new Response('fresh'));
+    const worker = loadWorker(network);
+
+    await dispatchFetch(worker.listeners, request);
+
+    expect(network).toHaveBeenCalledExactlyOnceWith(request, { cache: 'no-cache' });
+  });
+});
+
+describe('service worker activation', () => {
+  it('drops its own old caches, not those of another app on the origin', async () => {
+    const cacheNames = ['bikebuddy-shell-v1', 'another-app-v1', 'shell-v2'];
+    const worker = loadWorker(offline, { cacheNames });
+    await dispatchLifecycle(worker.listeners.install);
+    cacheNames.push(...worker.openedCaches);
+
+    await dispatchLifecycle(worker.listeners.activate);
+
+    expect(worker.deletedCaches).toEqual(['bikebuddy-shell-v1']);
   });
 });

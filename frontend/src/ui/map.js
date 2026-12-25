@@ -13,6 +13,12 @@ const leafletContainer = map.getContainer();
 leafletContainer.addEventListener('gesturestart', (event) => event.preventDefault());
 leafletContainer.addEventListener('gesturechange', (event) => event.preventDefault());
 
+// After typing, :focus-visible takes a tap on the map for the keyboard; any key ends the tap's claim.
+leafletContainer.addEventListener('pointerdown', () =>
+  leafletContainer.classList.add('by-pointer'),
+);
+document.addEventListener('keydown', () => leafletContainer.classList.remove('by-pointer'));
+
 // data-zoom only changes once a zoom animation has ended, so a test can wait for it.
 const recordZoom = () => {
   leafletContainer.dataset.zoom = String(map.getZoom());
@@ -89,7 +95,7 @@ window.addEventListener('resize', refreshMapSize);
 // 'resize' misses container-only changes (the mobile sidebar growing, a toolbar collapsing).
 new ResizeObserver(refreshMapSize).observe(map.getContainer());
 
-// Matches the stylesheets' mobile breakpoint; read at open/close/expand, not live.
+// Matches the stylesheets' mobile breakpoint.
 const MOBILE_LAYOUT_QUERY = '(max-width: 768px)';
 
 export function isMobileLayout() {
@@ -101,11 +107,9 @@ export function listFollowsMap() {
   return state.filterInView && !isMobileLayout() && state.sidebarTab === 'done';
 }
 
-// A phone turned to landscape can cross into the desktop layout, whose map is always shown.
-export function whenLeavingMobileLayout(callback) {
-  window.matchMedia(MOBILE_LAYOUT_QUERY).addEventListener('change', (event) => {
-    if (!event.matches) callback();
-  });
+// A turned phone can cross between the phone and the desktop layout.
+export function whenLayoutChanges(callback) {
+  window.matchMedia(MOBILE_LAYOUT_QUERY).addEventListener('change', callback);
 }
 
 // On mobile the one Leaflet map moves into the detail panel as the tour's preview.

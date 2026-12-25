@@ -8,11 +8,11 @@ const { routeWishSchema } = require('../lib/validation');
 const { planRoute } = require('../lib/planRoute');
 const { NoRouteError, RoutingUnavailableError } = require('../lib/valhalla');
 const { toPlannedRouteResponse } = require('../lib/plannedRouteResponse');
-const { refuseOverRate } = require('../lib/rateLimit');
+const { refuseOverRate, tooManyRequests } = require('../lib/rateLimit');
 const { ERROR_KEYS, unauthorized, error } = require('../lib/http');
 
 const RETRY_AFTER_OUTAGE_SECONDS = '30';
-const RETRY_AFTER_RUNNING_PLAN_SECONDS = '5';
+const RETRY_AFTER_RUNNING_PLAN_SECONDS = 5;
 
 function routingFailure(failure, warn) {
   if (failure instanceof NoRouteError) return error(400, ERROR_KEYS.routeNotFound);
@@ -41,7 +41,7 @@ async function planRide(
   {
     authenticate = authMiddleware.authenticate,
     rateLimiter = system.routePlanRateLimiter,
-    ridersPlanning = system.ridersPlanning,
+    planSlots = system.planSlots,
     routing = system.routing,
     now = system.currentTime,
     warn = console.warn,
@@ -49,26 +49,14 @@ async function planRide(
 ) {
   const user = await authenticate(request);
   if (!user) return unauthorized();
-  // One plan is several requests to the shared server, so one rider must not fill its queue.
-  if (ridersPlanning.has(user.userId)) {
-    return {
-      ...error(429, ERROR_KEYS.routeRateLimited),
-      headers: { 'Retry-After': RETRY_AFTER_RUNNING_PLAN_SECONDS },
-    };
-  }
-  const throttled = refuseOverRate(rateLimiter, {
-    userId: user.userId,
-    now: now(),
-    errorKey: ERROR_KEYS.routeRateLimited,
+  const { userId } = user;
+  const errorKey = ERROR_KEYS.routeRateLimited;
+  return planSlots.run(userId, {
+    refusal: tooManyRequests(errorKey, RETRY_AFTER_RUNNING_PLAN_SECONDS),
+    work: async () =>
+      refuseOverRate(rateLimiter, { userId, now: now(), errorKey }) ??
+      answerWish(request, { routing, warn }),
   });
-  if (throttled) return throttled;
-
-  ridersPlanning.add(user.userId);
-  try {
-    return await answerWish(request, { routing, warn });
-  } finally {
-    ridersPlanning.delete(user.userId);
-  }
 }
 
 apiRoute('PlanRoute', {

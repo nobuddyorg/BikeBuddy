@@ -1,7 +1,10 @@
 'use strict';
 
+const zlib = require('node:zlib');
 const { exportData } = require('./index');
 const { MAX_ITEMS_PER_REQUEST } = require('../lib/db');
+const { createRateLimiter } = require('../lib/rateLimit');
+const { createRiderSlots } = require('../lib/riderSlots');
 const {
   fakeToursContainer,
   fakeTracksContainer,
@@ -12,6 +15,10 @@ const { fakeImagesContainer, fakeGpxContainer } = require('../../test/fakes/blob
 const { signedInAs, signedOut, fixedClock, NOW } = require('../../test/fakes/collaborators');
 const { planDocument } = require('../../test/fixtures/plans');
 
+const requestAccepting = (acceptEncoding) => ({
+  headers: new Headers({ 'Accept-Encoding': acceptEncoding }),
+});
+const limiterOf = (capacity) => createRateLimiter({ capacity, refillIntervalMs: 600_000 });
 const PROFILE = {
   id: 'u1',
   name: 'Ada',
@@ -47,6 +54,7 @@ const OTHER_USERS_PLAN = planDocument({ id: 'p9', userId: 'u2', name: 'Not yours
 function setUp({
   profiles = [PROFILE, { id: 'u2', name: 'Grace' }],
   authenticate = signedInAs('u1'),
+  rateLimiter = limiterOf(10),
 } = {}) {
   const users = fakeUsersContainer(profiles);
   const tours = fakeToursContainer([TOUR, OTHER_USERS_TOUR]);
@@ -54,20 +62,20 @@ function setUp({
   const plans = fakePlansContainer([PLAN, OTHER_USERS_PLAN]);
   const gpx = fakeGpxContainer();
   const images = fakeImagesContainer();
-  const run = () =>
-    exportData(
-      {},
-      {
-        authenticate,
-        usersContainer: () => users,
-        toursContainer: () => tours,
-        tracksContainer: () => tracks,
-        plansContainer: () => plans,
-        gpxContainer: async () => gpx,
-        imagesContainer: async () => images,
-        now: fixedClock,
-      },
-    );
+  const exportSlots = createRiderSlots(1);
+  const run = ({ as = authenticate, acceptEncoding = 'gzip' } = {}) =>
+    exportData(requestAccepting(acceptEncoding), {
+      authenticate: as,
+      usersContainer: () => users,
+      toursContainer: () => tours,
+      tracksContainer: () => tracks,
+      plansContainer: () => plans,
+      gpxContainer: async () => gpx,
+      imagesContainer: async () => images,
+      rateLimiter,
+      exportSlots,
+      now: fixedClock,
+    });
   return { users, tours, tracks, plans, gpx, images, run };
 }
 
@@ -131,19 +139,18 @@ describe('GET /api/me/export', () => {
     const gpx = fakeGpxContainer();
     const images = fakeImagesContainer();
 
-    const response = await exportData(
-      {},
-      {
-        authenticate: signedInAs('u1'),
-        usersContainer: () => fakeUsersContainer([]),
-        toursContainer: () => tours,
-        tracksContainer: () => fakeTracksContainer([TRACK]),
-        plansContainer: () => fakePlansContainer(),
-        gpxContainer: async () => gpx,
-        imagesContainer: async () => images,
-        now: fixedClock,
-      },
-    );
+    const response = await exportData(requestAccepting('gzip'), {
+      authenticate: signedInAs('u1'),
+      usersContainer: () => fakeUsersContainer([]),
+      toursContainer: () => tours,
+      tracksContainer: () => fakeTracksContainer([TRACK]),
+      plansContainer: () => fakePlansContainer(),
+      gpxContainer: async () => gpx,
+      imagesContainer: async () => images,
+      rateLimiter: limiterOf(1),
+      exportSlots: createRiderSlots(1),
+      now: fixedClock,
+    });
 
     expect([...gpx.calls, ...images.calls]).toEqual([
       { operation: 'sign', blobName: 'u1/t1.gpx' },
@@ -157,19 +164,18 @@ describe('GET /api/me/export', () => {
     const gpx = fakeGpxContainer();
     const images = fakeImagesContainer();
 
-    const response = await exportData(
-      {},
-      {
-        authenticate: signedInAs('u1'),
-        usersContainer: () => fakeUsersContainer([]),
-        toursContainer: () => tours,
-        tracksContainer: () => fakeTracksContainer(),
-        plansContainer: () => fakePlansContainer(),
-        gpxContainer: async () => gpx,
-        imagesContainer: async () => images,
-        now: fixedClock,
-      },
-    );
+    const response = await exportData(requestAccepting('gzip'), {
+      authenticate: signedInAs('u1'),
+      usersContainer: () => fakeUsersContainer([]),
+      toursContainer: () => tours,
+      tracksContainer: () => fakeTracksContainer(),
+      plansContainer: () => fakePlansContainer(),
+      gpxContainer: async () => gpx,
+      imagesContainer: async () => images,
+      rateLimiter: limiterOf(1),
+      exportSlots: createRiderSlots(1),
+      now: fixedClock,
+    });
 
     expect(response.jsonBody.tours).toStrictEqual([
       { id: 't3', userId: 'u1', name: 'Seeded', heatmapData: [], segmentStarts: [], images: [] },
@@ -244,5 +250,49 @@ describe('GET /api/me/export', () => {
       ...gpx.calls,
       ...images.calls,
     ]).toEqual([]);
+  });
+
+  it('returns 429 over the rate limit of the rider alone, reading nothing', async () => {
+    const { users, tours, run } = setUp({ rateLimiter: limiterOf(1) });
+    await run();
+    const readsBefore = [users.calls.length, tours.calls.length];
+
+    expect(await run()).toEqual({
+      status: 429,
+      headers: { 'Retry-After': '600' },
+      jsonBody: { error: 'errors.exportRateLimited' },
+    });
+    expect([users.calls.length, tours.calls.length]).toEqual(readsBefore);
+    expect((await run({ as: signedInAs('u2') })).status).toBe(200);
+  });
+
+  // One export of a full account holds about 100 MB: a few at once can end the instance.
+  it('refuses a second export while one of the same rider runs, off the rate limit', async () => {
+    const { run } = setUp({ rateLimiter: limiterOf(3) });
+
+    const [first, second, other] = await Promise.all([run(), run(), run({ as: signedInAs('u2') })]);
+
+    expect(second).toEqual({
+      status: 429,
+      headers: { 'Retry-After': '30' },
+      jsonBody: { error: 'errors.exportRateLimited' },
+    });
+    expect([first.status, other.status]).toEqual([200, 200]);
+    const later = [await run(), await run(), await run()];
+    expect(later.map(({ status }) => status)).toEqual([200, 200, 429]);
+  });
+
+  // The slot is free again once the answer is there, so its body must be built by then.
+  it.each([
+    ['gzip', zlib.gunzipSync],
+    ['identity', (body) => body],
+  ])('answers a large account with a finished %s body', async (acceptEncoding, decode) => {
+    const { tours, run } = setUp();
+    tours.seed({ id: 't2', userId: 'u1', heatmapData: Array(5000).fill([47, 10]), images: [] });
+
+    const response = await run({ acceptEncoding });
+
+    expect(response).not.toHaveProperty('jsonBody');
+    expect(JSON.parse(decode(response.body)).tours[1].heatmapData).toHaveLength(5000);
   });
 });

@@ -1,7 +1,8 @@
 'use strict';
 
 // Every file is fetched network-first, so a deploy needs no bump; a new name only drops the old cache.
-const CACHE_NAME = 'bikebuddy-shell-v17';
+const CACHE_PREFIX = 'bikebuddy-shell-';
+const CACHE_NAME = `${CACHE_PREFIX}v17`;
 
 const PRECACHE_URLS = [
   './',
@@ -12,6 +13,7 @@ const PRECACHE_URLS = [
   'css/tours-and-map.css',
   'css/panels.css',
   'css/planner.css',
+  'css/planner-view.css',
   'css/plans.css',
   'css/profile.css',
   'css/photos.css',
@@ -58,6 +60,7 @@ const PRECACHE_URLS = [
   'lib/routes.js',
   'lib/sasCache.js',
   'lib/session.js',
+  'lib/shortcuts.js',
   'lib/sidebarView.js',
   'lib/stats.js',
   'lib/tourDetail.js',
@@ -146,11 +149,19 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((names) =>
-        Promise.all(names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))),
+        Promise.all(
+          names
+            // The other apps on this origin keep theirs here too.
+            .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+            .map((name) => caches.delete(name)),
+        ),
       )
       .then(() => self.clients.claim()),
   );
 });
+
+// Always asks the server (a 304 for an unchanged file): the HTTP cache may mix two deploys' files.
+const fetchCurrent = (request) => fetch(request, { cache: 'no-cache' });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -163,7 +174,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() =>
+      fetchCurrent(request).catch(() =>
         caches.match('index.html').then((cached) => cached || caches.match('./')),
       ),
     );
@@ -172,7 +183,7 @@ self.addEventListener('fetch', (event) => {
 
   // Network-first, so the page and its modules come from one deploy; the cache is the offline copy.
   event.respondWith(
-    fetch(request).then(
+    fetchCurrent(request).then(
       (response) => {
         if (response.ok) {
           const copy = response.clone();

@@ -1,10 +1,17 @@
 // @ts-check
 
 import { markFetched, isStale } from './sasCache.js';
+import { parseErrorMessage } from './upload.js';
+
+// `problem` is the API's error key, for the rider; '' when it names none.
+const refusal = async (response) =>
+  Object.assign(new Error(`GET /api/v1/map answered ${response.status}`), {
+    problem: parseErrorMessage(await response.text(), ''),
+  });
 
 async function fetchMapEntriesById({ apiFetch, pendingResponse }) {
   const response = await (pendingResponse ?? apiFetch('/api/v1/map'));
-  if (!response.ok) throw new Error(`GET /api/v1/map answered ${response.status}`);
+  if (!response.ok) throw await refusal(response);
   const entries = await response.json();
   if (!Array.isArray(entries)) return new Map();
   return new Map(entries.map((entry) => [entry.id, entry]));
@@ -26,14 +33,18 @@ function applyEntry({ tour, entry, now }) {
   markFetched(tour, now);
 }
 
+const lacksMapData = (tour, now) => !tour.heatmapData || !tour.images || isStale(tour, now);
+
 // A failure leaves the tours unmarked, so the next render retries, and rejects.
 export async function ensureMapData({ apiFetch, tours, now, pendingResponse }) {
-  const missing = tours.filter((tour) => !tour.heatmapData || !tour.images || isStale(tour, now));
+  const missing = tours.filter((tour) => lacksMapData(tour, now));
   if (missing.length === 0) return;
 
   try {
     const entriesById = await fetchMapEntriesById({ apiFetch, pendingResponse });
-    for (const tour of missing) applyEntry({ tour, entry: entriesById.get(tour.id), now });
+    // A tour opened meanwhile has its detail, which is more than this answer brings.
+    const stillMissing = missing.filter((tour) => lacksMapData(tour, now));
+    for (const tour of stillMissing) applyEntry({ tour, entry: entriesById.get(tour.id), now });
   } catch (error) {
     for (const tour of missing) {
       tour.heatmapData = tour.heatmapData || [];

@@ -1,3 +1,4 @@
+import { gpxFileName } from '../lib/files.js';
 import { routeToGpx } from '../lib/planner.js';
 import {
   hasUnsavedChanges,
@@ -12,6 +13,7 @@ import {
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
+import { confirmDialog } from './confirm.js';
 import { toast } from './toast.js';
 import { loadPlans, showPlans } from './planData.js';
 import { announce, NEW_PLAN_SAVING } from './events.js';
@@ -24,7 +26,6 @@ import { selectNewTour } from './tourPanel.js';
 
 const t = i18n.t;
 
-const GPX_FILE_NAME = 'bikebuddy-route.gpx';
 const CONFLICT = 409;
 // Changed or deleted on another device: what is on screen is now a plan of its own.
 const DETACHING_STATUSES = [404, CONFLICT];
@@ -57,6 +58,16 @@ const currentPlan = () => ({
 
 export const isSaved = () => saved !== null;
 export const isUnsaved = () => hasUnsavedChanges(currentPlan(), saved);
+
+/** Asks first if there are changes to lose. */
+export async function mayDropPlan() {
+  if (!isUnsaved()) return true;
+  return confirmDialog({
+    title: t('planner.discardTitle'),
+    message: t('planner.discardMessage'),
+    confirmLabel: t('planner.discard'),
+  });
+}
 
 export function renderSaveControls() {
   const { stops, route } = planner.draft();
@@ -214,7 +225,7 @@ export function detachPlan(planId) {
 
 // Undo brings back the plan as stored, not the changes on screen.
 async function removeShownPlan() {
-  if (!(await planner.mayDropPlan())) return;
+  if (!(await mayDropPlan())) return;
   const summary = planSummary(saved);
   planner.leavePlan();
   removePlans([summary]);
@@ -256,7 +267,7 @@ function uploadRide() {
 }
 
 const gpxFile = ({ name, route }) =>
-  new File([routeToGpx({ name, points: route.points })], GPX_FILE_NAME, {
+  new File([routeToGpx({ name, points: route.points })], gpxFileName(name), {
     type: 'application/gpx+xml',
   });
 
@@ -285,19 +296,31 @@ async function markDone() {
   await selectNewTour(tour.id);
 }
 
+// A question, no Undo: that would have to delete the new tour, and leave both if it failed.
+async function askToMarkDone() {
+  const confirmed = await confirmDialog({
+    title: t('planner.markDoneTitle'),
+    message: t('planner.markDoneMessage', { name: currentPlan().name }),
+    confirmLabel: t('planner.markDone'),
+  });
+  // Meanwhile the recording of the ride may have taken the plan's place.
+  if (confirmed && isSaved()) await markDone();
+}
+
 function downloadGpx() {
-  const url = URL.createObjectURL(gpxFile(currentPlan()));
+  const file = gpxFile(currentPlan());
+  const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
-  link.download = GPX_FILE_NAME;
+  link.download = file.name;
   link.click();
   URL.revokeObjectURL(url);
 }
 
 /**
  * @param {{ draft: () => object, isCalculating: () => boolean, onSaved: () => void,
- *   mayDropPlan: () => Promise<boolean>, leavePlan: () => void }} plannerSide `draft` is the plan on
- *   screen without its name; `leavePlan` drops it and closes the planner
+ *   leavePlan: () => void }} plannerSide `draft` is the plan on screen without its name; `leavePlan`
+ *   drops it and closes the planner
  */
 export function setupPlannerSave(plannerSide) {
   planner = plannerSide;
@@ -308,6 +331,6 @@ export function setupPlannerSave(plannerSide) {
   dom.plannerNameInput.addEventListener('input', renderSaveControls);
   dom.plannerDownloadButton.addEventListener('click', downloadGpx);
   dom.plannerUploadRideButton.addEventListener('click', whenIdle(uploadRide));
-  dom.plannerMarkDoneButton.addEventListener('click', whenIdle(markDone));
+  dom.plannerMarkDoneButton.addEventListener('click', whenIdle(askToMarkDone));
   dom.deletePlanButton.addEventListener('click', whenIdle(removeShownPlan));
 }

@@ -14,13 +14,9 @@ import {
 import { initials } from '../lib/format.js';
 import { clearRouteLayer } from './routes.js';
 import { clearPins } from './pins.js';
-import {
-  discardPlan,
-  discardSavedPlan,
-  keepDraftSignedOut,
-  keepUnsavedDraft,
-  resumeKeptDraft,
-} from './planner.js';
+import { discardPlan, discardSavedPlan, keepUnsavedDraft, resumeKeptDraft } from './planner.js';
+import { mayDropPlan } from './plannerSave.js';
+import { whenHistorySettled } from './router.js';
 import { renderSidebar, loadTours } from './sidebar.js';
 import { clearSelection } from './selectMode.js';
 import { closeAllModals } from './modal.js';
@@ -69,11 +65,7 @@ const SYNTHETIC_USER = {
 
 // One-way: a user without a saved language keeps the active one until choosing in settings.
 function applyProfile(user) {
-  if (user.language && user.language !== i18n.getLocale()) {
-    // Loads the page anew, which brings an unsaved plan back.
-    keepUnsavedDraft();
-    i18n.setLanguage(user.language);
-  }
+  if (user.language && user.language !== i18n.getLocale()) i18n.setLanguage(user.language);
 }
 
 async function devSignIn() {
@@ -211,7 +203,6 @@ function endLapsedSession() {
 }
 
 export async function signIn() {
-  keepDraftSignedOut();
   if (AUTH_CONFIG.useDevAuth) {
     localStorage.removeItem(DEV_SIGNED_OUT_KEY);
     await devSignIn();
@@ -258,11 +249,17 @@ async function sendPendingDeletes() {
 }
 
 export async function signOut() {
-  forgetSignedIn();
+  const confirmed = await mayDropPlan();
+  // A session that ended behind the question answered it with no, and is not to be renewed.
+  if (confirmed || !state.user) forgetSignedIn();
+  if (!confirmed) return;
   // Now, as an answer still on its way could end the session first and keep it for a next sign-in.
   discardPlan();
   await sendPendingDeletes();
   if (AUTH_CONFIG.useDevAuth) return endLocalSession();
+  // A plan begun meanwhile goes too.
+  discardPlan();
+  await whenHistorySettled();
   try {
     await signOutAtProvider();
   } catch (error) {

@@ -12,6 +12,7 @@ import {
   setVisible,
   tourList,
   tourCountBadge,
+  toursFailedMark,
   tourPager,
   tourPagerLabel,
   tourPagerPreviousButton,
@@ -54,8 +55,9 @@ function tourRow(tour) {
   });
 }
 
-export function renderTourList({ signedIn, loading, hasTours }) {
-  setVisible(tourCountBadge, !loading);
+export function renderTourList({ signedIn, loading, failed, hasTours }) {
+  setVisible(tourCountBadge, !loading && !failed);
+  setVisible(toursFailedMark, failed);
   if (!hasTours) {
     showRows(tourList, []);
     tourCountBadge.textContent = formatCount(

@@ -31,9 +31,12 @@ runs load the same data); `teardown()` deletes **every** tour the user has
 through `DELETE /api/v1/tours/{id}` (the document, then its GPX blob; photo blobs
 stay in Azurite until #553 is fixed). Locally the user is the `SKIP_AUTH` dev
 user, so a load run empties the local dev account's tours. That one user would
-also run out of the per-rider upload budget (100 an hour, #549) at once, so
-`start-backend` raises it with `UPLOAD_RATE_LIMIT_PER_HOUR`; a host started
-another way needs it set too, or the upload flow measures 429s.
+also run out of the per-rider budgets at once (100 uploads an hour, 60 map
+loads and 5 exports in a burst, #549), so `start-backend` raises them with
+`UPLOAD_RATE_LIMIT_PER_HOUR` and `DOWNLOAD_RATE_LIMIT_PER_HOUR`; a host started
+another way needs them set too, or the flows measure 429s. One export per rider
+at a time is not configurable, so the `export` flow stays at one user in every
+profile.
 
 A `population` flow (many distinct users at once) is out of scope: locally
 `SKIP_AUTH` maps every request to one user, and a per-request user override

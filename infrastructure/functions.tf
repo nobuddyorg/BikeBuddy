@@ -27,8 +27,8 @@ resource "azurerm_function_app_flex_consumption" "main" {
   runtime_version       = "24"
   instance_memory_in_mb = 2048
   # The hard cost ceiling (#549): a handful of riders never needs more, and each instance keeps
-  # its own upload rate limit, so this also bounds how far one rider can get past it.
-  maximum_instance_count = 10
+  # its own rate limits, so this also bounds how far one rider can get past them.
+  maximum_instance_count = 2
 
   app_settings = {
     COSMOS_CONNECTION_STRING = "AccountEndpoint=${azurerm_cosmosdb_account.main.endpoint};AccountKey=${azurerm_cosmosdb_account.main.primary_key};"

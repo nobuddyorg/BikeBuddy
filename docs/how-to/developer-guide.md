@@ -341,15 +341,9 @@ cd functions && npm run depcruise
 | `frontend-and-backend-are-separate` | the two never import each other                                                                                              |
 | `no-orphans`, `not-to-unresolvable` | no dead modules, no unresolvable imports                                                                                     |
 
-**Known violations**: the frontend `ui/` import cycles reported in #579 are
-recorded in `.dependency-cruiser-known-violations.json` and ignored; any new
-violation fails. When a cycle is broken, shrink the baseline (never grow it):
-
-```bash
-functions/node_modules/.bin/depcruise --config .dependency-cruiser.cjs \
-  --baseline --baseline-mode shrink-only \
-  functions/src functions/scripts functions/test frontend/src frontend/test e2e
-```
+**Known violations**: none. The baseline of ignored ones,
+`.dependency-cruiser-known-violations.json`, is empty and stays so: break a new
+import cycle instead of recording it.
 
 It runs as a pre-commit hook and in CI's `architecture` job (output in the job
 summary).

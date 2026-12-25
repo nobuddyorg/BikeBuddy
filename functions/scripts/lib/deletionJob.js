@@ -6,7 +6,10 @@ const { queryItems } = require('./queryItems');
 const { requireEnvironment, parseFlags, exitCodeOf } = require('./cli');
 const { createGraphClient } = require('./graphClient');
 
-const RESULT_LABELS = { deleted: 'deleted', alreadyGone: 'already gone' };
+const RESULT_LABELS = {
+  deleted: 'deleted, stays queued until the next run finds it gone',
+  alreadyGone: 'already gone, removed from the queue',
+};
 
 function partitionQueue(ids) {
   return {
@@ -105,12 +108,12 @@ async function planDeletions({ queue, appUsers, log }) {
     log.info(
       refusal
         ? `Would reject ${idHash(id)}: ${refusal}`
-        : `Would purge the app data of and delete ${idHash(id)}`,
+        : `Would purge the app data of ${idHash(id)}, then delete it or, if already gone, clear its entry`,
     );
   }
   const total = rejected.length + refused;
   log.info(
-    `Dry run, nothing changed: ${valid.length - refused} would be deleted, ${total} rejected.`,
+    `Dry run, nothing changed: ${valid.length - refused} would be deleted or cleared, ${total} rejected.`,
   );
   return { deleted: 0, alreadyGone: 0, failed: 0, rejected: total };
 }
@@ -133,7 +136,8 @@ async function deleteQueuedUser({ id, queue, appUsers, graph, purgeAccount, log 
     knownIds.push(userId);
     await purgeAccount(userId);
     const result = await graph.deleteUser(id);
-    await queue.remove(id);
+    // Its access tokens outlive a deleted identity: the entry keeps the API answering them 410.
+    if (result === 'alreadyGone') await queue.remove(id);
     log.info(`${idHash(id)}: ${RESULT_LABELS[result]}`);
     return result;
   } catch (error) {

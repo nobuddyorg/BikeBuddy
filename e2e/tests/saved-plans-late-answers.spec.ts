@@ -346,31 +346,24 @@ staticTest.describe('a save', () => {
 });
 
 staticTest.describe('unsaved stops', () => {
-  staticTest('are asked about before the app loads anew', async ({ on, page }) => {
-    const { confirm, profile } = on(page).modal;
+  staticTest('are back after the app loads anew, without a question', async ({ on, page }) => {
     const { locators } = on(page).planner;
     await page.route('**/api/v1/me', (route) =>
       route.request().method() === 'PATCH' ? json(route, { body: {} }) : route.fallback(),
     );
     await planRoute(page, on);
 
+    let loaded = page.waitForEvent('load');
     await on(page).main.do.reloadByLogo();
-    await expect(confirm.locators.message).toHaveText(english['planner.discardMessage']);
-    await confirm.do.dismiss();
+    await loaded;
     await expect(locators.stops).toHaveCount(2);
 
+    loaded = page.waitForEvent('load');
     await on(page).main.do.openProfile();
-    await profile.do.switchLanguage({ search: 'Deu', code: 'de' });
-    await expect(confirm.locators.message).toHaveText(english['planner.discardMessage']);
-    await confirm.do.dismiss();
-    await profile.do.close();
+    await on(page).modal.profile.do.switchLanguage({ search: 'Deu', code: 'de' });
+    await loaded;
+    await expect(locators.title).toHaveText(messagesIn('de')['planner.title']);
     await expect(locators.stops).toHaveCount(2);
-    await expect(locators.title).toHaveText(english['planner.title']);
-
-    await on(page).main.do.reloadByLogo();
-    await confirm.do.confirm();
-    await expect(on(page).planner()).toBeHidden();
-    await expect(locators.buttons.open).toHaveText(english['planner.open']);
   });
 
   staticTest('all removed take their name with them', async ({ on, page }) => {

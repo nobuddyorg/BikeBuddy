@@ -31,8 +31,13 @@
 .lang-menu {
   /* Fixed, centred on the modal card by ui/menus.js rather than on the narrow switcher. */
   position: fixed;
-  min-width: 220px;
+  /* In a low window the list shrinks and scrolls below the search field. */
+  display: flex;
+  flex-direction: column;
+  /* Definite, as it is measured before it is placed. */
+  width: 240px;
   max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
   padding: 8px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -42,6 +47,7 @@
 }
 
 .lang-search {
+  flex: none;
   width: 100%;
   padding: 8px 10px;
   margin-bottom: 6px;
@@ -49,18 +55,20 @@
   border: 1px solid var(--color-border);
   border-radius: 8px;
   color: var(--color-text);
+  font-family: inherit;
   font-size: 0.9rem;
 }
 
 .lang-search:focus {
-  outline: none;
-  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
 }
 
 .lang-list {
   list-style: none;
   margin: 0;
   padding: 0;
+  min-height: 0;
   max-height: 260px;
   overflow-y: auto;
 }
@@ -75,6 +83,7 @@
   border: 0;
   border-radius: 8px;
   color: var(--color-text);
+  font-family: inherit;
   font-size: 0.9rem;
   text-align: left;
   cursor: pointer;

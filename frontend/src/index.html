@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="css/tours-and-map.css" />
     <link rel="stylesheet" href="css/panels.css" />
     <link rel="stylesheet" href="css/planner.css" />
+    <link rel="stylesheet" href="css/planner-view.css" />
     <link rel="stylesheet" href="css/plans.css" />
     <link rel="stylesheet" href="css/profile.css" />
     <link rel="stylesheet" href="css/photos.css" />
@@ -196,7 +197,7 @@
           >
             <span data-i18n="sidebar.tabPlanned"></span>
             <span id="plan-count" class="badge hidden"></span>
-            <span id="plans-failed" class="badge plans-failed hidden">
+            <span id="plans-failed" class="badge load-failed hidden">
               <span aria-hidden="true">!</span>
               <span class="visually-hidden" data-i18n="plans.loadError"></span>
             </span>
@@ -211,6 +212,10 @@
           >
             <span data-i18n="sidebar.tabDone"></span>
             <span id="tour-count" class="badge">0</span>
+            <span id="tours-failed" class="badge load-failed hidden">
+              <span aria-hidden="true">!</span>
+              <span class="visually-hidden" data-i18n="sidebar.loadError"></span>
+            </span>
           </button>
         </div>
 
@@ -283,7 +288,7 @@
             <span class="spinner" aria-hidden="true"></span>
             <span data-i18n="plans.loading"></span>
           </div>
-          <div id="plans-load-error" class="empty-state plans-load-error hidden">
+          <div id="plans-load-error" class="empty-state hidden">
             <p data-i18n="plans.loadError"></p>
             <button
               id="btn-retry-plans"
@@ -448,12 +453,14 @@
             ></p>
           </div>
         </div>
-        <!-- Not a group: a live region stays in place while it is empty. -->
-        <div class="planner-answer" role="status">
-          <p id="planner-busy" class="planner-group planner-busy hidden">
+        <!-- Not groups: a live region stays in place while it is empty. -->
+        <div class="planner-busy" role="status">
+          <p id="planner-busy" class="hidden">
             <span class="spinner" aria-hidden="true"></span>
             <span data-i18n="planner.busy"></span>
           </p>
+        </div>
+        <div class="planner-answer" role="status">
           <div id="planner-result" class="planner-group hidden">
             <dl class="detail-meta">
               <div>
@@ -533,7 +540,7 @@
       </section>
 
       <div id="map-container" class="map-container">
-        <div id="map"></div>
+        <div id="map" role="region" data-i18n-aria-label="map.aria"></div>
         <div id="map-toolbar" class="map-top-controls">
           <label
             id="filter-in-view-toggle"
@@ -621,6 +628,7 @@
           <div class="map-empty-card">
             <div class="map-empty-icon">⚠️</div>
             <h3 data-i18n="map.loadErrorTitle"></h3>
+            <p id="map-load-error-reason"></p>
             <button class="btn btn-primary" id="btn-retry-map" data-i18n="sidebar.retry"></button>
           </div>
         </div>

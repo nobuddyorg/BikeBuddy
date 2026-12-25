@@ -35,11 +35,11 @@ import {
   showSavedPlan,
   isSaved,
   isUnsaved,
+  mayDropPlan,
   saveState,
 } from './plannerSave.js';
 import { loadPlans } from './planData.js';
-import { keepDraft, takeDraft } from './keptDraft.js';
-import { confirmDialog } from './confirm.js';
+import { keepDraft, keepDraftIfHidden, keepDraftWhileAway, takeDraft } from './keptDraft.js';
 import { toast } from './toast.js';
 import {
   plannerSettings,
@@ -230,16 +230,6 @@ function takePlan(plan, stored = plan) {
   showSavedPlan(plan, stored);
 }
 
-/** Asks first if there are changes to lose. */
-export async function mayDropPlan() {
-  if (!isUnsaved()) return true;
-  return confirmDialog({
-    title: t('planner.discardTitle'),
-    message: t('planner.discardMessage'),
-    confirmLabel: t('planner.discard'),
-  });
-}
-
 async function startNewPlan() {
   if (!(await mayDropPlan())) return;
   dropPlan();
@@ -274,23 +264,22 @@ export async function openPlan(planId) {
   showPoints([...stopPoints(), ...(route?.points ?? [])]);
 }
 
+const unsavedDraft = () => (isUnsaved() ? { ...draft(), ...saveState() } : null);
+
 /** Keeps the plan, on screen or closed, for its rider's next sign-in. */
-export const keepUnsavedDraft = () =>
-  keepDraft(isUnsaved() ? { ...draft(), ...saveState() } : null);
+export const keepUnsavedDraft = () => keepDraft(unsavedDraft());
 
-/** Signed out, the page is left for the sign-in or loaded anew: keeps the plan as it is now. */
-export function keepDraftSignedOut() {
-  if (!state.user && state.planning) keepUnsavedDraft();
-}
-
-/** Opens the plan that was unsaved when its rider's session ended. */
+/** Brings back the plan that was unsaved when the page was left or its rider's session ended. */
 export function resumeKeptDraft() {
   const kept = takeDraft();
   if (!kept || isUnsaved()) return;
   takePlan(kept, kept.saved);
-  if (state.planning) renderPlan();
-  else openPlanner();
-  showPoints([...stopPoints(), ...(route?.points ?? [])]);
+  if (!kept.closed) {
+    if (state.planning) renderPlan();
+    else openPlanner();
+    showPoints([...stopPoints(), ...(route?.points ?? [])]);
+  }
+  keepOnlyUnsaved();
 }
 
 function stopPlanning() {
@@ -309,9 +298,11 @@ function stopPlanning() {
 // Closed, a plan that is stored as it is makes way for a new one, and so do a name and settings
 // left without stops; any other plan stays for its rider to go on with.
 function keepOnlyUnsaved() {
-  if (state.planning) return;
-  if (!state.user || stops.length === 0 || (isSaved() && !isUnsaved())) dropPlan();
-  dom.planRouteButton.textContent = t(stops.length > 0 ? 'planner.resume' : 'planner.open');
+  if (!state.planning) {
+    if (!state.user || stops.length === 0 || (isSaved() && !isUnsaved())) dropPlan();
+    dom.planRouteButton.textContent = t(stops.length > 0 ? 'planner.resume' : 'planner.open');
+  }
+  keepDraftIfHidden(unsavedDraft);
 }
 
 // Back closes it through here too.
@@ -334,8 +325,7 @@ export function escapePlanner() {
   if (!clearSearch()) closePlanner();
 }
 
-// For the next person at this browser, nothing of the plan stays.
-export function discardPlan() {
+function forgetPlan() {
   openingPlanId = '';
   dropPlan();
   stopNaming.forget();
@@ -343,9 +333,15 @@ export function discardPlan() {
   keepOnlyUnsaved();
 }
 
+// For the next person at this browser, nothing of the plan stays.
+export function discardPlan() {
+  keepDraft(null);
+  forgetPlan();
+}
+
 // Unsaved work stays on screen until the rider signs in again.
 export function discardSavedPlan() {
-  if (!state.planning || !isUnsaved()) discardPlan();
+  if (!state.planning || !isUnsaved()) forgetPlan();
 }
 
 function leavePlan() {
@@ -368,11 +364,10 @@ export function setupPlanner() {
     draft,
     isCalculating: () => calculating,
     onSaved: keepOnlyUnsaved,
-    mayDropPlan,
     leavePlan,
   });
   setupPlannerSearch({ onPick: addPlace });
-  window.addEventListener('pagehide', keepDraftSignedOut);
+  keepDraftWhileAway(unsavedDraft);
   dom.planRouteButton.addEventListener('click', openPlanner);
   dom.closePlannerButton.addEventListener('click', closePlanner);
   dom.plannerAddCentreButton.addEventListener('click', addMapCentre);

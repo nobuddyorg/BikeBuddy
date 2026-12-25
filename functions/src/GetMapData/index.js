@@ -11,6 +11,7 @@ const { budgetSegmentedTracks, TOTAL_POINT_BUDGET } = require('../lib/mapBudget'
 const { geotaggedImages, toSignedImage } = require('../lib/tourImages');
 const system = require('../lib/system');
 const { pageRequest, pageBody } = require('../lib/paging');
+const { refuseOverRate } = require('../lib/rateLimit');
 
 // Tours from before #615 have no pointCount yet; counting their inline points is still cheaper.
 const MAP_QUERY =
@@ -90,6 +91,7 @@ async function getMapData(
     toursContainer = db.toursContainer,
     tracksContainer = db.tracksContainer,
     imagesContainer = blobStorage.imagesContainer,
+    rateLimiter = system.mapLoadRateLimiter,
     now = system.currentTime,
     heatmapCache = defaultHeatmapCache,
     budget = { totalPointBudget: TOTAL_POINT_BUDGET },
@@ -100,7 +102,14 @@ async function getMapData(
   const page = pageRequest(request.query);
   if (page.kind === 'invalid') return error(400, ERROR_KEYS.pageInvalid);
   const { userId } = user;
-  const signUrl = blobStorage.readUrlSigner({ container: imagesContainer, now: now() });
+  const requestTime = now();
+  const throttled = refuseOverRate(rateLimiter, {
+    userId,
+    now: requestTime,
+    errorKey: ERROR_KEYS.mapRateLimited,
+  });
+  if (throttled) return throttled;
+  const signUrl = blobStorage.readUrlSigner({ container: imagesContainer, now: requestTime });
 
   if (page.kind === 'all') {
     const map = await wholeMap({ userId, toursContainer, tracksContainer, heatmapCache, budget });

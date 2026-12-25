@@ -6,11 +6,14 @@ const db = require('../lib/db');
 const blobStorage = require('../lib/blobStorage');
 const system = require('../lib/system');
 const { gpxBlobName, imageBlobName } = require('../lib/blobNames');
+const { compressedResponse } = require('../lib/compression');
 const { toExportDocument, toExportTour } = require('../lib/exportDocument');
 const { gpxDownloadDisposition } = require('../lib/tourResponse');
-const { unauthorized } = require('../lib/http');
+const { ERROR_KEYS, unauthorized } = require('../lib/http');
+const { refuseOverRate, tooManyRequests } = require('../lib/rateLimit');
 const { readTracksByTour } = require('../lib/tourTrack');
 
+const RETRY_AFTER_RUNNING_EXPORT_SECONDS = 30;
 const ALL_OWN_DOCUMENTS_QUERY = 'SELECT * FROM c WHERE c.userId = @userId';
 
 // Blob names from the token's user id, never a stored one; tours seeded without an upload have no GPX.
@@ -31,25 +34,16 @@ async function withSignedLinks(tour, { userId, signGpx, signImage }) {
   return toExportTour(tour, { gpxFileUrl, imageUrls });
 }
 
-// GDPR data portability: every document of the caller, with short-lived links to their files.
-async function exportData(
-  request,
-  {
-    authenticate = authMiddleware.authenticate,
-    usersContainer = db.usersContainer,
-    toursContainer = db.toursContainer,
-    tracksContainer = db.tracksContainer,
-    plansContainer = db.plansContainer,
-    gpxContainer = blobStorage.gpxContainer,
-    imagesContainer = blobStorage.imagesContainer,
-    now = system.currentTime,
-  } = {},
-) {
-  const user = await authenticate(request);
-  if (!user) return unauthorized();
-  const { userId } = user;
-  const requestTime = now();
-
+async function wholeAccount({
+  userId,
+  requestTime,
+  usersContainer,
+  toursContainer,
+  tracksContainer,
+  plansContainer,
+  gpxContainer,
+  imagesContainer,
+}) {
   const [profile, storedTours, tracksByTour, plans] = await Promise.all([
     db.readItem(usersContainer(), { id: userId, partitionKey: userId }),
     db.queryUserItems(toursContainer(), { userId, query: ALL_OWN_DOCUMENTS_QUERY }),
@@ -78,6 +72,48 @@ async function exportData(
       plans: plans.map(toExportDocument),
     },
   };
+}
+
+// GDPR data portability: every document of the caller, with short-lived links to their files.
+async function exportData(
+  request,
+  {
+    authenticate = authMiddleware.authenticate,
+    rateLimiter = system.exportRateLimiter,
+    exportSlots = system.exportSlots,
+    usersContainer = db.usersContainer,
+    toursContainer = db.toursContainer,
+    tracksContainer = db.tracksContainer,
+    plansContainer = db.plansContainer,
+    gpxContainer = blobStorage.gpxContainer,
+    imagesContainer = blobStorage.imagesContainer,
+    now = system.currentTime,
+  } = {},
+) {
+  const user = await authenticate(request);
+  if (!user) return unauthorized();
+  const { userId } = user;
+  const requestTime = now();
+  const errorKey = ERROR_KEYS.exportRateLimited;
+  return exportSlots.run(userId, {
+    refusal: tooManyRequests(errorKey, RETRY_AFTER_RUNNING_EXPORT_SECONDS),
+    work: async () => {
+      const refusal = refuseOverRate(rateLimiter, { userId, now: requestTime, errorKey });
+      if (refusal) return refusal;
+      const account = await wholeAccount({
+        userId,
+        requestTime,
+        usersContainer,
+        toursContainer,
+        tracksContainer,
+        plansContainer,
+        gpxContainer,
+        imagesContainer,
+      });
+      // Not left to apiRoute: the body needs the memory this slot stands for.
+      return compressedResponse(account, request.headers.get('accept-encoding'));
+    },
+  });
 }
 
 apiRoute('ExportData', {

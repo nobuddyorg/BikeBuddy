@@ -26,6 +26,8 @@ import { boxOf } from '../geometry';
 
 // Beyond the 600 ms the planner waits for further changes.
 const PAST_PLAN_DELAY_MS = 1000;
+// How long the planner waits for a route.
+const ROUTE_LIMIT_MS = 60_000;
 const TOUR_ID = '11111111-1111-4111-8111-111111111111';
 
 const german = messagesIn('de');
@@ -110,7 +112,7 @@ staticTest.describe('planning a route', () => {
     await on(page).planner.do.downloadGpx();
 
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe('bikebuddy-route.gpx');
+    expect(download.suggestedFilename()).toBe('Planned_route.gpx');
     expect(readFileSync(await download.path(), 'utf8')).toBe(
       [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -377,6 +379,32 @@ staticTest.describe('an answer that is not JSON', () => {
   });
 });
 
+staticTest.describe('a route request that hangs', () => {
+  staticTest.use({ allowedConsoleErrors: { matching: [/AbortError/] } });
+
+  staticTest('ends, so the plan can be saved and retried', async ({ on, page }) => {
+    await page.clock.install();
+    const wishes = sentWishes(page);
+    const hangOnce = () => {};
+    await page.route(PLAN_URL, hangOnce, { times: 1 });
+    const { locators } = on(page).planner;
+    await openPlanner(page, on);
+    await on(page).planner.do.tapMap(START);
+    await on(page).planner.do.tapMap(DESTINATION);
+    await expect.poll(() => wishes).toHaveLength(1);
+    await expect(locators.buttons.save).toBeDisabled();
+
+    await page.clock.runFor(ROUTE_LIMIT_MS);
+
+    await expect(locators.error).toHaveText(english['errors.network']);
+    await expect(locators.busy).toBeHidden();
+    await expect(locators.buttons.save).toBeEnabled();
+    await on(page).planner.do.retry();
+    await expect(locators.result.root).toBeVisible();
+    expect(wishes).toHaveLength(2);
+  });
+});
+
 staticTest.describe('leaving the planner', () => {
   const waysOut: { way: string; leave: (page: Page, on: On) => Promise<unknown> }[] = [
     { way: 'its button', leave: (page, on) => on(page).planner.do.close() },
@@ -425,14 +453,23 @@ staticTest.describe('leaving the planner', () => {
     await expect(on(page).planner()).toBeVisible();
   });
 
-  staticTest('by signing out discards the stops and the wishes', async ({ on, page }) => {
+  staticTest('by signing out asks, then discards stops and wishes', async ({ on, page }) => {
     const { locators } = on(page).planner;
+    const { confirm, profile } = on(page).modal;
     await planRoute(page, on);
     await on(page).planner.do.makeRoundTrip();
     await on(page).planner.do.limitMotorway(5);
 
     await on(page).main.do.logout();
+    await expect(confirm.locators.message).toHaveText(english['planner.discardMessage']);
+    await confirm.do.dismiss();
+    await expect(profile()).toBeVisible();
+    await expect(locators.stops).toHaveCount(2);
 
+    await profile.do.logout();
+    await confirm.do.confirm();
+
+    await expect(profile()).toBeHidden();
     await expect(on(page).planner()).toBeHidden();
     await expect(locators.buttons.open).toBeHidden();
     await expect(locators.pins).toHaveCount(0);

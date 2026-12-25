@@ -1,6 +1,6 @@
 import { SUPPORTED_LOCALES, filterLocales } from '../lib/i18n.js';
 import { SORT_OPTIONS } from '../lib/tours.js';
-import { centeredLeft } from '../lib/layout.js';
+import { centeredLeft, menuTop } from '../lib/layout.js';
 import {
   DEFAULT_LINE_STYLE,
   WEIGHT_MIN,
@@ -44,6 +44,15 @@ const t = i18n.t;
 
 const MENU_EDGE_MARGIN_PX = 16;
 const MENU_OFFSET_PX = 6;
+
+const topBelow = (button, menu) =>
+  menuTop({
+    buttonBottom: button.getBoundingClientRect().bottom,
+    offset: MENU_OFFSET_PX,
+    menuHeight: menu.offsetHeight,
+    viewportHeight: window.innerHeight,
+    edgeMargin: MENU_EDGE_MARGIN_PX,
+  });
 
 // textContent, so no locale string is parsed as markup.
 function spans(parts) {
@@ -97,7 +106,6 @@ function showMatchingLanguages() {
 
 // Fixed position, centred on the modal card: centred on the narrow switcher it overflows.
 function positionLanguageMenu() {
-  const buttonRect = languageButton.getBoundingClientRect();
   const modalRect = languageButton.closest('.modal').getBoundingClientRect();
   const left = centeredLeft({
     containerLeft: modalRect.left,
@@ -105,7 +113,7 @@ function positionLanguageMenu() {
     elementWidth: languageMenu.offsetWidth,
     minimumLeft: MENU_EDGE_MARGIN_PX,
   });
-  languageMenu.style.top = `${buttonRect.bottom + MENU_OFFSET_PX}px`;
+  languageMenu.style.top = `${topBelow(languageButton, languageMenu)}px`;
   languageMenu.style.left = `${left}px`;
 }
 
@@ -162,9 +170,7 @@ function positionSortMenu() {
     option.setAttribute('aria-current', String(option.dataset.value === state.sort));
   });
   const rect = sortMenuButton.getBoundingClientRect();
-  // A low window has no room for it below the button.
-  const lowestTop = window.innerHeight - sortMenuList.offsetHeight - MENU_EDGE_MARGIN_PX;
-  sortMenuList.style.top = `${Math.min(rect.bottom + MENU_OFFSET_PX, lowestTop)}px`;
+  sortMenuList.style.top = `${topBelow(sortMenuButton, sortMenuList)}px`;
   sortMenuList.style.right = `${window.innerWidth - rect.right}px`;
 }
 

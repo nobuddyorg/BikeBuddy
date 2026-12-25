@@ -4,10 +4,11 @@ import { lookUpPlaces } from './plannerRequests.js';
 
 // Long enough to drag a stop a few times for one lookup.
 const NAME_DELAY_MS = 600;
-const SERVICE_UNAVAILABLE = 503;
-// The API's Retry-After. The rider's next change asks again, never a timer: each lookup against a
-// service that is down counts towards the API's failure alert.
-const OUTAGE_PAUSE_MS = 30_000;
+// Too many lookups, or the place service is down: the same position can still get its name later.
+const REFUSED_FOR_NOW = [429, 503];
+// The API's Retry-After on a 503. The rider's next change asks again, never a timer: each lookup
+// against a service that is down counts towards the API's failure alert.
+const REFUSAL_PAUSE_MS = 30_000;
 
 /**
  * Looks up names for tapped and dragged stops, one at a time and each position once. A failure is
@@ -39,9 +40,9 @@ export function createStopNaming({ currentStops, onNamed }) {
     awaitingAnswer = true;
     const { answer, status } = await lookUpPlaces({ at: { lat, lon } });
     awaitingAnswer = false;
-    if (status === SERVICE_UNAVAILABLE) {
+    if (REFUSED_FOR_NOW.includes(status)) {
       names.delete(positionKey(stop));
-      pausedUntil = Date.now() + OUTAGE_PAUSE_MS;
+      pausedUntil = Date.now() + REFUSAL_PAUSE_MS;
       return;
     }
     const [place] = answer?.places ?? [];

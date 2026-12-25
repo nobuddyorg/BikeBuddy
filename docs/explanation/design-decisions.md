@@ -102,6 +102,10 @@ short-lived **SAS URLs** rather than public containers.
   #466 fall back to the full image.
 - The 100-megapixel input limit sits far below `sharp`'s ~268 MP default, so a
   decompression bomb is refused before it allocates.
+- A photo `sharp` cannot decode, damaged or over that limit, answers
+  `400 errors.imageUnreadable`, and its tile offers no retry. A decode that ran
+  out of memory or threads stays a 500: it is no fault of the photo, and the
+  failure alert should count it.
 - Multipart bodies are streamed with a byte limit instead of read with
   `arrayBuffer()`: `Content-Length` can be absent or attacker-controlled. HTTP
   streaming is on (`app.setup({ enableHttpStream: true })` in
@@ -138,7 +142,10 @@ The order is chosen so a failure leaves something harmless:
   never a document pointing at nothing. `DeleteAccount` queues the Entra object
   id first, so the intent survives a failure halfway through.
 - **Concurrent edits:** `EditTour` patches per field, because the realistic race
-  is an edit overlapping a photo upload; `UploadImage` appends to `/images/-`
+  is an edit overlapping a photo upload. The app sends only the fields the rider
+  changed, and opening a tour takes its name, description and date from the
+  detail, so an app left open does not put an old text over one written on
+  another device; of two edits to one field the later wins. `UploadImage` appends to `/images/-`
   atomically so concurrent uploads each keep their entry, with `IfMatch` on the
   tour it counted, so the 20-photo cap holds under concurrency: on a 412 it
   reads the tour again and counts again (the vnext emulator cannot evaluate an
@@ -210,10 +217,23 @@ and compute:
 - **100 uploads an hour** per rider, tours and photos together
   (`lib/rateLimit.js`): a token bucket, so a tour with its 20 photos goes up at
   once. It lives in each instance's memory, so with N instances a rider could
-  get up to N times that; `maximum_instance_count` (10) bounds N. A shared
+  get up to N times that; `maximum_instance_count` (2) bounds N. A shared
   store (Cosmos, Redis) would make it exact at a cost per upload that this
   scale does not need.
-- The platform ceiling: at most 10 Flex instances, and a budget that stops the
+- **2 GB of uploads at once, then 1 GB a day** per rider, counted by a second
+  bucket in the same place: the GPX files and resized photos about to be
+  stored. The 5 GB count only what is there now, while a deleted file is billed
+  until its soft delete ends (14 days, #541), so uploading and deleting in turn
+  would escape them. A history of hundreds of tours with photos still fits. The
+  refusal is the upload limit's (`429 errors.rateLimited`).
+- **Exports and map loads** per rider: one export at a time, until its answer is
+  built, and 5 in a burst, then one every 10 minutes; 60 map loads in a burst,
+  then one every 10 seconds, a page of the map (`?limit`) counting like the
+  whole. An export of a full account is about 97 MB of JSON and stalled the
+  event loop for 2 s, an uncached whole map of one for 6 s (measured with
+  fakes); five such exports at once ran out of an instance's 2 GB. The map's
+  message appears above its retry button.
+- The platform ceiling: at most 2 Flex instances, and a budget that stops the
   Function App once the month's actual spend reaches it
   ([infrastructure.md](../how-to/infrastructure.md#budget-stop)).
 
@@ -256,7 +276,11 @@ which the number of tours per rider bounds.
   and just around the view, re-placed on a debounced `moveend` (#580).
 - The phone layout opens on the list with the map hidden, so it loads
   `/api/v1/map` only when the map is opened, or when the page grows into the
-  desktop layout (#580).
+  desktop layout (#580). Turning a phone can cross between the two layouts: an
+  open tour then takes the map along, in or out of its panel, and is fitted
+  again. An enlarged map stays enlarged, and in the phone layout Back closes it,
+  after any dialog in front of it.
+  While planning, the map stays with the planner.
 - The language is saved in the browser and applied before anything loads. A
   saved account language that differs reloads the page once on a new device;
   checking it before `/api/v1/tours` would delay every sign-in for that one
@@ -272,7 +296,12 @@ which the number of tours per rider bounds.
 - Open dialogs form a stack: Escape, the focus trap and returning focus act on
   the one on top (profile → delete account, lightbox → confirm). A menu that
   uses Escape to close marks the key handled, so its dialog stays open. When
-  the session ends, the whole stack closes the same way.
+  the session ends, the whole stack closes the same way. With no dialog open,
+  Escape closes the phone's full-screen map, and the focus goes back to the
+  button that opened it.
+- In the phone layout, also at 200 % zoom on a desktop, an open tour covers the
+  list. The list is then `visibility: hidden`, so neither Tab nor a screen
+  reader enters it, and it keeps its scroll position.
 - A malformed `#/tour/` link opens no tour, and blocked storage costs only the
   saved line style and language, never startup.
 - Deletes are undoable: the DELETE is deferred behind an undo toast for six
@@ -286,6 +315,9 @@ which the number of tours per rider bounds.
   404 counts as deleted (another tab was first), and a tour list reloaded
   within the window leaves the pending tours out (#559). Still best-effort: a
   browser killed outright sends nothing, and the server has no soft delete.
+  Ctrl+Z or Cmd+Z outside a text field presses the newest Undo: by Tab the
+  button is further away than six seconds. A delete therefore never leaves the
+  focus in the search field, not even when it empties the list.
 - Map tiles come from `tile.openstreetmap.org`: keyless, and within the OSMF
   tile usage policy for interactive viewing (attribution shown, a Referer
   sent, nothing prefetched, the service worker never caches tiles). It has no
@@ -298,7 +330,13 @@ which the number of tours per rider bounds.
 - Leaflet ignores a new view while a zoom animation runs, so a tour picked
   then would leave the camera on the previous one: the latest fit waits for the
   animation's end and then jumps there unanimated (`whenCameraFree` in
-  `ui/map.js`).
+  `ui/map.js`). A tour opened before `/api/v1/map` has answered, like the one
+  in the address, keeps the map as well: the other routes are drawn once it is
+  closed.
+- An upload whose answer never arrives may still have been stored. A new plan has
+  an id the app picked, which makes a second try harmless; a tour has none. So the
+  app says that the tour may be saved and reads the list again to show it, for an
+  upload and for **Mark as ridden**.
 - iOS page zoom is handled by a gesture handler instead of a `maximum-scale`
   viewport meta.
 - The line style is saved on change, not on every input event.
@@ -308,8 +346,12 @@ which the number of tours per rider bounds.
   the same on every platform.
 - The service worker fetches every same-origin file network-first and keeps
   its cache current, so a deploy reaches returning users on their next load
-  and the page never runs one deploy's HTML with another's modules. The cache
-  is only the offline copy. Cache-first behind a hand-bumped `CACHE_NAME` was
+  and the page never runs one deploy's HTML with another's modules. It asks
+  with `no-cache`: GitHub Pages lets the browser reuse each file for ten
+  minutes, which mixed two deploys' modules and left the page a grey skeleton.
+  An unchanged file costs a 304. The cache is only the offline copy, and the
+  worker deletes none but BikeBuddy's own: cache storage belongs to the whole
+  origin, `nobuddy.org`, not to `/BikeBuddy/`. Cache-first behind a hand-bumped `CACHE_NAME` was
   dropped after a missed bump left users on stale code (#544); the name now
   changes only to discard an old cache.
 
@@ -378,6 +420,8 @@ downloads as GPX and can be saved as a plan.
   so. There is no retry and no second provider; the rest of the app does not
   depend on it. Only Valhalla's error codes for "no such route" are the rider's
   to fix (`400 errors.routeNotFound`); any other refusal is logged as an outage.
+  A request without any answer is given up in the browser after a minute, as the
+  plan can neither be saved nor be calculated anew until it ends.
 - **The GPX** holds a track, not a `<rte>`, so a satnav follows the line instead
   of calculating a route of its own.
 
@@ -402,9 +446,9 @@ downloads as GPX and can be saved as a plan.
   (`ui/listRow.js` builds the rows of both), and each tab's number shows how many
   of its rows a search leaves. A selection belongs to the tab it was made in and
   ends with it. The in-view filter shows with the done tab alone, as plans are not
-  on the map. A failed plan load marks the planned tab,
-  as riders on the other one would not see it. The done tab is named after the
-  rides where "done" alone would mislead: "Ridden" in English, where "Done"
+  on the map. A failed load marks the tab of its list, as riders on the other one
+  would not see it, and hides the number, as 0 would read as no rides at all. The
+  done tab is named after the rides where "done" alone would mislead: "Ridden" in English, where "Done"
   reads as a button; "Completati" and "Concluídos", as "Fatti" and "Feitos" also
   mean facts and deeds; "Erledigt" in German, as "Gefahren" also means dangers.
 - **No backfill.** Plans are a new document type with a version of their own
@@ -426,15 +470,24 @@ downloads as GPX and can be saved as a plan.
   (its `updatedAt` is still its `createdAt`). Otherwise it is the conflict above. The
   id counts within the caller's partition only, which comes from the token, so one
   that another rider already uses neither reaches nor reveals their plan.
-- **An unsaved plan outlives an expired session** (`ui/keptDraft.js`). Signing in
-  again loads the page anew, so the plan waits in `sessionStorage` with its
-  Entra account id: it is gone with the tab, taken out as soon as someone signs in,
-  before anything loads, and shown only to the same rider. A reload while signed in
-  keeps nothing.
+- **An unsaved plan outlives the page** (`ui/keptDraft.js`). Signing in again after
+  the session expired loads the page anew, and so do a reload, a change of the
+  language and a phone that dropped the tab in the background. So the plan waits in
+  `sessionStorage` with its Entra account id: it is gone with the tab, taken out as
+  soon as someone is signed in, before anything loads, and shown only to the same
+  rider. It is written when the page goes and when it is hidden, since a phone
+  gives no other sign before dropping it, and again when a save, a finished ride
+  or the sign-in changes it while hidden; back on screen it is removed again.
+  Therefore neither the logo's reload nor the language asks about unsaved changes;
+  signing out does.
+  A plan that is stored as it is, an empty one, and any plan after signing out or
+  deleting the account are not kept.
 - **From plan to tour.** The API has no operation for it. The browser uploads the
   recorded GPX, or for **Mark as ridden** the plan's own, through the unchanged
   `POST /tours`, and deletes the plan after that succeeded. A failure in between
   leaves a plan too many, never a lost ride.
+  **Mark as ridden** asks first instead of offering Undo: undoing would have to
+  delete the new tour, and a failure there would leave a ride that never was.
 
 ### Place search
 
@@ -462,7 +515,10 @@ downloads as GPX and can be saved as a plan.
   five seconds is refused. The last 500 answers are kept in the instance's memory, without a
   rider id, and answer a repeat without a request. As with Valhalla, several
   instances together can exceed the pace; at this scale one is the rule.
-- **Per rider**: 60 lookups in a burst, then one every 30 seconds.
+- **Per rider**: two lookups at a time, since the pace is shared and one rider
+  could otherwise keep the queue full for all, and 60 in a burst, then one every
+  30 seconds. The planner itself never has more than a search and one stop's
+  name on the way, unless the rider changes a search that is still running.
 - **One entry per place** (`lib/nominatimPlaces.js`). Nominatim often returns a
   town twice, as an area and as its settlement: a point, or a boundary linked to
   one (`extratags.linked_place`). The settlement's position wins, because an
@@ -489,8 +545,14 @@ downloads as GPX and can be saved as a plan.
   planner's routes, which receives the stops but not whose they are, the
   OpenStreetMap Foundation again for the place search, which receives the search
   texts, the rough map area and the positions of stops, also without whose they
-  are, and GitHub Pages
-- retention, including Entra's 30-day recycle bin and the 7- and 14-day backups
+  are, and GitHub, for Pages and for the daily deletion job, which reads the
+  account ID
+- retention, including Entra's 30-day recycle bin, the 7- and 14-day backups,
+  the 90 days of the technical logs, which can hold the account ID, and the two
+  days or so a deletion stays queued. The 90 days are
+  [Azure's default for the Application Insights tables](https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-configure#log-tables-with-90-day-default-retention);
+  the 30 days in `infrastructure/monitoring.tf` apply to the workspace's other
+  tables
 - what the browser stores
 - the rider's rights
 
@@ -510,12 +572,19 @@ token's `sub`) it belongs to, in a `deletions` container. A **scheduled GitHub
 Action** (`process-deletions.yml`) then purges that app user's data again and
 deletes the user from the External ID tenant via Graph.
 
-Until the job runs, the identity still signs in. So that nothing can be created
+Until the job runs, the identity still signs in, and an access token already
+issued counts for up to about an hour and a half after the identity is gone,
+since the API checks it without asking Entra. So that nothing can be created
 that no process would ever delete (#538), `GetMe`, `UpdateProfile`,
 `UploadTour` and `CreatePlan` answer **410** (`errors.accountDeleted`) to a
 caller whose object id is queued, and the frontend signs that session out. The job's second purge
 (`lib/accountPurge.js`, the same code the API runs) catches what the API's first
 one missed: a partial failure, or a write from another device in between.
+
+The entry therefore stays queued after the identity is deleted, and only a
+later run that finds it gone (Graph answers 404) purges once more and removes
+it, normally a day later. Two real runs within that hour and a half, the second
+started by hand, would remove it too early.
 
 Why out-of-band: deleting a directory user needs a tenant-wide
 `User.ReadWrite.All` Graph credential. Keeping that **only in CI** (never in the
@@ -546,14 +615,15 @@ fakes; a change to it is security-relevant):
   and remove the entry, or ask the user to delete the account again.
 - The `userId` is purged before the Graph call; the identity is deleted and
   the entry removed only when the purge succeeded.
-- A Graph 204 or 404 removes the queue entry, so a re-run is idempotent; a 5xx,
-  429 or network error keeps it for the next run and fails this one. One
-  failing id never stops the others.
+- A Graph 404 removes the queue entry; a 204 keeps it for the next run, which
+  gets the 404, so a re-run is idempotent. A 5xx, 429 or network error keeps it
+  too and fails this run. One failing id never stops the others.
 - Logs carry counts and a hash per id (`id#` and 8 hex digits of its SHA-256),
   never an object id, a part of one or an app user id, not even inside an error
   message (#570). Entra keeps a deleted user in its recycle bin for 30 days;
   the privacy notice says so.
-- `--dry-run` lists what a real run would do without Graph credentials; manual
+- `--dry-run` lists what a real run would do without Graph credentials, so it
+  cannot tell an identity still to delete from one already gone; manual
   runs of `process-deletions.yml` default to it (input `dry_run`), the daily
   cron runs for real, and runs never overlap.
 

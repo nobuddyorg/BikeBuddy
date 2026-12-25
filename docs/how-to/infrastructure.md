@@ -199,7 +199,7 @@ on the open one.
 At 100 % actual spend the budget also calls the action group
 `bikebuddy-budget-stop`, whose Logic App stops the Function App (#549): the
 site answers nothing until someone starts it again. Scale-out is capped
-separately by `maximum_instance_count` (10) in `functions.tf`.
+separately by `maximum_instance_count` (2) in `functions.tf`.
 
 The Logic App calls Azure Resource Manager as its own system-assigned identity,
 which needs **Website Contributor** on the Function App. The deploy principal

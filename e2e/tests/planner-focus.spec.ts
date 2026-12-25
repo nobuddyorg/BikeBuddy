@@ -1,13 +1,16 @@
 import type { Locator } from '@playwright/test';
 import { expect, json, mockPlan, staticTest } from '../fixtures/api-mocks';
 import { FAILED } from '../fixtures/api-responses';
-import { gate, messagesIn, openPlanner } from '../fixtures/planner-journeys';
+import { START, VIA, gate, messagesIn, openPlanner } from '../fixtures/planner-journeys';
 import { boxOf } from '../geometry';
+import { contrastOf, luminancesAcross } from '../pixels';
 
 // By keyboard and screen reader the planner is a list of steps: each leaves the rider beside what
 // it changed, and says what it did.
 
 const english = messagesIn('en');
+// WCAG 1.4.11: what marks a focus or a control.
+const AA_NON_TEXT = 3;
 
 const LONG = mockPlan({
   id: '33333333-3333-4333-8333-333333333333',
@@ -86,6 +89,69 @@ staticTest('a found place is announced with its part in the route', async ({ on,
 
   await on(page).planner.do.removeStop(0);
   await expect(locators.stopStatus).toBeEmpty();
+});
+
+/** The strongest contrast within the map's edge and around its middle. */
+async function marksOn(map: Locator) {
+  const row = await luminancesAcross(map, { margin: 0 });
+  const middle = Math.floor(row.length / 2);
+  const contrastIn = (spots: number[]) => contrastOf(Math.max(...spots), Math.min(...spots));
+  return {
+    edge: contrastIn(row.slice(0, 8)),
+    centre: contrastIn(row.slice(middle - 16, middle + 16)),
+  };
+}
+
+staticTest('the map by keyboard shows its focus and its centre', async ({ on, page }) => {
+  const { locators } = on(page).planner;
+  const map = on(page).map();
+  await openPlanner(page, on);
+  const unfocused = await marksOn(map);
+  expect(Math.max(unfocused.edge, unfocused.centre)).toBeLessThan(AA_NON_TEXT);
+
+  // The last control of an empty planner.
+  await locators.curvy.focus();
+  await page.keyboard.press('Tab');
+
+  await expect(map).toBeFocused();
+  await expect(map).toHaveRole('region');
+  await expect(map).toHaveAccessibleName(english['map.aria']);
+  const focused = await marksOn(map);
+  expect(focused.edge).toBeGreaterThanOrEqual(AA_NON_TEXT);
+  expect(focused.centre).toBeGreaterThanOrEqual(AA_NON_TEXT);
+
+  // On the button it still shows which point will be added.
+  await locators.buttons.addMapCentre.focus();
+  const beside = await marksOn(map);
+  expect(beside.edge).toBeLessThan(AA_NON_TEXT);
+  expect(beside.centre).toBeGreaterThanOrEqual(AA_NON_TEXT);
+});
+
+staticTest.describe('on a touch screen', () => {
+  staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  staticTest('a finger on the map brings up no marks for the keyboard', async ({ on, page }) => {
+    const { locators } = on(page).planner;
+    const map = on(page).map();
+    await openPlanner(page, on);
+    await on(page).planner.do.touchMap(START);
+    await on(page).planner.do.searchPlace('Rüdesheim');
+    await on(page).planner.do.touchPlace(0);
+    await expect(locators.stops).toHaveCount(2);
+    await on(page).map.do.settle();
+
+    // After the typed search, the browser takes the focus on the map for the keyboard's.
+    await on(page).planner.do.touchMap(VIA);
+
+    await expect(locators.stops).toHaveCount(3);
+    await expect(map).toBeFocused();
+    const touched = await marksOn(map);
+    expect(Math.max(touched.edge, touched.centre)).toBeLessThan(AA_NON_TEXT);
+
+    // A keyboard at the same device shows them again.
+    await page.keyboard.press('ArrowUp');
+    expect((await marksOn(map)).edge).toBeGreaterThanOrEqual(AA_NON_TEXT);
+  });
 });
 
 staticTest('the settings are described by their hints', async ({ on, page }) => {

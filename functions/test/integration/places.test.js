@@ -11,12 +11,16 @@ const {
 } = require('./geocodingStub');
 
 let rider;
+let hurriedRider;
 
 beforeAll(async () => {
-  rider = (await connectHarness()).newUser();
+  const harness = await connectHarness();
+  rider = harness.newUser();
+  hurriedRider = harness.newUser();
 });
 
-const lookUp = (body) => rider.api.sendJson('/places/lookup', { method: 'POST', body });
+const lookUp = (body, { as = rider } = {}) =>
+  as.api.sendJson('/places/lookup', { method: 'POST', body });
 
 describe('POST /api/places/lookup', () => {
   it('finds a town once, at its settlement', async () => {
@@ -74,6 +78,23 @@ describe('POST /api/places/lookup', () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: 'errors.placeInvalid' });
+  });
+
+  // The host asks the place service once a second, so all but the first lookup have to wait.
+  it('answers 429 for a lookup of a rider who already has two waiting', async () => {
+    const texts = Array.from({ length: 5 }, (_, index) => `${UNKNOWN_TEXT} ${index}`);
+
+    const responses = await Promise.all(
+      texts.map((text) => lookUp({ text, language: 'de' }, { as: hurriedRider })),
+    );
+
+    const refused = responses.filter(({ status }) => status === 429);
+    expect(refused.length).toBeGreaterThanOrEqual(2);
+    for (const response of refused) {
+      expect(response.headers.get('retry-after')).toBe('5');
+      expect(await response.json()).toEqual({ error: 'errors.placeRateLimited' });
+    }
+    expect(responses.filter(({ status }) => status === 200).length).toBeGreaterThanOrEqual(2);
   });
 
   it('answers 503 with Retry-After while the place service is down', async () => {

@@ -1,0 +1,55 @@
+import type { Locator } from '@playwright/test';
+import { expect, staticTest } from '../fixtures/api-mocks';
+import { boxOf } from '../geometry';
+
+// Whoever cannot read the current language has to reach their own, however low the window.
+
+for (const viewport of [
+  { width: 844, height: 390 },
+  { width: 667, height: 375 },
+  { width: 320, height: 256 },
+]) {
+  staticTest(
+    `at ${viewport.width}×${viewport.height} the menu stays on screen, down to its last language`,
+    async ({ on, page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      await on(page).main.do.openProfile();
+      await on(page).modal.profile.do.openLanguageMenu();
+
+      const { lang } = on(page).modal.profile.locators;
+      const box = await boxOf(lang.menu);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+
+      await lang.menu.hover();
+      await page.mouse.wheel(0, 600);
+      await expect(lang.option('pt')).toBeInViewport({ ratio: 1 });
+      await expect(lang.search).toBeInViewport({ ratio: 1 });
+      await lang.option('pt').click();
+      await expect(page.locator('html')).toHaveAttribute('lang', 'pt');
+    },
+  );
+}
+
+staticTest('on a phone the menu lies in the middle of its dialog', async ({ on, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await on(page).main.do.openProfile();
+  await on(page).modal.profile.do.openLanguageMenu();
+
+  const box = await boxOf(on(page).modal.profile.locators.lang.menu);
+  expect(Math.abs(box.x + box.width / 2 - 390 / 2)).toBeLessThanOrEqual(1);
+});
+
+staticTest('the menu is set in the app’s own font', async ({ on, page }) => {
+  await page.goto('/');
+  await on(page).main.do.openProfile();
+  await on(page).modal.profile.do.openLanguageMenu();
+
+  const { lang } = on(page).modal.profile.locators;
+  const fontOf = (locator: Locator) =>
+    locator.evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(await fontOf(lang.search)).toBe(await fontOf(lang.button));
+  expect(await fontOf(lang.option('en'))).toBe(await fontOf(lang.button));
+});

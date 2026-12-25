@@ -73,6 +73,8 @@ function hostEnvironment({
     GEOCODING_URL: geocodingUrl,
     GEOCODING_USER_AGENT,
     FUNCTIONS_REQUEST_BODY_SIZE_LIMIT: localSettings.FUNCTIONS_REQUEST_BODY_SIZE_LIMIT,
+    // The isolation specs export the owner's data after every request.
+    DOWNLOAD_RATE_LIMIT_PER_HOUR: localSettings.DOWNLOAD_RATE_LIMIT_PER_HOUR,
     SKIP_AUTH: 'false',
     COSMOS_CONNECTION_STRING: cosmosConnectionString,
     BLOB_CONNECTION_STRING: blobConnectionString,

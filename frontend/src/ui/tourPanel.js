@@ -11,7 +11,12 @@ import { parseErrorMessage } from '../lib/upload.js';
 import { state } from './state.js';
 import { apiRequest } from './api.js';
 import { toast } from './toast.js';
-import { redrawAllRoutesInPlace, renderRoutes, SINGLE_TOUR_PADDING_PX } from './routes.js';
+import {
+  redrawAllRoutesInPlace,
+  renderRoutes,
+  renderSelectedToursRoutes,
+  SINGLE_TOUR_PADDING_PX,
+} from './routes.js';
 import { routePointSets } from '../lib/routes.js';
 import { renderPins } from './pins.js';
 import { ensureDetail } from './tourData.js';
@@ -30,7 +35,10 @@ import {
   setVisible,
   isHidden,
   focusTourRow,
+  appLayout,
   mapEmptyOverlay,
+  mapLoadErrorOverlay,
+  mapLoadingOverlay,
   mobileMapButton,
   detailPanel,
   detailName,
@@ -64,6 +72,8 @@ async function focusTourOnMap(tour) {
   if (state.selectedTourId !== tour.id) return false;
   if (!loaded) toast(t('toast.tourDetailError'), { type: 'error' });
   hideElement(mapEmptyOverlay);
+  hideElement(mapLoadErrorOverlay);
+  hideElement(mapLoadingOverlay);
   renderRoutes(routePointSets([tour]), SINGLE_TOUR_PADDING_PX);
   renderPins();
   return true;
@@ -83,7 +93,8 @@ export async function selectTour(tourId) {
   detailName.focus();
   // Pushed after the URL shows the tour, so Back closes the panel and keeps the selection.
   // Switching tours in an open panel reuses its entry, so one Back always closes it.
-  if (!panelWasOpen) pushLayer(closeDetailPanel);
+  if (panelWasOpen) syncUrl();
+  else pushLayer(closeDetailPanel);
   state.detailLoading = focusTourOnMap(tour).then((stillSelected) => {
     if (!stillSelected) return;
     renderDetailMeta(tour); // these metrics arrive only with the detail
@@ -95,6 +106,20 @@ export async function selectTour(tourId) {
 /** Opens a tour that was just stored, unless the rider has gone on to the planner or a dialog. */
 export async function selectNewTour(tourId) {
   if (!state.planning && !currentOpenModal()) await selectTour(tourId);
+}
+
+/** Puts the map where the layout the page just changed to shows it, with the open tour in view. */
+export async function moveMapToLayout() {
+  const onPhone = isMobileLayout();
+  if (!onPhone) restoreMapToAppLayout();
+  const tour = selectedTour();
+  if (tour && !state.planning) {
+    if (onPhone && !appLayout.classList.contains('map-expanded')) moveMapIntoDetailPanel();
+    await focusTourOnMap(tour);
+  } else if (!onPhone) {
+    // The phone layout left the routes unloaded until its map opened.
+    await renderSelectedToursRoutes();
+  }
 }
 
 // Only "Show all tours" (desktop) or reopening the map (mobile) singles out a tour again.
@@ -110,22 +135,35 @@ export function closeDetailPanel() {
   syncUrl();
   // Mobile's map is off-screen; it draws fresh when reopened.
   if (!wasMobile) redrawAllRoutesInPlace();
-  showElement(mobileMapButton);
   refreshMapSize();
   if (focusWasInPanel) focusTourRow(closedTourId);
 }
 
-// The tour whose unsaved edits the form still holds: closing keeps them until a save succeeds.
-let draftTourId = null;
+// What the form was filled with, and for which tour: closing it keeps unsaved edits until a save
+// succeeds.
+const NO_DRAFT = { tourId: '' };
+let draft = NO_DRAFT;
+
+// Read from the inputs, as a text area turns the line breaks of a stored text into its own.
+const typedEdit = () => ({
+  name: editNameInput.value,
+  description: editDescriptionInput.value,
+  date: editDateInput.value,
+});
+
+const editPatch = () =>
+  buildTourPatch({ filled: draft.filled, typed: typedEdit(), createdAt: draft.createdAt });
+
+const hasUnsavedEdits = (tour) => draft.tourId === tour.id && Object.keys(editPatch()).length > 0;
 
 export function openEdit() {
   const tour = selectedTour();
   if (!tour) return;
-  if (draftTourId !== tour.id) {
+  if (!hasUnsavedEdits(tour)) {
     editNameInput.value = tour.name || '';
     editDateInput.value = toDateInputValue(tour.createdAt);
     editDescriptionInput.value = tour.description || '';
-    draftTourId = tour.id;
+    draft = { tourId: tour.id, filled: typedEdit(), createdAt: tour.createdAt };
   }
   hideElement(editError);
   openModal(editModal);
@@ -135,9 +173,14 @@ export function closeEdit() {
   closeModal(editModal);
 }
 
-function showEditError(message) {
-  editError.textContent = message;
-  showElement(editError);
+// In the form of the tour it is about, or named in a toast once that form is no longer open.
+function reportEditProblem(tour, problem) {
+  if (draft.tourId === tour.id && currentOpenModal() === editModal) {
+    editError.textContent = problem;
+    showElement(editError);
+  } else if (state.user) {
+    toast(t('toast.problemWith', { name: tour.name, problem }), { type: 'error' });
+  }
 }
 
 export async function submitEdit(event) {
@@ -159,21 +202,15 @@ async function saveEdit(tour) {
   const { response, networkError } = await apiRequest(`/api/v1/tours/${tour.id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(
-      buildTourPatch({
-        name: editNameInput.value,
-        description: editDescriptionInput.value,
-        date: editDateInput.value,
-        createdAt: tour.createdAt,
-      }),
-    ),
+    body: JSON.stringify(editPatch()),
   });
   if (networkError) {
-    showEditError(t('errors.network'));
+    reportEditProblem(tour, t('errors.network'));
     return;
   }
   if (!response.ok) {
-    showEditError(i18n.tApi(parseErrorMessage(await response.text(), t('errors.saveChanges'))));
+    const problem = parseErrorMessage(await response.text(), t('errors.saveChanges'));
+    reportEditProblem(tour, i18n.tApi(problem));
     return;
   }
   const updated = await response.json();
@@ -182,10 +219,13 @@ async function saveEdit(tour) {
     description: updated.description,
     createdAt: updated.createdAt,
   });
-  draftTourId = null;
-  closeEdit();
+  // While the answer was on its way, the rider may have closed the tour or opened another.
+  if (draft.tourId === tour.id) {
+    draft = NO_DRAFT;
+    closeEdit();
+  }
   announce(TOURS_CHANGED);
-  renderDetailPanel(tour);
+  if (state.selectedTourId === tour.id) renderDetailMeta(tour);
 }
 
 // A tour from before these stats has none: its row hides rather than showing "—".

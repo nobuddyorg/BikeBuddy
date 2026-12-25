@@ -4,11 +4,13 @@ import { state } from './state.js';
 import { apiFetch } from './api.js';
 import * as i18n from './i18n.js';
 import { toast } from './toast.js';
+import { announce, TOURS_CHANGED } from './events.js';
 
 // On a failure the tour still has empty track and photo lists; the caller tells the user.
 export async function ensureDetail(tour) {
   try {
-    await loadDetail({ apiFetch, tour, now: Date.now() });
+    const changed = await loadDetail({ apiFetch, tour, now: Date.now() });
+    if (changed) announce(TOURS_CHANGED);
     return true;
   } catch (error) {
     console.error(error);

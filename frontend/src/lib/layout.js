@@ -4,18 +4,21 @@ export function centeredLeft({ containerLeft, containerWidth, elementWidth, mini
   return Math.max(minimumLeft, containerLeft + (containerWidth - elementWidth) / 2);
 }
 
+// Below its button, or as far up as a low window needs to show all of it.
+export function menuTop({ buttonBottom, offset, menuHeight, viewportHeight, edgeMargin }) {
+  return Math.min(buttonBottom + offset, viewportHeight - menuHeight - edgeMargin);
+}
+
 // A dialog's first focusable is its close button; focus starts on the control after it.
 export function initialFocusIndex(focusableCount) {
   return focusableCount > 1 ? 1 : 0;
 }
 
-// A map expanded from the mobile tour preview collapses back into it, not to the list.
-export function mapExpandTransition({ expanded, wasInDetail, expandedFromDetail }) {
-  if (expanded) return { expandedFromDetail: wasInDetail, returnToDetail: false, showFab: false };
+// Beside an open tour, a phone's map collapses into that tour's preview, not to the list.
+export function mapExpandTransition({ expanded, tourOpen, mobile }) {
   return {
-    expandedFromDetail: false,
-    returnToDetail: expandedFromDetail,
-    showFab: !expandedFromDetail,
+    intoDetail: !expanded && tourOpen && mobile,
+    showFab: !expanded && !tourOpen,
   };
 }
 

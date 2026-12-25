@@ -86,7 +86,11 @@ describe('compressedResponse', () => {
   it('sends a large body plain, but varied, to a client that accepts neither coding', async () => {
     const plain = await compressedResponse(large, 'identity');
 
-    expect(plain).toEqual({ ...large, headers: { Vary: 'Accept-Encoding' } });
+    expect(plain).toEqual({
+      status: 200,
+      headers: { 'Content-Type': 'application/json', Vary: 'Accept-Encoding' },
+      body: Buffer.from(JSON.stringify(large.jsonBody)),
+    });
   });
 
   it('leaves a response without a JSON body alone', async () => {
@@ -115,7 +119,7 @@ describe('withCompression', () => {
   it('sends it plain when the request names no coding', async () => {
     const response = await withCompression(async () => large)(requestAccepting(''), {});
 
-    expect(response.jsonBody).toBe(large.jsonBody);
+    expect(JSON.parse(response.body.toString())).toEqual(large.jsonBody);
     expect(response.headers).not.toHaveProperty('Content-Encoding');
   });
 });

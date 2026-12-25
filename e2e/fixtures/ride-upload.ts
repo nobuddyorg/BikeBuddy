@@ -9,10 +9,19 @@ export const RECORDING = {
   buffer: Buffer.from('<?xml version="1.0"?><gpx></gpx>'),
 };
 
+interface RideUpload {
+  ride: MockTour;
+  before?: Promise<void>;
+  /** What the account holds already. */
+  tours?: MockTour[];
+  /** Ends every upload that is stored with a dropped connection. */
+  answerLost?: boolean;
+}
+
 /** Stores whatever is uploaded as `ride`, once `before` is over; returns the uploads, as sent. */
 export async function acceptRide(
   page: Page,
-  { ride, before = Promise.resolve() }: { ride: MockTour; before?: Promise<void> },
+  { ride, before = Promise.resolve(), tours = [], answerLost = false }: RideUpload,
 ) {
   const uploads: string[] = [];
   await page.route('**/api/v1/tours', async (route) => {
@@ -20,9 +29,10 @@ export async function acceptRide(
     if (request.method() === 'POST') {
       uploads.push(request.postData() ?? '');
       await before;
-      return json(route, { status: 201, body: listItem(ride) });
+      return answerLost ? route.abort() : json(route, { status: 201, body: listItem(ride) });
     }
-    return json(route, { body: uploads.length > 0 ? [listItem(ride)] : [] });
+    const stored = uploads.length > 0 ? [...tours, ride] : tours;
+    return json(route, { body: stored.map(listItem) });
   });
   await page.route(`**/api/v1/tours/${ride.id}`, (route) =>
     json(route, { body: tourDetail(ride) }),

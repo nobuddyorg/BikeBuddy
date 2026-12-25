@@ -2,6 +2,7 @@
 
 const { planRide } = require('./index');
 const { createRateLimiter } = require('../lib/rateLimit');
+const { createRiderSlots } = require('../lib/riderSlots');
 const { NoRouteError, RoutingUnavailableError } = require('../lib/valhalla');
 const { signedInAs, signedOut, fixedClock } = require('../../test/fakes/collaborators');
 const { jsonRequest } = require('../../test/fakes/jsonRequest');
@@ -23,12 +24,12 @@ function setUp({
 } = {}) {
   const findRoutes = vi.fn(answer);
   const warn = vi.fn();
-  const ridersPlanning = new Set();
+  const planSlots = createRiderSlots(1);
   const run = (readBody, { as = authenticate } = {}) =>
     planRide(jsonRequest(readBody), {
       authenticate: as,
       rateLimiter,
-      ridersPlanning,
+      planSlots,
       routing: { findRoutes },
       now: fixedClock,
       warn,

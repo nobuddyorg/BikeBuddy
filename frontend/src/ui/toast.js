@@ -1,6 +1,6 @@
 import * as i18n from './i18n.js';
 import { createPausableTimer } from '../lib/pausableTimer.js';
-import { toastContainer } from './dom.js';
+import { createTextSpan, toastContainer } from './dom.js';
 
 const t = i18n.t;
 
@@ -14,6 +14,9 @@ const clock = {
 };
 
 const noop = () => {};
+
+// How to remove each error that is on screen, by its message.
+const shownErrors = new Map();
 
 function createButton({ className, testId, label, onClick }) {
   const button = document.createElement('button');
@@ -43,6 +46,13 @@ function createCloseButton(onClick) {
   icon.appendChild(use);
   button.appendChild(icon);
   return button;
+}
+
+// Read out with the message: the button is out of the keyboard's reach while the toast lasts.
+function createShortcutHint(text) {
+  const hint = createTextSpan('visually-hidden pointer-fine-only', text);
+  hint.dataset.testid = 'toast-hint';
+  return hint;
 }
 
 // While the pointer is over it or focus is inside, the toast (and onHold's caller) waits.
@@ -75,12 +85,15 @@ function holdWhileAttended({ toastElement, timer, onHold, onRelease }) {
 
 /**
  * Only its own buttons dismiss a toast: a near miss on Undo must not take Undo away with it.
+ * An action's shortcut ({ keys, hint }) is only announced here; the caller listens for the keys.
  * onHold/onRelease run as attention to the toast starts and ends, e.g. to hold a pending delete.
  */
 export function toast(
   message,
   { type = 'info', durationMs = DURATION_MS[type], action, onHold = noop, onRelease = noop } = {},
 ) {
+  // A repeated failure replaces its message: a pile of them covers the button to try again.
+  if (type === 'error') shownErrors.get(message)?.();
   const toastElement = document.createElement('div');
   toastElement.className = `toast toast-${type}`;
   toastElement.setAttribute('role', type === 'error' ? 'alert' : 'status');
@@ -91,24 +104,29 @@ export function toast(
     timer.cancel();
     releaseHolds();
     toastElement.remove();
+    if (shownErrors.get(message) === remove) shownErrors.delete(message);
   }
+  if (type === 'error') shownErrors.set(message, remove);
 
   const text = document.createElement('span');
   text.className = 'toast-message';
   text.textContent = message;
   toastElement.appendChild(text);
   if (action) {
-    toastElement.appendChild(
-      createButton({
-        className: 'toast-action',
-        testId: 'toast-action',
-        label: action.label,
-        onClick: () => {
-          action.onClick();
-          remove();
-        },
-      }),
-    );
+    const actionButton = createButton({
+      className: 'toast-action',
+      testId: 'toast-action',
+      label: action.label,
+      onClick: () => {
+        action.onClick();
+        remove();
+      },
+    });
+    if (action.shortcut) {
+      actionButton.setAttribute('aria-keyshortcuts', action.shortcut.keys);
+      toastElement.appendChild(createShortcutHint(action.shortcut.hint));
+    }
+    toastElement.appendChild(actionButton);
   }
   toastElement.appendChild(createCloseButton(remove));
 

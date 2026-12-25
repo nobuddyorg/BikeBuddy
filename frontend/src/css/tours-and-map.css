@@ -223,7 +223,8 @@
   position: absolute;
   top: 12px;
   right: 12px;
-  z-index: 600;
+  /* The line style menu lies over Leaflet's corners (1000), whose links lead off the page. */
+  z-index: 1001;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -282,9 +283,10 @@
   right: 0;
   width: 220px;
   padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  /* Each row takes these columns, so the sliders line up whatever the language. */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px 8px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 10px;
@@ -292,20 +294,23 @@
   z-index: 1200;
 }
 
+.line-style-menu .btn {
+  grid-column: 1 / -1;
+  padding-inline: 8px;
+  white-space: normal;
+}
+
 .line-style-field {
-  display: flex;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 8px;
   font-size: 13px;
   cursor: default;
 }
 
-.line-style-field > span:first-child {
-  flex: 0 0 52px;
-}
-
 .line-style-field input[type='range'] {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   cursor: pointer;
   accent-color: var(--color-primary);
@@ -350,6 +355,7 @@
 }
 
 .map-empty-card {
+  max-width: min(360px, calc(100% - 32px));
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 12px;

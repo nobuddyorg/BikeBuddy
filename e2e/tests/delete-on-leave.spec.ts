@@ -33,6 +33,32 @@ staticTest.describe('deleting a tour and leaving the page', () => {
       await expect(on(page).list.row('Alps crossing')()).toHaveCount(0);
     },
   );
+
+  staticTest('lets the delete outlive the page', async ({ on, page }) => {
+    const sent: { method: string; keepalive: boolean }[] = [];
+    await page.exposeFunction('recordRequest', (request: (typeof sent)[number]) => {
+      sent.push(request);
+    });
+    await page.addInitScript(() => {
+      const { fetch, recordRequest } = window as unknown as {
+        fetch: typeof window.fetch;
+        recordRequest: (request: { method: string; keepalive: boolean }) => void;
+      };
+      window.fetch = (input, init) => {
+        const { method, keepalive } = new Request(input, init);
+        recordRequest({ method, keepalive });
+        return fetch(input, init);
+      };
+    });
+    await page.goto('/');
+
+    await on(page).list.row('Alps crossing').do.click();
+    await on(page).detail.do.deleteTour();
+    await expect(on(page).list.row('Alps crossing')()).toHaveCount(0);
+    await on(page).main.do.hidePage();
+
+    await expect.poll(() => sent).toContainEqual({ method: 'DELETE', keepalive: true });
+  });
 });
 
 staticTest.describe('deleting a tour another tab already deleted', () => {

@@ -7,6 +7,7 @@ import {
   validateImageBatch,
   validateImageQuota,
   defaultTourName,
+  gpxFileName,
   planImageUploads,
   MAX_UPLOAD_BYTES,
   MAX_IMAGE_BATCH,
@@ -123,6 +124,24 @@ describe('defaultTourName', () => {
   it('drops the .gpx extension, whatever its case', () => {
     expect(defaultTourName('Alpine Loop.GPX')).toBe('Alpine Loop');
     expect(defaultTourName('my.gpx.tracks.gpx')).toBe('my.gpx.tracks');
+  });
+});
+
+describe('gpxFileName', () => {
+  it.each([
+    ['Swabian Alb', 'Swabian_Alb.gpx'],
+    ['Rüdesheim – Mainz', 'Rüdesheim_Mainz.gpx'],
+    ['A3/A5: 50%?', 'A3_A5_50_.gpx'],
+    ['day-1_north', 'day-1_north.gpx'],
+    ['..\\Alps', '_Alps.gpx'],
+    ['Mu\u0308nchen', 'Mu\u0308nchen.gpx'],
+    ['7', '7.gpx'],
+  ])('names the file of %j', (name, fileName) => {
+    expect(gpxFileName(name)).toBe(fileName);
+  });
+
+  it.each(['', '?!', '--_'])('falls back where %j leaves no name', (name) => {
+    expect(gpxFileName(name)).toBe('bikebuddy-route.gpx');
   });
 });
 

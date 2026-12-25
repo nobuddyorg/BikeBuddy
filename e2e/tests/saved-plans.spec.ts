@@ -132,6 +132,16 @@ staticTest.describe('a saved plan', () => {
     });
   }
 
+  staticTest('downloads under its name as it is now', async ({ on, page }) => {
+    await openAlb(page, on);
+    const downloadPromise = page.waitForEvent('download');
+    await on(page).planner.do.setName('Alb: day 1');
+
+    await on(page).planner.do.downloadGpx();
+
+    expect((await downloadPromise).suggestedFilename()).toBe('Alb_day_1.gpx');
+  });
+
   staticTest('is changed and saved again, twice', async ({ on, page, planApi }) => {
     const { locators } = on(page).planner;
     await openAlb(page, on);

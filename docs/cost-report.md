@@ -50,8 +50,11 @@ The on-demand meters include a monthly free grant of **250,000 executions** and
 **100,000 GB-seconds** per subscription. Each API call is one short execution;
 light use is a few thousand executions a month. Cold starts are acceptable for
 this app. The plan and instance memory are set in `infrastructure/functions.tf`,
-and `maximum_instance_count` caps the scale-out at 10 instances (#549): the hard
-ceiling on what a burst of traffic can cost per hour.
+and `maximum_instance_count` caps the scale-out at 2 instances (#549), about 32
+requests at once: the hard ceiling on what a burst of traffic can cost. Both
+running around the clock would come to roughly €8 a day (calculated, not seen on
+a bill), so the [budget stop](#budget-alert) is still needed; Azure's cost data
+arrives late, so it can act a day or two after the spending.
 
 ### Cosmos DB — ~€0–1 (Serverless)
 
@@ -90,8 +93,10 @@ originals are never kept, so a few hundred photos and GPX files come to a few
 hundred MB. They are served through short-lived SAS URLs, never a public
 container. Soft delete and versioning (#541) bill deleted and
 overwritten blobs at the same rate for their 14 days; the blobs are written
-once, so that is a small multiple of what users delete. Cosmos continuous
-backup at the 7-day tier carries no backup-storage charge.
+once, so that is a small multiple of what users delete. One rider can add at most
+2 GB at once and 1 GB a day per instance, whatever is deleted in between: about
+32 GB over 14 days on two instances, under €1 a month (calculated). Cosmos
+continuous backup at the 7-day tier carries no backup-storage charge.
 
 ### Monitoring — ~€0–1
 
@@ -131,7 +136,7 @@ resized images stay far below this.
 | Storing original full-size images                               | Avoided   | `sharp` resize to ≤ 2000 px before upload                     |
 | Returning `heatmapData` in the tour list → RU + egress          | Avoided   | List omits it; detail and the budgeted map endpoint return it |
 | Public blob containers / unbounded reads                        | Avoided   | Private containers + short-lived SAS URLs                     |
-| One self-registered account driving unbounded volume            | **Fixed** | 1,000 tours / 5 GB per rider, 100 uploads/hour (#549)         |
+| One self-registered account driving unbounded volume            | **Fixed** | Per rider: 1,000 tours, 5 GB, 100 uploads/h, 1 GB/day (#549)  |
 | GRS replication (2× storage cost)                               | Avoided   | LRS                                                           |
 
 ---

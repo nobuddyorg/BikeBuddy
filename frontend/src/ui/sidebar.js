@@ -2,18 +2,21 @@ import * as i18n from './i18n.js';
 import { sidebarViewState } from '../lib/sidebarView.js';
 import { state } from './state.js';
 import { apiFetch } from './api.js';
-import { renderAllRoutes } from './routes.js';
-import { isMobileLayout } from './map.js';
+import { loadMapData, redrawSelectedToursInPlace, renderAllRoutes } from './routes.js';
+import { isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
 import { renderTourList } from './tourList.js';
 import { renderSidebarTabs } from './sidebarTabs.js';
 import { consumeDeepLinkTourId, syncUrl } from './router.js';
 import { toast } from './toast.js';
 import { pendingKeys } from './undoableAction.js';
-import { tourKey } from '../lib/tours.js';
+import { tourKey, withKnownTours } from '../lib/tours.js';
 import {
+  focusRowAt,
   setVisible,
+  isHidden,
   appLayout,
+  detailPanel,
   tourList,
   noToursState,
   tourLoadError,
@@ -34,14 +37,19 @@ import {
 
 const t = i18n.t;
 
+async function readTours() {
+  const response = await apiFetch('/api/v1/tours');
+  if (!response.ok) throw new Error('load failed');
+  // A tour deleted within the Undo window is gone for the rider, whatever the server still says.
+  const pending = pendingKeys();
+  const listed = (await response.json()).filter((tour) => !pending.has(tourKey(tour.id)));
+  return withKnownTours(listed, state.tours);
+}
+
 async function fetchTours() {
   state.toursLoadFailed = false;
   try {
-    const response = await apiFetch('/api/v1/tours');
-    if (!response.ok) throw new Error('load failed');
-    // A tour deleted within the Undo window is gone for the rider, whatever the server still says.
-    const pending = pendingKeys();
-    state.tours = (await response.json()).filter((tour) => !pending.has(tourKey(tour.id)));
+    state.tours = await readTours();
   } catch {
     state.tours = [];
     state.toursLoadFailed = true;
@@ -51,11 +59,30 @@ async function fetchTours() {
   }
 }
 
+async function showFetchedTours() {
+  await fetchTours();
+  const retryHadFocus = tourLoadError.contains(document.activeElement);
+  renderSidebar();
+  // Loaded, the button that had the focus is gone.
+  if (retryHadFocus && !state.toursLoadFailed) focusRowAt(tourList, 0);
+}
+
+/** Reads the list again behind whatever is on screen; if that fails, it rejects and changes nothing. */
+export async function refreshTours() {
+  state.tours = await readTours();
+  state.toursLoadFailed = false;
+  renderSidebar();
+  const mapShowsTours = !isMobileLayout() && !state.planning && !state.selectedTourId;
+  if (mapShowsTours) await redrawSelectedToursInPlace();
+  else if (listFollowsMap()) await loadMapData();
+}
+
 // Only the first load has a deep link; consuming it keeps a retry from reopening it.
 async function openDeepLinkedTour() {
   const deepLinkId = consumeDeepLinkTourId();
-  // Opened behind the planner, it would take the phone's map and the next Back step.
-  if (!deepLinkId || state.planning) return;
+  // Opened behind the planner, it would take the phone's map and the next Back step; after a tour
+  // uploaded while the list loaded, that tour's place.
+  if (!deepLinkId || state.planning || state.selectedTourId) return;
   if (state.tours.some((tour) => tour.id === deepLinkId)) await selectTour(deepLinkId);
   else syncUrl(); // an unknown or deleted tour leaves the URL
 }
@@ -63,8 +90,7 @@ async function openDeepLinkedTour() {
 export async function loadTours() {
   // The phone layout shows the list first and the map only from its button, which loads /map (#580).
   if (isMobileLayout()) {
-    await fetchTours();
-    renderSidebar();
+    await showFetchedTours();
     await openDeepLinkedTour();
     return;
   }
@@ -72,10 +98,9 @@ export async function loadTours() {
   const pendingMapResponse = apiFetch('/api/v1/map');
   // Marked handled: ensureMapData awaits it only while a tour still lacks map data.
   pendingMapResponse.catch(() => {});
-  await fetchTours();
-  renderSidebar();
-  await renderAllRoutes({ pendingMapResponse });
-  await openDeepLinkedTour();
+  await showFetchedTours();
+  // In this order, so the tour counts as opened while the routes load and keeps the map.
+  await Promise.all([renderAllRoutes({ pendingMapResponse }), openDeepLinkedTour()]);
 }
 
 const viewState = () =>
@@ -123,9 +148,10 @@ export function renderSidebar() {
   setVisible(tourList, hasTours);
   // Outside its panel, but the done tab's: plans are not on the map.
   setVisible(inViewToggle, hasTours && state.sidebarTab === 'done');
-  // The expanded map owns this button while it is open.
-  setVisible(mobileMapButton, hasTours && !appLayout.classList.contains('map-expanded'));
+  // An open tour covers this button without taking it from the keyboard; the expanded map owns it.
+  const listIsShown = isHidden(detailPanel) && !appLayout.classList.contains('map-expanded');
+  setVisible(mobileMapButton, hasTours && listIsShown);
   renderShowAllButton(hasTours);
   renderListControls();
-  renderTourList({ signedIn, loading, hasTours });
+  renderTourList({ signedIn, loading, failed, hasTours });
 }

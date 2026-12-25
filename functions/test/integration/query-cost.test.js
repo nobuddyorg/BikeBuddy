@@ -167,9 +167,9 @@ describe('hot query guards', () => {
 
   it("the export reads only the caller's partition", async () => {
     requests.length = 0;
-    const response = await exportData({}, handlerCollaborators);
+    const response = await exportData({ headers: new Headers() }, handlerCollaborators);
 
-    expect(response.jsonBody.tours).toHaveLength(TOURS);
+    expect(JSON.parse(response.body).tours).toHaveLength(TOURS);
     expectOnlyPartition(requests, USER_ID);
   });
 

@@ -51,5 +51,21 @@ for (const viewport of [
         viewport.width,
       );
     });
+
+    staticTest(
+      'the account deletion dialog keeps its button off the field',
+      async ({ on, page }) => {
+        await page.goto('/');
+        await on(page).main.do.openProfile();
+        await on(page).modal.profile.do.openDeleteAccount();
+
+        const { warning, label, input, confirm } =
+          on(page).modal.profile.locators.deleteAccountModal;
+        const [warningBox, labelBox] = [await boxOf(warning), await boxOf(label)];
+        const [inputBox, confirmBox] = [await boxOf(input), await boxOf(confirm)];
+        expect(labelBox.y - (warningBox.y + warningBox.height)).toBeGreaterThanOrEqual(12);
+        expect(confirmBox.y - (inputBox.y + inputBox.height)).toBeGreaterThanOrEqual(12);
+      },
+    );
   });
 }

@@ -1,10 +1,8 @@
 // @ts-check
 'use strict';
 
-// Required on first call: the worker loads every function, and sharp was 42 of its 434 ms of require (#578).
-/** @type {(...args: Parameters<typeof import('sharp')>) => import('sharp').Sharp} */
-const sharp = (...args) => require('sharp')(...args);
 const exifReader = require('exif-reader');
+const { decodeImage } = require('./decodeImage');
 
 // EXIF gives [degrees, minutes, seconds] and a hemisphere; some decoders a signed decimal.
 function toDecimal(value, hemisphere) {
@@ -30,7 +28,7 @@ function gpsFromExifTags(tags) {
 
 // Must read the original upload: the resize re-encodes and drops EXIF.
 async function extractGps(buffer) {
-  const { exif } = await sharp(buffer).metadata();
+  const { exif } = await decodeImage(buffer, { read: (image) => image.metadata() });
   if (!exif) return null;
   let tags;
   try {

@@ -87,6 +87,7 @@ async function uploadTour(
     parseFile = parseMultipart,
     parseTrack = parseGpxOffThread,
     rateLimiter = system.uploadRateLimiter,
+    byteLimiter = system.uploadByteLimiter,
     newId = system.newId,
     now = system.currentTime,
   } = {},
@@ -104,12 +105,11 @@ async function uploadTour(
   const metadata = uploadMetadata(request, upload.file.fields);
   if (!metadata.success) return tourMetaError(metadata.error);
   // Before the parse, which is the costly part (#549).
-  const overQuota = await refuseOverQuota({
-    userId,
-    toursContainer,
-    adding: { tours: 1, bytes: upload.file.buffer.length },
-  });
+  const bytes = upload.file.buffer.length;
+  const overQuota = await refuseOverQuota({ userId, toursContainer, adding: { tours: 1, bytes } });
   if (overQuota) return overQuota;
+  const overAllowance = refuseOverRate(byteLimiter, { userId, now: now(), cost: bytes });
+  if (overAllowance) return overAllowance;
   const gpx = await readTrack(upload.file.buffer, parseTrack);
   if (gpx.response) return gpx.response;
 

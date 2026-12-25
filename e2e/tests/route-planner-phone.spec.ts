@@ -1,6 +1,24 @@
-import { expect, json, mockPlan, mockTour, staticTest } from '../fixtures/api-mocks';
+import type { Locator } from '@playwright/test';
+import {
+  expect,
+  json,
+  mockPlan,
+  mockTour,
+  ROUTE_NOT_FOUND,
+  staticTest,
+} from '../fixtures/api-mocks';
 import { listItem, placesAnswer } from '../fixtures/api-responses';
-import { PLACES_URL, VIA, openPlanner, planRoute, sentWishes } from '../fixtures/planner-journeys';
+import {
+  DESTINATION,
+  PLACES_URL,
+  PLAN_URL,
+  START,
+  VIA,
+  gate,
+  openPlanner,
+  planRoute,
+  sentWishes,
+} from '../fixtures/planner-journeys';
 import { boxOf } from '../geometry';
 
 // The phone shows map and stops together: the map stays put while the panel scrolls below it.
@@ -8,6 +26,25 @@ import { boxOf } from '../geometry';
 const TOUR_ID = '11111111-1111-4111-8111-111111111111';
 
 staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+/** Whether the element itself is what shows at its corners and its middle. */
+const isUncovered = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    const spots = [
+      [(left + right) / 2, (top + bottom) / 2],
+      ...[left + 4, right - 4].flatMap((x) => [top + 4, bottom - 4].map((y) => [x, y])),
+    ];
+    return spots.every(([x, y]) => element.contains(document.elementFromPoint(x, y)));
+  });
+
+/** Presses Tab until the control has the focus. */
+async function focusByTab(control: Locator) {
+  await expect(async () => {
+    await control.page().keyboard.press('Tab');
+    await expect(control).toBeFocused({ timeout: 100 });
+  }).toPass({ intervals: [0] });
+}
 
 staticTest('shows the map and the stops together', async ({ on, page }) => {
   const { locators } = on(page).planner;
@@ -33,6 +70,56 @@ staticTest('shows the map and the stops together', async ({ on, page }) => {
   await expect(on(page).list()).toBeVisible();
   await expect(on(page).map()).toBeHidden();
 });
+
+for (const { screen, viewport } of [
+  { screen: 'a phone', viewport: { width: 390, height: 844 } },
+  { screen: 'a phone held sideways', viewport: { width: 844, height: 390 } },
+  { screen: 'a small phone held sideways', viewport: { width: 740, height: 360 } },
+  { screen: 'a phone showing two apps', viewport: { width: 360, height: 402 } },
+  { screen: 'a low desktop window', viewport: { width: 1366, height: 650 } },
+]) {
+  staticTest.describe(`on ${screen}`, () => {
+    staticTest.use({ viewport, allowedConsoleErrors: { matching: [/status of 400/] } });
+
+    staticTest('the search for a route and its failure are in view', async ({ on, page }) => {
+      const answer = gate();
+      await page.route(PLAN_URL, async (route) => {
+        await answer.opened;
+        return json(route, { status: 400, body: ROUTE_NOT_FOUND });
+      });
+      const { locators } = on(page).planner;
+      await openPlanner(page, on);
+      for (const spot of [START, VIA, DESTINATION]) await on(page).planner.do.tapMap(spot);
+
+      await expect(locators.busy).toBeInViewport({ ratio: 1 });
+      expect(await isUncovered(locators.busy)).toBe(true);
+      answer.open();
+
+      await expect(locators.error).toBeInViewport({ ratio: 1 });
+      await expect(locators.buttons.retry).toBeInViewport({ ratio: 1 });
+      expect(await isUncovered(locators.error)).toBe(true);
+      expect(await isUncovered(locators.buttons.retry)).toBe(true);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      // Down to the very edge: no strip of the settings shows beneath.
+      const notice = await boxOf(locators.error.locator('..'));
+      expect(notice.y + notice.height).toBeCloseTo(viewport.height, 0);
+
+      // Whatever the keyboard reaches stays clear of it.
+      await locators.title.focus();
+      for (const control of [
+        locators.stopButtons.last(),
+        locators.buttons.addMapCentre,
+        locators.roundTrip,
+        locators.buttons.retry,
+        locators.save.name,
+        locators.buttons.save,
+      ]) {
+        await focusByTab(control);
+        expect(await isUncovered(control), await control.ariaSnapshot()).toBe(true);
+      }
+    });
+  });
+}
 
 staticTest('a tap on the map never hits the close button beneath it', async ({ on, page }) => {
   const { locators } = on(page).planner;
@@ -151,5 +238,39 @@ staticTest.describe('with a saved plan', () => {
     await page.goBack();
     await expect(on(page).planner()).toBeHidden();
     await expect(on(page).plans.row('Swabian Alb')).toBeVisible();
+  });
+
+  // 1280 × 1024 at 400 % (WCAG 1.4.10): pinned, the map would leave a third of the window.
+  staticTest.describe('at 400 % zoom', () => {
+    staticTest.use({ viewport: { width: 320, height: 256 } });
+
+    staticTest('covers no control that has the focus', async ({ on, page }) => {
+      const { locators } = on(page).planner;
+      await page.goto('/');
+      await on(page).plans.do.open('Swabian Alb');
+      await expect(locators.title).toBeFocused();
+
+      for (const control of [
+        locators.search.input,
+        locators.stopButtons.last(),
+        locators.buttons.addMapCentre,
+        locators.roundTrip,
+        locators.curvy,
+        locators.save.name,
+        locators.buttons.save,
+        locators.buttons.markAsRidden,
+        locators.buttons.deletePlan,
+      ]) {
+        await focusByTab(control);
+        expect(await isUncovered(control), await control.ariaSnapshot()).toBe(true);
+      }
+      // The slider brings its value along, whose lower edge lies in the slider's own touch target.
+      await locators.motorwayLimit.focus();
+      const valueShows = await locators.motorwayLimitLabel.evaluate((value) => {
+        const { left, top } = value.getBoundingClientRect();
+        return value.contains(document.elementFromPoint(left + 2, top + 2));
+      });
+      expect(valueShows).toBe(true);
+    });
   });
 });

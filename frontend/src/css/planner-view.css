@@ -1,0 +1,100 @@
+/*
+ * What has to be seen while planning: the phone's map, its marks for the keyboard, and what the
+ * route search says. How much of it stays put depends on the window's height:
+ * under 280px (400 % zoom) nothing, from there on the notice, on a phone from 480px on also the map.
+ */
+
+@media (min-height: 280px) {
+  /*
+   * Both follow the settings, out of sight below the stops while a phone's map is tapped. Until
+   * scrolled to they stand at the lower edge.
+   */
+  .planner-busy:has(> :not(.hidden)),
+  .planner-group:has(> #planner-error:not(.hidden)) {
+    position: sticky;
+    /* Over the panel's own padding, which would show a strip of what scrolls. */
+    bottom: -20px;
+    z-index: 1;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    /* Fades what scrolls beneath, and does not show in place. */
+    background: linear-gradient(transparent, var(--color-surface) 12px);
+  }
+
+  .planner-group:has(> #planner-error:not(.hidden)) {
+    margin-block: 0 -12px;
+    padding-block: 24px 12px;
+  }
+
+  /* Keeps a focused control out from under the error; the search is over before that matters. */
+  :is(html, .planner-panel):has(#planner-error:not(.hidden)) {
+    scroll-padding-bottom: 140px;
+  }
+}
+
+/* The phone shows map and stops together, and the page scrolls, not the panel. */
+@media (max-width: 768px) {
+  /* Keeps a focused control out from under the navbar. */
+  html:has(.app-layout.planning) {
+    scroll-padding-top: var(--navbar-height);
+  }
+
+  .app-layout.planning .map-container {
+    display: block;
+    flex: none;
+    order: -1;
+    height: 45vh;
+  }
+
+  .planner-panel {
+    width: 100%;
+    border-right: none;
+    overflow: visible;
+  }
+
+  .planner-busy:has(> :not(.hidden)),
+  .planner-group:has(> #planner-error:not(.hidden)) {
+    bottom: 0;
+  }
+}
+
+/* The map stays put while the stops scroll below it, with room for them above the notice. */
+@media (max-width: 768px) and (min-height: 480px) {
+  html:has(.app-layout.planning) {
+    scroll-padding-top: calc(var(--navbar-height) + 45vh);
+  }
+
+  .app-layout.planning .map-container {
+    position: sticky;
+    top: var(--navbar-height);
+    z-index: 1;
+  }
+}
+
+/* Above Leaflet's panes, which cover its own outline. Two tones, as tiles have every colour. */
+.map-container:has(#map:focus-visible:not(.by-pointer))::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  outline: 3px solid var(--color-primary-strong);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #fff;
+  pointer-events: none;
+}
+
+/* The point that "Add map centre" adds. */
+.app-layout.planning:has(:is(#map:not(.by-pointer), #btn-planner-add-centre):focus-visible)
+  .map-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  background:
+    linear-gradient(#000 0 0) center / 21px 3px,
+    linear-gradient(#000 0 0) center / 3px 21px,
+    linear-gradient(#fff 0 0) center / 25px 7px,
+    linear-gradient(#fff 0 0) center / 7px 25px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}

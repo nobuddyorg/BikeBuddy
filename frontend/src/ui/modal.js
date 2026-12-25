@@ -35,6 +35,8 @@ export function closeAllModals() {
   [...openModals].reverse().forEach((entry) => entry.onHistoryClose());
 }
 
+export const openModalCount = () => openModals.length;
+
 export const currentOpenModal = () => openModals.at(-1)?.modal ?? null;
 
 export function trapFocus(event, modal) {

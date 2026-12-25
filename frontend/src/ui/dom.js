@@ -24,6 +24,7 @@ export const doneTab = byId('tab-done');
 export const plannedPanel = byId('planned-panel');
 export const donePanel = byId('done-panel');
 export const tourCountBadge = byId('tour-count');
+export const toursFailedMark = byId('tours-failed');
 export const listStatus = byId('list-status');
 export const selectModeButton = byId('btn-select-mode');
 export const authPrompt = byId('auth-prompt');
@@ -72,6 +73,7 @@ export const mapExpandButton = byId('btn-map-expand');
 export const mapExpandIcon = byId('map-expand-icon');
 export const mapEmptyOverlay = byId('map-empty');
 export const mapLoadErrorOverlay = byId('map-load-error');
+export const mapLoadErrorReason = byId('map-load-error-reason');
 export const retryMapButton = byId('btn-retry-map');
 export const mapLoadingOverlay = byId('map-loading');
 export const mobileMapButton = byId('btn-mobile-map-fab');
@@ -265,16 +267,10 @@ export function rowIndex(list, ids) {
   );
 }
 
-// The row that took that place, else the last row, else the search that left none, else the empty
-// list's upload, else the tab in front of them.
+// The row that took that place, else the last row, else the empty list's upload, else the tab in
+// front of them. Not the search: a delete would leave Ctrl+Z to its text.
 export function focusRowAt(list, index) {
   const rows = rowContents(list);
-  const candidates = [
-    rows[index],
-    rows.at(-1),
-    tourSearchInput.value && tourSearchInput,
-    sidebarUploadButton,
-    selectedTab(),
-  ];
+  const candidates = [rows[index], rows.at(-1), sidebarUploadButton, selectedTab()];
   candidates.find((candidate) => candidate && isRendered(candidate))?.focus();
 }

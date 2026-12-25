@@ -102,4 +102,43 @@ describe('ensureDetail', () => {
 
     expect(tour).toEqual({ id: 't1', heatmapData: [[1, 2]], images: [{ id: 'i1' }] });
   });
+
+  describe('with a name, description or date changed on another device', () => {
+    const listed = { name: 'track_0602.gpx', description: '', createdAt: '2026-06-02T08:00:00Z' };
+
+    it.each([
+      { name: 'Grossglockner' },
+      { description: 'With Anna' },
+      { createdAt: '2026-06-03T08:00:00Z' },
+    ])('takes over %j and says so', async (change) => {
+      const tour = { id: 't1', ...listed };
+
+      const changed = await ensureDetail({
+        apiFetch: async () => ok({ ...listed, ...change }),
+        tour,
+        now: NOW,
+      });
+
+      expect(changed).toBe(true);
+      expect(tour).toMatchObject({ ...listed, ...change });
+    });
+
+    it('says so for none of them', async () => {
+      const tour = { id: 't1', ...listed };
+
+      expect(await ensureDetail({ apiFetch: async () => ok(listed), tour, now: NOW })).toBe(false);
+      expect(await ensureDetail({ apiFetch: async () => ok(listed), tour, now: NOW })).toBe(false);
+    });
+
+    it('keeps an edit saved here while the detail was on its way', async () => {
+      const tour = { id: 't1', ...listed };
+      const apiFetch = async () => {
+        tour.name = 'Renamed here';
+        return ok({ ...listed, description: 'With Anna' });
+      };
+
+      expect(await ensureDetail({ apiFetch, tour, now: NOW })).toBe(false);
+      expect(tour).toMatchObject({ ...listed, name: 'Renamed here' });
+    });
+  });
 });

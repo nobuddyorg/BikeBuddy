@@ -64,7 +64,7 @@
   outline-offset: -2px;
 }
 
-.sidebar-tab .plans-failed {
+.sidebar-tab .load-failed {
   background: var(--color-danger-strong);
   color: #fff;
 }
@@ -77,6 +77,6 @@
   min-height: 0;
 }
 
-.plans-load-error .btn {
+.sidebar-panel .empty-state .btn {
   min-height: 44px;
 }
