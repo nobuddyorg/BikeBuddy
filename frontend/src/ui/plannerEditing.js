@@ -12,11 +12,19 @@ import {
   stopPlace,
   nameStop,
 } from '../lib/planner.js';
+import { isDoubleTap } from '../lib/gestures.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
 import { map, isMobileLayout } from './map.js';
-import { drawStops, insertionIndexAt, showPoints, showStopOnMap, toStop } from './plannerMap.js';
+import {
+  drawStops,
+  insertionIndexAt,
+  showPoints,
+  showStopOnMap,
+  toStop,
+  zoomInAt,
+} from './plannerMap.js';
 import { focusStop, renderStopRows, showStopPlaces } from './plannerStops.js';
 import {
   deselectStop,
@@ -26,7 +34,7 @@ import {
   selectStop,
   setupStopSelection,
 } from './plannerSelection.js';
-import { offerUndo, withdrawUndo } from './plannerUndo.js';
+import { offerUndo, withdrawNewestUndo, withdrawUndo } from './plannerUndo.js';
 import {
   setupPlannerSearch,
   setSearchEnabled,
@@ -43,6 +51,8 @@ const t = i18n.t;
 let stops = [];
 // What the planner is told, and asked for: set up once.
 let report;
+// With what was there before it, in case a second one makes it a double tap.
+let lastTap = null;
 
 export const currentStops = () => stops;
 export const stopPoints = () => stops.map(({ lat, lon }) => [lat, lon]);
@@ -198,8 +208,33 @@ function placeStop(stop, index = stops.length) {
 
 const addStopAt = (position) => placeStop(toStop(position));
 
+/** The first of the two taps was no stop: everything is again as it was before it. */
+function takeBack(tap) {
+  if (stops === tap.stops) return;
+  stops = tap.stops;
+  dom.plannerStopStatus.textContent = '';
+  selectStop(tap.selectedIndex);
+  report.takenBack(tap.route);
+  if (!hasSelectedStop()) return;
+  withdrawNewestUndo();
+  focusStop(tap.selectedIndex);
+}
+
+/** Adds a stop at once; a second tap on the same spot takes it back and zooms in there. */
+export function tapMap({ latlng, containerPoint: { x, y }, originalEvent }) {
+  const tap = { x, y, time: originalEvent.timeStamp };
+  if (lastTap && isDoubleTap({ first: lastTap, second: tap })) {
+    takeBack(lastTap);
+    lastTap = null;
+    zoomInAt(latlng);
+    return;
+  }
+  lastTap = { ...tap, stops, selectedIndex: selectedStopIndex(), route: report.route() };
+  addTappedStop(latlng);
+}
+
 // On the route the stop goes between the two it lies between.
-export function addClickedStop({ latlng }) {
+function addTappedStop(latlng) {
   if (isFull() && !hasSelectedStop()) toast(t('planner.full'));
   placeStop(toStop(latlng), insertionIndexAt(latlng, { stops, route: report.route() }));
 }
@@ -238,7 +273,10 @@ export function takeStops(taken) {
   stops = taken;
 }
 
-/** @param {{ changed: () => void, named: () => void, route: () => object | null }} planner */
+/**
+ * @param {{ changed: () => void, named: () => void, route: () => object | null,
+ *   takenBack: (route: object | null) => void }} planner
+ */
 export function setupStopEditing(planner) {
   report = planner;
   setupPlannerSearch({ onPick: addPlace });

@@ -101,7 +101,7 @@ for (const { screen, viewport } of [
       expect(await isUncovered(locators.buttons.retry)).toBe(true);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       // Down to the very edge: no strip of the settings shows beneath.
-      const notice = await boxOf(locators.error.locator('..'));
+      const notice = await boxOf(locators.outcome);
       expect(notice.y + notice.height).toBeCloseTo(viewport.height, 0);
 
       // Whatever the keyboard reaches stays clear of it.

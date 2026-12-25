@@ -26,9 +26,10 @@ const buttonsOf = (stop: Locator) => stop.getByRole('button');
 
 staticTest.use({ mockAccount: { tours: [], plans: [LONG] } });
 
-for (const { layout, viewport } of [
-  { layout: 'a low desktop window', viewport: { width: 1280, height: 600 } },
-  { layout: 'a phone', viewport: { width: 390, height: 844 } },
+// `centred` leaves the places used clear of the bar above the list and of the figures below it.
+for (const { layout, viewport, centred } of [
+  { layout: 'a low desktop window', viewport: { width: 1280, height: 600 }, centred: 7 },
+  { layout: 'a phone', viewport: { width: 390, height: 844 }, centred: 6 },
 ]) {
   staticTest.describe(`a long list of stops in ${layout}`, () => {
     staticTest.use({ viewport });
@@ -37,7 +38,7 @@ for (const { layout, viewport } of [
       const { locators } = on(page).planner;
       await page.goto('/');
       await on(page).plans.do.open(LONG.name);
-      await locators.stops.nth(7).scrollIntoViewIfNeeded();
+      await locators.stops.nth(centred).scrollIntoViewIfNeeded();
       const before = await boxOf(locators.stops.nth(6));
 
       await on(page).planner.do.moveStopUp(7);

@@ -220,7 +220,8 @@
   height: 44px;
   margin-block: -12px -14px;
   outline: none;
-  accent-color: var(--color-primary);
+  /* Chrome sets the unused part off against the shade: nearly black, or white, for the wrong one. */
+  accent-color: light-dark(var(--color-primary-strong), var(--color-primary));
 }
 
 /* Around the slider's own 44px it would cross the texts above and below. */
@@ -248,12 +249,59 @@
   accent-color: var(--color-primary);
 }
 
-.planner-answer > .pending {
+/*
+ * One line for the route: that it is searched for, its figures, or why there is none.
+ * The first two share a cell, so nothing below them jumps.
+ */
+.planner-outcome {
+  display: grid;
+  /* An empty one is not stretched over the other. */
+  align-items: start;
+}
+
+.planner-live {
+  grid-area: 1 / 1;
+}
+
+.planner-outcome .btn {
+  margin-top: 12px;
+}
+
+.planner-live > .pending {
   visibility: hidden;
 }
 
+.planner-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.planner-figure-aside {
+  display: flex;
+  gap: 5px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Why is said below the line, which has no room for it on a phone. */
+.planner-figure-aside.over-limit {
+  color: var(--color-danger-text);
+  font-weight: 600;
+}
+
+/* Clear of the line's lower padding, which lies over what follows it. */
+#planner-over-limit {
+  margin-top: 12px;
+}
+
 /* Reserves the line of a figure that is still to come. */
-.planner-answer dd:empty::before {
+.planner-figures dd:empty::before {
   content: '\200b';
 }
 
@@ -267,21 +315,10 @@
   font-size: 13px;
 }
 
-/* Lies over the figures' place, which is kept free for them. */
-.planner-busy:has(> :not(.hidden)) {
-  height: calc(32px + 1.5em);
-  margin-bottom: calc(-32px - 1.5em);
-  padding-top: 24px;
-}
-
 .planner-busy .spinner {
   display: inline-block;
   margin-right: 10px;
   vertical-align: text-bottom;
-}
-
-.planner-panel .detail-meta {
-  margin-bottom: 0;
 }
 
 .planner-pin span {

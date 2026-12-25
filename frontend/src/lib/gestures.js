@@ -14,6 +14,18 @@ export function exceedsTolerance({ dx, dy, tolerancePx }) {
   return Math.hypot(dx, dy) > tolerancePx;
 }
 
+const DOUBLE_TAP_MS = 300;
+const DOUBLE_TAP_PX = 20;
+
+/** Two quick taps on one spot; `time` in milliseconds. */
+export function isDoubleTap({ first, second }) {
+  const moved = { dx: second.x - first.x, dy: second.y - first.y };
+  return (
+    second.time - first.time <= DOUBLE_TAP_MS &&
+    !exceedsTolerance({ ...moved, tolerancePx: DOUBLE_TAP_PX })
+  );
+}
+
 const middleOf = ({ top, height }) => top + height / 2;
 
 /** Where a dragged row lands: past every other whose middle its leading edge has crossed. */

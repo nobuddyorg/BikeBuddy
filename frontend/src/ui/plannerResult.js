@@ -15,9 +15,11 @@ export function showFigures({ route, calculating }) {
   dom.setVisible(dom.plannerBusy, calculating);
   dom.setVisible(dom.plannerResult, calculating || route !== null);
   dom.plannerResult.classList.toggle('pending', calculating);
+  const overLimit = route !== null && !route.withinMotorwayLimit;
+  dom.setVisible(dom.plannerOverLimit, overLimit);
+  dom.plannerMotorwayFigure.classList.toggle('over-limit', overLimit);
   if (!route) return;
   dom.plannerDistance.textContent = inKilometres(route.distanceKm);
   dom.plannerDuration.textContent = formatDuration(route.durationSeconds, i18n.intlLocale());
   dom.plannerMotorway.textContent = inKilometres(route.motorwayKm);
-  dom.setVisible(dom.plannerOverLimit, !route.withinMotorwayLimit);
 }

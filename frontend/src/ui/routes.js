@@ -68,6 +68,9 @@ export function fitToPoints(pointSets, paddingPx) {
   });
 }
 
+/** Moves the map to all tours whose points have been loaded. */
+export const fitAllTours = () => fitToPoints(routePointSets(state.tours), ALL_TOURS_PADDING_PX);
+
 export function renderRoutes(pointSets, paddingPx) {
   if (state.planning) return;
   drawRoutes(pointSets);

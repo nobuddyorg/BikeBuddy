@@ -45,6 +45,8 @@
   "sort.lengthAsc": "Shortest first",
 
   "map.aria": "Map",
+  "map.zoomIn": "Zoom in",
+  "map.zoomOut": "Zoom out",
   "map.expandAria": "Expand map",
   "map.expandTitle": "Expand map",
   "map.restoreTitle": "Restore panels",
@@ -86,7 +88,7 @@
   "planner.addCentre": "Add map centre",
   "planner.roundTrip": "Round trip, back to the start",
   "planner.motorway": "Motorway, at most",
-  "planner.motorwayHint": "Used at the beginning, to get out of the city, and again on the way back of a round trip. The rest of the route avoids motorways.",
+  "planner.motorwayHint": "Used at the beginning, to get out of the city. On a round trip, the limit counts separately for each direction. The rest of the route avoids motorways.",
   "planner.curvy": "Prefer curvy roads",
   "planner.curvyHint": "With stops in between, choose the curves yourself by where you place them.",
   "planner.busy": "Finding a route…",

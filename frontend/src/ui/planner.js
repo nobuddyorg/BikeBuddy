@@ -2,15 +2,21 @@ import { debounce } from '../lib/debounce.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
-import { map, isMobileLayout, refreshMapSize } from './map.js';
-import { clearRouteLayer, renderSelectedToursRoutes, toursAfterPlanning } from './routes.js';
+import { TOURS_LOADED, whenAnnounced } from './events.js';
+import { map, isMobileLayout, refreshMapSize, showsInitialView } from './map.js';
+import {
+  clearRouteLayer,
+  fitAllTours,
+  loadMapData,
+  renderSelectedToursRoutes,
+  toursAfterPlanning,
+} from './routes.js';
 import { clearPins } from './pins.js';
 import { selectTour } from './tourPanel.js';
 import { openLayers, pushLayer, releaseLayer } from './router.js';
 import { currentOpenModal } from './modal.js';
-import { showPoints, drawPlannedRoute, clearPlannerMap } from './plannerMap.js';
+import { showPoints, drawPlannedRoute, fadePlannedRoute, clearPlannerMap } from './plannerMap.js';
 import {
-  addClickedStop,
   currentStops,
   curvesOffered,
   endSelection,
@@ -21,6 +27,7 @@ import {
   setupStopEditing,
   stopPoints,
   takeStops,
+  tapMap,
 } from './plannerEditing.js';
 import { showFigures, showProblem } from './plannerResult.js';
 import { fetchPlan, requestRoute } from './plannerRequests.js';
@@ -62,7 +69,8 @@ const draft = () => ({ stops: currentStops(), route, ...plannerSettings() });
 
 function showRoute(planned) {
   route = planned;
-  drawPlannedRoute(planned?.points ?? []);
+  if (calculating) fadePlannedRoute();
+  else drawPlannedRoute(planned?.points ?? []);
   showFigures({ route, calculating });
   renderSaveControls();
 }
@@ -110,6 +118,14 @@ function renderPlan() {
   showRoute(route);
 }
 
+/** A new plan starts among the rider's tours, which is also where a search then looks first. */
+async function showOwnRegion() {
+  const isUnplaced = () => state.planning && currentStops().length === 0 && showsInitialView();
+  if (!isUnplaced()) return;
+  await loadMapData();
+  if (isUnplaced()) fitAllTours();
+}
+
 function openPlanner() {
   if (state.planning) return;
   openingPlanId = '';
@@ -119,13 +135,14 @@ function openPlanner() {
   clearPins();
   dom.appLayout.classList.add('planning');
   dom.showElement(dom.plannerPanel);
-  // Two quick taps are two stops, not a zoom.
+  // tapMap zooms itself, as it has a stop to take back.
   map.doubleClickZoom.disable();
-  map.on('click', addClickedStop);
+  map.on('click', tapMap);
   refreshMapSize();
   renderPlan();
   pushLayer(closePlanner);
   dom.plannerTitle.focus();
+  showOwnRegion();
 }
 
 function dropPlan() {
@@ -138,6 +155,7 @@ function dropPlan() {
 
 function takePlan(plan, stored = plan) {
   revision += 1;
+  clearPlannerMap();
   takeStops(plan.stops);
   route = plan.route ?? null;
   showSettings(plan);
@@ -200,7 +218,7 @@ function stopPlanning() {
   state.planning = false;
   leaveStops();
   revision += 1;
-  map.off('click', addClickedStop);
+  map.off('click', tapMap);
   map.doubleClickZoom.enable();
   clearPlannerMap();
   clearSearch();
@@ -283,8 +301,18 @@ export function setupPlanner() {
     onSaved: keepOnlyUnsaved,
     leavePlan,
   });
-  setupStopEditing({ changed: wishChanged, named: renderSaveControls, route: () => route });
+  setupStopEditing({
+    changed: wishChanged,
+    named: renderSaveControls,
+    route: () => route,
+    takenBack: (before) => {
+      route = before;
+      renderPlan();
+    },
+  });
   keepDraftWhileAway(unsavedDraft);
+  // The planner can be open before a cold backend has answered with the tours.
+  whenAnnounced(TOURS_LOADED, showOwnRegion);
   dom.planRouteButton.addEventListener('click', openPlanner);
   dom.closePlannerButton.addEventListener('click', closePlanner);
   dom.newPlanButton.addEventListener('click', startNewPlan);
