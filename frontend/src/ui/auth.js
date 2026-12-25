@@ -28,16 +28,6 @@ import {
   loadCollections,
   mayDropCollection,
 } from './collectionData.js';
-import {
-  forgetDevSignOut,
-  forgetSignedIn,
-  isDevSignedOut,
-  rememberDevSignOut,
-  rememberSignedIn,
-  rememberSilentSignIn,
-  takeSilentSignInFlag,
-  wasSignedIn,
-} from './sessionFlags.js';
 import { userFromAccount, userFromAuthResult } from '../lib/authConfig.js';
 import { startupStep } from '../lib/authFlow.js';
 import { DEFAULT_TAB } from '../lib/sidebarView.js';

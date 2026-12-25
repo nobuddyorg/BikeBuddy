@@ -165,7 +165,6 @@ const PRECACHE_URLS = [
   'ui/rowDrag.js',
   'ui/saveFile.js',
   'ui/selectMode.js',
-  'ui/sessionFlags.js',
   'ui/shareChoices.js',
   'ui/shareDialog.js',
   'ui/sharePicture.js',
