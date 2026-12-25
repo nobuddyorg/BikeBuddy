@@ -74,6 +74,7 @@ export function initMapView(page: Page): MapView {
       toggle: page.locator('#pin-toggle'),
       toggleInput: page.locator('#pin-toggle-input'),
       markers: root.getByTestId('photo-pin'),
+      photos: root.getByTestId('photo-pin').locator('img'),
     },
   };
   // Leaflet's own zoom control, reached by its accessible name.

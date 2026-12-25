@@ -154,8 +154,8 @@ the distance and rides of each year. **Longest ride** opens that tour.
 ## Photo pins
 
 Toggle **Photo pins** (top right of the map, next to **In view**) to show
-geotagged photos where they were taken. Photos taken at the same spot fan out
-so each is clickable. Default off.
+geotagged photos where they were taken: the pointer of each pin marks the place.
+Photos taken at the same spot fan out so each is clickable. Default off.
 
 ## Edit or delete a tour
 
