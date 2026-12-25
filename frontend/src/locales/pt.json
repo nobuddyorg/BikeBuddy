@@ -352,7 +352,7 @@
   "privacy.retentionBackups": "As cópias de segurança podem guardar dados eliminados um pouco mais: a base de dados guarda 7 dias de cópias e os ficheiros eliminados podem ser recuperados durante 14 dias.",
   "privacy.retentionLogs": "Os registos técnicos do BikeBuddy são eliminados ao fim de 90 dias.",
   "privacy.browserHeading": "O que é guardado no teu navegador",
-  "privacy.browserText": "O BikeBuddy guarda a tua sessão, o teu idioma e o estilo das linhas do mapa no armazenamento local do teu navegador, para que se mantenham ao recarregar, e guarda em cache os ficheiros da app para que arranque mais depressa. Mantém um plano de rota por guardar neste separador do navegador, para que não se perca ao recarregar nem quando a tua sessão termina; desaparece assim que terminares a sessão ou fechares o separador. Não usa cookies de rastreamento.",
+  "privacy.browserText": "O BikeBuddy guarda a tua sessão, o teu idioma e o estilo das linhas do mapa no armazenamento local do teu navegador, para que se mantenham ao recarregar, e guarda em cache os ficheiros da app para que arranque mais depressa. Mantém um plano de rota por guardar neste separador do navegador, para que não se perca ao recarregar nem quando a tua sessão expira; desaparece assim que terminares a sessão ou fechares o separador. Não usa cookies de rastreamento.",
   "privacy.rightsHeading": "Os teus direitos",
   "privacy.rightsText": "Podes ver e corrigir os teus dados na app, descarregá-los todos e eliminar a tua conta no teu perfil. Tens também direito de acesso, retificação, apagamento, limitação do tratamento, portabilidade e oposição, e podes apresentar uma reclamação a uma autoridade de controlo da proteção de dados. Para tudo o resto, escreve para o contacto indicado acima."
 }
