@@ -3,7 +3,7 @@ import { expect, json, mockMe, mockPhoto, mockTour, staticTest } from '../fixtur
 import { accessTokenOf, fakeEntra } from '../fixtures/fake-entra';
 import { RIDERS_FULL, RIDERS_PAUSED } from '../fixtures/rider-api';
 
-// Places and space are limited: what that means before the sign-in, for whoever finds no place,
+// Accounts and space are limited: what that means before the sign-in, for whoever finds no place,
 // and for whoever has used up their space.
 
 const HOST_YOUR_OWN =
@@ -18,7 +18,7 @@ staticTest('the sign-in prompt says so beforehand', async ({ on, page }) => {
   await on(page).main.do.logout();
 
   await expect(on(page).main.locators.authPrompt).toContainText(
-    'Places and storage space are limited.',
+    'Accounts and storage space are limited.',
   );
   await expect(on(page).main.locators.hostingLink).toHaveAttribute('href', HOST_YOUR_OWN);
   await on(page).a11y.check('sign-in prompt');
@@ -28,7 +28,7 @@ staticTest.describe('without a place', () => {
   staticTest.use({ allowedConsoleErrors: { matching: [/status of (401|403|500)/] } });
 
   for (const { answer, reason } of [
-    { answer: RIDERS_FULL, reason: 'BikeBuddy is full: every place for riders is taken.' },
+    { answer: RIDERS_FULL, reason: 'BikeBuddy is full: every account is taken.' },
     { answer: RIDERS_PAUSED, reason: "BikeBuddy isn't taking new riders at the moment." },
   ]) {
     staticTest(`the dialog says why and stays: ${answer.error}`, async ({ on, page }) => {
