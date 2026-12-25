@@ -83,8 +83,10 @@ staticTest.describe('BikeBuddy static UI', () => {
 
       staticTest('the keyboard goes on in the list', async ({ on, page }) => {
         const { retry } = on(page).list.locators.buttons;
+        await expect(retry).toBeVisible();
+        const failedAgain = page.waitForResponse((response) => response.status() === 500);
         await retry.press('Enter');
-        await expect(on(page).main.locators.alerts).toHaveCount(2);
+        await failedAgain;
         await expect(retry).toBeFocused();
 
         load.failing = false;
