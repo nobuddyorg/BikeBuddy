@@ -75,7 +75,14 @@ describe('an arrival', () => {
     ['after midnight', at(24, 40), at(15), at(1), { kind: 'tight', minutes: 20 }],
     ['after midnight, too late', at(25, 1), undefined, at(1), { kind: 'late', minutes: 1 }],
     ['before an end at noon', at(11), undefined, at(12), { kind: 'fits', minutes: 60 }],
-    ['at a hotel that opens for a minute', at(15), at(15), at(15), { kind: 'tight', minutes: 0 }],
+    ['at a hotel open round the clock', at(18), 0, 0, { kind: 'fits', minutes: 360 }],
+    [
+      'before an end that is a start on the next day',
+      at(15),
+      at(15),
+      at(14, 59),
+      { kind: 'fits', minutes: 1439 },
+    ],
     ['of which nothing is known', at(20), undefined, undefined, { kind: 'unknown', minutes: 0 }],
   ])('%s', (_name, arriveMinute, fromMinute, untilMinute, expected) => {
     expect(checkInFit({ arriveMinute, fromMinute, untilMinute })).toEqual(expected);
