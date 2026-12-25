@@ -101,6 +101,16 @@ test('of five signing up for the last place at once exactly one gets it', async 
   expect(await db.listUsers(users)).toHaveLength(3);
 });
 
+test('thirty signing up at once all get in while there is room', async () => {
+  await seedLimits({ riderLimit: 100 });
+  const newcomers = newRiders(30);
+
+  const responses = await Promise.all(newcomers.map(me));
+
+  expect(statusesOf(responses)).toEqual(newcomers.map(() => 200));
+  expect((await storedLimits()).riders.map(({ id }) => id).sort()).toEqual([...newcomers].sort());
+}, 60_000);
+
 test('five requests of one new rider take one place', async () => {
   const [newcomer] = newRiders(1);
 

@@ -13,8 +13,8 @@ const {
 /** @typedef {import('./riderLimits').Limits} Limits */
 /** @typedef {{ usersContainer: () => any, now: () => Date }} LimitsStore */
 
-// Each 412 means another change landed first; a handful of riders cannot hold one up for long.
-const MAX_CHANGE_ATTEMPTS = 10;
+// Each 412 means another change landed first, and of sign-ups there are never more than places.
+const MAX_CHANGE_ATTEMPTS = 100;
 
 /**
  * @param {any} container

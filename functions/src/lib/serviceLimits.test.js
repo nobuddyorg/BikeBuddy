@@ -89,14 +89,14 @@ describe('changeLimits', () => {
     expect(riderIds(stored())).toEqual(expected);
   });
 
-  it('gives up after ten changes in a row got in first', async () => {
+  it('gives up after as many changes as there can be places got in first', async () => {
     const { users, store, operations } = setUp([limitsItem()]);
-    users.failOn('replace', { error: cosmosError(412, 'Precondition failed'), times: 10 });
+    users.failOn('replace', { error: cosmosError(412, 'Precondition failed'), times: 100 });
 
     await expect(changeLimits(store, add)).rejects.toThrow(
-      'The limits changed 10 times while being changed',
+      'The limits changed 100 times while being changed',
     );
-    expect(operations().filter((operation) => operation === 'replace')).toHaveLength(10);
+    expect(operations().filter((operation) => operation === 'replace')).toHaveLength(100);
   });
 
   it('surfaces any other failure of the store', async () => {
