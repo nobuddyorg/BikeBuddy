@@ -40,6 +40,7 @@ let offer = NO_LINES;
 
 /** Whoever draws lines says so with every drawing: a tap is about the last that did. @param {Offer} offered */
 export function offerLines(offered) {
+  if (offered !== offer) map.fire('lineschange');
   offer = offered;
   setVisible(linesHereButton, offered.lines().length > 0);
 }

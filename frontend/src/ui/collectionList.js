@@ -45,6 +45,17 @@ function leaveLink() {
   if (!isMobileLayout()) renderSelectedToursRoutes();
 }
 
+async function loadPanel(collectionId) {
+  try {
+    await loadScreens();
+    return await import('./collectionPanel.js');
+  } catch (error) {
+    // The map waits for a panel that does not come.
+    if (state.openCollectionId === collectionId) leaveLink();
+    throw error;
+  }
+}
+
 /** Opens it from its row, from a tour that is in it, or from a link; an unknown one leaves the URL. */
 export async function openCollection(collectionId) {
   const { selectedTourId } = state;
@@ -53,8 +64,7 @@ export async function openCollection(collectionId) {
   await whenCollectionsListed();
   const isKnown =
     state.collectionsLoadFailed || state.collections.some(({ id }) => id === collectionId);
-  if (isKnown) await loadScreens();
-  const { openCollectionPanel } = isKnown ? await import('./collectionPanel.js') : {};
+  const { openCollectionPanel } = isKnown ? await loadPanel(collectionId) : {};
   // Signed out, or on to another collection.
   if (state.openCollectionId !== collectionId) return;
   // On to a tour or the planner, which are not to be closed again.

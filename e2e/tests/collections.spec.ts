@@ -13,6 +13,7 @@ import {
   openAlps,
   storedNow,
 } from '../fixtures/collection-journeys';
+import { gate } from '../fixtures/planner-journeys';
 
 // The group on top of the ridden tab, and every way into a collection.
 
@@ -153,6 +154,38 @@ staticTest.describe('an account with a collection', () => {
   );
 
   staticTest(
+    'takes the ticked tour, however late its answer comes',
+    async ({ on, page, collectionApi }) => {
+      const { collections, detail, list, main, modal } = on(page);
+      const { picker } = modal.collection;
+      await page.goto('/');
+      const slow = gate();
+      await page.route('**/api/v1/collections/*', async (route) => {
+        await slow.opened;
+        return route.fallback();
+      });
+      await list.row(TAUNUS.name).do.click();
+      await collections.locators.buttons.collectTour.click();
+      await picker.collection(ALPS.name).click();
+      await picker.locators.close.click();
+      await detail.do.close();
+      await list.row(FOREST.name).do.click();
+      await collections.locators.buttons.collectTour.click();
+      await expect(picker.collection(ALPS.name)).toBeChecked();
+
+      slow.open();
+
+      await expect(main.locators.toasts).toContainText(
+        message('collection.added', { name: ALPS.name }),
+      );
+      await expect
+        .poll(() => storedNow(collectionApi)?.tourIds)
+        .toEqual([...ALPS.tourIds, TAUNUS.id]);
+      await expect(picker.locators.status).toHaveText('');
+    },
+  );
+
+  staticTest(
     'shows that only some of the selected tours are in it',
     async ({ on, page, collectionApi }) => {
       const { collections, list, modal } = on(page);
@@ -235,7 +268,9 @@ staticTest.describe('many collections', () => {
 staticTest.describe('collections that do not load', () => {
   staticTest.use({
     mockAccount: account(),
-    allowedConsoleErrors: { matching: [/status of 500/, /status of 409/] },
+    allowedConsoleErrors: {
+      matching: [/status of (409|500)/, /net::ERR_FAILED/, /Failed to fetch/],
+    },
   });
 
   staticTest('leave the tours usable and are read again on request', async ({ on, page }) => {
@@ -268,5 +303,26 @@ staticTest.describe('collections that do not load', () => {
       english['errors.collectionLimit'],
     );
     await expect(modal.collection.picker.locators.name).toHaveValue('One too many');
+  });
+
+  staticTest('leave the map to the tours when a module is missing', async ({ on, page }) => {
+    // The app shows the failure itself; unhandled, it would end this test.
+    await page.addInitScript(() =>
+      window.addEventListener('unhandledrejection', (event) => event.preventDefault()),
+    );
+    await page.goto('/');
+    const { collection, collections, detail, list, main, map } = on(page);
+    await expect(map()).toHaveAttribute('data-route-lines', '4');
+    await page.route('**/ui/collectionPanel.js', (route) => route.abort());
+    await collections.row(ALPS.name).click();
+    await expect(main.locators.toasts).toHaveCount(1);
+    await expect(collection()).toBeHidden();
+
+    await list.row(RHINE.name).do.click();
+    await expect(map()).toHaveAttribute('data-route-lines', '1');
+    await detail.do.close();
+
+    await expect(map()).toHaveAttribute('data-route-lines', '4');
+    expect(new URL(page.url()).hash).toBe('');
   });
 });

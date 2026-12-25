@@ -187,6 +187,7 @@ function render() {
   setVisible(dom.collectionContent, rides.length > 0);
   renderHighlights({ collectionId: shownId, view: shown });
   renderRides({ rides, texts: collection.texts, onMove: moveRide });
+  menu.closeTourMenuWithout(shown.tours.map(({ id }) => id));
   drawRides(shownOnMap());
   if (selectedRideId) markSelected();
   const { queue, mergeKey } = heldCollection(shownId);

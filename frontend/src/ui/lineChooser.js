@@ -98,7 +98,7 @@ document.addEventListener('pointerdown', ({ target }) => {
   if (!isHidden(dom.lineChooser) && !dom.lineChooser.contains(target)) close();
 });
 // The list would stand beside lines it is not about.
-map.on('movestart', close);
+map.on('movestart lineschange', close);
 // Capture phase, as in ui/popover.js: a dialog or a selection behind it stays.
 document.addEventListener(
   'keydown',

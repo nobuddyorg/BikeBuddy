@@ -301,6 +301,33 @@ staticTest.describe('the lines of a collection', () => {
     await expect(collection.locators.tourMenu.open).toBeFocused();
   });
 
+  staticTest('Back ends a question about its lines', async ({ on, page }) => {
+    const { collection, lineChooser, map } = on(page);
+    await openCollection(page, on);
+    await map.do.clickCentre(CLEAR_OF_DISCS);
+    await expect(lineChooser()).toBeVisible();
+
+    await page.goBack();
+
+    await expect(collection()).toBeHidden();
+    await expect(lineChooser()).toBeHidden();
+  });
+
+  staticTest('Back at once after a second tap opens no menu', async ({ on, page }) => {
+    const { collection, map } = on(page);
+    await openCollection(page, on);
+    await collection.tour(SOUTH).click();
+    await expect(map()).toHaveAttribute('data-selected-line', idOf(4));
+    await page.clock.install();
+    await map.do.clickLine('south');
+
+    await page.goBack();
+    await expect(collection()).toBeHidden();
+    await page.clock.runFor(PAST_DOUBLE_TAP_MS);
+
+    await expect(collection.locators.tourMenu.root).toBeHidden();
+  });
+
   staticTest('Escape lets go, after what is in front', async ({ on, page }) => {
     const { collection, lineChooser, main, map, modal } = on(page);
     await openCollection(page, on);
