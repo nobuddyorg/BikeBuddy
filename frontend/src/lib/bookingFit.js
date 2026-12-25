@@ -28,9 +28,11 @@ export function bookingFit({ stay, runs }) {
   return { kind: 'fits' };
 }
 
-/** An end after midnight: before the start, or in the small hours where no start is known. @param {number} untilMinute @param {number} fromMinute */
-const lastMinute = (untilMinute, fromMinute) =>
-  untilMinute < fromMinute ? untilMinute + DAY_MINUTES : untilMinute;
+/** An end after midnight: not behind the start, or in the small hours where no start is known. @param {number} untilMinute @param {number} [fromMinute] */
+function lastMinute(untilMinute, fromMinute) {
+  const isNextDay = fromMinute === undefined ? untilMinute < NOON : untilMinute <= fromMinute;
+  return isNextDay ? untilMinute + DAY_MINUTES : untilMinute;
+}
 
 /**
  * Whether the rider arrives while the hotel checks in. All in minutes after the midnight before the
@@ -45,7 +47,7 @@ export function checkInFit({ arriveMinute, fromMinute, untilMinute }) {
   const early = (fromMinute ?? 0) - arriveMinute;
   if (early > 0) return { kind: 'early', minutes: early };
   if (untilMinute === undefined) return { kind: 'fits', minutes: 0 };
-  const left = lastMinute(untilMinute, fromMinute ?? NOON) - arriveMinute;
+  const left = lastMinute(untilMinute, fromMinute) - arriveMinute;
   if (left < 0) return { kind: 'late', minutes: -left };
   return { kind: left < TIGHT_MINUTES ? 'tight' : 'fits', minutes: left };
 }

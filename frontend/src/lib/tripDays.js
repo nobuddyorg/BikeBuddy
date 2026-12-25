@@ -125,14 +125,27 @@ export const dayColours = (trip) =>
 const nightPlace = ({ end: { stayId, lat, lon, kind } }) =>
   kind === 'place' ? `${lat},${lon}` : (stayId ?? '');
 
-/** The days in a row that end at the same stay or place: they belong together. @param {Trip} trip */
+/** Whoever is home already and stays there. @param {Day} day @param {Day} before */
+const isRestAtHome = ({ end, stops, lineId }, before) =>
+  end.kind === 'start' && before.end.kind === 'start' && stops.length === 0 && !lineId;
+
+/** @param {Day[]} run @param {Day} day */
+const continues = (run, day) =>
+  isRestAtHome(day, run[run.length - 1]) ||
+  (nightPlace(day) !== '' && nightPlace(day) === nightPlace(run[0]));
+
+/**
+ * The days in a row that end at the same stay or place: they belong together. Days that lead home are
+ * each their own, with the days of rest there behind them.
+ *
+ * @param {Trip} trip
+ */
 export function nightRuns(trip) {
   /** @type {Day[][]} */
   const runs = [];
   for (const day of activeDays(trip)) {
-    const tonight = nightPlace(day);
     const run = runs.at(-1);
-    if (run && tonight && tonight === nightPlace(run[0])) run.push(day);
+    if (run && continues(run, day)) run.push(day);
     else runs.push([day]);
   }
   return runs;
@@ -153,7 +166,7 @@ export function nightsAt(trip) {
     }));
 }
 
-/** The nights in a row a day belongs to: only its own at home or if it is skipped. @param {Trip} trip @param {string} dayId */
+/** The nights in a row a day belongs to: only its own if it is skipped. @param {Trip} trip @param {string} dayId */
 export const runDayIds = (trip, dayId) =>
   nightRuns(trip)
     .map(idsOf)

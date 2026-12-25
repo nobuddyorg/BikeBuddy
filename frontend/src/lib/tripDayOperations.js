@@ -26,8 +26,8 @@ import { listed, settling, stayGone, withStays } from './tripStayOperations.js';
 
 /** What a plan B has of its own; the rest of the day holds for both. */
 const VARIANT_FIELDS = ['stops', 'motorwayKm', 'motorwayAt', 'curvy', 'avoid'];
-/** What a day hands on to the one split off from it. */
-const SHARED_FIELDS = ['breakMinutes', 'curvy', 'transfer', 'optional', 'skipped'];
+/** What a day hands on to the one split off from it; a closed road is somewhere on either. */
+const SHARED_FIELDS = ['breakMinutes', 'curvy', 'avoid', 'transfer', 'optional', 'skipped'];
 
 const NAME_LENGTH = 200;
 
@@ -182,6 +182,13 @@ export function dayAfter(trip, dayId) {
   return index === -1 ? undefined : days[index + 1];
 }
 
+/** The closed roads of both, each once. @param {Day} day @param {Day} next @returns {Pick<Day, 'avoid'>} none for none */
+function joinedAvoid(day, next) {
+  const avoid = [...(day.avoid ?? []), ...(next.avoid ?? [])];
+  const byPlace = new Map(avoid.map((point) => [`${point.lat},${point.lon}`, point]));
+  return avoid.length > 0 ? { avoid: [...byPlace.values()] } : {};
+}
+
 /** @type {Rule} */
 const joinDays = {
   obstacle(trip, { dayId, nextDayId }) {
@@ -198,6 +205,7 @@ const joinDays = {
       title: day.title || next.title,
       note: joinedNotes([day.note, next.note]),
       stops: [...day.stops, ...next.stops],
+      ...joinedAvoid(day, next),
       end: next.end,
     }));
     return {

@@ -778,12 +778,14 @@ downloads as GPX and can be saved as a plan.
   back (`tripHistory.js`), so it is refused once another device's change has come in.
 - **Nights in a row at one place belong together**, be it a hotel or only a place on the
   map: they get their hotel together, and a day that arrives moves with them. Days that
-  lead home do not, since each can be ridden in any order.
+  lead home do not, since each can be ridden in any order; only the days of rest at home
+  belong to the day before them.
 - **Text is read by rules, not by an AI service** (`itineraryText.js`, `bookingText.js`):
   no cost, no further company that sees a trip, the same answer each time. The app gives the
   rider a question to put to an assistant of their own, whose answer has a layout it can
   read. What is not understood is shown as such, a date that can be read in two ways is
-  asked about, and nothing is saved before the rider agrees.
+  asked about, and nothing is saved before the rider agrees. A day whose number is left out
+  becomes a day of rest, so that the days behind it keep their dates.
 - **The places of an itinerary are chosen as a chain** (`placeChain.js`): of all hits for all
   names, those that make the shortest ride. The first hit for "Munster, FR" is a village
   more than 100 km from the one a ride through the Vosges means. A name whose hits lie more

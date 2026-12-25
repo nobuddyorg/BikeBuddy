@@ -14,7 +14,7 @@ const isPossible = (/** @type {number} */ nights) => nights >= 1 && nights <= MA
 /** The ways to read a date that make sense, the day before the month first. @param {WrittenDate} [date] */
 const datesOf = (date) => READINGS.map((reading) => date?.[reading] ?? '').filter(Boolean);
 
-/** @param {Written} written @returns {Nights[]} */
+/** @param {Omit<Written, 'counts'>} written @returns {Nights[]} */
 function fromBothDates({ arrival, departure }) {
   if (!arrival || !departure) return [];
   return READINGS.map((reading) => ({
@@ -22,6 +22,9 @@ function fromBothDates({ arrival, departure }) {
     bookedNights: daysBetween(arrival[reading], departure[reading]),
   })).filter(({ bookedNights }) => isPossible(bookedNights));
 }
+
+/** Whether one can arrive and leave so. @param {{ arrival: WrittenDate, departure: WrittenDate }} dates */
+export const isStay = (dates) => fromBothDates(dates).length > 0;
 
 /** @param {Written} written @returns {Nights[]} */
 function fromOneDate({ arrival, departure, counts }) {

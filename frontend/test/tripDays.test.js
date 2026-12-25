@@ -125,6 +125,18 @@ describe('where a day ends', () => {
     expect(nightsAt(trip)).toHaveLength(2);
   });
 
+  it('keeps days of rest at home with the day that leads there, but no ride from home', () => {
+    const home = { end: { kind: 'start' }, stops: [] };
+    const trip = withDays({ [d1]: home, [d2]: home, [d3]: home, [d4]: { end: home.end } });
+
+    expect(kinds(trip).slice(0, 4)).toEqual(['rest', 'rest', 'rest', 'loop']);
+    expect(runDayIds(trip, d2)).toEqual([d1, d2, d3]);
+    expect(runDayIds(trip, d4)).toEqual([d4]);
+    const lined = withDays({ [d2]: home, [d3]: { ...home, lineId: TRIP_LINE_ID } });
+    expect(runDayIds(lined, d2)).toEqual([d2]);
+    expect(runDayIds(withDays({ [d2]: { end: { kind: 'open' } }, [d3]: home }), d3)).toEqual([d3]);
+  });
+
   it('makes one run of nights at a place too, but not of days that lead home', () => {
     const inn = { end: { kind: 'place', ...HARBOUR } };
     const trip = withDays({ [d1]: inn, [d2]: inn, [d3]: inn, [d5]: { end: { kind: 'start' } } });

@@ -101,6 +101,125 @@ describe('jsonAsLines', () => {
     ]);
   });
 
+  it.each([
+    ['from', 'to'],
+    ['start', 'end'],
+    ['origin', 'destination'],
+    ['Start location', 'endLocation'],
+    ['departure', 'arrival'],
+    ['from', 'overnight'],
+    ['from', 'night'],
+    ['from', 'sleep'],
+    ['from', 'stay'],
+  ])('leads from "%s" over the stops to "%s", in whatever order they are written', (from, to) => {
+    const line = ['Day 1: Trier > Trittenheim > Metz'];
+    const ends = { [to]: 'Metz', [from]: 'Trier' };
+    expect(asLines([{ ...ends, stops: ['Trittenheim'] }])).toEqual(line);
+    expect(asLines([{ stops: ['Trier', 'Trittenheim', 'Metz'], ...ends }])).toEqual(line);
+    expect(asLines([{ via: 'Trittenheim', ...ends }])).toEqual(line);
+    expect(asLines([{ stops: [], ...ends }])).toEqual(['Day 1: Trier > Metz']);
+    expect(asLines([{ stops: ['Metz', 'Trier'], ...ends }])).toEqual([
+      'Day 1: Trier > Metz > Trier > Metz',
+    ]);
+  });
+
+  it('knows such a place with its country, and keeps other texts beside a list', () => {
+    const start = { name: 'Trier', country: 'DE' };
+    const end = { name: 'Metz', country: 'FR', zip: 57000 };
+    const others = { weather: 'sun', town: 'Toul', hotel: { name: 'Inn' } };
+    expect(asLines([{ end, start, stops: ['Trittenheim'], ...others }])).toEqual([
+      'Day 1: Trier, DE > Trittenheim > Metz, FR',
+      'zip: 57000',
+      'weather: sun',
+      'town: Toul',
+      'hotel: {"name":"Inn"}',
+    ]);
+    expect(asLines([{ start: ['Trier', 'Metz'] }])).toEqual(['Day 1: Trier > Metz']);
+    expect(asLines([{ start, end: 'Metz', hotel: { name: 'Inn' } }])).toEqual([
+      'Day 1: Trier, DE > Metz',
+      'hotel: {"name":"Inn"}',
+    ]);
+    expect(asLines([{ stops: ['Trier', 'Metz', 'Toul'], to: 'Metz' }])).toEqual([
+      'Day 1: Trier > Metz > Toul > Metz',
+    ]);
+    expect(asLines([{ stops: ['Trier', 'Metz'], end: 5, start: null }])).toEqual([
+      'Day 1: Trier > Metz',
+      ...['end: 5', 'start: null'],
+    ]);
+    expect(asLines([{ stops: ['Trier', 'Metz'], restart: 'Toul', weekend: 'Toul' }])).toEqual([
+      'Day 1: Trier > Metz',
+      ...['restart: Toul', 'weekend: Toul'],
+    ]);
+  });
+
+  it.each(['time', 'departure_time', 'duration', 'Hours', 'weather', 'type', 'kind'])(
+    'takes no "%s" for a place',
+    (key) => {
+      expect(asLines([{ from: 'Trier', to: 'Metz', [key]: 'nine' }])).toEqual([
+        'Day 1: Trier > Metz',
+        `${key}: nine`,
+      ]);
+    },
+  );
+
+  it.each(['type', 'kind'])('knows a rest by its "%s"', (key) => {
+    expect(asLines([{ [key]: 'Rest day', town: 'Metz' }])).toEqual([
+      'Day 1: Rest in Metz',
+      `${key}: Rest day`,
+    ]);
+    for (const other of ['theme', 'weather']) {
+      expect(asLines([{ [other]: 'rest', town: 'Metz' }])[0]).toBe('Day 1: Metz');
+    }
+    for (const longer of [`sub${key}`, `${key}s`]) {
+      expect(asLines([{ from: 'Metz', [longer]: 'rest' }])[0]).toBe('Day 1: Metz > rest');
+    }
+  });
+
+  it.each([
+    ['188 km', '188'],
+    ['188km', '188'],
+    ['~ 188 KM', '188'],
+    ['1,050 km', '1,050'],
+    ['188', '188'],
+  ])('reads "%s" as a distance', (distance, km) => {
+    const line = [`Day 1: Trier > Metz (${km} km)`];
+    expect(asLines([{ distance, from: 'Trier', to: 'Metz' }])).toEqual(line);
+    expect(asLines([{ distance, route: ['Trier', 'Metz'] }])).toEqual(line);
+  });
+
+  it('keeps what is said about a distance', () => {
+    const distance = '188 km on small roads';
+    expect(asLines([{ distance, route: ['Trier', 'Metz'] }])).toEqual([
+      'Day 1: Trier > Metz',
+      `distance: ${distance}`,
+    ]);
+    expect(asLines([{ distance: 'far, 188', route: ['Trier', 'Metz'] }])[1]).toBe(
+      'distance: far, 188',
+    );
+    const read = readItinerary(JSON.stringify([{ from: 'Trier', to: 'Metz', distance }]));
+    expect(read).toMatchObject({ days: [{ km: 188 }], unread: [distance] });
+  });
+
+  it('takes the number a day has', () => {
+    const route = ['Trier', 'Metz'];
+    const lines = [
+      { day: 2, route },
+      { day: 'Day 3', route },
+      { day: '4-6', rest: true },
+      { route },
+    ];
+    expect(asLines(lines)).toEqual([
+      'Day 2: Trier > Metz',
+      'Day 3: Trier > Metz',
+      'Day 4-6: Rest in ',
+      'Day 4: Trier > Metz',
+    ]);
+    expect(asLines([{ day: 'Day 3: hills', route }])).toEqual([
+      'Day 1: Trier > Metz',
+      'day: Day 3: hills',
+    ]);
+  });
+
   it('knows no longer name for one of these', () => {
     expect(asLines([{ forest: 'Trier', to: 'Metz' }])).toEqual(['Day 1: Trier > Metz']);
     expect(asLines([{ restaurant: 'Trier', to: 'Metz' }])).toEqual(['Day 1: Trier > Metz']);

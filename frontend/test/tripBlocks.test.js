@@ -252,6 +252,27 @@ describe('the days at one hotel', () => {
     expect(dayDates(trip).get(d4)).toBe('2027-06-05');
   });
 
+  it('are counted at home too, where a trip may lead between', () => {
+    const between = withDays({
+      [d2]: { end: { kind: 'start' } },
+      [d3]: { end: { kind: 'start' } },
+    });
+    const three = applied(between, rest(3, { trip: between }));
+
+    expect(three.days.map(({ id }) => dayKind(three, id))).toEqual([
+      'ride',
+      'ride',
+      'rest',
+      'rest',
+      'rest',
+      'ride',
+      'ride',
+      'ride',
+    ]);
+    expect(rest(3, { trip: three })).toEqual(nothingToDo);
+    expect(order(applied(three, rest(0, { trip: three })))).toEqual(['d1', 'd2', 'd4', 'd5', 'd6']);
+  });
+
   it('lose the last days of rest first, but none with a note or a title', () => {
     const three = applied(TRIP_BODY, rest(3));
     const [first, last] = [three.days[4].id, three.days[5].id];
@@ -423,7 +444,10 @@ describe('a day split in two', () => {
   });
 
   it('hands on what holds for both halves', () => {
-    const shared = { breakMinutes: 5, curvy: true, transfer: true, optional: true, skipped: true };
+    const shared = {
+      ...{ breakMinutes: 5, curvy: true, transfer: true, optional: true, skipped: true },
+      avoid: [{ lat: 48.2, lon: 7.1 }],
+    };
     const own = { departMinute: 400, motorwayKm: 3, title: 'Up', note: 'Go', planB };
     const trip = withDays({ [d2]: { ...shared, ...own } });
     const [first, second] = applied(trip, split(d2, { stopId: c }, trip)).days.slice(1);
@@ -462,6 +486,23 @@ describe('two days joined', () => {
     expect('planB' in joined.days[0]).toBe(false);
     expect(ideaNames(joined)).toEqual(['Abbey']);
     expect(stayStates(joined)[0]).toBe('W toCancel');
+  });
+
+  it('go round the closed roads of both', () => {
+    const [here, there, both] = [48.1, 48.2, 48.3].map((lat) => ({ lat, lon: 7 }));
+    const joined = (first, second) => {
+      const trip = withDays({ [d1]: first, [d2]: second });
+      const operation = joinDays(trip, { dayId: d1 });
+      return 'refused' in operation ? operation : applied(trip, operation).days[0].avoid;
+    };
+
+    expect(joined({ avoid: [here, both] }, { avoid: [both, there] })).toEqual([here, both, there]);
+    expect(joined({}, { avoid: [there] })).toEqual([there]);
+    expect(joined({ avoid: [here] }, {})).toEqual([here]);
+    expect(joined({}, {})).toBeUndefined();
+    const many = [1, 2, 3].map((lat) => ({ lat, lon: 7 }));
+    const east = many.map(({ lat }) => ({ lat, lon: 8 }));
+    expect(joined({ avoid: many }, { avoid: east })).toEqual({ refused: 'tooManyAvoided' });
   });
 
   it('keep the title of the first, and only its night becomes an alternative', () => {

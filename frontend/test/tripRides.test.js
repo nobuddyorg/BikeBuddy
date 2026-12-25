@@ -145,6 +145,22 @@ describe('daysFromRides', () => {
     expect(notices).toEqual([{ kind: 'startsElsewhere', dayId: days[1].id, km: 50 }]);
   });
 
+  it('leads a round trip back to the hotel it is ridden from', () => {
+    const hotel = { kind: 'stay', stayId: 's' };
+    const joined = { start: at(0), reached: { place: at(100), end: hotel } };
+    const [round, onwards] = read(
+      [ride(at(102), at(130), at(150), at(102.2)), ride(at(100), at(150), at(102.5))],
+      joined,
+    ).days;
+    expect(round).toMatchObject({ stops: [at(130), at(150)], end: hotel });
+    expect(onwards.end).toEqual(placeEnd(at(102.5)));
+    // From farther away it is a way there, and the file says where it ends.
+    expect(read([ride(at(110), at(150), at(110))], joined).days[0]).toMatchObject({
+      stops: [at(110), at(150)],
+      end: placeEnd(at(110)),
+    });
+  });
+
   it('refuses a trip without a place', () => {
     const joined = { start: at(0), reached: { place: at(0), end: { kind: 'start' } } };
     expect(read([])).toEqual({ refused: 'noPlace' });
