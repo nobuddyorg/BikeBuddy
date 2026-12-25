@@ -33,7 +33,8 @@ stay in Azurite until #553 is fixed). Locally the user is the `SKIP_AUTH` dev
 user, so a load run empties the local dev account's tours. That one user would
 also run out of the per-rider budgets at once (100 uploads an hour, 60 map
 loads and 5 exports in a burst, #549), so `start-backend` raises them with
-`UPLOAD_RATE_LIMIT_PER_HOUR` and `DOWNLOAD_RATE_LIMIT_PER_HOUR`; a host started
+`UPLOAD_RATE_LIMIT_PER_HOUR`, `DOWNLOAD_RATE_LIMIT_PER_HOUR` and
+`REQUEST_RATE_LIMIT_PER_HOUR`; a host started
 another way needs them set too, or the flows measure 429s. One export per rider
 at a time is not configurable, so the `export` flow stays at one user in every
 profile.

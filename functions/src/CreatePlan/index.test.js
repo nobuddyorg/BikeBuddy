@@ -3,7 +3,8 @@
 const { createPlan } = require('./index');
 const { MAX_PLANS_PER_USER } = require('../lib/plan');
 const { createRateLimiter } = require('../lib/rateLimit');
-const { fakePlansContainer, fakeUsersContainer } = require('../../test/fakes/cosmosContainer');
+const { fakePlansContainer } = require('../../test/fakes/cosmosContainer');
+const { riderStores, fullHouse, RIDERS_FULL } = require('../../test/fakes/riderStores');
 const { signedInAs, signedOut, fixedClock, NOW } = require('../../test/fakes/collaborators');
 const { jsonRequest } = require('../../test/fakes/jsonRequest');
 const {
@@ -20,16 +21,18 @@ const CREATED = { id: PLAN_ID, createdAt: NOW.toISOString(), updatedAt: NOW.toIS
 function setUp({
   authenticate = signedInAs('u1'),
   documents = [],
+  users,
   deletions = [],
   capacity = 10,
 } = {}) {
   const plans = fakePlansContainer(documents);
+  const { collaborators } = riderStores({ users, queued: deletions });
   const rateLimiter = createRateLimiter({ capacity, refillIntervalMs: 36_000 });
   const run = (readBody = async () => NEW_PLAN) =>
     createPlan(jsonRequest(readBody), {
+      ...collaborators,
       authenticate,
       plansContainer: () => plans,
-      deletionsContainer: () => fakeUsersContainer(deletions),
       rateLimiter,
       now: fixedClock,
     });
@@ -182,6 +185,13 @@ describe('POST /api/plans', () => {
     const { plans, run } = setUp({ authenticate: signedOut });
 
     expect((await run()).status).toBe(401);
+    expect(plans.calls).toEqual([]);
+  });
+
+  it('answers 403 to a new rider while every place is taken, storing nothing', async () => {
+    const { plans, run } = setUp({ users: fullHouse() });
+
+    expect(await run()).toEqual(RIDERS_FULL);
     expect(plans.calls).toEqual([]);
   });
 });

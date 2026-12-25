@@ -2,6 +2,8 @@
 
 const { apiRoute } = require('../lib/functionsApp');
 const authMiddleware = require('../middleware/authMiddleware');
+const db = require('../lib/db');
+const { loadRider } = require('../lib/admittedRider');
 const { readJsonBody } = require('../lib/jsonBody');
 const system = require('../lib/system');
 const { routeWishSchema } = require('../lib/validation');
@@ -9,7 +11,7 @@ const { planRoute } = require('../lib/planRoute');
 const { NoRouteError, RoutingUnavailableError } = require('../lib/valhalla');
 const { toPlannedRouteResponse } = require('../lib/plannedRouteResponse');
 const { refuseOverRate, tooManyRequests } = require('../lib/rateLimit');
-const { ERROR_KEYS, unauthorized, error } = require('../lib/http');
+const { ERROR_KEYS, error } = require('../lib/http');
 
 const RETRY_AFTER_OUTAGE_SECONDS = '30';
 const RETRY_AFTER_RUNNING_PLAN_SECONDS = 5;
@@ -40,6 +42,9 @@ async function planRide(
   request,
   {
     authenticate = authMiddleware.authenticate,
+    deletionsContainer = db.deletionsContainer,
+    usersContainer = db.usersContainer,
+    toursContainer = db.toursContainer,
     rateLimiter = system.routePlanRateLimiter,
     planSlots = system.planSlots,
     routing = system.routing,
@@ -47,9 +52,15 @@ async function planRide(
     warn = console.warn,
   } = {},
 ) {
-  const user = await authenticate(request);
-  if (!user) return unauthorized();
-  const { userId } = user;
+  const guard = await loadRider(request, {
+    authenticate,
+    deletionsContainer,
+    usersContainer,
+    toursContainer,
+    now,
+  });
+  if (guard.response) return guard.response;
+  const { userId } = guard.user;
   const errorKey = ERROR_KEYS.routeRateLimited;
   return planSlots.run(userId, {
     refusal: tooManyRequests(errorKey, RETRY_AFTER_RUNNING_PLAN_SECONDS),

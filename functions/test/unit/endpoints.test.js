@@ -12,6 +12,7 @@ const {
   AUTHENTICATED_ENDPOINTS,
   TOUR_SCOPED_ENDPOINTS,
   PLAN_SCOPED_ENDPOINTS,
+  ADMIN_ENDPOINTS,
 } = require('../integration/endpoints');
 
 // At load, not inside a test: Stryker counts module-level code run in a test as covered by it.
@@ -31,13 +32,23 @@ describe('the authorization matrix', () => {
   // The matrix runs against /api/v1/ only: an alias is covered because it is the same handler.
   test('keeps the paths from before /api/v1/ as aliases with the very same handler (#579)', () => {
     const renamed = { 'POST tours': 'POST tours/upload' };
+    // The host refuses to load a function whose own path starts with `admin`.
+    const aliased = MATRIX.filter((key) => !asKeys(ADMIN_ENDPOINTS).includes(key));
     expect(UNVERSIONED_ENDPOINTS.map(({ key }) => key).sort()).toEqual(
-      MATRIX.map((key) => renamed[key] ?? key).sort(),
+      aliased.map((key) => renamed[key] ?? key).sort(),
     );
     for (const alias of UNVERSIONED_ENDPOINTS) {
       const versioned = VERSIONED_ENDPOINTS.find(({ name }) => `${name}Unversioned` === alias.name);
       expect(alias.handler).toBe(versioned.handler);
     }
+  });
+
+  test("knows every route of the admin page, for the admin's own specs", () => {
+    expect(asKeys(ADMIN_ENDPOINTS)).toEqual([
+      'GET admin/riders',
+      'PATCH admin/limits',
+      'PATCH admin/riders/{riderId}',
+    ]);
   });
 
   test('treats every route under a tour id as tour-scoped', () => {

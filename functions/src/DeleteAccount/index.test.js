@@ -9,6 +9,7 @@ const {
   fakeUsersContainer,
   cosmosError,
 } = require('../../test/fakes/cosmosContainer');
+const { limitsItem } = require('../../test/fakes/riderStores');
 const { fakeImagesContainer, fakeGpxContainer } = require('../../test/fakes/blobContainer');
 const { signedInAs, signedOut, fixedClock, NOW } = require('../../test/fakes/collaborators');
 
@@ -26,8 +27,8 @@ const PLANS = [tourOf('u1', 'p1'), tourOf('u1', 'p2'), tourOf('u2', 'p3'), tourO
 const GPX_BLOBS = ['u1/t1.gpx', 'u1/t2.gpx', 'u2/t3.gpx', 'u1x/t4.gpx'];
 const IMAGE_BLOBS = ['u1/t1/p.jpg', 'u1/t1/p_thumb.jpg', 'u2/t3/q.jpg', 'u1x/t4/r.jpg'];
 
-function setUp({ authenticate = signedInAs('u1') } = {}) {
-  const users = fakeUsersContainer(USERS);
+function setUp({ authenticate = signedInAs('u1'), limits = [] } = {}) {
+  const users = fakeUsersContainer([...USERS, ...limits]);
   const tours = fakeToursContainer(TOURS);
   const tracks = fakeTracksContainer(TRACKS);
   const plans = fakePlansContainer(PLANS);
@@ -182,6 +183,52 @@ describe('DELETE /api/account', () => {
     await run();
 
     expect(deletions.all()).toEqual([]);
+  });
+
+  describe('the place among the riders', () => {
+    const PLACES = limitsItem({ riderIds: ['u1', 'u2'] });
+    const placesIn = (users) => users.stored(PLACES.id, PLACES.id).riders.map(({ id }) => id);
+
+    it('is free again once everything else is gone, and stays so when repeated', async () => {
+      const { users, gpx, run } = setUp({ limits: [PLACES] });
+      let blobsWhenFreed = [];
+      users.beforeNext('replace', () => {
+        blobsWhenFreed = gpx.names();
+      });
+
+      await run();
+      expect(placesIn(users)).toEqual(['u2']);
+      expect(blobsWhenFreed).toEqual(['u1x/t4.gpx', 'u2/t3.gpx']);
+
+      expect((await run()).status).toBe(204);
+      expect(placesIn(users)).toEqual(['u2']);
+    });
+
+    // Refused for want of a place, a person can still have the sign-in account deleted.
+    it('need not exist: whoever was refused one is queued all the same', async () => {
+      const { deletions, run } = setUp({
+        authenticate: signedInAs('stranger', { userOid: 'oid-9' }),
+        limits: [limitsItem({ riderIds: ['u1'], riderLimit: 1, paused: true })],
+      });
+
+      expect((await run()).status).toBe(204);
+      expect(deletions.all().map(({ id }) => id)).toEqual(['oid-9']);
+    });
+
+    it('never holds a deletion up, and the log names nobody', async () => {
+      const { users, gpx, run } = setUp({ limits: [{ ...PLACES, riders: 'u1' }] });
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        expect((await run()).status).toBe(204);
+        expect(logged.mock.calls).toEqual([
+          ['limits: carried on without them (The stored limits are not readable)'],
+        ]);
+      } finally {
+        logged.mockRestore();
+      }
+      expect(users.stored('u1', 'u1')).toBeUndefined();
+      expect(gpx.names()).not.toContain('u1/t1.gpx');
+    });
   });
 
   it('returns 401 without reading or deleting anything when the caller is not signed in', async () => {

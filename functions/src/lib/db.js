@@ -91,6 +91,21 @@ async function queryUserPage(container, { userId, query, parameters = [], offset
   return { items: items.slice(0, limit), more: items.length > limit };
 }
 
+/**
+ * Everybody in `users`, the one query across partitions in a request path: the limits count riders
+ * and the admin page lists them (design-decisions.md, "Limits for riders"). Nothing else may use it.
+ *
+ * @param {import('@azure/cosmos').Container} container
+ */
+async function listUsers(container) {
+  const { resources } = await container.items
+    .query('SELECT c.id, c.name, c.createdAt, c.role FROM c', {
+      maxItemCount: MAX_ITEMS_PER_REQUEST,
+    })
+    .fetchAll();
+  return resources;
+}
+
 async function createItem(container, document) {
   const { resource } = await container.items.create(document);
   return resource;
@@ -150,6 +165,7 @@ module.exports = {
   readItem,
   queryUserItems,
   queryUserPage,
+  listUsers,
   createItem,
   createItemOrReadExisting,
   upsertItem,

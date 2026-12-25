@@ -2,12 +2,14 @@
 
 const { apiRoute } = require('../lib/functionsApp');
 const authMiddleware = require('../middleware/authMiddleware');
+const db = require('../lib/db');
+const { loadRider } = require('../lib/admittedRider');
 const { readJsonBody } = require('../lib/jsonBody');
 const system = require('../lib/system');
 const { placeLookupSchema } = require('../lib/placeLookupSchema');
 const { PlacesUnavailableError } = require('../lib/nominatim');
 const { refuseOverRate, tooManyRequests } = require('../lib/rateLimit');
-const { ERROR_KEYS, unauthorized, error } = require('../lib/http');
+const { ERROR_KEYS, error } = require('../lib/http');
 
 const RETRY_AFTER_OUTAGE_SECONDS = '30';
 // The longest a lookup waits for its turn (lib/nominatim.js).
@@ -33,6 +35,9 @@ async function lookUpPlaces(
   request,
   {
     authenticate = authMiddleware.authenticate,
+    deletionsContainer = db.deletionsContainer,
+    usersContainer = db.usersContainer,
+    toursContainer = db.toursContainer,
     rateLimiter = system.placeLookupRateLimiter,
     lookupSlots = system.lookupSlots,
     places = system.places,
@@ -40,9 +45,15 @@ async function lookUpPlaces(
     warn = console.warn,
   } = {},
 ) {
-  const user = await authenticate(request);
-  if (!user) return unauthorized();
-  const { userId } = user;
+  const guard = await loadRider(request, {
+    authenticate,
+    deletionsContainer,
+    usersContainer,
+    toursContainer,
+    now,
+  });
+  if (guard.response) return guard.response;
+  const { userId } = guard.user;
   const errorKey = ERROR_KEYS.placeRateLimited;
   return lookupSlots.run(userId, {
     refusal: tooManyRequests(errorKey, RETRY_AFTER_WAITING_LOOKUPS_SECONDS),

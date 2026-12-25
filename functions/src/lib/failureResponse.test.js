@@ -1,6 +1,7 @@
 'use strict';
 
 const { withFailureResponse } = require('./failureResponse');
+const { TooManyRequestsError } = require('./rateLimit');
 
 const invocation = () => ({ invocationId: 'invocation-1', error: vi.fn() });
 
@@ -50,6 +51,21 @@ describe('withFailureResponse', () => {
       jsonBody: { error: 'errors.busy', invocationId: 'invocation-1' },
     });
     expect(context.error).toHaveBeenCalledWith(throttled);
+  });
+
+  it('answers a caller over the request limit with 429 and Retry-After, logging nothing', async () => {
+    const context = invocation();
+
+    const response = await withFailureResponse(async () => {
+      throw new TooManyRequestsError('errors.requestRateLimited', 3);
+    })({}, context);
+
+    expect(response).toStrictEqual({
+      status: 429,
+      headers: { 'Retry-After': '3' },
+      jsonBody: { error: 'errors.requestRateLimited' },
+    });
+    expect(context.error).not.toHaveBeenCalled();
   });
 
   it('answers a thrown non-Error value with a JSON 500 too', async () => {

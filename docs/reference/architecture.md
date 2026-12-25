@@ -33,35 +33,62 @@ loaded before the move, with the very same handler (`apiRoute` in
 `lib/functionsApp.js`; `test/unit/endpoints.test.js` holds each alias to it).
 They are deprecated: the frontend calls only `/api/v1/`. `apiRoute` also
 answers an unexpected failure with JSON and compresses JSON of 32 KB or more
-for a client that accepts brotli or gzip (#578).
+for a client that accepts brotli or gzip (#578). The admin's routes are newer
+and have no such alias (`versionedRoute`): the Functions host refuses a route
+of its own that starts with `admin`.
 
-| Route                                     | Function                                                                     |
-| ----------------------------------------- | ---------------------------------------------------------------------------- |
-| `GET /health`                             | Health — public liveness probe, no auth                                      |
-| `GET /me`                                 | GetMe — returns/creates the caller's user doc                                |
-| `PATCH /me`                               | UpdateProfile — the caller's display name                                    |
-| `GET /me/export`                          | ExportData — the caller's user doc, tours and plans as JSON, with file links |
-| `DELETE /account`                         | DeleteAccount — the caller's data, then queues the user                      |
-| `GET /tours`                              | GetTours — list (no `heatmapData`); pages with `?limit`                      |
-| `GET /tours/{tourId}`                     | GetTour — detail incl. `heatmapData` + image SAS URLs                        |
-| `GET /map`                                | GetMapData — all tours' points + geotagged photo pins; `?limit`              |
-| `POST /tours`                             | UploadTour — parse GPX, downsample, store                                    |
-| `PATCH /tours/{tourId}`                   | EditTour — name, description, date                                           |
-| `DELETE /tours/{tourId}`                  | DeleteTour — the document, then its GPX and photo blobs                      |
-| `POST /tours/{tourId}/images`             | UploadImage — resize, extract GPS, store                                     |
-| `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage                                                                  |
-| `POST /routes/plan`                       | PlanRoute — a motorbike route through 2–10 stops; stores nothing             |
-| `GET /plans`                              | GetPlans — the caller's saved plans, last changed first (no stops or points) |
-| `GET /plans/{planId}`                     | GetPlan — one plan with its stops, settings and route                        |
-| `POST /plans`                             | CreatePlan — save a plan                                                     |
-| `PUT /plans/{planId}`                     | UpdatePlan — replace a plan, unless it changed since it was opened           |
-| `DELETE /plans/{planId}`                  | DeletePlan                                                                   |
-| `POST /places/lookup`                     | LookUpPlaces — places for a search text, or the name of a position           |
+| Route                                     | Function                                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------- |
+| `GET /health`                             | Health — public liveness probe, no auth                                       |
+| `GET /me`                                 | GetMe — returns/creates the caller's user doc, with their space and `isAdmin` |
+| `PATCH /me`                               | UpdateProfile — the caller's display name                                     |
+| `GET /me/export`                          | ExportData — the caller's user doc, tours and plans as JSON, with file links  |
+| `DELETE /account`                         | DeleteAccount — the caller's data, then queues the user                       |
+| `GET /tours`                              | GetTours — list (no `heatmapData`); pages with `?limit`                       |
+| `GET /tours/{tourId}`                     | GetTour — detail incl. `heatmapData` + image SAS URLs                         |
+| `GET /map`                                | GetMapData — all tours' points + geotagged photo pins; `?limit`               |
+| `POST /tours`                             | UploadTour — parse GPX, downsample, store                                     |
+| `PATCH /tours/{tourId}`                   | EditTour — name, description, date                                            |
+| `DELETE /tours/{tourId}`                  | DeleteTour — the document, then its GPX and photo blobs                       |
+| `POST /tours/{tourId}/images`             | UploadImage — resize, extract GPS, store                                      |
+| `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage                                                                   |
+| `POST /routes/plan`                       | PlanRoute — a motorbike route through 2–10 stops; stores nothing              |
+| `GET /plans`                              | GetPlans — the caller's saved plans, last changed first (no stops or points)  |
+| `GET /plans/{planId}`                     | GetPlan — one plan with its stops, settings and route                         |
+| `POST /plans`                             | CreatePlan — save a plan                                                      |
+| `PUT /plans/{planId}`                     | UpdatePlan — replace a plan, unless it changed since it was opened            |
+| `DELETE /plans/{planId}`                  | DeletePlan                                                                    |
+| `POST /places/lookup`                     | LookUpPlaces — places for a search text, or the name of a position            |
+| `GET /admin/riders`                       | GetRiders — the limits, and each rider's name and used space; admin only      |
+| `PATCH /admin/limits`                     | UpdateLimits — number of riders, space, pause; admin only                     |
+| `PATCH /admin/riders/{riderId}`           | UpdateRider — more space for one rider, on or off; admin only                 |
 
 Every route except `/health` authenticates through `authMiddleware`; the
 tour-scoped ones load the tour through `loadOwnedTour`, the plan-scoped ones the
-plan through `loadOwnedPlan`, in the caller's partition.
+plan through `loadOwnedPlan`, in the caller's partition. The routes that create
+something or ask another service (`GET`/`PATCH /me`, `POST /tours`,
+`POST /plans`, `POST /routes/plan`, `POST /places/lookup`) load the caller
+through `loadRider`, which lets riders in and new ones only while there is a
+place; the admin's load them through `loadAdmin`.
 
+- **Profile** (`GET /me`): the caller's `{ id, name, email, language?, createdAt }`
+  with `isAdmin` and `space: { usedBytes, limitBytes }`.
+- **Places for riders**: a caller without a place gets `403 errors.ridersFull` or
+  `403 errors.ridersPaused` from every route that loads them through `loadRider`,
+  and `410 errors.accountDeleted` while their deletion is queued.
+  `DELETE /account` stays open to them. See design-decisions.md, "Limits for
+  riders".
+- **Admin** (`/admin/…`): anybody else gets `403 errors.notAdmin`.
+  `GET /admin/riders` answers `{ limits, riders }`: `limits` is
+  `{ riderLimit, spaceLimitBytes, paused, revision }`, each rider
+  `{ id, name, joinedAt, usedBytes, moreSpace, isAdmin }`, where `name` is null
+  for a profile without one. `PATCH /admin/limits` takes any of `riderLimit`
+  (1 to 100), `spaceLimitBytes` (50 MiB to 5 GiB) and `paused`, with the
+  `revision` they were read with, and answers the new `limits`;
+  `400 errors.limitsInvalid`, or `409 errors.limitsChanged` where they have
+  changed since. `PATCH /admin/riders/{riderId}` takes `{ moreSpace }` and
+  answers `{ id, moreSpace }`; `400 errors.limitsInvalid`, or
+  `404 errors.riderNotFound` for an id that is not on the list.
 - **Upload** (`POST /tours`): `multipart/form-data` with the GPX as `file` and
   optional `name` and `description` fields, validated like an edit. The
   unversioned alias still reads them from the query string, as older pages send
@@ -113,11 +140,18 @@ plan through `loadOwnedPlan`, in the caller's partition.
 
 ## Key data rules
 
-- Uploads are limited per rider: 1,000 tours, 5 GB stored, 100 uploads an hour,
-  and 2 GB of uploads at once, then 1 GB a day, deleted ones included (#549;
-  design-decisions.md, "Upload limits"). The stored size is recorded on
-  the documents: `gpxBytes` on a tour, `bytes` (full size plus thumbnail) on
-  each photo entry.
+- There are places for 20 riders, and each may store 250 MB; the admin changes
+  both. The limits and the list of riders are one item, `service.limits`, in the
+  `users` container. The admin, and a rider given more space, may store 5 GB
+  (design-decisions.md, "Limits for riders").
+- Uploads are limited per rider: 1,000 tours, 100 uploads an hour, and 250 MB of
+  uploads at once, then 50 MB a day, deleted ones included; with 5 GB of space
+  2 GB at once, then 1 GB a day (#549; design-decisions.md, "Upload limits").
+  The stored size is recorded on the documents: `gpxBytes` on a tour, `bytes`
+  (full size plus thumbnail) on each photo entry.
+- All requests of one rider together are limited to 600 in a burst, then one
+  every 3 seconds (`429 errors.requestRateLimited` with `Retry-After`), except
+  the admin's.
 - Reading the whole account is limited per rider: the data export to one at a
   time, 5 in a burst, then one every 10 minutes (`429 errors.exportRateLimited`),
   and `GET /map` to 60 in a burst, then one every 10 seconds
@@ -135,7 +169,8 @@ plan through `loadOwnedPlan`, in the caller's partition.
 - Responses are projected, never the raw stored document: Cosmos system
   properties (`_rid`, `_self`, `_etag`, `_ts`) and `userId` stay server-side.
   `ExportData` returns every field of the caller's documents except those
-  system properties: a portability export is the user's whole data. In place
+  system properties and the admin role: a portability export is the user's whole
+  data. In place
   of the stored blob references, which open nothing, each tour carries signed
   links to its GPX file and photos, valid until `linksExpireAt` (one to two
   hours).

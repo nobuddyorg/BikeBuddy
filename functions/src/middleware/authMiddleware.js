@@ -6,6 +6,7 @@ const jwksRsa = require('jwks-rsa');
 
 const { openIdConfigUrl } = require('../lib/oidcMetadataUrl');
 const { createSigningKeyCache } = require('../lib/signingKeyCache');
+const system = require('../lib/system');
 
 const verifyJwt = promisify(jwt.verify);
 const BEARER_PREFIX = 'Bearer ';
@@ -106,18 +107,7 @@ async function verifyToken(token, { kid, jwksClientFactory, configLoader, enviro
   };
 }
 
-/**
- * The caller, or null for a missing or rejected token; throws when verification cannot run (a 5xx).
- */
-async function authenticate(
-  request,
-  {
-    jwksClientFactory = defaultJwksClient,
-    configLoader = getOpenIdConfig,
-    environment = process.env,
-    now = Date.now,
-  } = {},
-) {
+async function identifyCaller(request, { jwksClientFactory, configLoader, environment, now }) {
   if (isDevBypassActive(environment)) return { ...DEV_USER };
 
   const authorization = request.headers.get('authorization');
@@ -147,6 +137,25 @@ async function authenticate(
     console.warn(`auth: rejected token (${error.name}: ${error.message})`);
     return null;
   }
+}
+
+/**
+ * The caller, or null for a missing or rejected token; throws when verification cannot run (a 5xx),
+ * and for a caller over the request limit (a 429, failureResponse.js).
+ */
+async function authenticate(
+  request,
+  {
+    jwksClientFactory = defaultJwksClient,
+    configLoader = getOpenIdConfig,
+    environment = process.env,
+    requestGate = system.requestGate,
+    now = Date.now,
+  } = {},
+) {
+  const user = await identifyCaller(request, { jwksClientFactory, configLoader, environment, now });
+  if (user) await requestGate.admit(user.userId, now());
+  return user;
 }
 
 module.exports = { authenticate, getOpenIdConfig };

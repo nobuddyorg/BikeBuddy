@@ -24,6 +24,26 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   `ENTRA_OIDC_METADATA_URL` (the integration suite's local test issuer) is
   honoured only for a loopback URL outside Azure; any other value makes every
   authenticated request fail rather than fall back to Entra.
+- Being signed in is not enough to use the service: `loadRider` lets in whoever
+  has a user document already, and a new caller only while there is a place
+  (design-decisions.md, "Limits for riders"). Whoever is refused gets 403, has
+  nothing stored about them, and can still ask for the deletion of their sign-in
+  account.
+- One role exists, `admin`. It is a field the operator sets by hand on their own
+  user document in the database ([configuration.md](../reference/configuration.md#the-admin)):
+  no request sets, changes or reads it out, and no claim of a token counts.
+  `loadAdmin` reads that document again for every request to an admin route, so
+  the role ends with the next request after it is removed. The app is told
+  `isAdmin` only to show the admin's page; that is never the check. The admin
+  sees each rider's name, joining date and used space, and nothing else: no
+  e-mail address, no ride, no photo. The query behind the used space selects
+  sizes alone, and no route opens another rider's data to the admin.
+- Every authenticated request counts towards a limit per rider, in
+  `authMiddleware`, so no route can be left out; only a verified token counts, so
+  nobody can use up another rider's requests. **What is left:** this limit and
+  the upload limits are kept in each instance's memory and start afresh with a
+  new instance, so they slow a rider down and are not exact. The ceiling on the
+  bill is the budget stop.
 - Every endpoint is tested with real signed tokens for two users: the owner
   succeeds, another user gets the same 404 as a nonexistent id, and every
   rejected credential (none, malformed, expired, not yet valid, wrong audience

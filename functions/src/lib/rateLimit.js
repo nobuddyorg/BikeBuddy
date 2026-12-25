@@ -5,10 +5,15 @@ const { ERROR_KEYS, error } = require('./http');
 
 // A tour with its 20 photos is 21 uploads: five of those an hour, then one every 36 seconds.
 const UPLOADS_PER_HOUR = 100;
-// Deleted uploads leave the storage limit, but are billed for 14 more days: 2 GB at once, enough
-// to import a long ride history, then 1 GB a day.
-const UPLOAD_BYTES_AT_ONCE = 2 * 1024 ** 3;
-const UPLOAD_BYTES_PER_DAY = 1024 ** 3;
+// Deleted uploads leave the space limit, but are billed for up to 28 more days: 2 GB at once,
+// enough to import a long ride history, then 1 GB a day.
+const FULL_UPLOAD_BYTES = Object.freeze({ atOnce: 2 * 1024 ** 3, perDay: 1024 ** 3 });
+// For a rider under the space limit: what fills it at once, then a fifth of it a day.
+const SMALL_UPLOAD_BYTES = Object.freeze({ atOnce: 250 * 1024 ** 2, perDay: 50 * 1024 ** 2 });
+// Any request of a signed-in rider: opening the app and paging through it takes a few dozen.
+const REQUEST_LIMITS = Object.freeze({ capacity: 600, refillIntervalMs: 3 * 1000 });
+// How often a rider over it is asked for the admin role, which has no such limit.
+const ROLE_CHECK_LIMITS = Object.freeze({ capacity: 1, refillIntervalMs: 60 * 1000 });
 // An uncached map holds up the event loop: 60 page loads at once, then one every 10 seconds.
 const MAP_LOAD_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 10 * 1000 });
 // An export reads the whole account, up to about 100 MB: 5 at once, then one every 10 minutes.
@@ -104,17 +109,35 @@ const exportLimits = (environment) =>
     defaults: EXPORT_LIMITS,
   });
 
+/** @param {Record<string, string | undefined>} environment */
+const requestLimits = (environment) =>
+  configuredLimits(environment, {
+    variable: 'REQUEST_RATE_LIMIT_PER_HOUR',
+    defaults: REQUEST_LIMITS,
+  });
+
 /**
- * The upload allowance in bytes, which grows with the upload budget where a local stack raises it.
+ * An upload allowance in bytes, which grows with the upload budget where a local stack raises it.
  *
  * @param {Record<string, string | undefined>} environment
+ * @param {{ atOnce: number, perDay: number }} allowance
  */
-function uploadByteLimits(environment) {
+function uploadByteLimits(environment, { atOnce, perDay }) {
   const scale = uploadRateLimits(environment).capacity / UPLOADS_PER_HOUR;
   return {
-    capacity: UPLOAD_BYTES_AT_ONCE * scale,
-    refillIntervalMs: DAY_MS / (UPLOAD_BYTES_PER_DAY * scale),
+    capacity: atOnce * scale,
+    refillIntervalMs: DAY_MS / (perDay * scale),
   };
+}
+
+/** Thrown where no handler can answer yet: while the caller is being authenticated. */
+class TooManyRequestsError extends Error {
+  /** @param {string} errorKey @param {number} retryAfterSeconds */
+  constructor(errorKey, retryAfterSeconds) {
+    super(errorKey);
+    this.errorKey = errorKey;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
 }
 
 /**
@@ -140,11 +163,16 @@ module.exports = {
   UPLOADS_PER_HOUR,
   ROUTE_PLAN_LIMITS,
   PLACE_LOOKUP_LIMITS,
+  FULL_UPLOAD_BYTES,
+  SMALL_UPLOAD_BYTES,
+  ROLE_CHECK_LIMITS,
+  TooManyRequestsError,
   createRateLimiter,
   uploadRateLimits,
   uploadByteLimits,
   mapLoadLimits,
   exportLimits,
+  requestLimits,
   tooManyRequests,
   refuseOverRate,
 };

@@ -13,6 +13,10 @@ const without = (document, keys) =>
 // The export is the user's whole document, minus what Cosmos adds to every item.
 const toExportDocument = (document) => without(document, COSMOS_SYSTEM_PROPERTIES);
 
+// The admin role is the operator's note in the database: no request reads it out.
+const PROFILE_OPERATOR_FIELDS = new Set(['role']);
+const toExportProfile = (document) => without(toExportDocument(document), PROFILE_OPERATOR_FIELDS);
+
 /**
  * A stored tour with signed links to its files: the GPX when it has one, and each photo in order.
  *
@@ -31,4 +35,4 @@ function toExportTour(tour, { gpxFileUrl, imageUrls }) {
   };
 }
 
-module.exports = { toExportDocument, toExportTour };
+module.exports = { toExportDocument, toExportProfile, toExportTour };

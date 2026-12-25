@@ -24,19 +24,44 @@ describe('functionsApp', () => {
   });
 });
 
-describe('apiRoute', () => {
-  function register(options) {
-    const registrations = [];
-    const http = vi.spyOn(app, 'http').mockImplementation((name, registration) => {
-      registrations.push({ name, ...registration });
-    });
-    try {
-      freshFunctionsApp().apiRoute('GetThing', { methods: ['get'], ...options });
-    } finally {
-      http.mockRestore();
-    }
-    return registrations;
+/** What `kind`, a function of the module, registers for a route. */
+function registrationsOf(kind, options) {
+  const registrations = [];
+  const http = vi.spyOn(app, 'http').mockImplementation((name, registration) => {
+    registrations.push({ name, ...registration });
+  });
+  try {
+    freshFunctionsApp()[kind]('GetThing', { methods: ['get'], ...options });
+  } finally {
+    http.mockRestore();
   }
+  return registrations;
+}
+
+describe('versionedRoute', () => {
+  it('registers the route under v1 alone, answering a failure like every other', async () => {
+    const [registration, ...others] = registrationsOf('versionedRoute', {
+      route: 'admin/things',
+      handler: async () => {
+        throw new Error('boom');
+      },
+    });
+
+    expect(others).toEqual([]);
+    expect(registration).toMatchObject({
+      name: 'GetThing',
+      methods: ['get'],
+      authLevel: 'anonymous',
+      route: 'v1/admin/things',
+    });
+    const context = { invocationId: 'inv-1', error: () => {} };
+    const response = await registration.handler({ headers: new Headers() }, context);
+    expect(response.jsonBody).toEqual({ error: 'errors.unexpected', invocationId: 'inv-1' });
+  });
+});
+
+describe('apiRoute', () => {
+  const register = (options) => registrationsOf('apiRoute', options);
 
   it('registers the route under v1 and unversioned, anonymous at the host, one handler for both', () => {
     const [versioned, unversioned] = register({ route: 'things/{id}', handler: async () => ({}) });

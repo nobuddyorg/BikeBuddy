@@ -291,6 +291,13 @@
   "errors.placesUnavailable": "Plaatsen zoeken is nu niet beschikbaar. Tik in plaats daarvan op de kaart.",
   "errors.busy": "BikeBuddy is nu even druk. Probeer het zo meteen opnieuw.",
   "errors.unexpected": "Er is iets misgegaan. Probeer het opnieuw.",
+  "errors.requestRateLimited": "Dat waren veel verzoeken in korte tijd. Wacht een minuut en probeer het opnieuw.",
+  "errors.ridersFull": "BikeBuddy is vol: alle plaatsen zijn bezet.",
+  "errors.ridersPaused": "BikeBuddy neemt op dit moment niemand nieuw aan.",
+  "errors.notAdmin": "Deze pagina is alleen voor degene die BikeBuddy beheert.",
+  "errors.limitsInvalid": "Controleer de limieten die je hebt ingevuld.",
+  "errors.limitsChanged": "De limieten zijn intussen gewijzigd. Laad de pagina opnieuw en probeer het nog eens.",
+  "errors.riderNotFound": "Deze persoon is hier niet meer.",
   "errors.accountDeleted": "Dit account wordt verwijderd en kan niet meer worden gebruikt.",
 
   "toast.toursLoadError": "Je ritten konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.",

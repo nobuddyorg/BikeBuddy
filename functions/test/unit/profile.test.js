@@ -4,14 +4,13 @@
 
 const { getMe } = require('../../src/GetMe/index');
 const { updateProfile } = require('../../src/UpdateProfile/index');
-const { fakeUsersContainer } = require('../fakes/cosmosContainer');
+const { riderStores } = require('../fakes/riderStores');
 const { signedInAs, fixedClock } = require('../fakes/collaborators');
 const { jsonRequest } = require('../fakes/jsonRequest');
 
 describe('profile: PATCH then GET /api/me', () => {
   it('keeps the chosen name and fills the email from the token', async () => {
-    const users = fakeUsersContainer();
-    const store = { usersContainer: () => users, now: fixedClock };
+    const store = { ...riderStores({ users: [] }).collaborators, now: fixedClock };
     const firstSignIn = signedInAs('u1', { userName: null, userEmail: null });
     const laterSignIn = signedInAs('u1', { userName: 'Token Name', userEmail: 'ada@example.com' });
 

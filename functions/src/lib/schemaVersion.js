@@ -16,16 +16,21 @@
  * Plan 1: a planned route: its name, `stops` with optional names, the settings, the last calculated
  * `route` figures with its `points`, `createdAt` and `updatedAt`; both route fields are absent
  * where none was found.
- * User 1: id, name, email, createdAt, and `language` once one is chosen.
+ * User 1: id, name, email, createdAt, and `language` once one is chosen; `role`, only where the
+ * operator set it by hand, is never written here.
+ * Limits 1: the one `service.limits` item in `users` (lib/riderLimits.js), created from the documents
+ * there are when it is first needed.
  */
 const TOUR_SCHEMA_VERSION = 3;
 const TRACK_SCHEMA_VERSION = 1;
 const PLAN_SCHEMA_VERSION = 1;
 const USER_SCHEMA_VERSION = 1;
+const LIMITS_SCHEMA_VERSION = 1;
 
 module.exports = {
   TOUR_SCHEMA_VERSION,
   TRACK_SCHEMA_VERSION,
   PLAN_SCHEMA_VERSION,
   USER_SCHEMA_VERSION,
+  LIMITS_SCHEMA_VERSION,
 };

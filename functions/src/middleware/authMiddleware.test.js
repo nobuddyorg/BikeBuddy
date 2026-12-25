@@ -65,6 +65,44 @@ const authenticateWith = (request, options = {}) =>
     ...options,
   });
 
+describe('authenticate — the request limit', () => {
+  const NOBODY = { environment: { SKIP_AUTH: 'true' } };
+
+  test.each([
+    ['the subject of a valid token', bearer(makeToken()), {}, 'user-123'],
+    ['the dev user', noHeaders(), NOBODY, 'local-dev-user'],
+  ])('counts a request of %s', async (_label, request, options, userId) => {
+    const requestGate = { admit: vi.fn(async () => {}) };
+
+    const user = await authenticateWith(request, { requestGate, ...options });
+
+    expect(user.userId).toBe(userId);
+    expect(requestGate.admit).toHaveBeenCalledExactlyOnceWith(userId, NOW_MS);
+  });
+
+  test('passes a refusal on, for every route to answer', async () => {
+    const refusal = new Error('too many');
+    const requestGate = { admit: () => Promise.reject(refusal) };
+
+    await expect(authenticateWith(bearer(makeToken()), { requestGate })).rejects.toBe(refusal);
+  });
+
+  // Counting a forged token would let anybody use up a rider's requests.
+  test('counts nothing for a rejected token', async () => {
+    const requestGate = { admit: vi.fn() };
+    const expired = bearer(makeToken({ exp: NOW_SECONDS - 1 }));
+
+    expect(await authenticateWith(expired, { requestGate })).toBeNull();
+    expect(requestGate.admit).not.toHaveBeenCalled();
+  });
+
+  test('takes no role from the token', async () => {
+    const user = await authenticateWith(bearer(makeToken({ role: 'admin', roles: ['admin'] })));
+
+    expect(Object.keys(user)).toEqual(['userId', 'userOid', 'userEmail', 'userName']);
+  });
+});
+
 describe('authenticate — success', () => {
   test('valid token resolves userId/userOid/userEmail/userName', async () => {
     expect(await authenticateWith(bearer(makeToken()))).toEqual({

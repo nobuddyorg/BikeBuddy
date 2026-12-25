@@ -46,6 +46,8 @@ beforeAll(async () => {
     jpeg,
     planId: plan.id,
     planVersion: plan.updatedAt,
+    riderId: owner.userId,
+    limitsRevision: 'any',
   };
   before = await ownerView(owner.api, target);
 }, 60_000);

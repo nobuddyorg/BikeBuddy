@@ -2,12 +2,14 @@
 
 const { uploadTour } = require('./index');
 const { createRateLimiter } = require('../lib/rateLimit');
+const { fakeTracksContainer, cosmosError } = require('../../test/fakes/cosmosContainer');
 const {
-  fakeToursContainer,
-  fakeTracksContainer,
-  fakeUsersContainer,
-  cosmosError,
-} = require('../../test/fakes/cosmosContainer');
+  MEBIBYTE,
+  limitsItem,
+  riderStores,
+  fullHouse,
+  RIDERS_FULL,
+} = require('../../test/fakes/riderStores');
 const { fakeGpxContainer } = require('../../test/fakes/blobContainer');
 const { withFailureResponse } = require('../lib/failureResponse');
 const {
@@ -50,27 +52,27 @@ function setUp({
   parseFile = fileOf(GPX),
   parseTrack,
   queued = [],
+  users,
   documents = [],
   rateLimiter = ALLOW_ALL,
   byteLimiter = ALLOW_ALL,
+  smallByteLimiter = ALLOW_ALL,
 } = {}) {
-  const tours = fakeToursContainer(documents);
+  const { tours, collaborators } = riderStores({ users, tours: documents, queued });
   const tracks = fakeTracksContainer();
   const gpx = fakeGpxContainer();
-  const deletions = fakeUsersContainer(queued);
   const run = (query = {}) =>
     uploadTour(
       { query: new URLSearchParams(query) },
       {
+        ...collaborators,
         authenticate,
-        deletionsContainer: () => deletions,
-        toursContainer: () => tours,
         tracksContainer: () => tracks,
         gpxContainer: async () => gpx,
         parseFile,
         ...(parseTrack && { parseTrack }),
         rateLimiter,
-        byteLimiter,
+        byteLimiters: { full: byteLimiter, small: smallByteLimiter },
         newId: idsInOrder(TOUR_ID),
         now: fixedClock,
       },
@@ -360,40 +362,20 @@ describe('POST /api/v1/tours (and /api/tours/upload)', () => {
 
   it('refuses a file without XML magic bytes before parsing it', async () => {
     const parseTrack = vi.fn();
+    const { run } = setUp({ parseFile: fileOf('not xml at all'), parseTrack });
 
-    const response = await uploadTour(
-      { query: new URLSearchParams() },
-      {
-        authenticate: signedInAs('u1'),
-        toursContainer: () => fakeToursContainer(),
-        gpxContainer: async () => fakeGpxContainer(),
-        parseFile: fileOf('not xml at all'),
-        parseTrack,
-      },
-    );
-
-    expect(response.jsonBody).toEqual({ error: 'errors.gpxInvalid' });
+    expect((await run()).jsonBody).toEqual({ error: 'errors.gpxInvalid' });
     expect(parseTrack).not.toHaveBeenCalled();
   });
 
   it('rethrows a GPX parser failure that is not an invalid file', async () => {
-    const tours = fakeToursContainer();
-    const parseTrack = () => {
-      throw new TypeError('parser bug');
-    };
+    const { tours, run } = setUp({
+      parseTrack: () => {
+        throw new TypeError('parser bug');
+      },
+    });
 
-    await expect(
-      uploadTour(
-        { query: new URLSearchParams() },
-        {
-          authenticate: signedInAs('u1'),
-          toursContainer: () => tours,
-          gpxContainer: async () => fakeGpxContainer(),
-          parseFile: fileOf(GPX),
-          parseTrack,
-        },
-      ),
-    ).rejects.toThrow('parser bug');
+    await expect(run()).rejects.toThrow('parser bug');
     expect(tours.all()).toEqual([]);
   });
 
@@ -416,6 +398,15 @@ describe('POST /api/v1/tours (and /api/tours/upload)', () => {
     expect(response.status).toBe(401);
     expect(parseFile).not.toHaveBeenCalled();
     expect([...tours.calls, ...gpx.calls]).toEqual([]);
+  });
+
+  it('answers 403 to a new rider while every place is taken, reading and storing nothing', async () => {
+    const parseFile = vi.fn(fileOf(GPX));
+    const { tours, tracks, gpx, run } = setUp({ users: fullHouse(), parseFile });
+
+    expect(await run()).toEqual(RIDERS_FULL);
+    expect(parseFile).not.toHaveBeenCalled();
+    expect([...tours.all(), ...tracks.all(), ...gpx.names()]).toEqual([]);
   });
 
   describe('limits (#549)', () => {
@@ -504,6 +495,31 @@ describe('POST /api/v1/tours (and /api/tours/upload)', () => {
         userId: 'u2',
       }));
       const { run } = setUp({ documents });
+
+      expect((await run()).status).toBe(201);
+    });
+
+    it('holds a rider to the space limit once there is one, and to the small upload allowance', async () => {
+      const room = 250 * MEBIBYTE - Buffer.byteLength(GPX);
+      const users = [{ id: 'u1' }, limitsItem({ riderIds: ['u1'] })];
+      const byteLimiter = { take: vi.fn() };
+      const smallByteLimiter = { take: vi.fn(() => ({ allowed: true })) };
+      const limiters = { byteLimiter, smallByteLimiter };
+      const { run: fits } = setUp({ users, documents: [storedTour(1, room)], ...limiters });
+      const { run: overflows } = setUp({ users, documents: [storedTour(1, room + 1)] });
+
+      expect((await fits()).status).toBe(201);
+      expect(smallByteLimiter.take).toHaveBeenCalledWith('u1', {
+        nowMs: NOW.getTime(),
+        cost: Buffer.byteLength(GPX),
+      });
+      expect(byteLimiter.take).not.toHaveBeenCalled();
+      expect((await overflows()).jsonBody).toEqual({ error: 'errors.storageLimit' });
+    });
+
+    it('leaves the admin what everybody had before', async () => {
+      const users = [{ id: 'u1', role: 'admin' }, limitsItem()];
+      const { run } = setUp({ users, documents: [storedTour(1, GIGABYTE)] });
 
       expect((await run()).status).toBe(201);
     });

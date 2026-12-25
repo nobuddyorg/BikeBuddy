@@ -2,7 +2,9 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
+const db = require('./db');
 const { geocodingSettings } = require('./geocodingSettings');
+const { isStoredAdmin } = require('./loadAdmin');
 const { createNominatimClient, placesSwitchedOff } = require('./nominatim');
 const {
   createRateLimiter,
@@ -10,9 +12,14 @@ const {
   uploadByteLimits,
   mapLoadLimits,
   exportLimits,
+  requestLimits,
   ROUTE_PLAN_LIMITS,
   PLACE_LOOKUP_LIMITS,
+  FULL_UPLOAD_BYTES,
+  SMALL_UPLOAD_BYTES,
+  ROLE_CHECK_LIMITS,
 } = require('./rateLimit');
+const { createRequestGate } = require('./requestGate');
 const { createRiderSlots } = require('./riderSlots');
 const { routingUrl } = require('./routingUrl');
 const { createValhallaClient } = require('./valhalla');
@@ -23,7 +30,18 @@ const newId = () => randomUUID();
 
 // One upload budget for tour and photo uploads, shared by both handlers in this instance (#549).
 const uploadRateLimiter = createRateLimiter(uploadRateLimits(process.env));
-const uploadByteLimiter = createRateLimiter(uploadByteLimits(process.env));
+// One more by size, for the riders with the full space and for everybody else (riderAllowance.js).
+const uploadByteLimiters = {
+  full: createRateLimiter(uploadByteLimits(process.env, FULL_UPLOAD_BYTES)),
+  small: createRateLimiter(uploadByteLimits(process.env, SMALL_UPLOAD_BYTES)),
+};
+
+// Taken by authMiddleware, so no authenticated route is without it.
+const requestGate = createRequestGate({
+  requests: createRateLimiter(requestLimits(process.env)),
+  roleChecks: createRateLimiter(ROLE_CHECK_LIMITS),
+  isAdmin: (userId) => isStoredAdmin(db.usersContainer(), userId),
+});
 
 const mapLoadRateLimiter = createRateLimiter(mapLoadLimits(process.env));
 
@@ -54,7 +72,8 @@ module.exports = {
   currentTime,
   newId,
   uploadRateLimiter,
-  uploadByteLimiter,
+  uploadByteLimiters,
+  requestGate,
   mapLoadRateLimiter,
   exportRateLimiter,
   exportSlots,

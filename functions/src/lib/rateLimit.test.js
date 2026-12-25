@@ -6,6 +6,11 @@ const {
   exportLimits,
   ROUTE_PLAN_LIMITS,
   PLACE_LOOKUP_LIMITS,
+  FULL_UPLOAD_BYTES,
+  SMALL_UPLOAD_BYTES,
+  ROLE_CHECK_LIMITS,
+  TooManyRequestsError,
+  requestLimits,
   createRateLimiter,
   uploadRateLimits,
   uploadByteLimits,
@@ -127,23 +132,62 @@ describe('uploadRateLimits', () => {
 describe('uploadByteLimits', () => {
   const GIGABYTE = 1024 ** 3;
 
-  it('allows 2 GB at once, then 1 GB a day, by default', () => {
-    const limiter = createRateLimiter(uploadByteLimits({}));
-    const day = 24 * 60 * 60 * 1000;
+  const MEGABYTE = 1024 ** 2;
+  const DAY_MS = 24 * 60 * 60 * 1000;
 
-    expect(limiter.take('rider', { nowMs: T0, cost: 2 * GIGABYTE })).toEqual({ allowed: true });
-    expect(limiter.take('rider', { nowMs: T0, cost: GIGABYTE })).toEqual({
-      allowed: false,
-      retryAfterSeconds: day / 1000,
+  it.each([
+    ['2 GB at once, then 1 GB a day', FULL_UPLOAD_BYTES, 2 * GIGABYTE, GIGABYTE],
+    ['250 MB at once, then 50 MB a day', SMALL_UPLOAD_BYTES, 250 * MEGABYTE, 50 * MEGABYTE],
+  ])('allows %s, by default', (_label, allowance, atOnce, perDay) => {
+    const limiter = createRateLimiter(uploadByteLimits({}, allowance));
+
+    expect(limiter.take('rider', { nowMs: T0, cost: atOnce })).toEqual({ allowed: true });
+    const refused = limiter.take('rider', { nowMs: T0, cost: perDay });
+    expect(refused.allowed).toBe(false);
+    expect(refused.retryAfterSeconds).toBeCloseTo(DAY_MS / 1000, -1);
+    expect(limiter.take('rider', { nowMs: T0 + DAY_MS + 1, cost: perDay })).toEqual({
+      allowed: true,
     });
-    expect(limiter.take('rider', { nowMs: T0 + day, cost: GIGABYTE })).toEqual({ allowed: true });
   });
 
   it('grows with UPLOAD_RATE_LIMIT_PER_HOUR, so a local stack outruns neither limit', () => {
-    const limits = uploadByteLimits({ UPLOAD_RATE_LIMIT_PER_HOUR: '1000' });
+    const allowance = { atOnce: 200, perDay: 100 };
+    const limits = uploadByteLimits({ UPLOAD_RATE_LIMIT_PER_HOUR: '1000' }, allowance);
 
-    expect(limits.capacity).toBe(20 * GIGABYTE);
-    expect(limits.refillIntervalMs).toBeCloseTo(uploadByteLimits({}).refillIntervalMs / 10, 12);
+    expect(limits).toEqual({ capacity: 2000, refillIntervalMs: DAY_MS / 1000 });
+  });
+});
+
+describe('requestLimits', () => {
+  it('allows 600 requests at once, then one every 3 seconds, by default', () => {
+    expect(requestLimits({})).toEqual({ capacity: 600, refillIntervalMs: 3000 });
+  });
+
+  it('takes the requests per hour from REQUEST_RATE_LIMIT_PER_HOUR', () => {
+    expect(requestLimits({ REQUEST_RATE_LIMIT_PER_HOUR: '3600' })).toEqual({
+      capacity: 3600,
+      refillIntervalMs: 1000,
+    });
+    expect(() => requestLimits({ REQUEST_RATE_LIMIT_PER_HOUR: '0' })).toThrow(
+      'REQUEST_RATE_LIMIT_PER_HOUR must be a positive integer, not "0"',
+    );
+  });
+
+  it('has the admin role looked up once a minute at most', () => {
+    expect(ROLE_CHECK_LIMITS).toEqual({ capacity: 1, refillIntervalMs: 60_000 });
+  });
+});
+
+describe('TooManyRequestsError', () => {
+  it('carries what the 429 is made of', () => {
+    const refusal = new TooManyRequestsError('errors.busy', 7);
+
+    expect(refusal).toBeInstanceOf(Error);
+    expect(refusal).toMatchObject({
+      message: 'errors.busy',
+      errorKey: 'errors.busy',
+      retryAfterSeconds: 7,
+    });
   });
 });
 
