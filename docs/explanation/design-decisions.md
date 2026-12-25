@@ -22,6 +22,14 @@ vendored code. `frontend/src/third-party-notices.txt` lists everything other
 people made that the site ships, icons and font included, with its license; it is
 published with the site, since those licenses ask for their text in every copy.
 
+Without a bundler every module is a request of its own, and the tours wait for all that
+`app.js` imports. So the planner, the profile, the statistics and the upload dialog load
+later (`ui/screens.js`): a second after the tours are shown, or with the first tap on
+their button. A plan kept from an earlier visit is the exception: its planner loads
+before the tours, as the rider was in it. `frontend/test/startupModules.test.js` fails
+once one of them is imported at the start again. Naming all modules up front
+(`modulepreload`) was measured too and gained nothing in Lighthouse.
+
 MSAL is on 5.x, and `.github/dependabot.yml` still ignores its major updates:
 each changed how the browser receives Entra's answer, and no CI job can sign in
 to the real tenant, so a major move is a decision of its own with a manual

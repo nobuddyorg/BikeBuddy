@@ -19,6 +19,16 @@ export function keepDraft(draft) {
   }
 }
 
+/** Whether a plan is kept at all, whoever it belongs to. */
+export function hasKeptDraft() {
+  try {
+    return sessionStorage.getItem(STORAGE_KEY) !== null;
+  } catch (error) {
+    console.warn(error);
+    return false;
+  }
+}
+
 /** The plan kept for whoever is signed in now, once; null if there is none or it is someone else's. */
 export function takeDraft() {
   let kept = null;

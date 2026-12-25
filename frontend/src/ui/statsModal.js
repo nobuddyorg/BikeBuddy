@@ -2,9 +2,11 @@ import * as i18n from './i18n.js';
 import { formatCount, formatDistance } from '../lib/format.js';
 import { computeTourStats } from '../lib/stats.js';
 import { state } from './state.js';
-import { openModal, closeModal } from './modal.js';
+import { openModal, closeModal, wireModalClose } from './modal.js';
+import { selectTour } from './tourPanel.js';
 import {
   setVisible,
+  closeStatsButton,
   statsModal,
   statsTotalDistance,
   statsTotalCount,
@@ -63,6 +65,16 @@ export function openStatsModal() {
   openModal(statsModal);
 }
 
-export function closeStatsModal() {
+function closeStatsModal() {
   closeModal(statsModal);
+}
+
+export function setup() {
+  wireModalClose({ modal: statsModal, closeButton: closeStatsButton, onClose: closeStatsModal });
+  statsLongestButton.addEventListener('click', () => {
+    const { tourId } = statsLongestButton.dataset;
+    if (!tourId) return;
+    closeStatsModal();
+    selectTour(tourId);
+  });
 }

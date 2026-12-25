@@ -104,7 +104,7 @@ fullstackTest(
     const name = 'Pass <b>& back</b>';
     const description = 'Steep, "really" <i>steep</i>';
 
-    await on(page).main.locators.buttons.upload.click();
+    await on(page).main.do.openUpload();
     await on(page).modal.upload.do.setName(name);
     await on(page).modal.upload.do.setDescription(description);
     await on(page).modal.upload.do.pickFile({
@@ -130,7 +130,7 @@ fullstackTest.describe('a GPX file without track points', () => {
     await page.goto('/');
     await expect(on(page).main.locators.userMenu).toBeVisible();
 
-    await on(page).main.locators.buttons.upload.click();
+    await on(page).main.do.openUpload();
     await on(page).modal.upload.do.setName('Waypoints only');
     await on(page).modal.upload.do.pickFile({
       name: 'waypoints.gpx',
@@ -164,7 +164,7 @@ fullstackTest.describe('a batch upload', () => {
         buffer: Buffer.from(content),
       });
 
-      await on(page).main.locators.buttons.upload.click();
+      await on(page).main.do.openUpload();
       await on(page).modal.upload.do.pickFiles([
         gpxFile('Lake.gpx', GPX),
         gpxFile(

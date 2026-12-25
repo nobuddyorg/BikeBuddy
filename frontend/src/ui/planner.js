@@ -53,6 +53,8 @@ import {
   setupPlannerSettings,
 } from './plannerSettings.js';
 
+export { detachPlan, mayDropPlan } from './plannerSave.js';
+
 const t = i18n.t;
 
 // Long enough to place or drag a few stops before the shared routing server is asked.
@@ -141,7 +143,7 @@ async function showOwnRegion() {
   if (isUnplaced()) fitAllTours();
 }
 
-function openPlanner() {
+export function openPlanner() {
   if (state.planning) return;
   openingPlanId = '';
   showToursAgain = toursAfterPlanning();
@@ -288,18 +290,12 @@ export function escapePlanner() {
   if (!clearSearch() && !endSelection()) closePlanner();
 }
 
-function forgetPlan() {
+export function forgetPlan() {
   openingPlanId = '';
   dropPlan();
   forgetStopNames();
   if (state.planning) stopPlanning();
   keepOnlyUnsaved();
-}
-
-// For the next person at this browser, nothing of the plan stays.
-export function discardPlan() {
-  keepDraft(null);
-  forgetPlan();
 }
 
 // Unsaved work stays on screen until the rider signs in again.
@@ -315,7 +311,7 @@ function leavePlan() {
   if (currentOpenModal()) focused.focus();
 }
 
-export function setupPlanner() {
+export function setup() {
   setupPlannerSettings({
     // A round trip has no destination, so the stops are labelled anew too.
     onChange: () => {
@@ -338,7 +334,6 @@ export function setupPlanner() {
   keepDraftWhileAway(unsavedDraft);
   // The planner can be open before a cold backend has answered with the tours.
   whenAnnounced(TOURS_LOADED, showOwnRegion);
-  dom.planRouteButton.addEventListener('click', openPlanner);
   dom.closePlannerButton.addEventListener('click', closePlanner);
   dom.newPlanButton.addEventListener('click', startNewPlan);
   dom.plannerRetryButton.addEventListener('click', () => {
