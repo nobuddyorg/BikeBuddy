@@ -304,6 +304,10 @@ describe('POST /api/collections/{collectionId}/routes', () => {
     );
   });
 
+  it('takes nothing from the budget of the map while there is room', async () => {
+    expect((await setUp({ routes: newRoutes(299), readCapacity: 0 }).run()).status).toBe(200);
+  });
+
   describe('when the rider has 300 routes', () => {
     it('refuses another one before asking the routing server', async () => {
       const { findRoutes, run, written } = setUp({ routes: newRoutes(300) });
