@@ -73,7 +73,7 @@ A failed refresh keeps serving the last good copy for up to a day (#571). See th
 `users` is partitioned by `/id`, `tours`, `tracks` and `plans` by `/userId`, so
 a user's tours, their tracks and their plans live in one partition each (no
 cross-partition queries). `collections` and `collectionRoutes`, for groups of
-tours and multi-day trips, are partitioned the same way. They are created a
+tours and multi-day trips, are partitioned the same way. They were created a
 release before the code that names them: deleting an account purges every
 container it names, so it would fail while one of them is missing. The one exception to "no
 cross-partition queries" is the list of all users that the limits for riders need
@@ -606,6 +606,45 @@ downloads as GPX and can be saved as a plan.
   delete the new tour, and a failure there would leave a ride that never was.
   Uploading the recording needs no question, but its dialog names the plan it
   replaces.
+
+### Collections
+
+- **Ids only** (`lib/collection.js`). A collection names tours and photos and
+  copies nothing of them, so a renamed tour or a new photo shows at once. A
+  deleted one is left out when the collection is read, and the next save, which
+  sends back what was read, forgets it. Deleting a tour therefore writes to no
+  collection. Until that save the list's `tourCount` still counts it: checking
+  would mean reading every collection's tour ids for one number.
+- **One container for collections and, later, trips**, told apart by `kind`. Both
+  are listed together and count towards one limit. Readers skip a kind they do not
+  know, and answer 404 for it, so during a deploy an old instance neither breaks on
+  nor overwrites what a new one stored. No existing document changes, so there is
+  no backfill (`COLLECTION_SCHEMA_VERSION`).
+- **Strict on every field**, unlike a plan. Saving replaces the whole document, so
+  an unknown field dropped in silence, or a missing one filled with a default,
+  would lose what the rider wrote.
+- **A revision and a save id.** Collections save by themselves while they are
+  changed, so an answer that got lost is common, and must not look like a change on
+  another device. The document remembers its last ten save ids: one of those sent
+  again is answered with the current state and written once, also when both arrive
+  together. Any other save from an old revision, or one that loses the race to the
+  write (`IfMatch`), answers `409 errors.collectionChanged`.
+- **Creating is repeatable.** The app picks the id, as for plans, but a repeated
+  request is answered with what is stored, not with a conflict.
+- **A budget of its own for saves** (300, then one every 12 seconds): saving by
+  itself would use up the 100 uploads an hour a rider needs for rides and photos.
+- **Reading them shares the map's budget** (60, then one every 10 seconds). Cosmos
+  bills a query by the documents it loads, not by the few fields the list answers,
+  and a rider's 100 collections can hold tens of megabytes of texts.
+- **Highlights** (`lib/highlights.js`) are suggested on every read and never
+  stored: up to 24 with the chosen ones. The first round takes the sharpest photo
+  of each tour that has none, so no ride is missing; further rounds add the next
+  best, at least 2 km and 20 minutes from those before. Photos whose
+  look differs in fewer than 10 of 64 bits count as the same one. A photo from
+  before these facts were stored is judged by what is known of it and comes last.
+  The cover is the chosen one, else the sharpest wide highlight, else the first.
+- **Links for the highlights and the cover only**, not for every photo of up to
+  200 tours; the rest come with `GET /tours/{tourId}` when a ride is opened.
 
 ### Place search
 

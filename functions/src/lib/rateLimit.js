@@ -14,6 +14,8 @@ const SMALL_UPLOAD_BYTES = Object.freeze({ atOnce: 250 * 1024 ** 2, perDay: 50 *
 const REQUEST_LIMITS = Object.freeze({ capacity: 600, refillIntervalMs: 3 * 1000 });
 // How often a rider over it is asked for the admin role, which has no such limit.
 const ROLE_CHECK_LIMITS = Object.freeze({ capacity: 1, refillIntervalMs: 60 * 1000 });
+// A collection saves by itself while it is changed: 300 at once, then one every 12 seconds.
+const COLLECTION_SAVES_PER_HOUR = 300;
 // An uncached map holds up the event loop: 60 page loads at once, then one every 10 seconds.
 const MAP_LOAD_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 10 * 1000 });
 // An export reads the whole account, up to about 100 MB: 5 at once, then one every 10 minutes.
@@ -22,6 +24,7 @@ const EXPORT_LIMITS = Object.freeze({ capacity: 5, refillIntervalMs: 10 * 60 * 1
 const ROUTE_PLAN_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
 // Every search and every named stop asks once: a burst of 60, then one every 30 seconds.
 const PLACE_LOOKUP_LIMITS = Object.freeze({ capacity: 60, refillIntervalMs: 30 * 1000 });
+const UPLOAD_VARIABLE = 'UPLOAD_RATE_LIMIT_PER_HOUR';
 const DOWNLOAD_VARIABLE = 'DOWNLOAD_RATE_LIMIT_PER_HOUR';
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const HOUR_MS = 60 * 60 * 1000;
@@ -91,8 +94,15 @@ function configuredLimits(environment, { variable, defaults }) {
 /** @param {Record<string, string | undefined>} environment */
 const uploadRateLimits = (environment) =>
   configuredLimits(environment, {
-    variable: 'UPLOAD_RATE_LIMIT_PER_HOUR',
+    variable: UPLOAD_VARIABLE,
     defaults: perHour(UPLOADS_PER_HOUR),
+  });
+
+/** @param {Record<string, string | undefined>} environment */
+const collectionSaveLimits = (environment) =>
+  configuredLimits(environment, {
+    variable: UPLOAD_VARIABLE,
+    defaults: perHour(COLLECTION_SAVES_PER_HOUR),
   });
 
 /** @param {Record<string, string | undefined>} environment */
@@ -170,6 +180,7 @@ module.exports = {
   createRateLimiter,
   uploadRateLimits,
   uploadByteLimits,
+  collectionSaveLimits,
   mapLoadLimits,
   exportLimits,
   requestLimits,

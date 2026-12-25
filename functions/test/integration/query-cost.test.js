@@ -7,12 +7,15 @@ const { queryUserItems, MAX_ITEMS_PER_REQUEST } = require('../../src/lib/db');
 const { getMapData } = require('../../src/GetMapData/index');
 const { getTour } = require('../../src/GetTour/index');
 const { getPlans } = require('../../src/GetPlans/index');
+const { getCollection } = require('../../src/GetCollection/index');
+const { getCollections } = require('../../src/GetCollections/index');
 const { exportData } = require('../../src/ExportData/index');
 const { purgeAccountData } = require('../../src/lib/accountPurge');
 const { LIMITS_ID } = require('../../src/lib/riderLimits');
 const { createHeatmapCache } = require('../../src/lib/heatmapCache');
 const { fakeGpxContainer, fakeImagesContainer } = require('../fakes/blobContainer');
 const { signedInAs, fixedClock } = require('../fakes/collaborators');
+const { SAMPLE_COLLECTION } = require('./api');
 const { assertEmulatorTargets } = require('./emulatorGuard');
 
 const { cosmosConnectionString } = assertEmulatorTargets();
@@ -49,8 +52,11 @@ const database = client.database(process.env.COSMOS_DATABASE ?? 'bikebuddy');
 const tours = database.container('tours');
 const tracks = database.container('tracks');
 const plans = database.container('plans');
+const collections = database.container('collections');
+const collectionRoutes = database.container('collectionRoutes');
 const users = database.container('users');
 const seededIds = [];
+const COLLECTION_ID = randomUUID();
 
 beforeAll(async () => {
   for (let index = 0; index < TOURS; index++) {
@@ -65,10 +71,18 @@ beforeAll(async () => {
     });
     await tracks.items.create({ id: seededIds[index], userId: USER_ID, heatmapData: [[48, 11]] });
   }
+  await collections.items.create({
+    ...SAMPLE_COLLECTION,
+    id: COLLECTION_ID,
+    userId: USER_ID,
+    tourIds: seededIds,
+    recentSaveIds: [],
+    revision: 1,
+  });
 }, 120_000);
 
 afterAll(async () => {
-  for (const container of [tours, tracks]) {
+  for (const container of [tours, tracks, collections]) {
     const { resources } = await container.items
       .query(
         {
@@ -119,6 +133,8 @@ describe('hot query guards', () => {
     toursContainer: () => tours,
     tracksContainer: () => tracks,
     plansContainer: () => plans,
+    collectionsContainer: () => collections,
+    collectionRoutesContainer: () => collectionRoutes,
     usersContainer: () => users,
     gpxContainer: async () => fakeGpxContainer(),
     imagesContainer: async () => fakeImagesContainer(),
@@ -166,6 +182,33 @@ describe('hot query guards', () => {
     expectOnlyPartition(requests, USER_ID);
   });
 
+  it("the collection list reads only the caller's partition, in one query", async () => {
+    requests.length = 0;
+    const response = await getCollections({}, handlerCollaborators);
+
+    expect(response.jsonBody.collections).toEqual([
+      expect.objectContaining({ id: COLLECTION_ID, tourCount: TOURS }),
+    ]);
+    expect(requests.filter((request) => !request.queryPlan)).toHaveLength(1);
+    expectOnlyPartition(requests, USER_ID);
+  });
+
+  it('a collection is one point read and one query over its tours, in bounded pages', async () => {
+    requests.length = 0;
+    const response = await getCollection(
+      { params: { collectionId: COLLECTION_ID } },
+      handlerCollaborators,
+    );
+
+    expect(response.jsonBody.collection.tourIds).toEqual(seededIds);
+    expect(response.jsonBody.tours).toHaveLength(TOURS);
+    const dataRequests = requests.filter((request) => !request.queryPlan);
+    expect(dataRequests.filter(({ operation }) => operation === 'read')).toHaveLength(1);
+    const queries = dataRequests.filter(({ operation }) => operation === 'query');
+    expect(queries.length).toBeLessThanOrEqual(Math.ceil(TOURS / MAX_ITEMS_PER_REQUEST));
+    expectOnlyPartition(requests, USER_ID);
+  });
+
   it("the export reads only the caller's partition", async () => {
     requests.length = 0;
     const response = await exportData({ headers: new Headers() }, handlerCollaborators);
@@ -182,12 +225,14 @@ describe('hot query guards', () => {
       await tours.items.create({ id, userId: purgedUser, name: `Purged ${index}` });
       await tracks.items.create({ id, userId: purgedUser, heatmapData: [] });
       await plans.items.create({ id, userId: purgedUser, name: `Purged ${index}` });
+      await collections.items.create({ id, userId: purgedUser, name: `Purged ${index}` });
+      await collectionRoutes.items.create({ id, userId: purgedUser });
     }
     requests.length = 0;
 
     await purgeAccountData({ ...handlerCollaborators, userId: purgedUser });
 
-    expect(requests.filter((request) => request.operation === 'delete')).toHaveLength(10);
+    expect(requests.filter((request) => request.operation === 'delete')).toHaveLength(16);
     // The limits item is the one thing beside it: the rider's place in there is freed.
     const [limits, own] = [
       requests.filter(({ partitionKey }) => partitionKey === inPartition(LIMITS_ID)),

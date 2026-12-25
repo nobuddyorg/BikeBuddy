@@ -1,14 +1,32 @@
 'use strict';
 
-// Two riders, each with a tour, a photo and a plan: neither reaches, changes or sees the other's.
+// Two riders, each with a tour, a photo, a plan and a collection: neither reaches, changes or sees the other's.
 
 const { randomUUID } = require('node:crypto');
 const { connectHarness } = require('./harness');
-const { TOUR_SCOPED_ENDPOINTS, PLAN_SCOPED_ENDPOINTS, named } = require('./endpoints');
-const { blobNameOf, exportUrlsOf, mapUrlsOf, ownerView, signedUrlsOf } = require('./views');
+const {
+  TOUR_SCOPED_ENDPOINTS,
+  PLAN_SCOPED_ENDPOINTS,
+  COLLECTION_SCOPED_ENDPOINTS,
+  named,
+} = require('./endpoints');
+const {
+  blobNameOf,
+  collectionUrlsOf,
+  coverUrlsOf,
+  exportUrlsOf,
+  mapUrlsOf,
+  ownerView,
+  signedUrlsOf,
+  statusOf,
+} = require('./views');
 const { geotaggedJpeg } = require('../fixtures/jpegs');
 
-const OWNED_ENDPOINTS = [...TOUR_SCOPED_ENDPOINTS, ...PLAN_SCOPED_ENDPOINTS];
+const OWNED_ENDPOINTS = [
+  ...TOUR_SCOPED_ENDPOINTS,
+  ...PLAN_SCOPED_ENDPOINTS,
+  ...COLLECTION_SCOPED_ENDPOINTS,
+];
 
 let alice;
 let bob;
@@ -18,12 +36,18 @@ async function seed(user) {
   const tourId = await user.api.createTour({ name: `Isolation ${randomUUID()}` });
   const image = await user.api.addPhoto({ tourId, jpeg });
   const plan = await user.api.createPlan();
+  const collection = await user.api.createCollection({
+    tourIds: [tourId],
+    cover: { tourId, imageId: image.id },
+  });
   return {
     tourId,
     imageId: image.id,
     jpeg,
     planId: plan.id,
     planVersion: plan.updatedAt,
+    collectionId: collection.id,
+    collectionRevision: collection.revision,
   };
 }
 
@@ -44,7 +68,7 @@ afterAll(async () => {
 
 const idsOf = (documents) => documents.map(({ id }) => id);
 
-describe("another rider's tour or plan, by its known id", () => {
+describe("another rider's tour, plan or collection, by its known id", () => {
   test.each(named(OWNED_ENDPOINTS))(
     '%s answers 404, exactly as for an id that does not exist',
     async (_name, endpoint) => {
@@ -53,6 +77,7 @@ describe("another rider's tour or plan, by its known id", () => {
         tourId: randomUUID(),
         imageId: randomUUID(),
         planId: randomUUID(),
+        collectionId: randomUUID(),
       };
 
       const foreign = await endpoint.send(bob.api, alice.target);
@@ -87,6 +112,7 @@ describe("another rider's tour or plan, by its known id", () => {
         tourId: 'not-a-uuid',
         imageId: 'not-a-uuid',
         planId: 'not-a-uuid',
+        collectionId: 'not-a-uuid',
       };
       const response = await endpoint.send(bob.api, malformed);
 
@@ -100,36 +126,44 @@ describe('what each rider can see', () => {
   test.each([
     ['alice', () => [alice, bob]],
     ['bob', () => [bob, alice]],
-  ])("%s's lists, map and export hold only their own tour and plan", async (_name, riders) => {
-    const [self, other] = riders();
-    const [tours, plans, map, exported] = await Promise.all([
-      self.api.readJson('/tours'),
-      self.api.readJson('/plans'),
-      self.api.readJson('/map'),
-      self.api.readJson('/me/export'),
-    ]);
+  ])(
+    "%s's lists, map and export hold only their own tour, plan and collection",
+    async (_name, riders) => {
+      const [self, other] = riders();
+      const [tours, plans, list, map, exported] = await Promise.all([
+        self.api.readJson('/tours'),
+        self.api.readJson('/plans'),
+        self.api.readJson('/collections'),
+        self.api.readJson('/map'),
+        self.api.readJson('/me/export'),
+      ]);
 
-    expect(idsOf(tours)).toEqual([self.target.tourId]);
-    expect(idsOf(plans)).toEqual([self.target.planId]);
-    expect(idsOf(map)).toEqual([self.target.tourId]);
-    expect(idsOf(exported.tours)).toEqual([self.target.tourId]);
-    expect(idsOf(exported.plans)).toEqual([self.target.planId]);
-    expect(exported.user.id).toBe(self.userId);
-    const everything = JSON.stringify({ tours, plans, map, exported });
-    const { tourId, imageId, planId } = other.target;
-    for (const foreignId of [other.userId, tourId, imageId, planId]) {
-      expect(everything).not.toContain(foreignId);
-    }
-  });
+      expect(idsOf(tours)).toEqual([self.target.tourId]);
+      expect(idsOf(plans)).toEqual([self.target.planId]);
+      expect(idsOf(list.collections)).toEqual([self.target.collectionId]);
+      expect(idsOf(map)).toEqual([self.target.tourId]);
+      expect(idsOf(exported.tours)).toEqual([self.target.tourId]);
+      expect(idsOf(exported.plans)).toEqual([self.target.planId]);
+      expect(idsOf(exported.collections)).toEqual([self.target.collectionId]);
+      expect(exported.user.id).toBe(self.userId);
+      const everything = JSON.stringify({ tours, plans, list, map, exported });
+      const { tourId, imageId, planId, collectionId } = other.target;
+      for (const foreignId of [other.userId, tourId, imageId, planId, collectionId]) {
+        expect(everything).not.toContain(foreignId);
+      }
+    },
+  );
 
   test.each([
     ['alice', () => alice],
     ['bob', () => bob],
   ])('every signed URL %s is handed names a blob under their own prefix', async (_name, rider) => {
     const self = rider();
-    const [detail, map, exported] = await Promise.all([
+    const [detail, map, collection, list, exported] = await Promise.all([
       self.api.readJson(`/tours/${self.target.tourId}`),
       self.api.readJson('/map'),
+      self.api.readJson(`/collections/${self.target.collectionId}`),
+      self.api.readJson('/collections'),
       self.api.readJson('/me/export'),
     ]);
     const uploaded = await self.api.addPhoto({ tourId: self.target.tourId, jpeg });
@@ -137,17 +171,53 @@ describe('what each rider can see', () => {
       const urls = [
         ...signedUrlsOf(detail),
         ...mapUrlsOf(map),
+        ...collectionUrlsOf(collection),
+        ...coverUrlsOf(list),
         ...exportUrlsOf(exported),
         uploaded.url,
         uploaded.thumbUrl,
       ];
 
-      expect(urls).toHaveLength(9);
+      expect(urls).toHaveLength(14);
       for (const url of urls) expect(blobNameOf(url).split('/')[0]).toBe(self.userId);
     } finally {
       const removed = await self.api.request(`/tours/${self.target.tourId}/images/${uploaded.id}`, {
         method: 'DELETE',
       });
+      expect(removed.status).toBe(204);
+    }
+  });
+
+  test("alice's tour in bob's own collection is neither shown nor signed", async () => {
+    const { tourId, imageId } = alice.target;
+    const picture = { tourId, imageId };
+    const { id } = await bob.api.createCollection({
+      tourIds: [tourId, bob.target.tourId],
+      highlights: [picture],
+      cover: picture,
+      texts: [{ tourId, title: 'Not his', text: '', quote: '' }],
+    });
+    try {
+      const [detail, list] = await Promise.all([
+        bob.api.readJson(`/collections/${id}`),
+        bob.api.readJson('/collections'),
+      ]);
+
+      expect(detail.collection).toMatchObject({
+        tourIds: [bob.target.tourId],
+        highlights: [],
+        texts: [],
+      });
+      expect(idsOf(detail.tours)).toEqual([bob.target.tourId]);
+      for (const foreignId of [alice.userId, tourId, imageId]) {
+        expect(JSON.stringify(detail)).not.toContain(foreignId);
+      }
+      // The list signs without a look at the tour: under bob's prefix, where no such blob is.
+      const { coverUrl } = list.collections.find((row) => row.id === id);
+      expect(blobNameOf(coverUrl)).toBe(`${bob.userId}/${tourId}/${imageId}_thumb.jpg`);
+      expect(await statusOf(coverUrl)).toBe(404);
+    } finally {
+      const removed = await bob.api.request(`/collections/${id}`, { method: 'DELETE' });
       expect(removed.status).toBe(204);
     }
   });

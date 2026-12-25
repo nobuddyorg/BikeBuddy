@@ -20,6 +20,8 @@ runDeletionJob({
       toursContainer: db.toursContainer,
       tracksContainer: db.tracksContainer,
       plansContainer: db.plansContainer,
+      collectionsContainer: db.collectionsContainer,
+      collectionRoutesContainer: db.collectionRoutesContainer,
       usersContainer: db.usersContainer,
       gpxContainer: blobStorage.gpxContainer,
       imagesContainer: blobStorage.imagesContainer,

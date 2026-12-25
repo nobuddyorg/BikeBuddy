@@ -6,7 +6,7 @@ Browser (GitHub Pages, https://nobuddy.org/BikeBuddy/)
   │  Authorization: Bearer <Entra access token>
   ▼
 Azure Functions (Node 24, Flex Consumption)   ── auth: Entra External ID (OIDC)
-  ├─ Cosmos DB Serverless   tours, tracks, plans (/userId), users, deletions (/id)
+  ├─ Cosmos DB Serverless   tours, tracks, plans, collections (/userId), users, deletions (/id)
   ├─ Blob Storage (LRS)     gpx-files, tour-images, deployments
   ├─ Valhalla (FOSSGIS)     public routing server for the planner
   └─ Nominatim (OSMF)       public place search for the planner
@@ -14,16 +14,16 @@ Azure Functions (Node 24, Flex Consumption)   ── auth: Entra External ID (OI
 
 ## Components
 
-| Component | Tech                                        | Notes                                                                                                                        |
-| --------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Frontend  | Static HTML/CSS/JS on GitHub Pages          | No bundler; Leaflet and MSAL vendored in `frontend/src/vendor/`.                                                             |
-| API       | Azure Functions, Node 24, Flex Consumption  | One folder per function in `functions/src/<Name>/`.                                                                          |
-| Database  | Cosmos DB Serverless                        | `users` and `deletions` partitioned by `/id`, `tours`, `tracks`, `plans`, `collections` and `collectionRoutes` by `/userId`. |
-| Files     | Azure Blob Storage (LRS)                    | Images resized (≤2000px) with `sharp`; served via short-lived SAS URLs.                                                      |
-| Auth      | Microsoft Entra External ID                 | OIDC; token validated in `authMiddleware.js`.                                                                                |
-| Routing   | FOSSGIS's public Valhalla server            | Third party; called only by `lib/valhalla.js`, for the route planner.                                                        |
-| Places    | OpenStreetMap Foundation's Nominatim server | Third party; called only by `lib/nominatim.js`, for the planner's place search.                                              |
-| Infra     | OpenTofu (`infrastructure/`)                | Remote azurerm state.                                                                                                        |
+| Component | Tech | Notes |
+| --- | --- | --- |
+| Frontend | Static HTML/CSS/JS on GitHub Pages | No bundler; Leaflet and MSAL vendored in `frontend/src/vendor/`. |
+| API | Azure Functions, Node 24, Flex Consumption | One folder per function in `functions/src/<Name>/`. |
+| Database | Cosmos DB Serverless | `users` and `deletions` partitioned by `/id`, `tours`, `tracks`, `plans`, `collections` and `collectionRoutes` by `/userId`. |
+| Files | Azure Blob Storage (LRS) | Images resized (≤2000px) with `sharp`; served via short-lived SAS URLs. |
+| Auth | Microsoft Entra External ID | OIDC; token validated in `authMiddleware.js`. |
+| Routing | FOSSGIS's public Valhalla server | Third party; called only by `lib/valhalla.js`, for the route planner. |
+| Places | OpenStreetMap Foundation's Nominatim server | Third party; called only by `lib/nominatim.js`, for the planner's place search. |
+| Infra | OpenTofu (`infrastructure/`) | Remote azurerm state. |
 
 ## Functions (API)
 
@@ -37,37 +37,43 @@ for a client that accepts brotli or gzip (#578). The admin's routes are newer
 and have no such alias (`versionedRoute`): the Functions host refuses a route
 of its own that starts with `admin`.
 
-| Route                                     | Function                                                                      |
-| ----------------------------------------- | ----------------------------------------------------------------------------- |
-| `GET /health`                             | Health — public liveness probe, no auth                                       |
-| `GET /me`                                 | GetMe — returns/creates the caller's user doc, with their space and `isAdmin` |
-| `PATCH /me`                               | UpdateProfile — the caller's display name                                     |
-| `GET /me/export`                          | ExportData — the caller's user doc, tours and plans as JSON, with file links  |
-| `DELETE /account`                         | DeleteAccount — the caller's data, then queues the user                       |
-| `GET /tours`                              | GetTours — list (no `heatmapData`); pages with `?limit`                       |
-| `GET /tours/{tourId}`                     | GetTour — detail incl. `heatmapData` + image SAS URLs                         |
-| `GET /map`                                | GetMapData — all tours' points + geotagged photo pins; `?limit`               |
-| `POST /tours`                             | UploadTour — parse GPX, downsample, store                                     |
-| `PATCH /tours/{tourId}`                   | EditTour — name, description, date                                            |
-| `DELETE /tours/{tourId}`                  | DeleteTour — the document, then its GPX and photo blobs                       |
-| `POST /tours/{tourId}/images`             | UploadImage — resize, extract GPS, store                                      |
-| `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage                                                                   |
-| `POST /routes/plan`                       | PlanRoute — a motorbike route through 2–10 stops; stores nothing              |
-| `GET /plans`                              | GetPlans — the caller's saved plans, last changed first (no stops or points)  |
-| `GET /plans/{planId}`                     | GetPlan — one plan with its stops, settings and route                         |
-| `POST /plans`                             | CreatePlan — save a plan                                                      |
-| `PUT /plans/{planId}`                     | UpdatePlan — replace a plan, unless it changed since it was opened            |
-| `DELETE /plans/{planId}`                  | DeletePlan                                                                    |
-| `POST /places/lookup`                     | LookUpPlaces — places for a search text, or the name of a position            |
-| `GET /admin/riders`                       | GetRiders — the limits, and each rider's name and used space; admin only      |
-| `PATCH /admin/limits`                     | UpdateLimits — number of riders, space, pause; admin only                     |
-| `PATCH /admin/riders/{riderId}`           | UpdateRider — more space for one rider, on or off; admin only                 |
+| Route | Function |
+| --- | --- |
+| `GET /health` | Health — public liveness probe, no auth |
+| `GET /me` | GetMe — returns/creates the caller's user doc, with their space and `isAdmin` |
+| `PATCH /me` | UpdateProfile — the caller's display name |
+| `GET /me/export` | ExportData — all of the caller's documents as JSON, with file links |
+| `DELETE /account` | DeleteAccount — the caller's data, then queues the user |
+| `GET /tours` | GetTours — list (no `heatmapData`); pages with `?limit` |
+| `GET /tours/{tourId}` | GetTour — detail incl. `heatmapData` + image SAS URLs |
+| `GET /map` | GetMapData — all tours' points + geotagged photo pins; `?limit` |
+| `POST /tours` | UploadTour — parse GPX, downsample, store |
+| `PATCH /tours/{tourId}` | EditTour — name, description, date |
+| `DELETE /tours/{tourId}` | DeleteTour — the document, then its GPX and photo blobs |
+| `POST /tours/{tourId}/images` | UploadImage — resize, extract GPS, store |
+| `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage |
+| `POST /routes/plan` | PlanRoute — a motorbike route through 2–10 stops; stores nothing |
+| `GET /plans` | GetPlans — the caller's saved plans, last changed first (no stops or points) |
+| `GET /plans/{planId}` | GetPlan — one plan with its stops, settings and route |
+| `POST /plans` | CreatePlan — save a plan |
+| `PUT /plans/{planId}` | UpdatePlan — replace a plan, unless it changed since it was opened |
+| `DELETE /plans/{planId}` | DeletePlan |
+| `GET /collections` | GetCollections — the caller's collections, last changed first |
+| `GET /collections/{collectionId}` | GetCollection — one collection with its tours, highlights and suggestions |
+| `POST /collections` | CreateCollection — store a new collection |
+| `PUT /collections/{collectionId}` | UpdateCollection — replace a collection, unless it changed meanwhile |
+| `DELETE /collections/{collectionId}` | DeleteCollection — the collection, none of its tours |
+| `POST /places/lookup` | LookUpPlaces — places for a search text, or the name of a position |
+| `GET /admin/riders` | GetRiders — the limits, and each rider's name and used space; admin only |
+| `PATCH /admin/limits` | UpdateLimits — number of riders, space, pause; admin only |
+| `PATCH /admin/riders/{riderId}` | UpdateRider — more space for one rider, on or off; admin only |
 
 Every route except `/health` authenticates through `authMiddleware`; the
 tour-scoped ones load the tour through `loadOwnedTour`, the plan-scoped ones the
-plan through `loadOwnedPlan`, in the caller's partition. The routes that create
+plan through `loadOwnedPlan`, the collection-scoped ones the collection through
+`loadOwnedCollection`, in the caller's partition. The routes that create
 something or ask another service (`GET`/`PATCH /me`, `POST /tours`,
-`POST /plans`, `POST /routes/plan`, `POST /places/lookup`) load the caller
+`POST /plans`, `POST /collections`, `POST /routes/plan`, `POST /places/lookup`) load the caller
 through `loadRider`, which lets riders in and new ones only while there is a
 place; the admin's load them through `loadAdmin`.
 
@@ -127,6 +133,39 @@ place; the admin's load them through `loadAdmin`.
   `404 errors.planNotFound`, `409 errors.planChanged` (changed since it was
   opened; for `POST`, stored already), `410 errors.accountDeleted` (`POST` only) and
   `429 errors.rateLimited`. See design-decisions.md, "Saved plans".
+- **Collections** (`/collections`): a named group of the rider's own tours. Its
+  fields are `kind` (`collection`), `name`, `description`, `order` (`date`, or
+  `own` for the order of `tourIds`), `tourIds`, `highlights`, `dismissedImages`
+  (image ids), `texts` and `cover`, and only `cover` may be missing. A highlight
+  and the cover are `{ tourId, imageId }`, a text is
+  `{ tourId, title, text, quote }`. A field the API does not know is refused. At
+  most 200 tours, 60 highlights and 500 dismissed images, none twice; names and
+  titles up to 200 characters, other texts up to 2,000, all together up to
+  100,000.
+  - `POST` takes the fields and the `id` (a UUID) the collection is to have, and
+    answers 201 with `{ id, revision, updatedAt }`. Sent again, it changes nothing
+    and answers what is stored: a `revision` above 1 was changed since. Deleted
+    by another request at that moment, it answers 404 and stays deleted.
+  - `PUT` takes `{ saveId, revision, collection }`: a new UUID for each save, the
+    revision it was read at, and all the fields. It answers 200 with
+    `{ id, revision, updatedAt }`, for one of the last ten saves sent again too,
+    even at the same moment, without writing it twice.
+  - `GET /collections` answers `{ collections: [...] }`, each with `id`, `kind`,
+    `name`, `tourCount`, `updatedAt` and, where a cover is chosen, its signed
+    `coverUrl`; the link of a deleted photo reads nothing. `tourCount` counts a
+    deleted tour until the next save.
+  - `GET /collections/{collectionId}` answers `{ collection, tours, highlights }`:
+    the fields with `id`, `revision`, `createdAt` and `updatedAt`; its tours in
+    the order of `tourIds`, with their figures and `images` (`id`, and where known
+    `lat`, `lon`, `takenAt`, `width`, `height`), without links or points; and
+    `{ chosen, suggested, cover? }`, each picture with signed `url` and
+    `thumbUrl`. What names a deleted tour or photo is left out.
+  - `DELETE` answers 204. The tours stay.
+  - Errors: `400 errors.collectionInvalid` (the body), `404 errors.collectionNotFound`,
+    `409 errors.collectionLimit` (100 of them), `409 errors.collectionChanged`
+    (changed since it was read), `410 errors.accountDeleted` (`POST` only) and
+    `429 errors.collectionRateLimited` with `Retry-After`. See
+    design-decisions.md, "Collections".
 - **Place lookup** (`POST /places/lookup`): the JSON body is
   `{ text, near?: { lat, lon }, language }` for a search, with 2 to 200
   characters of text and `near` preferring the area around it, or
@@ -160,6 +199,9 @@ place; the admin's load them through `loadAdmin`.
   every 30 seconds. Place lookups have the same burst and pace, two at a time.
 - A rider can keep 100 saved plans. Saving one counts towards the 100 uploads
   an hour. Plans live in their own container and never count as tours.
+- A rider can keep 100 collections. Creating and saving them has a budget of its
+  own, 300 in a burst, then one every 12 seconds; listing them and opening one
+  share the budget of `GET /map`. All answer `429 errors.collectionRateLimited`.
 - `heatmapData` (the downsampled track points the map draws as routes) is
   stored apart from the tour, in the `tracks` container under the tour's id
   (#615). It is excluded from the tour list and from Cosmos indexing;

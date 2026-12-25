@@ -6,6 +6,8 @@ const {
   fakeToursContainer,
   fakeTracksContainer,
   fakePlansContainer,
+  fakeCollectionsContainer,
+  fakeCollectionRoutesContainer,
   fakeUsersContainer,
   cosmosError,
 } = require('../../test/fakes/cosmosContainer');
@@ -24,6 +26,8 @@ const TOURS = [tourOf('u1', 't1'), tourOf('u1', 't2'), tourOf('u2', 't3'), tourO
 // t9's tour is gone already: a track a failed delete left behind is purged too.
 const TRACKS = [...TOURS, tourOf('u1', 't9')].map(({ id, userId }) => ({ id, userId }));
 const PLANS = [tourOf('u1', 'p1'), tourOf('u1', 'p2'), tourOf('u2', 'p3'), tourOf('u1x', 'p4')];
+const COLLECTIONS = [tourOf('u1', 'c1'), tourOf('u2', 'c2'), tourOf('u1x', 'c3')];
+const ROUTES = [tourOf('u1', 'c1_r1'), tourOf('u2', 'c2_r1'), tourOf('u1x', 'c3_r1')];
 const GPX_BLOBS = ['u1/t1.gpx', 'u1/t2.gpx', 'u2/t3.gpx', 'u1x/t4.gpx'];
 const IMAGE_BLOBS = ['u1/t1/p.jpg', 'u1/t1/p_thumb.jpg', 'u2/t3/q.jpg', 'u1x/t4/r.jpg'];
 
@@ -32,6 +36,8 @@ function setUp({ authenticate = signedInAs('u1'), limits = [] } = {}) {
   const tours = fakeToursContainer(TOURS);
   const tracks = fakeTracksContainer(TRACKS);
   const plans = fakePlansContainer(PLANS);
+  const collections = fakeCollectionsContainer(COLLECTIONS);
+  const routes = fakeCollectionRoutesContainer(ROUTES);
   const deletions = fakeUsersContainer();
   const gpx = fakeGpxContainer(GPX_BLOBS);
   const images = fakeImagesContainer(IMAGE_BLOBS);
@@ -44,18 +50,20 @@ function setUp({ authenticate = signedInAs('u1'), limits = [] } = {}) {
         toursContainer: () => tours,
         tracksContainer: () => tracks,
         plansContainer: () => plans,
+        collectionsContainer: () => collections,
+        collectionRoutesContainer: () => routes,
         deletionsContainer: () => deletions,
         gpxContainer: async () => gpx,
         imagesContainer: async () => images,
         now: fixedClock,
       },
     );
-  return { users, tours, tracks, plans, deletions, gpx, images, run };
+  return { users, tours, tracks, plans, collections, routes, deletions, gpx, images, run };
 }
 
 describe('DELETE /api/account', () => {
   it('deletes every document and blob of the caller and returns 204', async () => {
-    const { users, tours, tracks, plans, gpx, images, run } = setUp();
+    const { users, tours, tracks, plans, collections, routes, gpx, images, run } = setUp();
 
     const response = await run();
 
@@ -64,12 +72,14 @@ describe('DELETE /api/account', () => {
     expect(tours.all().filter((tour) => tour.userId === 'u1')).toEqual([]);
     expect(tracks.all().filter((track) => track.userId === 'u1')).toEqual([]);
     expect(plans.all().filter((plan) => plan.userId === 'u1')).toEqual([]);
+    expect(collections.all().filter(({ userId }) => userId === 'u1')).toEqual([]);
+    expect(routes.all().filter(({ userId }) => userId === 'u1')).toEqual([]);
     expect(gpx.names().filter((name) => name.startsWith('u1/'))).toEqual([]);
     expect(images.names().filter((name) => name.startsWith('u1/'))).toEqual([]);
   });
 
   it("leaves every other user's documents and blobs alone, even under a similar prefix", async () => {
-    const { users, tours, tracks, plans, gpx, images, run } = setUp();
+    const { users, tours, tracks, plans, collections, routes, gpx, images, run } = setUp();
 
     await run();
 
@@ -77,20 +87,22 @@ describe('DELETE /api/account', () => {
     expect(tours.all().map((tour) => tour.id)).toEqual(['t3', 't4']);
     expect(tracks.all().map((track) => track.id)).toEqual(['t3', 't4']);
     expect(plans.all().map((plan) => plan.id)).toEqual(['p3', 'p4']);
+    expect(collections.all().map(({ id }) => id)).toEqual(['c2', 'c3']);
+    expect(routes.all().map(({ id }) => id)).toEqual(['c2_r1', 'c3_r1']);
     expect(gpx.names()).toEqual(['u1x/t4.gpx', 'u2/t3.gpx']);
     expect(images.names()).toEqual(['u1x/t4/r.jpg', 'u2/t3/q.jpg']);
   });
 
-  it("lists the tours and plans from the token user's partition only", async () => {
-    const { tours, plans, run } = setUp();
+  it("lists the documents from the token user's partition only", async () => {
+    const { tours, plans, collections, routes, run } = setUp();
 
     await run();
 
-    for (const container of [tours, plans]) {
+    for (const container of [tours, plans, collections, routes]) {
       const [query] = container.calls.filter((call) => call.operation === 'query');
       expect(query.options).toEqual({ partitionKey: 'u1', maxItemCount: MAX_ITEMS_PER_REQUEST });
       const deletes = container.calls.filter((call) => call.operation === 'delete');
-      expect(deletes.map((call) => call.partitionKey)).toEqual(['u1', 'u1']);
+      expect(new Set(deletes.map((call) => call.partitionKey))).toEqual(new Set(['u1']));
     }
   });
 
@@ -232,7 +244,7 @@ describe('DELETE /api/account', () => {
   });
 
   it('returns 401 without reading or deleting anything when the caller is not signed in', async () => {
-    const { users, tours, plans, deletions, gpx, images, run } = setUp({
+    const { users, tours, plans, collections, routes, deletions, gpx, images, run } = setUp({
       authenticate: signedOut,
     });
 
@@ -243,6 +255,8 @@ describe('DELETE /api/account', () => {
       ...users.calls,
       ...tours.calls,
       ...plans.calls,
+      ...collections.calls,
+      ...routes.calls,
       ...deletions.calls,
       ...gpx.calls,
       ...images.calls,

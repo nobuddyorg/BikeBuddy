@@ -76,6 +76,7 @@ function gpxDownloadDisposition(name) {
 }
 
 module.exports = {
+  tourName,
   toTourResponse,
   toTourSummaryResponse,
   toTourDetailResponse,

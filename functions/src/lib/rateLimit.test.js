@@ -14,6 +14,7 @@ const {
   createRateLimiter,
   uploadRateLimits,
   uploadByteLimits,
+  collectionSaveLimits,
   refuseOverRate,
 } = require('./rateLimit');
 
@@ -187,6 +188,24 @@ describe('TooManyRequestsError', () => {
       message: 'errors.busy',
       errorKey: 'errors.busy',
       retryAfterSeconds: 7,
+    });
+  });
+});
+
+describe('collectionSaveLimits', () => {
+  it('allows 300 saves at once, then one every 12 seconds, by default', () => {
+    const limiter = createRateLimiter(collectionSaveLimits({}));
+    for (let save = 0; save < 300; save++) {
+      expect(limiter.take('rider', { nowMs: T0 }).allowed).toBe(true);
+    }
+
+    expect(limiter.take('rider', { nowMs: T0 })).toEqual({ allowed: false, retryAfterSeconds: 12 });
+  });
+
+  it('takes the hourly budget a local stack sets for uploads', () => {
+    expect(collectionSaveLimits({ UPLOAD_RATE_LIMIT_PER_HOUR: '3600' })).toEqual({
+      capacity: 3600,
+      refillIntervalMs: 1000,
     });
   });
 });
