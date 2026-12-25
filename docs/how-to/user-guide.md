@@ -97,8 +97,10 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 ![Route planner with four stops, the motorway limit, and the planned route on the map](../assets/screenshots/plan-route.png)
 
 The route follows every change; a round trip takes a few seconds longer to
-find. Riding times do not include traffic. If a place is not found, add its town
-or county, or tap the map instead.
+find. Riding times do not include traffic. Search results are in your language;
+the line below the name says if it is a castle, mountain, mountain pass or
+viewpoint, and what the place is called locally. If a place is not found, add its
+town or county, or tap the map instead.
 
 ## Open, change or finish a saved plan
 

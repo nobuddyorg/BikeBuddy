@@ -2,13 +2,16 @@
 'use strict';
 
 /**
- * @typedef {{ name: string, detail: string, lat: number, lon: number }} Place
+ * @typedef {'castle' | 'mountain' | 'pass' | 'viewpoint'} PlaceKind
+ * @typedef {{ name: string, detail: string, kind?: PlaceKind, lat: number, lon: number }} Place
  * @typedef {{ lat: number, lon: number }} Position
  * @typedef {{ south: number, north: number, west: number, east: number }} Box
  * @typedef {Record<string, string | undefined>} Address
- * @typedef {{ name: string, category: string, addressType: string, isSettled: boolean,
- *   lat: number, lon: number, box: Box, address: Address }} Hit `isSettled` says that the position
- *   is a settlement's own, not the centre of an area, which can lie in the woods
+ * @typedef {{ name: string, localName: string, kind?: PlaceKind, category: string,
+ *   addressType: string, isSettled: boolean, lat: number, lon: number, box: Box,
+ *   address: Address }} Hit `localName` is the name on the spot, in the language spoken there;
+ *   `isSettled` says that the position is a settlement's own, not the centre of an area, which can
+ *   lie in the woods
  */
 
 const MAX_PLACES = 5;
@@ -18,6 +21,26 @@ const TEXT_MAX_LENGTH = 200;
 // A boundary linked to one of these has its position; one linked to a municipality has its centre.
 const SETTLEMENTS = new Set(['city', 'town', 'village', 'suburb', 'hamlet']);
 const TOWN_TYPES = new Set(['municipality', 'city', 'town', 'village']);
+
+/** @type {Map<string, PlaceKind>} what riders aim for, by OpenStreetMap's main tag */
+const KINDS = new Map([
+  ['historic=castle', 'castle'],
+  ['natural=peak', 'mountain'],
+  ['natural=volcano', 'mountain'],
+  ['mountain_pass=yes', 'pass'],
+  ['tourism=viewpoint', 'viewpoint'],
+]);
+const PLACE_KINDS = [...new Set(KINDS.values())];
+
+/** Neuschwanstein is a `tourism=attraction` first; that it is a castle is an extra tag. */
+const kindOf = ({ category, type, extratags }) =>
+  KINDS.get(`${category}=${type}`) ?? KINDS.get(`historic=${extratags?.historic}`);
+
+/** All our languages use Latin letters: a name without any would tell the rider nothing. */
+function localNameOf({ namedetails }) {
+  const localName = namedetails?.name ?? '';
+  return /\p{Script=Latin}/u.test(localName) ? localName : '';
+}
 
 /**
  * A house has no name of its own in Nominatim, only its street and number.
@@ -36,10 +59,13 @@ const isUsable = (answered) =>
   ownName(answered) && Object.values(positionOf(answered)).every(Number.isFinite);
 
 /** @returns {Hit} */
-function toHit({ name, category, addresstype, lat, lon, boundingbox, address, extratags }) {
+function toHit(answered) {
+  const { name, category, addresstype, lat, lon, boundingbox, address, extratags } = answered;
   const [south, north, west, east] = boundingbox.map(Number);
   return {
     name: ownName({ name, address }),
+    localName: localNameOf(answered),
+    kind: kindOf(answered),
     category,
     addressType: addresstype,
     isSettled: category === 'place' || SETTLEMENTS.has(extratags?.linked_place),
@@ -110,21 +136,55 @@ const localityOf = ({ city, town, village, municipality }) =>
 const joined = (parts) => [...new Set(parts)].filter(Boolean).join(', ').slice(0, TEXT_MAX_LENGTH);
 
 /** @param {Hit} hit @returns {Place} */
-function toPlace({ name, lat, lon, address }) {
+function toPlace({ name, localName, kind, lat, lon, address }) {
   const locality = localityOf(address);
   const { suburb, county, state, country } = address;
-  const surroundings = [suburb, county, state, country].filter(
+  const details = [localName, suburb, county, state, country].filter(
     (part) => part !== name && part !== locality,
   );
-  return { name: joined([name, locality]), detail: joined(surroundings), lat, lon };
+  return {
+    name: joined([name, locality]),
+    detail: joined(details),
+    ...(kind && { kind }),
+    lat,
+    lon,
+  };
+}
+
+/** @param {Hit} hit */
+function textOf(hit) {
+  const { name, detail, kind } = toPlace(hit);
+  return JSON.stringify([name, detail, kind]);
 }
 
 /**
- * The places in an answer, each town once.
+ * Without the hits that read like a better one, such as further stretches of a street.
+ *
+ * @param {Hit[]} hits
+ */
+function withoutRepeats(hits) {
+  const texts = hits.map(textOf);
+  return hits.filter((_hit, rank) => texts.indexOf(texts[rank]) === rank);
+}
+
+/**
+ * The places in an answer, each town once and no two that read alike.
  *
  * @param {object[]} answer Nominatim's `jsonv2` hits with address details and extra tags, best first
  */
-const toHits = (answer) => mergeBoundaries(answer.filter(isUsable).map(toHit)).slice(0, MAX_PLACES);
+const toHits = (answer) =>
+  withoutRepeats(mergeBoundaries(answer.filter(isUsable).map(toHit))).slice(0, MAX_PLACES);
+
+/** A parish or diocese, whose centre is nowhere to ride to. */
+const isChurchDistrict = ({ category, type }) =>
+  category === 'boundary' && type === 'religious_administration';
+
+/**
+ * The places in the answer to a search.
+ *
+ * @param {object[]} answer as for `toHits`, with name details as well
+ */
+const toSearchHits = (answer) => toHits(answer.filter((hit) => !isChurchDistrict(hit)));
 
 /**
  * Whether the best hit is a town known only by the centre of its area.
@@ -152,4 +212,4 @@ function atTownHall([best, ...others], townHalls) {
  */
 const toPlaces = (hits) => hits.map(toPlace);
 
-module.exports = { toHits, lacksSettlement, atTownHall, toPlaces };
+module.exports = { PLACE_KINDS, toHits, toSearchHits, lacksSettlement, atTownHall, toPlaces };

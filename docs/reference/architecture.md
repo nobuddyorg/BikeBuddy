@@ -104,8 +104,9 @@ plan through `loadOwnedPlan`, in the caller's partition.
   `{ text, near?: { lat, lon }, language }` for a search, with 2 to 200
   characters of text and `near` preferring the area around it, or
   `{ at: { lat, lon }, language }` for the name of a position. The answer is
-  `{ places: [{ name, detail, lat, lon }] }`, at most five for a text and one
-  for a position. Errors: `400 errors.placeInvalid`,
+  `{ places: [{ name, detail, kind?, lat, lon }] }`, at most five for a text and
+  one for a position. `kind` is `castle`, `mountain`, `pass` or `viewpoint`, only
+  for a text and only where one of them fits. Errors: `400 errors.placeInvalid`,
   `429 errors.placeRateLimited` with `Retry-After`, and
   `503 errors.placesUnavailable` with `Retry-After: 30`, also where the search
   is switched off. See design-decisions.md, "Place search".

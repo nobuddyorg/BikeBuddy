@@ -7,7 +7,7 @@ import {
   ROUTE_NOT_FOUND,
   staticTest,
 } from '../fixtures/api-mocks';
-import { listItem, placesAnswer } from '../fixtures/api-responses';
+import { FOUND_CASTLE, FOUND_STREET, listItem, placesAnswer } from '../fixtures/api-responses';
 import {
   DESTINATION,
   PLACES_URL,
@@ -120,6 +120,21 @@ for (const { screen, viewport } of [
     });
   });
 }
+
+staticTest('each place found takes two lines, however long its detail', async ({ on, page }) => {
+  await page.route(PLACES_URL, (route) =>
+    json(route, { body: placesAnswer([FOUND_CASTLE, FOUND_STREET]) }),
+  );
+  const { places } = on(page).planner.locators.search;
+  await openPlanner(page, on);
+
+  await on(page).planner.do.searchPlace('koenigsbourg');
+
+  await expect(places).toHaveCount(2);
+  const castle = await boxOf(places.first());
+  const street = await boxOf(places.last());
+  expect(castle.height).toBe(street.height);
+});
 
 staticTest('a tap on the map never hits the close button beneath it', async ({ on, page }) => {
   const { locators } = on(page).planner;
