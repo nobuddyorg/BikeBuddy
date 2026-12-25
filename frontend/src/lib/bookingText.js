@@ -2,10 +2,11 @@
 
 import { contactIn } from './bookingContact.js';
 import { datesIn } from './bookingDates.js';
-import { nightsOf } from './bookingNights.js';
+import { isStay, nightsOf } from './bookingNights.js';
 import { hoursIn } from './bookingTimes.js';
 import { CHECK_IN, CHECK_OUT, ENGLISH, NIGHTS, OTHER_SUBJECT, wholeWord } from './bookingWords.js';
 import { foldText } from './foldText.js';
+import { AND } from './itineraryWords.js';
 
 /** @typedef {import('./bookingDates.js').WrittenDate} WrittenDate */
 /** @typedef {{ start: number, end: number }} Section */
@@ -31,6 +32,7 @@ const NIGHT_COUNT = new RegExp(
   `(?<![\\d.,:/-])(\\d{1,2}) ?${wholeWord(NIGHTS)}|${wholeWord(NIGHTS)}: ?(\\d{1,2})(?!\\d)`,
   'g',
 );
+const NOTHING_BETWEEN = new RegExp(`^[^a-z\\d]*(?:(?:${AND})[^a-z\\d]*)?$`);
 const ENGLISH_WORD = new RegExp(wholeWord(ENGLISH));
 
 /** What is said about arriving and about leaving, each up to the next subject. @param {string} folded */
@@ -41,9 +43,15 @@ function sectionsIn(folded) {
     start: index,
     end: Math.min(index + SECTION_LENGTH, subjects[position + 1]?.index ?? folded.length),
   }));
+  // "Check-in Check-out", a heading over both: what follows is not about leaving alone.
+  const isInHeading = (/** @type {number} */ position) => {
+    const { groups, start, end } = sections[position - 1] ?? { groups: {}, start: 0, end: 0 };
+    const { arriving = '' } = groups;
+    return arriving !== '' && NOTHING_BETWEEN.test(folded.slice(start + arriving.length, end));
+  };
   return {
     arriving: sections.filter(({ groups }) => groups.arriving),
-    leaving: sections.filter(({ groups }) => groups.leaving),
+    leaving: sections.filter(({ groups }, position) => groups.leaving && !isInHeading(position)),
   };
 }
 
@@ -67,12 +75,13 @@ function stayDates(dates, { arriving, leaving }) {
   const arrival = within(arriving);
   const departure = within(leaving);
   if (arrival && departure) return { arrival, departure };
-  const second = dates.findIndex(
-    ({ index }, position) => position > 0 && index - dates[position - 1].end <= DATES_APART,
-  );
-  return second === -1
-    ? { arrival, departure }
-    : { arrival: dates[second - 1], departure: dates[second] };
+  const stays = dates
+    .slice(1)
+    .map((date, index) => ({ arrival: dates[index], departure: date }))
+    .filter((stay) => stay.departure.index - stay.arrival.end <= DATES_APART && isStay(stay));
+  if (!arrival && !departure) return stays[0] ?? {};
+  const known = stays.find((stay) => stay.arrival === arrival || stay.departure === departure);
+  return known ?? { arrival, departure };
 }
 
 /** What is said first counts. @param {string} text @param {Section[]} sections @returns {ReturnType<typeof hoursIn>} */

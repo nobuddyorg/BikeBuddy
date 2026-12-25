@@ -7,7 +7,7 @@
 export const wholeWord = (words) => `(?<![a-z0-9])(?:${words})(?![a-z0-9])`;
 
 export const CHECK_IN =
-  'check-in|checkin|check in|arrival|anreise|ankunft|einchecken|entrada|llegada|arrivee|arrivo|inchecken|aankomst|chegada';
+  'an-|check-in|checkin|check in|arrival|anreise|ankunft|einchecken|entrada|llegada|arrivee|arrivo|inchecken|aankomst|chegada';
 export const CHECK_OUT =
   'check-out|checkout|check out|departure|abreise|auschecken|salida|depart|partenza|uitchecken|vertrek|saida|partida';
 

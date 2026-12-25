@@ -292,6 +292,34 @@ describe('readBooking', () => {
       expect(foundIn(text)).toEqual({ bookedFrom: '2027-06-04', bookedNights: 3 });
     });
 
+    it('believes a word before one date, whatever stands beside it', () => {
+      const nights = { bookedFrom: '2027-08-14', bookedNights: 3 };
+      expect(foundIn('Booked on 3 May 2027. Arrival 14 August 2027, 3 nights')).toEqual(nights);
+      expect(foundIn('Booked on 3 May 2027. Check-out 17 August 2027, 3 nights')).toEqual(nights);
+      expect(foundIn('Booked on 1 August 2027. Arrival 14 August 2027, 3 nights')).toEqual(nights);
+      expect(foundIn('Arrival 14 August 2027 to 17 August 2027')).toEqual(nights);
+      expect(foundIn('14 August 2027, leaving: departure 17 August 2027')).toEqual(nights);
+      expect(
+        foundIn('Arrival 14 August 2027, 15 August 2027 is a holiday, departure 17 August 2027'),
+      ).toEqual(nights);
+      expect(foundIn('Paid 3 May 2027 for 14 August 2027 - 17 August 2027')).toEqual(nights);
+    });
+
+    it.each([
+      'Check-in / Check-out: 14.08.2027 - 17.08.2027',
+      'Check-in and check-out 14.08.2027 - 17.08.2027',
+      'An-/Abreise: 14.08.2027 - 17.08.2027',
+      'An- und Abreise 14.08. bis 17.08.2027',
+    ])('knows a heading over both days: "%s"', (text) => {
+      expect(foundIn(`${text}, 3 nights`)).toEqual({ bookedFrom: '2027-08-14', bookedNights: 3 });
+    });
+
+    it('takes no time below a heading over both, which could be of either', () => {
+      const table = 'Check-in Check-out\n15:00 - 22:00 until 11:00';
+      expect(foundIn(table)).toEqual({});
+      expect(foundIn(`${table}\nCheck-out until 10:00`)).toEqual({ checkOutUntilMinute: 600 });
+    });
+
     it('does not join dates that stand far from each other', () => {
       const apart = (count) => `4 June 2027${'.'.repeat(count)}7 June 2027`;
       expect(foundIn(apart(60))).toEqual({ bookedFrom: '2027-06-04', bookedNights: 3 });
