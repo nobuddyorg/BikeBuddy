@@ -69,7 +69,7 @@
 }
 
 /* Above Leaflet's panes, which cover its own outline. Two tones, as tiles have every colour. */
-.map-container:has(#map:focus-visible)::after {
+.map-container:has(#map:focus-visible:not(.by-pointer))::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -81,7 +81,8 @@
 }
 
 /* The point that "Add map centre" adds. */
-.app-layout.planning:has(:is(#map, #btn-planner-add-centre):focus-visible) .map-container::before {
+.app-layout.planning:has(:is(#map:not(.by-pointer), #btn-planner-add-centre):focus-visible)
+  .map-container::before {
   content: '';
   position: absolute;
   inset: 0;

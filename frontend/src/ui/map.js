@@ -13,6 +13,12 @@ const leafletContainer = map.getContainer();
 leafletContainer.addEventListener('gesturestart', (event) => event.preventDefault());
 leafletContainer.addEventListener('gesturechange', (event) => event.preventDefault());
 
+// After typing, :focus-visible takes a tap on the map for the keyboard; any key ends the tap's claim.
+leafletContainer.addEventListener('pointerdown', () =>
+  leafletContainer.classList.add('by-pointer'),
+);
+document.addEventListener('keydown', () => leafletContainer.classList.remove('by-pointer'));
+
 // data-zoom only changes once a zoom animation has ended, so a test can wait for it.
 const recordZoom = () => {
   leafletContainer.dataset.zoom = String(map.getZoom());
