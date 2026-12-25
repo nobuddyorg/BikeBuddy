@@ -348,7 +348,7 @@
   "privacy.recipientsTransfer": "Estos proveedores también pueden tratar datos fuera de la UE, por ejemplo en Estados Unidos. En ese caso se basan en las garantías que el RGPD prevé para ello, como las cláusulas contractuales tipo de la UE.",
   "privacy.retentionHeading": "Cuánto tiempo se conservan los datos",
   "privacy.retentionUntilDeleted": "Tus rutas, fotos y planes guardados se conservan hasta que los borres a ellos o tu cuenta. Lo que borras se elimina al instante.",
-  "privacy.retentionAccount": "Al borrar tu cuenta se eliminan al instante todos tus datos de BikeBuddy. Tu cuenta de inicio de sesión se borra en un día; después, Microsoft Entra la conserva hasta 30 días antes de eliminarla definitivamente. BikeBuddy conserva el ID de tu cuenta unos dos días más para completar el borrado.",
+  "privacy.retentionAccount": "Al borrar tu cuenta se eliminan al instante todos tus datos de BikeBuddy. Tu cuenta de inicio de sesión se borra en un día; después, Microsoft Entra la conserva hasta 30 días antes de eliminarla definitivamente. BikeBuddy, por su parte, conserva el ID de tu cuenta unos dos días a partir de tu solicitud para completar el borrado.",
   "privacy.retentionBackups": "Las copias de seguridad pueden conservar datos borrados algo más de tiempo: la base de datos guarda 7 días de copias y los archivos borrados se pueden recuperar durante 14 días.",
   "privacy.retentionLogs": "Los registros técnicos de BikeBuddy se eliminan después de 90 días.",
   "privacy.browserHeading": "Qué se guarda en tu navegador",

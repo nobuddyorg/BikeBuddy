@@ -348,7 +348,7 @@
   "privacy.recipientsTransfer": "Ces prestataires peuvent aussi traiter des données hors de l'UE, par exemple aux États-Unis. Ils s'appuient alors sur les garanties prévues par le RGPD, comme les clauses contractuelles types de l'UE.",
   "privacy.retentionHeading": "Combien de temps les données sont conservées",
   "privacy.retentionUntilDeleted": "Tes sorties, tes photos et tes itinéraires enregistrés sont conservés jusqu'à ce que tu les supprimes ou que tu supprimes ton compte. Ce que tu supprimes est effacé immédiatement.",
-  "privacy.retentionAccount": "Supprimer ton compte efface immédiatement toutes tes données BikeBuddy. Ton compte de connexion est supprimé dans la journée ; Microsoft Entra le conserve ensuite jusqu'à 30 jours avant de l'effacer définitivement. BikeBuddy garde l'identifiant de ton compte environ deux jours de plus, le temps d'achever la suppression.",
+  "privacy.retentionAccount": "Supprimer ton compte efface immédiatement toutes tes données BikeBuddy. Ton compte de connexion est supprimé dans la journée ; Microsoft Entra le conserve ensuite jusqu'à 30 jours avant de l'effacer définitivement. BikeBuddy, de son côté, garde l'identifiant de ton compte environ deux jours après ta demande, le temps d'achever la suppression.",
   "privacy.retentionBackups": "Les sauvegardes peuvent garder des données supprimées un peu plus longtemps : la base de données conserve 7 jours de sauvegardes et les fichiers supprimés restent récupérables pendant 14 jours.",
   "privacy.retentionLogs": "Les journaux techniques de BikeBuddy sont supprimés au bout de 90 jours.",
   "privacy.browserHeading": "Ce qui est enregistré dans ton navigateur",

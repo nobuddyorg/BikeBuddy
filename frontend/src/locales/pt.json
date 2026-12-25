@@ -348,7 +348,7 @@
   "privacy.recipientsTransfer": "Estes fornecedores também podem tratar dados fora da UE, por exemplo nos Estados Unidos. Nesse caso, baseiam-se nas garantias que o RGPD prevê para isso, como as cláusulas contratuais-tipo da UE.",
   "privacy.retentionHeading": "Durante quanto tempo os dados são guardados",
   "privacy.retentionUntilDeleted": "Os teus percursos, fotos e planos guardados são mantidos até os eliminares ou eliminares a tua conta. O que eliminas é removido de imediato.",
-  "privacy.retentionAccount": "Eliminar a tua conta remove de imediato todos os teus dados do BikeBuddy. A tua conta de início de sessão é eliminada no prazo de um dia; depois, o Microsoft Entra guarda-a até 30 dias antes de a remover definitivamente. O BikeBuddy guarda o ID da tua conta durante mais cerca de dois dias, para concluir a eliminação.",
+  "privacy.retentionAccount": "Eliminar a tua conta remove de imediato todos os teus dados do BikeBuddy. A tua conta de início de sessão é eliminada no prazo de um dia; depois, o Microsoft Entra guarda-a até 30 dias antes de a remover definitivamente. Já o BikeBuddy guarda o ID da tua conta durante cerca de dois dias após o teu pedido, para concluir a eliminação.",
   "privacy.retentionBackups": "As cópias de segurança podem guardar dados eliminados um pouco mais: a base de dados guarda 7 dias de cópias e os ficheiros eliminados podem ser recuperados durante 14 dias.",
   "privacy.retentionLogs": "Os registos técnicos do BikeBuddy são eliminados ao fim de 90 dias.",
   "privacy.browserHeading": "O que é guardado no teu navegador",

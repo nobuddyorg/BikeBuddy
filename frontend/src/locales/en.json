@@ -348,7 +348,7 @@
   "privacy.recipientsTransfer": "These providers may also process data outside the EU, for example in the United States. Where they do, they rely on the safeguards the GDPR provides for this, such as the EU standard contractual clauses.",
   "privacy.retentionHeading": "How long data is kept",
   "privacy.retentionUntilDeleted": "Your rides, photos and saved plans are kept until you delete them or your account. What you delete is removed at once.",
-  "privacy.retentionAccount": "Deleting your account removes all your BikeBuddy data at once. Your sign-in account is deleted within a day; Microsoft Entra then keeps it for up to 30 days before removing it for good. BikeBuddy keeps your account ID for about two days longer, to complete the deletion.",
+  "privacy.retentionAccount": "Deleting your account removes all your BikeBuddy data at once. Your sign-in account is deleted within a day; Microsoft Entra then keeps it for up to 30 days before removing it for good. BikeBuddy itself keeps your account ID for about two days after your request, to complete the deletion.",
   "privacy.retentionBackups": "Backups can hold deleted data a little longer: the database keeps 7 days of backups, and deleted files stay recoverable for 14 days.",
   "privacy.retentionLogs": "BikeBuddy's technical logs are deleted after 90 days.",
   "privacy.browserHeading": "What is stored in your browser",

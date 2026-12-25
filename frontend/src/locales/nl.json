@@ -348,7 +348,7 @@
   "privacy.recipientsTransfer": "Deze aanbieders kunnen gegevens ook buiten de EU verwerken, bijvoorbeeld in de Verenigde Staten. Dan baseren ze zich op de waarborgen die de AVG daarvoor biedt, zoals de standaardcontractbepalingen van de EU.",
   "privacy.retentionHeading": "Hoe lang gegevens bewaard worden",
   "privacy.retentionUntilDeleted": "Je ritten, foto's en opgeslagen plannen worden bewaard tot je ze of je account verwijdert. Wat je verwijdert, is meteen weg.",
-  "privacy.retentionAccount": "Als je je account verwijdert, worden al je BikeBuddy-gegevens meteen verwijderd. Je aanmeldaccount wordt binnen een dag verwijderd; Microsoft Entra bewaart het daarna nog tot 30 dagen voordat het definitief verdwijnt. BikeBuddy bewaart je account-ID nog ongeveer twee dagen om de verwijdering af te ronden.",
+  "privacy.retentionAccount": "Als je je account verwijdert, worden al je BikeBuddy-gegevens meteen verwijderd. Je aanmeldaccount wordt binnen een dag verwijderd; Microsoft Entra bewaart het daarna nog tot 30 dagen voordat het definitief verdwijnt. BikeBuddy zelf bewaart je account-ID tot ongeveer twee dagen na je verzoek, om de verwijdering af te ronden.",
   "privacy.retentionBackups": "Back-ups kunnen verwijderde gegevens iets langer bevatten: de database bewaart 7 dagen aan back-ups en verwijderde bestanden blijven 14 dagen herstelbaar.",
   "privacy.retentionLogs": "De technische logboeken van BikeBuddy worden na 90 dagen verwijderd.",
   "privacy.browserHeading": "Wat er in je browser wordt opgeslagen",
