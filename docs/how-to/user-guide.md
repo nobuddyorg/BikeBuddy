@@ -150,6 +150,53 @@ the change to another app on your phone, in the same browser tab; it is gone onc
 you sign out, which asks first, or close the tab. If your session ends while you plan, the route
 stays on screen, and it is back after you sign in again in that tab.
 
+## Plan a trip
+
+A trip is several days in a row, with a night after each. It has its own group
+above your plans in the **Planned** tab.
+
+**New trip** beside **Plan a route** asks where you start and where the first day
+ends: search for the place, tap it on the map, or press **Use my location** for
+the start. Your browser asks you first; the place then becomes the start of the
+trip. Nothing is saved until the trip is created.
+
+You can also start from something you have:
+
+- **From saved plans**: tap the plans in the order you will ride them; each
+  becomes a day. With **Select** in the list of plans, **Make a trip of these**
+  does the same.
+- **From GPX files**: each line becomes a day, in the order of the recordings or
+  of the numbers in the file names. **Make stops I can move** puts stops on the
+  line and has the way between them calculated anew. **Keep the line exactly**
+  leaves it as it is in the file. A long line can be split into days by
+  kilometres or hours. If a day starts more than 5 km from where the day before
+  ended, a note says so.
+- **From an AI or a text**: fill in start, days and wishes, copy the question and
+  ask any AI you like. Then paste the answer; a text of your own works as well,
+  with a line per day such as `Day 1: Trier > Metz > Nancy`. BikeBuddy looks the
+  places up one after the other and shows them for you to check: where several
+  places have the name, choose yours; what is not found, search for again or leave
+  out. The text stays on your device, only the place names go to the place search.
+- **From a trip file** that another rider gave you, or that you saved yourself.
+
+**Calendar, GPX and trip file** in the menu of the open trip offers:
+
+- **Calendar**: the days and nights for your calendar app. It needs a date.
+  Download it again after changes: in the same browser the new file changes the
+  entries of the last one and cancels those that are gone.
+- **GPX**: all days in one file, or a file per day.
+- **Road book**: days, places, times, hotels and notes to print, or to save as a
+  PDF in the print dialog.
+- **Trip file**: for another rider, or as a copy. Bookings are never in it, notes,
+  phone numbers, links and prices only if you tick them. **Hide home** leaves out
+  what is within about 2 km of the start of the trip and of where your rides start
+  and end.
+
+**Copy trip** makes a second one without a date. In the menu of a day,
+**Copy to my plans** saves it as a plan and **Download GPX** gives you its file.
+The other way round, **Use as a day of a trip** below a saved plan adds it to the
+end of a trip, or starts a new one.
+
 ## Read a tour's stats
 
 Open a tour (click it) to see its stats in the detail panel: distance,
