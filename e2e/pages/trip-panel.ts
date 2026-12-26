@@ -55,6 +55,8 @@ interface TripPanel {
     buttons: {
       undo: Locator;
       menu: Locator;
+      /** The last entry of the menu: deletes the trip. */
+      remove: Locator;
       /** The dates, or "Set a date". */
       date: Locator;
       earlier: Locator;
@@ -82,6 +84,7 @@ export function initTripPanel(page: Page): TripPanel {
   const buttons = {
     undo: page.locator('#btn-undo-trip'),
     menu: page.locator('#btn-trip-menu'),
+    remove: page.locator('#btn-delete-trip'),
     date: page.locator('#btn-trip-date'),
     earlier: page.locator('#btn-trip-earlier'),
     later: page.locator('#btn-trip-later'),
@@ -160,7 +163,7 @@ export function initTripPanel(page: Page): TripPanel {
     },
     delete: async () => {
       await buttons.menu.click();
-      await page.locator('#btn-delete-trip').click();
+      await buttons.remove.click();
       await initConfirmModal(page).do.confirm();
     },
     undo: () => buttons.undo.click(),

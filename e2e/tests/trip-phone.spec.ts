@@ -132,3 +132,15 @@ staticTest.describe('with a finger', () => {
     await expect(trip.locators.days).toHaveCount(3);
   });
 });
+
+staticTest.describe('in a low window, as with 200 % zoom', () => {
+  staticTest.use({ mockAccount: ALL, viewport: { width: 720, height: 450 } });
+
+  staticTest('the menu of a trip can be read to its end', async ({ on, page }) => {
+    await openTrip(page, { on, trip: WEEKEND });
+    const { buttons } = on(page).trip.locators;
+    await buttons.menu.click();
+    await buttons.remove.hover();
+    await expect(buttons.remove).toBeInViewport({ ratio: 1 });
+  });
+});
