@@ -1,6 +1,6 @@
 // What the menu of a stop does.
 import { changeStop, moveStop, removeStop, stopToIdeas } from '../lib/tripChanges.js';
-import { dayNumbers, routedDays } from '../lib/tripDays.js';
+import { activeDays, dayNumbers } from '../lib/tripDays.js';
 import { dayNames } from '../lib/tripNames.js';
 import * as i18n from './i18n.js';
 import { askChoice } from './tripChoice.js';
@@ -52,12 +52,18 @@ async function askForVisit(stopId) {
   else change(stopId, { changes: { visitMinutes: minutes }, unset: ['through'] });
 }
 
-/** Asks for a day with a route. @param {string} [besidesId] not this one @returns {Promise<string>} */
-export function askForDay(besidesId = '') {
+/**
+ * Asks for a day to put a stop into: also one of rest, or that has no end yet.
+ *
+ * @param {{ message?: string, besidesId?: string }} [question] `besidesId` is not offered
+ * @returns {Promise<string>}
+ */
+export function askForDay({ message = '', besidesId = '' } = {}) {
   const [numbers, names] = [dayNumbers(trip()), dayNames(trip())];
   return askChoice({
     title: t('trip.whichDay'),
-    choices: routedDays(trip())
+    message,
+    choices: activeDays(trip())
       .filter(({ id }) => id !== besidesId)
       .map(({ id }) => ({
         value: id,
@@ -68,7 +74,7 @@ export function askForDay(besidesId = '') {
 }
 
 async function moveToDay(stopId) {
-  const toDayId = await askForDay(findStop(stopId).day.id);
+  const toDayId = await askForDay({ besidesId: findStop(stopId).day.id });
   const { stop } = findStop(stopId);
   if (!toDayId || !stop) return;
   const operation = moveStop(trip(), { stopId, toDayId, index: placeIn(toDayId, stop) });

@@ -2,8 +2,8 @@
 import { lineOfRoute, placeOnLine, straightLine } from '../lib/dayLine.js';
 import { leastDetourIndex } from '../lib/detour.js';
 import { formatDistance } from '../lib/format.js';
-import { changeStop, ideaToStop } from '../lib/tripChanges.js';
-import { dayColours, dayDates, dayNumbers, readDays, routedDays } from '../lib/tripDays.js';
+import { changeStop } from '../lib/tripChanges.js';
+import { dayColours, dayDates, dayNumbers, readDays } from '../lib/tripDays.js';
 import { dayFigures } from '../lib/tripFigures.js';
 import { dayNames } from '../lib/tripNames.js';
 import { formatDay } from '../lib/tripWords.js';
@@ -15,7 +15,7 @@ import { map, positionOf, whenCameraFree } from './map.js';
 import { renderPins } from './pins.js';
 import { checkRoadChooser, closeRoadChooser } from './roadChooser.js';
 import { ALL_TOURS_PADDING_PX, fitToPoints } from './routes.js';
-import { askChoice } from './tripChoice.js';
+import { putIntoDay } from './tripIdeas.js';
 import { addStopAt, closeLineMenu, openLineMenu } from './tripLineMenu.js';
 import { nameNewPlaces } from './tripNaming.js';
 import { clearTripPins, drawTripPins } from './tripPins.js';
@@ -154,27 +154,6 @@ function tapHotel({ stayId, dayIds }) {
 function moveStopTo({ stopId, place }) {
   const changes = { ...place, name: '' };
   applyChange(changeStop(trip(), { stopId, changes }), { label: t('trip.did.stopMoved') });
-}
-
-async function putIntoDay({ ideaId }) {
-  const numbers = dayNumbers(trip());
-  const names = dayNames(trip());
-  const { name, lat, lon } = trip().ideas.find(({ id }) => id === ideaId);
-  const dayId = await askChoice({
-    title: t('trip.whichDay'),
-    message: name,
-    choices: routedDays(trip()).map(({ id }) => ({
-      value: id,
-      label: t('trip.day', { number: numbers.get(id) }),
-      meta: names.get(id),
-    })),
-  });
-  const reading = dayId && trip() && readingOf(dayId);
-  if (!reading) return;
-  const index = leastDetourIndex({ places: placesOf(reading), place: { lat, lon } });
-  const operation = ideaToStop(trip(), { ideaId, dayId, index });
-  if (!applyChange(operation, { label: t('trip.did.stopAdded') })) return;
-  selectInTrip({ dayId, stopId: ideaId });
 }
 
 const drawPins = () =>

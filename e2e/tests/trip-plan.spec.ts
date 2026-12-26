@@ -194,6 +194,20 @@ staticTest.describe('twelve days', () => {
       .toEqual(['Cheese cellar in Jura', 'Glass museum']);
   });
 
+  staticTest('take an idea on a day of rest, or without an end', async ({ on, page }) => {
+    await openTrip(page, { on, trip: TWELVE_DAYS });
+    const { choice, ideas } = on(page).trip.locators;
+    await ideas.last().getByTestId('trip-idea-to-day').click();
+    await expect(choice.root).toContainText('Lac de Joux');
+    await expect(choice.answers).toHaveCount(TWELVE_DAYS.days.length);
+    await on(page).trip.do.choose('Day 7');
+    await expect(on(page).tripDay(7).stop('Lac de Joux')).toBeVisible();
+
+    await on(page).tripDay(7).do.chooseForStop('Lac de Joux', 'to-day');
+    await on(page).trip.do.choose('Day 3');
+    await expect(on(page).tripDay(3).stop('Lac de Joux')).toBeVisible();
+  });
+
   staticTest('remind of a hotel that is still to be cancelled', async ({ on, page }) => {
     await openTrip(page, { on, trip: TWELVE_DAYS });
     const { trip } = on(page);

@@ -18,9 +18,12 @@ const t = i18n.t;
 
 const hasPlace = ({ lat }) => lat !== undefined;
 
-async function putIntoDay({ dataset: { ideaId } }) {
-  const dayId = await askForDay();
-  const idea = trip()?.ideas.find(({ id }) => id === ideaId);
+const findIdea = (ideaId) => trip()?.ideas.find(({ id }) => id === ideaId);
+
+/** Asks for the day, and makes a stop of the idea there. @param {{ ideaId: string }} tapped */
+export async function putIntoDay({ ideaId }) {
+  const dayId = await askForDay({ message: findIdea(ideaId).name });
+  const idea = findIdea(ideaId);
   if (!dayId || !idea) return;
   const operation = ideaToStop(trip(), { ideaId, dayId, index: placeIn(dayId, idea) });
   if (applyChange(operation, { label: t('trip.did.stopAdded') })) {
@@ -38,7 +41,7 @@ function confirmCancelled({ dataset: { stayId } }) {
 /** @type {Record<string, (button: HTMLElement) => unknown>} */
 const ACTIONS = {
   'edit-idea': ({ dataset: { ideaId } }) => openIdeaDialog(ideaId),
-  'idea-to-day': putIntoDay,
+  'idea-to-day': ({ dataset: { ideaId } }) => putIntoDay({ ideaId }),
   'open-stay': ({ dataset: { stayId } }) => openStay({ stayId }),
   'stay-cancelled': confirmCancelled,
 };

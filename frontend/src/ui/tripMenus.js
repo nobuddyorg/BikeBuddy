@@ -1,6 +1,6 @@
 // The menus of an open trip: of the trip itself, of a day and of a stop.
 import { dayOffers } from '../lib/dayOffers.js';
-import { routedDays } from '../lib/tripDays.js';
+import { activeDays } from '../lib/tripDays.js';
 import { reverseTrip } from '../lib/tripTurning.js';
 import * as i18n from './i18n.js';
 import { setVisible } from './dom.js';
@@ -96,7 +96,7 @@ export function openDayMenu(button) {
 
 /** @returns {Set<string>} what a stop can do where it is */
 function stopOffers({ day, index, stop }) {
-  const isOnlyDay = routedDays(trip()).every(({ id }) => id === day.id);
+  const isOnlyDay = activeDays(trip()).every(({ id }) => id === day.id);
   const offers = {
     earlier: index > 0,
     later: index < day.stops.length - 1,
