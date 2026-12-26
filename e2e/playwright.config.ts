@@ -14,6 +14,7 @@ export default defineConfig({
   fullyParallel: true,
   workers: '75%', // the default, half the cores, takes longer than the CI job may
   forbidOnly: isCI,
+  expect: { timeout: 10_000 }, // three pages at once leave each of them little of a CI runner
   retries: 0, // a flake is a defect: fixed or deleted, never retried
   reporter: isCI
     ? [

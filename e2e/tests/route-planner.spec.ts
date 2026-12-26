@@ -37,6 +37,12 @@ const english = messagesIn('en');
 staticTest.describe('planning a route', () => {
   staticTest('two taps on the map show the route and what it takes', async ({ on, page }) => {
     const { locators } = on(page).planner;
+    let answer = () => {};
+    const looked = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('**/api/v1/routes/plan', async (route) => {
+      await looked;
+      await route.fallback();
+    });
     await openPlanner(page, on);
     await expect(locators.title).toBeFocused();
     await expect(locators.hint).toBeVisible();
@@ -55,6 +61,7 @@ staticTest.describe('planning a route', () => {
     await expect(locators.hint).toBeHidden();
     await expect(locators.buttons.save).toBeDisabled();
     await expect(locators.buttons.downloadGpx).toBeDisabled();
+    answer();
 
     await expect(locators.result.distance).toHaveText('86 km');
     await expect(locators.result.duration).toHaveText('1 hr 35 mins');
