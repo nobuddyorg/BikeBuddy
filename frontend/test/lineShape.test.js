@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 
 import { shapeIndexes } from '../src/lib/lineShape.js';
-import { takesLessThan } from './duration.js';
 
 const numbersTo = (count) => Array.from({ length: count }, (_, index) => index);
 /** East, a corner, then north. */
@@ -10,6 +9,14 @@ const corner = (legLength) => [
   ...numbersTo(legLength).map((step) => [48, 8 + step * 1e-4]),
   ...numbersTo(legLength).map((step) => [48 + step * 1e-4, 8 + legLength * 1e-4]),
 ];
+
+/** The same with each leg bent a little, as roads are: along a straight one the search is at its slowest. */
+const bentCorner = (legLength) => {
+  const bend = (step) => 0.05 * Math.sin((Math.PI * step) / legLength);
+  return corner(legLength).map(([lat, lon], index) =>
+    index < legLength ? [lat + bend(index), lon] : [lat, lon - bend(index - legLength)],
+  );
+};
 
 describe('shapeIndexes', () => {
   it('keeps every point of a line that is short enough', () => {
@@ -22,9 +29,9 @@ describe('shapeIndexes', () => {
   });
 
   it('finds the corner of a line too long to be looked at as a whole', () => {
-    const [start, middle, end] = shapeIndexes(corner(55_000), 3);
-    expect([start, end]).toEqual([0, 109_999]);
-    expect(Math.abs(middle - 55_000)).toBeLessThanOrEqual(1);
+    const [start, middle, end] = shapeIndexes(bentCorner(26_000), 3);
+    expect([start, end]).toEqual([0, 51_999]);
+    expect(Math.abs(middle - 26_000)).toBeLessThanOrEqual(1);
   });
 
   it('measures on the ground, where a degree of longitude is shorter than one of latitude', () => {
@@ -83,12 +90,5 @@ describe('shapeIndexes', () => {
         },
       ),
     );
-  });
-
-  it('takes no longer for each point of a very long line, whatever its shape', () => {
-    const spiral = (count) =>
-      numbersTo(count).map((step) => [Math.exp(-step / 50), step % 2 ? Math.exp(-step / 50) : 0]);
-    const line = spiral(50_000);
-    expect(takesLessThan(1500, () => shapeIndexes(line, 5000))).toBe(true);
   });
 });

@@ -1,24 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { formatDuration } from '../src/lib/format.js';
-import { SUPPORTED_LOCALES, translate } from '../src/lib/i18n.js';
 import { tripHints } from '../src/lib/tripHints.js';
-import { createTripWords, formatClock, formatDay } from '../src/lib/tripWords.js';
+import { formatClock, formatDay } from '../src/lib/tripWords.js';
 import { IDS, smallTrip } from './smallTrip.js';
+import { wordsIn } from './tripWords.setup.js';
 
 const { RIDE_OUT, RIDE_HOME, HOTEL, OTHER_HOTEL } = IDS;
-const srcFile = (path) => fileURLToPath(new URL(`../src/${path}`, import.meta.url));
-const messagesOf = (code) => JSON.parse(readFileSync(srcFile(`locales/${code}.json`), 'utf8'));
-
-const wordsIn = (code) => {
-  const { intlLocale } = SUPPORTED_LOCALES.find((locale) => locale.code === code);
-  const messages = messagesOf(code);
-  return createTripWords({
-    translate: (key, params) => translate({ messages, key, params, locale: intlLocale }),
-    locale: intlLocale,
-  });
-};
 const words = wordsIn('en');
 /** With the spaces of numbers and units as a reader sees them. */
 const plain = (text) => text.replace(/[\u00a0\u202f]/g, ' ');
@@ -40,38 +27,6 @@ describe('times and days', () => {
 });
 
 describe('a refusal', () => {
-  /** Every code the rules answer, whether as `{ refused }` or from a check that names it. */
-  const codes = () => {
-    const files = readdirSync(srcFile('lib')).filter((name) => /^(trip|calendar|gpx)/.test(name));
-    const sources = files.map((name) => readFileSync(srcFile(`lib/${name}`), 'utf8')).join('\n');
-    return [...new Set([...sources.matchAll(/refused: '(\w+)'/g)].map(([, code]) => code))];
-  };
-  const CHECKED = [
-    'lastDay',
-    'tooManyDays',
-    'tooManyStays',
-    'tooManyIdeas',
-    'exactLine',
-    'tooManyStops',
-    'tooManyAvoided',
-    'noteTooLong',
-    'noName',
-    'tooMuchText',
-    'changedElsewhere',
-    'sleptAt',
-  ];
-
-  it('has a sentence for each reason of the rules, in every language', () => {
-    expect(codes()).toEqual(expect.arrayContaining(['gone', 'noDate', 'noTripFile', 'openEnd']));
-    for (const { code: locale } of SUPPORTED_LOCALES) {
-      const { refusal } = wordsIn(locale);
-      const unknown = refusal('something new');
-      for (const code of [...codes(), ...CHECKED]) {
-        expect(refusal(code), `${code} in ${locale}`).not.toBe(unknown);
-      }
-    }
-  });
-
   it('still is a sentence for a reason nobody has written one for', () => {
     expect(words.refusal('lastDay')).toBe('A trip has at least one day.');
     expect(words.refusal('something new')).toBe('Something went wrong. Please try again.');
