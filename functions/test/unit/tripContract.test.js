@@ -39,10 +39,9 @@ test('the trips themselves pass', () => {
 });
 
 test('a new trip and a copy pass', async () => {
-  const [{ newTrip, tripBody }, { copyTrip }] = [
-    await rules('tripOperations'),
-    await rules('tripCopies'),
-  ];
+  const [{ newTrip, tripBody }, { copyTrip }, { withHotels }] = await Promise.all(
+    ['tripOperations', 'tripCopies', 'tripHotels'].map(rules),
+  );
   const made = newTrip({
     id: TRIP_ID,
     name: 'New',
@@ -57,7 +56,13 @@ test('a new trip and a copy pass', async () => {
   };
   const copy = copyTrip(tripDocument(), { id: TRIP_ID, name: 'Copy', newId });
 
-  for (const trip of [made, copy]) {
+  const end = { kind: 'place', ...PLACE };
+  const slept = withHotels(
+    { ...made, days: [1, 2].map((day) => ({ ...made.days[0], id: id(day), end })) },
+    newId,
+  );
+
+  for (const trip of [made, copy, slept]) {
     expect(problemsOf(tripBody(trip))).toEqual([]);
     expect(newCollectionSchema.safeParse(trip).success).toBe(true);
   }
@@ -125,6 +130,7 @@ test('what every builder makes of the example passes', async () => {
     ['reverseDay', day(d2)],
     ['takeRestDays', { dayId: d2, count: 1 }],
     ['setRestDays', { dayId: d1, count: 1, newId: () => id(1) }],
+    ['addDay', { newDayId: id(1) }],
     ['addLoopDay', { dayId: d3, newDayId: id(1) }],
     ['moveDay', { dayId: d4, toIndex: 2 }],
     ['moveDayOut', { dayId: d4, toIndex: 4, as: 'loop' }],
