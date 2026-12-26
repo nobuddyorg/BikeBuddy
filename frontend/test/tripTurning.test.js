@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { reverseTrip } from '../src/lib/tripTurning.js';
 import { dayEnds, dayKind } from '../src/lib/tripDays.js';
-import { applied, expectSkipped, outline } from './trips.setup.js';
+import { applied, expectSkipped, idMaker, outline } from './trips.setup.js';
 import { DAY_IDS, STAY_IDS, STOP_IDS, TRIP_BODY, TRIP_LINE_ID, fullTripBody } from './trips.js';
 
 const { d1, d2, d3, d4, d5, d6 } = DAY_IDS;
@@ -74,6 +74,27 @@ describe('a trip turned round', () => {
     const once = withDays({ [d1]: { end: { kind: 'place', ...CAMP } } }, trip);
 
     expect(turned(once).stays).toEqual(TRIP_BODY.stays);
+  });
+
+  it.each([
+    ['cancelled', 'booked', 1],
+    ['idea', 'booked', 1],
+    ['toCancel', 'idea', 1],
+    ['cancelled', 'toCancel', 1],
+    ['booked', 'cancelled', 0],
+    ['cancelled', 'cancelled', 0],
+  ])('ends at the likelier of one hotel entered twice: %s, %s', (first, second, index) => {
+    const newId = idMaker();
+    const twins = [first, second].map((status) => ({
+      ...{ ...TRIP_BODY.stays[0], ...CAMP, id: newId(), status },
+    }));
+    const { days } = turned({
+      ...endingAt({ kind: 'place', ...HARBOUR }),
+      start: CAMP,
+      stays: [...TRIP_BODY.stays, ...twins],
+    });
+
+    expect(days.at(-1).end).toEqual(nightAt(twins[index].id));
   });
 
   it('passes home on the way as a place of its own', () => {

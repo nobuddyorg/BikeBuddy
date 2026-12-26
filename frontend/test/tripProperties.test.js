@@ -256,6 +256,15 @@ describe('two devices', () => {
   });
 });
 
+/** The hotel of each night by where it is: nothing tells apart one that was entered twice. */
+const nights = (trip) =>
+  trip.days.map(({ end }) => {
+    if (end.kind !== 'stay') return end;
+    const { name, lat, lon } = trip.stays.find(({ id }) => id === end.stayId);
+    return { name, lat, lon };
+  });
+const withoutEnds = (trip) => ({ ...trip, days: trip.days.map((day) => ({ ...day, end: {} })) });
+
 describe('a trip turned round', () => {
   it('twice is as it was, whatever has been done to it', () => {
     fc.assert(
@@ -266,7 +275,8 @@ describe('a trip turned round', () => {
         const once = applyOperations(before, [operation]).document;
         const twice = applyOperations(once, [reverseTrip(once)]).document;
 
-        expect(twice).toEqual(before);
+        expect(withoutEnds(twice)).toEqual(withoutEnds(before));
+        expect(nights(twice)).toEqual(nights(before));
       }),
       RUNS,
     );

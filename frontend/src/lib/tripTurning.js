@@ -22,9 +22,13 @@ function turnedStart(trip, { day, to }) {
   return { name: stay.wakeUpAt ? stay.address : stay.name, lat, lon };
 }
 
+// One hotel can be in a trip twice, as after a booking that was cancelled.
+const LIKELIEST_FIRST = ['booked', 'idea', 'toCancel', 'cancelled'];
+
 /** The start as the end of the last day: the stay there, where the trip was turned round before. @param {Trip} trip @returns {End} */
 function endAtStart({ start, stays }) {
-  const stay = stays.find((one) => isSamePlace(start, one.wakeUpAt ?? one));
+  const there = stays.filter((stay) => isSamePlace(start, stay.wakeUpAt ?? stay));
+  const [stay] = LIKELIEST_FIRST.flatMap((status) => there.filter((one) => one.status === status));
   return stay ? { kind: 'stay', stayId: stay.id } : { kind: 'place', ...start };
 }
 
