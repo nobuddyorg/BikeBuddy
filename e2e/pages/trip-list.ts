@@ -14,6 +14,8 @@ interface TripList {
     buttons: {
       /** "New trip" beside "Plan a route". */
       add: Locator;
+      /** Makes a trip of the selected plans. */
+      fromSelected: Locator;
       showAll: Locator;
       retry: Locator;
     };
@@ -30,6 +32,7 @@ export function initTripList(page: Page): TripList {
     loadError: page.locator('#trips-load-error'),
     buttons: {
       add: page.locator('#btn-new-trip'),
+      fromSelected: page.locator('#btn-trip-from-selected'),
       showAll: page.locator('#btn-show-all-trips'),
       retry: page.locator('#btn-retry-trips'),
     },

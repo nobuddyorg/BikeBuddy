@@ -11,6 +11,8 @@ import { initCollectionPanel } from './collection-panel';
 import { initCollectionDialogs } from './collection-dialogs';
 import { initTripList } from './trip-list';
 import { initTripPanel } from './trip-panel';
+import { initTripImport } from './trip-import';
+import { initTripExport } from './trip-export';
 import { initLineChooser } from './line-chooser';
 import { initShareDialog } from './share-dialog';
 import { initSidebarTabs } from './sidebar-tabs';
@@ -68,6 +70,12 @@ function createPageTree(page: Page) {
     },
     get trip() {
       return initTripPanel(page);
+    },
+    get tripImport() {
+      return initTripImport(page);
+    },
+    get tripExport() {
+      return initTripExport(page);
     },
     get lineChooser() {
       return initLineChooser(page);
