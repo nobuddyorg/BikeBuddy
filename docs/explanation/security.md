@@ -63,7 +63,8 @@ cross-user data access, file-upload handling, and SAS URL exposure.
 - The route planner sends a rider's stops to FOSSGIS's public Valhalla server,
   from the API and without the rider's name, account or IP address. Of a trip's
   day it gets the positions of its places, rounded to about a metre, and what the
-  rider wants to avoid; no name, date or id.
+  rider wants to avoid; no name or id. To find closed roads it also gets the day's
+  date and hour of departure, from the stored trip and never from the request.
   `ROUTING_URL` can redirect them only to a loopback host, and an HTTP redirect
   is refused.
 - The place search sends the search text, the rough map area and the positions
@@ -72,6 +73,13 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   server is the operator's setting (`GEOCODING_URL`, `https:` or loopback only),
   never the request's. No search text or position reaches a URL we log or an
   error message.
+- The weather of a trip is asked for by the rider's own browser: Open-Meteo for the
+  forecast, the Deutscher Wetterdienst for the pictures of the rain map. Open-Meteo gets
+  the places of the trip, rounded to two decimals (about a kilometre), the weather
+  service the visible section of the map and the hours of the opened day, with its date.
+  Open-Meteo gets no date, and neither gets a name, an id, a cookie or a token. **What is left:** both
+  see the IP address, as any site the browser opens does, and the places together tell
+  roughly where somebody means to ride. The privacy notice says so.
 - A saved plan is a rider's own data like a tour: every plan route loads it
   through `loadOwnedPlan`, with the partition key from the token, so another
   user's plan answers the same 404 as a nonexistent id. The app picks the id of a new
@@ -154,6 +162,10 @@ with inline styles. `frame-src` allows `'self'` besides Entra: MSAL's hidden
 renewal iframe ends on this page, its redirect bridge, so without it every
 silent renewal past the 24-hour refresh token was blocked and timed out
 (`e2e/tests/entra-sign-in.spec.ts`).
+
+For the weather `connect-src` names `https://api.open-meteo.com` and `img-src`
+`https://maps.dwd.de`, in both policies alike; `productionCspPage.test.js` holds each to
+its one directive.
 
 Three protections cannot be delivered that way and are currently **not** in effect:
 

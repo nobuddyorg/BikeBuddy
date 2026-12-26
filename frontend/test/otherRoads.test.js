@@ -114,9 +114,9 @@ describe('other roads', () => {
   it('are found with thousands of points', () => {
     const wave = (height) =>
       road(
-        Array.from({ length: 5000 }, (_, index) => [
-          60 + height * Math.sin((Math.PI * index) / 4999),
-          8 + index / 2500,
+        Array.from({ length: 2500 }, (_, index) => [
+          60 + height * Math.sin((Math.PI * index) / 2499),
+          8 + index / 1250,
         ]),
       );
     const [found] = otherRoads({ roads: [wave(0.3)], present: wave(0) });

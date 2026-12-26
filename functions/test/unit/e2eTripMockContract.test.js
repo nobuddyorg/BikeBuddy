@@ -48,7 +48,13 @@ beforeAll(async () => {
   tripMocks = await import('../../../e2e/fixtures/trip-api.ts');
 });
 
-const everyTrip = () => [trips.WEEKEND, trips.TWELVE_DAYS, trips.FOUR_WEEKS, trips.OVER];
+const everyTrip = () => [
+  trips.WEEKEND,
+  trips.TWELVE_DAYS,
+  trips.FOUR_WEEKS,
+  trips.OVER_A_PASS,
+  trips.OVER,
+];
 const ALWAYS = { take: () => ({ allowed: true }) };
 /** Half an hour from stop to stop, with a height at every kilometre. */
 const oneLegPerStage = async ({ stops }) => [
@@ -146,6 +152,7 @@ describe('trips', () => {
     ['POST', 201, (api) => api.create({ ...bodyOf(trips.TWELVE_DAYS), id: NEW })],
     ['POST of four weeks', 201, (api) => api.create({ ...bodyOf(trips.FOUR_WEEKS), id: NEW })],
     ['POST of a weekend', 201, (api) => api.create({ ...bodyOf(trips.WEEKEND), id: NEW })],
+    ['POST of a pass', 201, (api) => api.create({ ...bodyOf(trips.OVER_A_PASS), id: NEW })],
     ['POST sent again', 201, (api) => api.create({ ...bodyOf(trips.OVER), id: trips.OVER.id })],
     [
       'PUT without a date',

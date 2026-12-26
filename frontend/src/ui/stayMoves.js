@@ -9,7 +9,7 @@ import {
 } from '../lib/nightMoves.js';
 import { chooseAlternative, setEnd } from '../lib/tripChanges.js';
 import { dayDates, dayNumbers, nightsAt, runDayIds, stayIdOf } from '../lib/tripDays.js';
-import { formatDay } from '../lib/tripWords.js';
+import { formatDay } from '../lib/format.js';
 import * as i18n from './i18n.js';
 import { askChoice } from './tripChoice.js';
 import { tripDays } from './tripDom.js';

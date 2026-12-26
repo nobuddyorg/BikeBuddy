@@ -100,16 +100,15 @@ const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 applyMapTheme(themeOf(darkMediaQuery));
 darkMediaQuery.addEventListener('change', (event) => applyMapTheme(themeOf(event)));
 
+export const plainBounds = (bounds) => ({
+  south: bounds.getSouth(),
+  west: bounds.getWest(),
+  north: bounds.getNorth(),
+  east: bounds.getEast(),
+});
+
 // margin: a fraction of the view added on every side (Leaflet's LatLngBounds.pad).
-export function mapBoundsPlain(margin = 0) {
-  const bounds = map.getBounds().pad(margin);
-  return {
-    south: bounds.getSouth(),
-    west: bounds.getWest(),
-    north: bounds.getNorth(),
-    east: bounds.getEast(),
-  };
-}
+export const mapBoundsPlain = (margin = 0) => plainBounds(map.getBounds().pad(margin));
 
 // Leaflet caches the container size; any resize needs invalidateSize after the reflow.
 export function refreshMapSize() {

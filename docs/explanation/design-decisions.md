@@ -837,6 +837,70 @@ downloads as GPX and can be saved as a plan.
   has; what is no longer in the trip is written once more as cancelled, for which the device
   remembers what it exported last.
 
+### Weather of a trip
+
+- **The browser asks, not the API.** Open-Meteo allows it, takes no key, and limits by
+  IP address: from the API all riders would share one allowance. No weather is stored.
+- **Asked seldom** (`lib/forecastKeeper.js`): all places of a trip in one request, again
+  after two hours or for new places only. A refusal, or two tries in vain, means a quarter
+  of an hour without asking, unless the rider presses "Try again"; until then a forecast
+  up to twelve hours old stays, with its time. It is kept in the memory of the page:
+  session storage has to hold the changes to a trip that are not saved yet.
+- **Two services.** Open-Meteo has numbers for each hour but no pictures; the Deutscher
+  Wetterdienst has pictures of the rain but no numbers for a place. They come from
+  different models and may disagree. Once the rider has looked at the rain map of a day, its
+  advice counts as wet what either of them has as wet (`lib/rainAdvice.js`), and says that
+  the two do not agree where half a millimetre falls that the pictures do not have. What was
+  seen counts for two hours or until another day is opened, also after the rain map is
+  closed: a day must not look dry again because of that, nor stay wet the next morning
+  because of the pictures of the evening.
+- **Moving the rain map does not change the advice** (`ui/rainMapEntry.js`). Pictures count
+  only if their section holds the whole line of the day, and coarser ones do not replace finer
+  ones. Where a picture sums up three hours and Open-Meteo has rain in one of them, the
+  rain counts in that hour only.
+- **Symbol and sentence say the same.** An hour is wet from 0.2 mm or a chance of 50 % on, and shows
+  rain even if its weather code is dry. An hour whose code is drizzle or worse is wet
+  whatever its sum: in a real answer the two differed in one hour of six.
+- **No departure into more danger.** Another start is offered only if storm, thunderstorms, ice,
+  frost and slippery passes are no more than with the planned one.
+- **Today only what is ahead counts**, for the rain and for the warnings.
+- **An hour's rain is the sum of the hour before**, so 11:30 reads the entry of 12:00;
+  temperature is that of the moment (`lib/weatherHours.js`).
+- **Open-Meteo writes all 16 days with the offset of today**, also those behind a change
+  to or from summer time. The app reads each hour by the clock of the place instead,
+  otherwise all advice after the change would be an hour off.
+- **What is not known is not dry.** Without a forecast for a part of the way the app does
+  not say that it looks dry, and counts that part as wet when it compares departures.
+- **Advice about hours ends after seven days**, counted from today. The days after
+  that, up to the fifteenth, are a trend. Another start date is offered only while no
+  hotel is booked, and only if the whole trip lies within the seven days; another order of
+  loops and days of rest at one hotel also with a booking, as the nights stay the same.
+- **The rain map names the run of the model.** Pictures of a run appear one after the
+  other for hours, and without `dim_reference_time` a step that is not there yet is
+  refused. A run is taken nine hours after its start (`lib/rainPictures.js`).
+- **Its pictures get coarser with the days:** radar every 15 minutes for the next hour and
+  three quarters, a forecast for each hour up to about two and a half days ahead, then one
+  for three hours, and at last the model of the whole world, up to about a week.
+- **A grey pixel means two things**: light rain in the forecast, no data in the radar.
+  A transparent one means no rain in both. The app reads the pixels against the legends
+  and paints them in its own four colours, the same for all pictures (`lib/rainPixels.js`);
+  a colour no legend has counts as no data, never as rain. The credit names the change,
+  as the licence asks.
+- **One set of pictures for a section.** It is a fifth larger than the map on each side, 512
+  pixels at most, and stays while the map shows a part of it at no more than four times its
+  size. So playing and small moves ask for nothing: a day is 24 requests, two at a time,
+  and none is made before the tap. Read, the 24 take less than 7 MB until another day is opened.
+- **Closed roads** are found by comparing two routes, one at that day and time and one at any time.
+  A road counts as closed when the way round is more than 5 km or 10 % longer
+  (`functions/src/lib/closureAnswer.js`); smaller differences are lanes and turns, so
+  a shorter way round that takes longer is missed. Both ask for the quickest way
+  (`lib/closures.js`): the server gives no alternatives at a given time, and two different
+  wishes would differ without a closure. The second route also has to leave a road that is
+  not always open and that the rider's own route takes; without such a road there is
+  nothing to compare, and the day says that it could not be checked. The app never says
+  that a road is open: OpenStreetMap does not know every closure. Breaks and visits are
+  not sent, so a road that is closed for some hours only is checked for a little too early.
+
 ### Picture to share
 
 - **Made in the browser** (`ui/sharePicture.js` on a canvas, `lib/shareLayout.js`
@@ -947,7 +1011,9 @@ downloads as GPX and can be saved as a plan.
   planner's routes, which receives the stops but not whose they are, the
   OpenStreetMap Foundation again for the place search, which receives the search
   texts, the rough map area and the positions of stops, also without whose they
-  are, and GitHub, for Pages and for the daily deletion job, which reads the
+  are, Open-Meteo for the forecast and the Deutscher Wetterdienst for the rain map,
+  which the rider's own browser asks and which therefore see its IP address, and GitHub,
+  for Pages and for the daily deletion job, which reads the
   account ID
 - retention, including the sign-in account of somebody who found no place, Entra's
   30-day recycle bin, the 7-day database backups and the 14 to 28 days of deleted
@@ -1293,8 +1359,9 @@ its top first. In the frontend such mutants do count, and each runs every test, 
 a test calls the code inside its body, not while its file is read. Left out of the
 mutation run (`vitest.mutation.config.js`), with the unit job running them: tests that
 measure time (`*.performance.test.js`), those that read files the sandbox lacks or
-Stryker has rewritten, and `tripProperties.test.js`, whose random trips would kill a
-mutant by chance and take a third of the time. Break thresholds start one point below the measured score and
+Stryker has rewritten, and `tripProperties.test.js` and
+`weatherProperties.test.js`, whose random trips would kill a mutant by chance and take
+a third of the time. Other random tests try 40 inputs there, and 200 in the unit job. Break thresholds start one point below the measured score and
 only move up; known equivalent mutants are listed here when one blocks a
 raise. None survive: both packages measured 100 % (#602), after these
 equivalent mutants were designed out rather than tested around:

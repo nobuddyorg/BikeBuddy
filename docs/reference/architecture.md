@@ -3,6 +3,8 @@
 ```text
 Browser (GitHub Pages, https://nobuddy.org/BikeBuddy/)
   │  plain HTML/CSS/JS · Leaflet + MSAL (vendored)
+  ├─ Open-Meteo             public weather forecast, asked without a token
+  ├─ Deutscher Wetterdienst public pictures of the rain, asked without a token
   │  Authorization: Bearer <Entra access token>
   ▼
 Azure Functions (Node 24, Flex Consumption)   ── auth: Entra External ID (OIDC)
@@ -14,16 +16,17 @@ Azure Functions (Node 24, Flex Consumption)   ── auth: Entra External ID (OI
 
 ## Components
 
-| Component | Tech                                        | Notes                                                                                                                        |
-| --------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Frontend  | Static HTML/CSS/JS on GitHub Pages          | No bundler; Leaflet and MSAL vendored in `frontend/src/vendor/`.                                                             |
-| API       | Azure Functions, Node 24, Flex Consumption  | One folder per function in `functions/src/<Name>/`.                                                                          |
-| Database  | Cosmos DB Serverless                        | `users` and `deletions` partitioned by `/id`, `tours`, `tracks`, `plans`, `collections` and `collectionRoutes` by `/userId`. |
-| Files     | Azure Blob Storage (LRS)                    | Images resized (≤2000px) with `sharp`; served via short-lived SAS URLs.                                                      |
-| Auth      | Microsoft Entra External ID                 | OIDC; token validated in `authMiddleware.js`.                                                                                |
-| Routing   | FOSSGIS's public Valhalla server            | Third party; called only by `lib/valhalla.js`, for the route planner.                                                        |
-| Places    | OpenStreetMap Foundation's Nominatim server | Third party; called only by `lib/nominatim.js`, for the planner's place search.                                              |
-| Infra     | OpenTofu (`infrastructure/`)                | Remote azurerm state.                                                                                                        |
+| Component | Tech                                        | Notes                                                                                                                            |
+| --------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend  | Static HTML/CSS/JS on GitHub Pages          | No bundler; Leaflet and MSAL vendored in `frontend/src/vendor/`.                                                                 |
+| API       | Azure Functions, Node 24, Flex Consumption  | One folder per function in `functions/src/<Name>/`.                                                                              |
+| Database  | Cosmos DB Serverless                        | `users` and `deletions` partitioned by `/id`, `tours`, `tracks`, `plans`, `collections` and `collectionRoutes` by `/userId`.     |
+| Files     | Azure Blob Storage (LRS)                    | Images resized (≤2000px) with `sharp`; served via short-lived SAS URLs.                                                          |
+| Auth      | Microsoft Entra External ID                 | OIDC; token validated in `authMiddleware.js`.                                                                                    |
+| Routing   | FOSSGIS's public Valhalla server            | Third party; called only by `lib/valhalla.js`, for the route planner.                                                            |
+| Places    | OpenStreetMap Foundation's Nominatim server | Third party; called only by `lib/nominatim.js`, for the planner's place search.                                                  |
+| Weather   | Open-Meteo, Deutscher Wetterdienst          | Third parties; asked by the browser, never by the API: the forecast for an open trip within the next 16 days, pictures on a tap. |
+| Infra     | OpenTofu (`infrastructure/`)                | Remote azurerm state.                                                                                                            |
 
 ## Functions (API)
 
@@ -37,38 +40,39 @@ for a client that accepts brotli or gzip (#578). The admin's routes are newer
 and have no such alias (`versionedRoute`): the Functions host refuses a route
 of its own that starts with `admin`.
 
-| Route                                     | Function                                                                      |
-| ----------------------------------------- | ----------------------------------------------------------------------------- |
-| `GET /health`                             | Health — public liveness probe, no auth                                       |
-| `GET /me`                                 | GetMe — returns/creates the caller's user doc, with their space and `isAdmin` |
-| `PATCH /me`                               | UpdateProfile — the caller's display name                                     |
-| `GET /me/export`                          | ExportData — all of the caller's documents as JSON, with file links           |
-| `DELETE /account`                         | DeleteAccount — the caller's data, then queues the user                       |
-| `GET /tours`                              | GetTours — list (no `heatmapData`); pages with `?limit`                       |
-| `GET /tours/{tourId}`                     | GetTour — detail incl. `heatmapData` + image SAS URLs                         |
-| `GET /map`                                | GetMapData — all tours' points + geotagged photo pins; `?limit`               |
-| `POST /tours`                             | UploadTour — parse GPX, downsample, store                                     |
-| `PATCH /tours/{tourId}`                   | EditTour — name, description, date                                            |
-| `DELETE /tours/{tourId}`                  | DeleteTour — the document, then its GPX and photo blobs                       |
-| `POST /tours/{tourId}/images`             | UploadImage — resize, read EXIF, measure, store                               |
-| `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage                                                                   |
-| `POST /routes/plan`                       | PlanRoute — a motorbike route through 2–10 stops; stores nothing              |
-| `POST /routes/alternatives`               | FindAlternatives — up to three roads between two places; stores nothing       |
-| `GET /plans`                              | GetPlans — the caller's saved plans, last changed first (no stops or points)  |
-| `GET /plans/{planId}`                     | GetPlan — one plan with its stops, settings and route                         |
-| `POST /plans`                             | CreatePlan — save a plan                                                      |
-| `PUT /plans/{planId}`                     | UpdatePlan — replace a plan, unless it changed since it was opened            |
-| `DELETE /plans/{planId}`                  | DeletePlan                                                                    |
-| `GET /collections`                        | GetCollections — the caller's collections and trips, last changed first       |
-| `GET /collections/{collectionId}`         | GetCollection — one collection with its tours, or a trip with its routes      |
-| `POST /collections`                       | CreateCollection — store a new collection or trip                             |
-| `PUT /collections/{collectionId}`         | UpdateCollection — replace a collection, unless it changed meanwhile          |
-| `DELETE /collections/{collectionId}`      | DeleteCollection — the collection, none of its tours; a trip with its routes  |
-| `POST /collections/{collectionId}/routes` | CalculateDayRoute — the route of a trip's day, calculated and stored once     |
-| `POST /places/lookup`                     | LookUpPlaces — places for a search text, or the name of a position            |
-| `GET /admin/riders`                       | GetRiders — the limits, and each rider's name and used space; admin only      |
-| `PATCH /admin/limits`                     | UpdateLimits — number of riders, space, pause; admin only                     |
-| `PATCH /admin/riders/{riderId}`           | UpdateRider — more space for one rider, on or off; admin only                 |
+| Route                                       | Function                                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /health`                               | Health — public liveness probe, no auth                                          |
+| `GET /me`                                   | GetMe — returns/creates the caller's user doc, with their space and `isAdmin`    |
+| `PATCH /me`                                 | UpdateProfile — the caller's display name                                        |
+| `GET /me/export`                            | ExportData — all of the caller's documents as JSON, with file links              |
+| `DELETE /account`                           | DeleteAccount — the caller's data, then queues the user                          |
+| `GET /tours`                                | GetTours — list (no `heatmapData`); pages with `?limit`                          |
+| `GET /tours/{tourId}`                       | GetTour — detail incl. `heatmapData` + image SAS URLs                            |
+| `GET /map`                                  | GetMapData — all tours' points + geotagged photo pins; `?limit`                  |
+| `POST /tours`                               | UploadTour — parse GPX, downsample, store                                        |
+| `PATCH /tours/{tourId}`                     | EditTour — name, description, date                                               |
+| `DELETE /tours/{tourId}`                    | DeleteTour — the document, then its GPX and photo blobs                          |
+| `POST /tours/{tourId}/images`               | UploadImage — resize, read EXIF, measure, store                                  |
+| `DELETE /tours/{tourId}/images/{imageId}`   | DeleteImage                                                                      |
+| `POST /routes/plan`                         | PlanRoute — a motorbike route through 2–10 stops; stores nothing                 |
+| `POST /routes/alternatives`                 | FindAlternatives — up to three roads between two places; stores nothing          |
+| `GET /plans`                                | GetPlans — the caller's saved plans, last changed first (no stops or points)     |
+| `GET /plans/{planId}`                       | GetPlan — one plan with its stops, settings and route                            |
+| `POST /plans`                               | CreatePlan — save a plan                                                         |
+| `PUT /plans/{planId}`                       | UpdatePlan — replace a plan, unless it changed since it was opened               |
+| `DELETE /plans/{planId}`                    | DeletePlan                                                                       |
+| `GET /collections`                          | GetCollections — the caller's collections and trips, last changed first          |
+| `GET /collections/{collectionId}`           | GetCollection — one collection with its tours, or a trip with its routes         |
+| `POST /collections`                         | CreateCollection — store a new collection or trip                                |
+| `PUT /collections/{collectionId}`           | UpdateCollection — replace a collection, unless it changed meanwhile             |
+| `DELETE /collections/{collectionId}`        | DeleteCollection — the collection, none of its tours; a trip with its routes     |
+| `POST /collections/{collectionId}/routes`   | CalculateDayRoute — the route of a trip's day, calculated and stored once        |
+| `POST /collections/{collectionId}/closures` | CheckClosures — whether a road of a trip's day is closed when the rider is there |
+| `POST /places/lookup`                       | LookUpPlaces — places for a search text, or the name of a position               |
+| `GET /admin/riders`                         | GetRiders — the limits, and each rider's name and used space; admin only         |
+| `PATCH /admin/limits`                       | UpdateLimits — number of riders, space, pause; admin only                        |
+| `PATCH /admin/riders/{riderId}`             | UpdateRider — more space for one rider, on or off; admin only                    |
 
 Every route except `/health` authenticates through `authMiddleware`; the
 tour-scoped ones load the tour through `loadOwnedTour`, the plan-scoped ones the
@@ -76,9 +80,10 @@ plan through `loadOwnedPlan`, the collection-scoped ones the collection through
 `loadOwnedCollection`, in the caller's partition. The routes that create
 something or ask another service (`GET`/`PATCH /me`, `POST /tours`,
 `POST /plans`, `POST /collections`, `POST /collections/{collectionId}/routes`,
-`POST /routes/plan`, `POST /routes/alternatives`, `POST /places/lookup`) load the caller
-through `loadRider`, which lets riders in and new ones only while there is a
-place; the admin's load them through `loadAdmin`.
+`POST /collections/{collectionId}/closures`, `POST /routes/plan`,
+`POST /routes/alternatives`, `POST /places/lookup`) load the caller through
+`loadRider`, which lets riders in and new ones only while there is a place; the
+admin's load them through `loadAdmin`.
 
 - **Profile** (`GET /me`): the caller's `{ id, name, email, language?, createdAt }`
   with `isAdmin` and `space: { usedBytes, limitBytes }`.
@@ -204,6 +209,17 @@ place; the admin's load them through `loadAdmin`.
     collection, or a trip deleted meanwhile), `409 errors.collectionRouteLimit` (300
     routes, all in use) and `429 errors.collectionRateLimited`. See
     design-decisions.md, "Trips".
+  - `POST /collections/{collectionId}/closures` takes `{ dayId }`, and the date, the
+    hour and the route from the stored trip. It answers
+    `{ closed: true, at: { lat, lon }, detourKm?, detourSeconds? }`, without the last two
+    where no way round is left, else `{ closed: false }`, with `unchecked: true` where
+    there was nothing to compare: the route is not stored yet, is the rider's own line,
+    or is curvier than the quickest. That never means open. It stores nothing, asks the
+    routing server twice at most and shares the rider's allowance with the routes.
+    Errors: those of `POST /routes/plan`, and `400 errors.collectionInvalid`,
+    `400 errors.dayUndated`, `400 errors.dayIncomplete`, `404 errors.dayNotFound` and
+    `404 errors.collectionNotFound`. The app asks for the opened day only, once for each
+    route, date and hour, and only where the route has `hasTimeRestrictions`.
   - The rules for changing, importing and exporting a trip are pure modules in
     `frontend/src/lib/` (`trip*.js`, `day*.js`, `booking*.js`, `itinerary*.js`,
     `calendarFile.js`); the screens are `frontend/src/ui/trip*.js`, `stay*.js` and

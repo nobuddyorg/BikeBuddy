@@ -1,7 +1,6 @@
 // A trip on paper: only what one needs on the road, day by day.
-import { formatDistance, formatDuration } from '../lib/format.js';
+import { formatClock, formatDay, formatDistance, formatDuration } from '../lib/format.js';
 import { roadBook } from '../lib/roadBook.js';
-import { formatClock, formatDay } from '../lib/tripWords.js';
 import * as i18n from './i18n.js';
 import * as dom from './newTripDom.js';
 

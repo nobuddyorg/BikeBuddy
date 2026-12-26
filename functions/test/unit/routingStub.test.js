@@ -4,6 +4,7 @@
 
 const { planRoute } = require('../../src/lib/planRoute');
 const { planDay } = require('../../src/lib/planDay');
+const { checkClosures } = require('../../src/lib/closures');
 const {
   NoRouteError,
   RoutingUnavailableError,
@@ -14,6 +15,9 @@ const {
   PLANNABLE_STOPS,
   UNREACHABLE_STOPS,
   OUTAGE_STOPS,
+  PASS_DETOUR_KM,
+  OVER_THE_PASS,
+  UP_THE_PASS,
   startRoutingStub,
 } = require('../integration/routingStub');
 const { heightAt, kmAt, stopAt } = require('../fixtures/stretches');
@@ -165,5 +169,39 @@ describe('a day of a trip against the local routing server', () => {
     expect(new Set(longitudes.slice(0, turn + 1))).toEqual(new Set([0]));
     expect(longitudes.slice(turn + 1, -1).every((longitude) => longitude === 0.01)).toBe(true);
     expect(day.checkpoints.map(({ km }) => km)).toEqual([0, 11, 22]);
+  });
+});
+
+describe('a pass that is closed in winter against the local routing server', () => {
+  const [JANUARY, JULY] = ['2027-01-15T09:00', '2027-07-15T09:00'];
+
+  async function checked(places, departAt) {
+    const client = createValhallaClient({ url: stub.url, wait: async () => {} });
+    const wish = {
+      ...{ places, motorwayKm: 0, motorwayAt: 'start', curvy: false, transfer: false, avoid: [] },
+    };
+    const { points, hasTimeRestrictions } = await planDay(wish, client);
+    expect(hasTimeRestrictions).toBe(true);
+    return checkClosures({ wish, points, departAt }, client);
+  }
+
+  test('has a way round it that is longer', async () => {
+    const { at, ...answer } = await checked(OVER_THE_PASS, JANUARY);
+
+    expect(answer).toEqual({ closed: true, detourKm: PASS_DETOUR_KM, detourSeconds: 0 });
+    expect(kmAt(at.lat)).toBeGreaterThan(5690);
+    expect(kmAt(at.lat)).toBeLessThan(5720);
+  });
+
+  test('has none to a hotel upon it', async () => {
+    expect(await checked(UP_THE_PASS, JANUARY)).toEqual({
+      closed: true,
+      at: { lat: expect.any(Number), lon: 0 },
+    });
+  });
+
+  test('is not known to be closed in summer', async () => {
+    expect(await checked(OVER_THE_PASS, JULY)).toEqual({ closed: false });
+    expect(await checked(UP_THE_PASS, JULY)).toEqual({ closed: false });
   });
 });

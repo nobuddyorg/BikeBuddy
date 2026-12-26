@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { formatDuration } from '../src/lib/format.js';
 import { tripHints } from '../src/lib/tripHints.js';
-import { formatClock, formatDay } from '../src/lib/tripWords.js';
 import { IDS, smallTrip } from './smallTrip.js';
 import { wordsIn } from './tripWords.setup.js';
 
@@ -16,19 +15,6 @@ const plain = (text) => text.replace(/[\u00a0\u202f]/g, ' ');
 
 /** As this Node writes it: "min" or "mins". */
 const lasting = (seconds) => plain(formatDuration(seconds, 'en-GB'));
-
-describe('times and days', () => {
-  it('are written as on the spot, also after midnight', () => {
-    expect([545, 0, 1439, 1440, 1505].map(formatClock)).toEqual([
-      '09:05',
-      '00:00',
-      '23:59',
-      '00:00',
-      '01:05',
-    ]);
-    expect(formatDay('2027-06-04', 'en-GB')).toBe('Fri 4 Jun');
-  });
-});
 
 describe('a refusal', () => {
   it('still is a sentence for a reason nobody has written one for', () => {
@@ -168,6 +154,64 @@ describe('a hint', () => {
     const known = { trip: smallTrip(), loads: new Map(), fits: [] };
 
     expect(words.hint(hint, known).text).toBe('The hotel is still to be cancelled.');
+  });
+
+  /** Each with what its rule finds. */
+  const FOUND = [
+    [{ kind: 'storm', values: { gusts: 74.6 } }, 'Day 3: storm gusts of up to 75 km/h.'],
+    [
+      { kind: 'thunderstorm', values: { minute: 960 } },
+      'Day 3: thunderstorms possible around 16:00.',
+    ],
+    [{ kind: 'ice', values: { minute: 540 } }, 'Day 3: snow or ice possible around 09:00.'],
+    [
+      { kind: 'slippery', values: { temperature: 2 } },
+      'Day 3: about 2°C at the highest point, may be slippery.',
+    ],
+    [
+      { kind: 'noWayRound' },
+      'Day 3: according to OpenStreetMap, a road is closed at this time. No way round it was found.',
+    ],
+  ];
+
+  it.each(FOUND)('about danger shows the day: %o', (hint, text) => {
+    const known = { trip: smallTrip(), loads: new Map(), fits: [] };
+    const said = words.hint({ dayId: RIDE_HOME, dialog: 'showDay', ...hint }, known);
+
+    expect([plain(said.text), said.action]).toEqual([text, 'Show day 3']);
+  });
+
+  it('about rain and closed roads names the change that helps', () => {
+    const change = (changes) => ({ kind: 'changeDay', dayId: RIDE_OUT, changes, unset: [] });
+    const known = { trip: smallTrip(), loads: new Map(), fits: [] };
+    const said = (hint) => {
+      const { text, action } = words.hint(hint, known);
+      return [plain(text), action];
+    };
+
+    expect(
+      said({
+        ...{ kind: 'rain', dayId: RIDE_OUT, operation: change({ departMinute: 780 }) },
+        values: { spells: [{ fromMinute: 670, toMinute: 720 }] },
+      }),
+    ).toEqual(['Day 1: rain on your way 11:10 to 12:00.', 'Leave at 13:00']);
+    expect(
+      said({
+        ...{ kind: 'closedRoad', dayId: RIDE_OUT, values: { distanceKm: 38 } },
+        operation: change({ avoid: [{ lat: 48, lon: 7 }] }),
+      }),
+    ).toEqual([
+      'Day 1: according to OpenStreetMap, a road is closed at this time. Detour: 38 km.',
+      'Go round it',
+    ]);
+    const operation = { kind: 'setStartDate', date: '2027-06-05' };
+    expect(said({ kind: 'dryStart', operation, values: { date: '2027-06-05', count: 2 } })).toEqual(
+      ['If you start on Sat 5 Jun, 2 more days look dry.', 'Start on Sat 5 Jun'],
+    );
+    expect(said({ kind: 'dryOrder', dayId: RIDE_OUT, operation: { kind: 'orderDays' } })).toEqual([
+      'Hotel Sonne: in another order, the days there look drier.',
+      'Change the order',
+    ]);
   });
 });
 

@@ -1,12 +1,11 @@
 // An open trip on the map: a line for each day that is ridden, what lies along it, and what a tap means.
 import { lineOfRoute, placeOnLine, straightLine } from '../lib/dayLine.js';
 import { leastDetourIndex } from '../lib/detour.js';
-import { formatDistance } from '../lib/format.js';
+import { formatDay, formatDistance } from '../lib/format.js';
 import { changeStop } from '../lib/tripChanges.js';
 import { dayColours, dayDates, dayNumbers, readDays } from '../lib/tripDays.js';
 import { dayFigures } from '../lib/tripFigures.js';
 import { dayNames } from '../lib/tripNames.js';
-import { formatDay } from '../lib/tripWords.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
 import { hideElement, mapEmptyOverlay } from './dom.js';

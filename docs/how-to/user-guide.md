@@ -80,6 +80,11 @@ its day, and once more for what you can do at that place: stop or sleep there, s
 take another road or lead around a closed one. While a day is open, a tap beside the lines
 adds a stop to it, and you can drag its stops and hotels.
 
+If a day leads over a road that is not always open, such as a mountain pass, open the day:
+BikeBuddy checks whether OpenStreetMap has it as closed at that time. If so, it tells you
+how much longer the way round is, and **Go round it** takes that way. If it says nothing,
+the road can still be closed, so ask locally before you leave.
+
 ## Plan a motorbike route
 
 1. Click **Plan a route** in the sidebar.
@@ -228,6 +233,43 @@ for every day that has nothing of its own.
 Every change can be taken back with the arrow at the top, or **Ctrl+Z**, one after
 the other. Once a change from another device has come in, only what you do after it
 can be. Trips save by themselves, as [collections](#collections) do.
+
+## See the weather of a trip
+
+A trip with a date shows the weather of its days from 15 days before: on each day, one
+symbol and the temperature. **Tap the day** to see the weather at each place at the
+time you are there, whether rain falls on your way, and what to look out for: storm,
+thunderstorms, ice, frost, fog or heat.
+
+- **Leave at 13:00: looks dry** appears where another start spares you at least half an
+  hour of rain, and you still arrive by daylight and before the check-in ends. It is not
+  offered where it comes with more warnings of storm, thunderstorms, ice or frost than the planned one.
+- **On the day itself** only the weather still ahead of you counts.
+- **Start on …** under **Worth a look** moves the whole trip to drier days, as long as no
+  hotel is booked.
+- **Change the order** puts loops and rest days at one hotel in a drier order.
+- All of them are changes like any other: **Undo** takes them back.
+- **Trend** marks days more than a week ahead. For days further away, the opened day says
+  from when on there will be a forecast.
+
+The forecast is a forecast: it looks dry, but it may still rain. **As of** says when your
+browser asked for it; it asks again after two hours.
+
+## See the rain on your way
+
+Tap a day of a trip, then **Rain map**, the cloud on the map: it shows the rain of that day and where
+you are at each hour. **Play** goes through the day, the slider goes to one time, and below
+it stands whether you ride in the rain. The picture is a forecast, so look again
+the evening before.
+
+- There is a rain map up to about a week ahead. The nearer the day, the finer it is: first
+  one picture for three hours, then one for each hour, and the radar for the next hour and three quarters.
+- **Grey** means that nothing is known there. The radar covers Germany and what is
+  around it.
+- What the pictures show counts for the opened day too: if only they have rain, the day
+  says so. **The two forecasts do not agree** means that rain is forecast where the
+  pictures have none.
+- Another day, the cross or **Esc** ends it.
 
 ## Read a tour's stats
 

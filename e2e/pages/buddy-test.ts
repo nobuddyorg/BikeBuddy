@@ -12,7 +12,10 @@ import { initCollectionDialogs } from './collection-dialogs';
 import { initTripList } from './trip-list';
 import { initTripPanel } from './trip-panel';
 import { initTripDay, initTripNight } from './trip-day';
+import { initTripWeather } from './trip-weather';
 import { initTripMap } from './trip-map';
+import { initClosedRoad } from './closed-road';
+import { initRainMap } from './rain-map';
 import { initMoveNight } from './move-night';
 import { initStayDialog } from './stay-dialog';
 import { initTripImport } from './trip-import';
@@ -37,6 +40,9 @@ const BLANK_TILE = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
   'base64',
 );
+
+/** The free services a rider's own browser asks; a test that reached one would use up their patience. */
+const REAL_SERVICES = /^https:\/\/(api\.open-meteo\.com|maps\.dwd\.de)\//;
 
 // Lazy getters: only the page objects a test actually touches get constructed.
 function createPageTree(page: Page) {
@@ -77,8 +83,17 @@ function createPageTree(page: Page) {
     },
     tripDay: (number: number) => initTripDay(page, number),
     tripNight: (number: number) => initTripNight(page, number),
+    get tripWeather() {
+      return initTripWeather(page);
+    },
     get tripMap() {
       return initTripMap(page);
+    },
+    get closedRoad() {
+      return initClosedRoad(page);
+    },
+    get rainMap() {
+      return initRainMap(page);
     },
     get moveNight() {
       return initMoveNight(page);
@@ -148,6 +163,7 @@ interface BuddyFixtures {
   allowedConsoleErrors: { matching: RegExp[] };
   jsCoverage: void;
   offlineBasemap: void;
+  noRealWeather: void;
   failOnPageErrors: void;
 }
 
@@ -176,6 +192,19 @@ export const buddyTest = test.extend<BuddyFixtures>({
           route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }),
         );
       await use();
+    },
+    { auto: true },
+  ],
+  // What a test does not mock itself (fixtures/weather-test.ts) is stopped here, and the test fails.
+  noRealWeather: [
+    async ({ page }, use) => {
+      const reached: string[] = [];
+      await page.context().route(REAL_SERVICES, (route) => {
+        reached.push(route.request().url());
+        return route.abort();
+      });
+      await use();
+      expect(reached, 'requests to a real service').toEqual([]);
     },
     { auto: true },
   ],

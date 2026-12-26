@@ -2,10 +2,10 @@ import { dayColours, dayDates, dayNumbers, readDays } from '../lib/tripDays.js';
 import { daySchedules, hotelArrivals, stayFits, tripLoads } from '../lib/dayTimes.js';
 import { dayFigures } from '../lib/tripFigures.js';
 import { dayNames } from '../lib/tripNames.js';
+import { utcOffsetOn } from './localToday.js';
+import { rainSeen } from './rainMapEntry.js';
 import { routes, trip } from './tripStore.js';
-
-/** The rider's clock, which is that of the trip nearly everywhere in Europe. @param {string} date */
-const utcOffsetOn = (date) => -new Date(`${date}T12:00`).getTimezoneOffset();
+import { weather } from './tripWeather.js';
 
 /** @typedef {ReturnType<typeof readTrip>} Known */
 
@@ -26,5 +26,7 @@ export function readTrip() {
     arrivals: hotelArrivals(open, schedules),
     loads: tripLoads(open, { routes: known, schedules, utcOffsetOn }),
     fits: stayFits(open),
+    weather: weather(),
+    rainSeen: rainSeen(),
   };
 }

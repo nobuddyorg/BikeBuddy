@@ -158,7 +158,16 @@ OpenStreetMap Foundation's public Nominatim server, both free under a fair-use
 policy the API paces itself for (design decisions, "Route planner"). Nothing
 switches to a paid service if either is down. A new trip of 12 riding days asks for
 12 routes, a hotel moved for the day before and after it, and renaming, new dates,
-undo and a copy of the trip for none.
+undo and a copy of the trip for none. Looking for closed roads takes two more routes for
+an opened day that leads over a road with opening times, once for each date and hour.
+
+### Weather — €0
+
+The rider's browser asks Open-Meteo and the Deutscher Wetterdienst itself, so the weather
+causes no execution, storage or traffic in Azure. Both are free, Open-Meteo for
+non-commercial use only. Opening a trip of 12 days takes one request with 36 places, which
+Open-Meteo counts as 36 of the 10,000 a day it allows each address, and the
+rain map of a day 24 pictures, however often it is played.
 
 ### Bandwidth (egress) — €0
 

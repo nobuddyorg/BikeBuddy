@@ -4,6 +4,9 @@ import { formatElevation } from '../lib/format.js';
 import { inheritedSettings } from '../lib/tripDays.js';
 import { endPlace } from '../lib/tripNames.js';
 import * as i18n from './i18n.js';
+import { closureNotes } from './tripClosures.js';
+import { dayAdvice } from './tripDayAdvice.js';
+import { weatherAt, weatherNotes } from './tripDayWeather.js';
 import { createGroup, createParagraph, createTextAction } from './tripElements.js';
 import { roadSettings } from './tripRoads.js';
 import { departRow, placeName, placeRow, stopList } from './tripStopRow.js';
@@ -33,13 +36,21 @@ function placesOf(reading, { known, selection }) {
   const { departMinute } = { ...inheritedSettings(trip, dayId), ...day };
   const { arrivals = [] } = schedules.get(dayId) ?? {};
   const end = endPlace(trip, day.end);
+  const skyAt = (place, minute) => weatherAt({ dayId, place, minute }, known);
   return [
     departRow({ dayId, departMinute }),
     ...(reading.from.unknown
       ? []
-      : [placeRow({ key: 'start', name: startName(reading, known), minute: departMinute })]),
+      : [
+          placeRow({
+            key: 'start',
+            name: startName(reading, known),
+            minute: departMinute,
+            sky: skyAt(reading.from, departMinute),
+          }),
+        ]),
     ...(day.stops.length > 0
-      ? [stopList({ day, arrivals, selectedStopId: selection.stopId })]
+      ? [stopList({ day, arrivals, skyAt, selectedStopId: selection.stopId })]
       : []),
     ...(end
       ? [
@@ -47,6 +58,7 @@ function placesOf(reading, { known, selection }) {
             key: 'end',
             name: placeName(end),
             minute: arrivals.at(-1),
+            sky: skyAt(end, arrivals.at(-1)),
             // A hotel has a row of its own for that.
             movedDayId: day.end.kind === 'stay' ? '' : dayId,
           }),
@@ -116,7 +128,10 @@ export function dayDetails(reading, drawn) {
   return [
     ...(day.note.trim() ? [noteOf(day)] : []),
     ...placesOf(reading, drawn),
+    ...weatherNotes(reading, known),
+    ...dayAdvice(reading, known),
     ...routeNotes(reading, known),
+    ...closureNotes(reading, known),
     ...(day.lineId ? [exactLine(day.id)] : [addStop(day.id)]),
     ...(day.planB ? [planB(day.id)] : []),
     ...(day.lineId || kind === 'rest' ? [] : [roadSettings(day, known)]),

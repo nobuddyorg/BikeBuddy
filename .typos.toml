@@ -14,5 +14,6 @@ extend-glob = [
   "itineraryLine.js",
   "itineraryText.test.js",
   "itineraryWords.js",
+  "weatherWords.test.js",
 ]
 check-file = false

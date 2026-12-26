@@ -41,3 +41,16 @@ export async function requestRoads(wanted) {
     await new Promise((resolve) => setTimeout(resolve, NEXT_TRY_MS));
   }
 }
+
+/**
+ * Whether a road of a day of the trip is closed when the rider is there, by the trip as it is stored.
+ *
+ * @param {string} tripId @param {{ dayId: string }} day
+ * @returns {Promise<{ answer?: import('../lib/closedRoads.js').Closure, status?: number, problem?: string }>}
+ */
+export const requestClosures = (tripId, { dayId }) =>
+  send(`/api/v1/collections/${tripId}/closures`, {
+    method: 'POST',
+    body: { dayId },
+    signal: AbortSignal.timeout(ROUTE_LIMIT_MS),
+  });

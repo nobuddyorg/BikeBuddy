@@ -15,7 +15,7 @@ const PUBLIC_ENDPOINTS = [{ method: 'GET', route: 'health' }];
  * plan, collection and trip; `planVersion` and `collectionRevision` let nothing but the caller refuse the
  * change; the admin routes, at `riderId` and the limits of `limitsRevision`.
  * Each write would change the target visibly if it got through, but for the
- * `routes/` ones and `places/lookup`, which store nothing, and `admin/limits`, which all specs share.
+ * `routes/` ones, `closures` and `places/lookup`, which store nothing, and `admin/limits`, which all specs share.
  */
 const AUTHENTICATED_ENDPOINTS = [
   { method: 'GET', route: 'tours', send: (api) => api.request('/tours') },
@@ -151,6 +151,15 @@ const AUTHENTICATED_ENDPOINTS = [
       api.sendJson(`/collections/${tripId}/routes`, {
         method: 'POST',
         body: { dayId: SAMPLE_TRIP.days[1].id },
+      }),
+  },
+  {
+    method: 'POST',
+    route: 'collections/{collectionId}/closures',
+    send: (api, { tripId }) =>
+      api.sendJson(`/collections/${tripId}/closures`, {
+        method: 'POST',
+        body: { dayId: SAMPLE_TRIP.days[0].id },
       }),
   },
   {

@@ -1,0 +1,156 @@
+/* Weather, advice and closed roads in the panel of an open trip. Each package keeps to its own part. */
+
+/* Weather: once for all days. */
+.trip-weather {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 16px 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.trip-weather-text:empty {
+  display: none;
+}
+
+.trip-weather-credit {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+}
+
+@media (pointer: coarse) {
+  .trip-weather-credit {
+    min-height: 44px;
+  }
+}
+
+/* Weather: on the cards and beside the times. */
+.trip-sky {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trip-sky svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.trip-day-weather {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-right: 6px;
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* The name of the day needs the width. */
+@media (max-width: 360px) {
+  .trip-day-weather,
+  .trip-day-weather .trip-sky {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+}
+
+.trip-day-weather svg {
+  width: 22px;
+  height: 22px;
+}
+
+.trip-day-trend {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+/* A day of rest has no menu behind it. */
+.trip-day-rest > .trip-row > .trip-row-main:only-child .trip-day-weather {
+  margin-right: 52px;
+}
+
+.trip-stop-time .trip-sky {
+  display: flex;
+}
+
+/* So that the names of the places stand below each other. */
+.trip-day:has(.trip-stop-time > .trip-sky) .trip-stop-time {
+  min-width: 60px;
+}
+
+.trip-place:has(.trip-sky) {
+  padding-block: 4px;
+}
+
+:is(.trip-place, .trip-stops) + .trip-warning {
+  padding-top: 6px;
+}
+
+.trip-weather-note {
+  padding: 6px 12px 0 var(--trip-grip);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Advice: rain on the way, and when to leave instead. */
+.trip-advice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 0 var(--trip-grip);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.trip-advice-text {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 8px;
+}
+
+.trip-advice svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.trip-warning + .trip-advice {
+  padding-top: 0;
+}
+
+.trip-advice .trip-btn {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Closed roads. */
+.trip-closed-road {
+  padding-top: 10px;
+}
+
+.trip-closed-road .trip-day-notes {
+  padding-top: 0;
+}
+
+.trip-closed-road .trip-btn {
+  margin: 0 12px 4px var(--trip-grip);
+}
+
+/* Rain map: its button in the toolbar of the map. */
+@media (pointer: coarse) {
+  #btn-rain-map {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

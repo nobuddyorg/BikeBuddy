@@ -108,26 +108,40 @@ function samplesAlong(points) {
   });
 }
 
-/**
- * How much of a line runs along another one, in either direction: from 0 to 1.
- *
- * @param {Point[]} points @param {Point[]} other
- */
-function sharedPart(points, other) {
+/** @param {Point[]} line @returns {(sample: Point) => boolean} whether a place is on that line, or beside it */
+function placesAlong(line) {
   const covered = new Set(
-    samplesAlong(other).flatMap((sample) => {
+    samplesAlong(line).flatMap((sample) => {
       const { row, column } = cellOf(sample);
       return withNeighbours(row).flatMap((nearRow) =>
         withNeighbours(column).map((nearColumn) => `${nearRow}/${nearColumn}`),
       );
     }),
   );
-  const samples = samplesAlong(points);
-  const shared = samples.filter((sample) => {
+  return (sample) => {
     const { row, column } = cellOf(sample);
     return covered.has(`${row}/${column}`);
-  });
-  return samples.length === 0 ? 0 : shared.length / samples.length;
+  };
 }
 
-module.exports = { decodePolyline, hopBetween, curviness, sharedPart };
+/**
+ * How much of a line runs along another one, in either direction: from 0 to 1.
+ *
+ * @param {Point[]} points @param {Point[]} other
+ */
+function sharedPart(points, other) {
+  const samples = samplesAlong(points);
+  return samples.length === 0 ? 0 : samples.filter(placesAlong(other)).length / samples.length;
+}
+
+/**
+ * The places of a line, evenly dense, where another one goes elsewhere.
+ *
+ * @param {Point[]} points @param {Point[]} other
+ */
+function placesApart(points, other) {
+  const isAlong = placesAlong(other);
+  return samplesAlong(points).filter((sample) => !isAlong(sample));
+}
+
+module.exports = { decodePolyline, hopBetween, curviness, sharedPart, placesApart };

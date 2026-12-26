@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { halfwayOf, stopIndexFor, stopsAlong } from '../src/lib/dayPlaces.js';
+import { bestLineOf, halfwayOf, stopIndexFor, stopsAlong } from '../src/lib/dayPlaces.js';
 import { countingIds } from './smallTrip.js';
 import { DAY_ROUTE, STOP_IDS, TRIP_BODY } from './trips.js';
 
@@ -80,4 +80,25 @@ it('an exact line becomes stops along it, without its ends', () => {
   expect(stops.map(({ lon }) => lon)).not.toContain(7);
   expect(stops.map(({ lon }) => lon)).not.toContain(points.at(-1)[1]);
   expect(stopsAlong(points.slice(0, 2), countingIds())).toEqual([]);
+});
+
+describe('the line of a route', () => {
+  const outline = [
+    [48, 7],
+    [48.5, 7],
+    [49, 7],
+  ];
+  const route = { outline, distanceKm: 120, durationSeconds: 7200 };
+
+  it('is its outline from end to end until its points are there', () => {
+    expect(bestLineOf(route)).toEqual({
+      points: outline,
+      checkpoints: [
+        { pointIndex: 0, km: 0, seconds: 0 },
+        { pointIndex: 2, km: 120, seconds: 7200 },
+      ],
+    });
+    const opened = { ...route, points: outline, checkpoints: [] };
+    expect(bestLineOf(opened)).toBe(opened);
+  });
 });

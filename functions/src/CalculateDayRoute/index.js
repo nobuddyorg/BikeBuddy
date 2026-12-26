@@ -4,13 +4,12 @@ const { z } = require('zod');
 const { apiRoute } = require('../lib/functionsApp');
 const authMiddleware = require('../middleware/authMiddleware');
 const db = require('../lib/db');
-const { loadRider } = require('../lib/admittedRider');
 const { toFullRoute, dayRouteIn } = require('../lib/dayRoute');
 const { tripRouteStore } = require('../lib/dayRouteStore');
 const { ERROR_KEYS, error } = require('../lib/http');
 const { readJsonBody } = require('../lib/jsonBody');
 const { lineDay } = require('../lib/lineDay');
-const { loadOwnedCollection } = require('../lib/ownedCollection');
+const { loadOwnedTrip } = require('../lib/ownedTrip');
 const { planDay } = require('../lib/planDay');
 const { MAX_ROUTE_POINTS } = require('../lib/plannedRouteResponse');
 const { refuseOverRate } = require('../lib/rateLimit');
@@ -37,19 +36,6 @@ const lineSchema = z
 const wantedRouteSchema = z.union([z.strictObject({ dayId: z.uuid() }), lineSchema]);
 
 const collectionNotFound = () => error(404, ERROR_KEYS.collectionNotFound);
-
-/** The trip a rider named, by the way every request of theirs goes; `userId` is the token's. */
-async function loadOwnTrip(request, { collectionsContainer, ...riderStores }) {
-  const rider = await loadRider(request, riderStores);
-  if (rider.response) return rider;
-  // Not authenticated twice, which would count as two requests.
-  const authenticate = async () => rider.user;
-  const guard = await loadOwnedCollection(request, { authenticate, collectionsContainer });
-  if (guard.response) return guard;
-  const { user, collection } = guard;
-  if (collection.kind !== 'trip') return { response: collectionNotFound() };
-  return { userId: user.userId, trip: collection };
-}
 
 /** Which route is asked for, and what it is made from: neither for a line that was not sent. */
 function wantedRoute(trip, wanted) {
@@ -117,7 +103,7 @@ async function calculateDayRoute(
     warn = console.warn,
   } = {},
 ) {
-  const { response, userId, trip } = await loadOwnTrip(request, {
+  const { response, userId, trip } = await loadOwnedTrip(request, {
     authenticate,
     deletionsContainer,
     usersContainer,

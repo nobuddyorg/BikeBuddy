@@ -19,4 +19,16 @@ export const takesEveryTap = (locator: Locator) =>
     );
   });
 
+/** How many pixels above each other a tap reaches the element, through the middle of its face. */
+export const tapHeightOf = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    const [middleX, middleY] = [(left + right) / 2, (top + bottom) / 2];
+    const isHit = (y: number) => element.contains(document.elementFromPoint(middleX, y));
+    let [first, last] = [middleY, middleY];
+    while (isHit(first - 1)) first -= 1;
+    while (isHit(last + 1)) last += 1;
+    return last - first + 1;
+  });
+
 export type Box = Awaited<ReturnType<typeof boxOf>>;

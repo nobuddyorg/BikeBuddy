@@ -86,7 +86,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 1002;
+  z-index: 1003;
   display: flex;
   flex-direction: column;
   width: 280px;

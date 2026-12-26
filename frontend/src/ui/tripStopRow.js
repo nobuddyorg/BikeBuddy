@@ -1,6 +1,6 @@
 // The places of an opened day, one below the other with the time the rider is there.
 import { formatCoordinates } from '../lib/planner.js';
-import { formatClock } from '../lib/tripWords.js';
+import { formatClock } from '../lib/format.js';
 import * as i18n from './i18n.js';
 import { createTextSpan } from './dom.js';
 import * as dom from './tripDom.js';
@@ -14,6 +14,7 @@ import {
   minutesLabel,
 } from './tripElements.js';
 import { showItems } from './keyedList.js';
+import { createWeather } from './tripDayWeather.js';
 
 const t = i18n.t;
 
@@ -23,7 +24,13 @@ export const placeName = (place) => place.name || formatCoordinates(place, i18n.
 /** '' where the route is not known yet. @param {number | undefined} minute */
 const clockText = (minute) => (minute === undefined ? '' : formatClock(minute));
 
-const createTime = (minute) => createTextSpan('trip-stop-time', clockText(minute));
+/** When the rider is there, and below it the weather then, where it is known. */
+function createTime({ minute, sky }) {
+  const time = createTextSpan('trip-stop-time', clockText(minute));
+  time.dataset.testid = 'trip-stop-time';
+  if (sky) time.append(' ', createWeather(sky));
+  return time;
+}
 
 function createPlaceText({ name, meta }) {
   const text = document.createElement('span');
@@ -38,7 +45,7 @@ function visitText({ through, visitMinutes }) {
   return visitMinutes ? minutesLabel(visitMinutes) : '';
 }
 
-function createStopRow({ dayId, stop, minute, bindDrag }) {
+function createStopRow({ dayId, stop, minute, sky, bindDrag }) {
   const stopId = stop.id;
   const ids = { dayId, stopId };
   const name = placeName(stop);
@@ -47,7 +54,12 @@ function createStopRow({ dayId, stop, minute, bindDrag }) {
   row.dataset.testid = 'trip-stop';
   const button = createActionButton({ action: 'select-stop', ids, className: 'trip-row-main' });
   const grip = createGrip();
-  button.append(grip, createTime(minute), ' ', createPlaceText({ name, meta: visitText(stop) }));
+  button.append(
+    grip,
+    createTime({ minute, sky }),
+    ' ',
+    createPlaceText({ name, meta: visitText(stop) }),
+  );
   bindDrag({ row, button, grip, stopId });
   const label = t('trip.stopMenuAria', { name });
   row.append(button, createMenuAction({ action: 'stop-menu', ids, label, menu: dom.tripStopMenu }));
@@ -57,8 +69,8 @@ function createStopRow({ dayId, stop, minute, bindDrag }) {
 /** What a list of stops was made with, for the rows it gets later. @type {WeakMap<Element, ReturnType<typeof createStopDrag>>} */
 const drags = new WeakMap();
 
-/** The stops between the two ends, to be put in another order by dragging. */
-export const stopList = ({ day, arrivals, selectedStopId }) => ({
+/** The stops between the two ends, to be put in another order by dragging; `skyAt` answers the weather there. */
+export const stopList = ({ day, arrivals, skyAt, selectedStopId }) => ({
   key: 'stops',
   create() {
     const list = document.createElement('ol');
@@ -71,10 +83,11 @@ export const stopList = ({ day, arrivals, selectedStopId }) => ({
     const bindDrag = drags.get(list);
     const items = day.stops.map((stop, index) => {
       const minute = arrivals[index + 1];
+      const sky = skyAt(stop, minute);
       return {
         key: stop.id,
-        look: [stop, minute],
-        create: () => createStopRow({ dayId: day.id, stop, minute, bindDrag }),
+        look: [stop, minute, sky],
+        create: () => createStopRow({ dayId: day.id, stop, minute, sky, bindDrag }),
         update(row) {
           const isSelected = stop.id === selectedStopId;
           row.classList.toggle('selected', isSelected);
@@ -112,12 +125,12 @@ export const departRow = ({ dayId, departMinute }) => ({
 });
 
 /** Where the day begins or ends. `movedDayId` for an end that is moved from here. */
-export const placeRow = ({ key, name, minute, movedDayId = '' }) => ({
+export const placeRow = ({ key, name, minute, sky, movedDayId = '' }) => ({
   key,
-  look: [name, minute, movedDayId],
+  look: [name, minute, sky, movedDayId],
   create() {
     const row = createGroup({ className: 'trip-place' }, [
-      createTime(minute),
+      createTime({ minute, sky }),
       createTextSpan('trip-stop-name', name),
     ]);
     if (movedDayId) {

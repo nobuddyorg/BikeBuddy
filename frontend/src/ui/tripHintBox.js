@@ -7,7 +7,10 @@ import { createIcon, createTextSpan, setVisible } from './dom.js';
 import * as dom from './tripDom.js';
 import { showItems } from './keyedList.js';
 import { localToday } from './localToday.js';
+import { closureHints } from './tripClosures.js';
+import { adviceHints } from './tripDayAdvice.js';
 import { openMoveNight } from './tripScreens.js';
+import { selectInTrip } from './tripSelection.js';
 import { tripWords } from './tripSentences.js';
 import { trip } from './tripStore.js';
 import { applyChange } from './tripTalk.js';
@@ -23,17 +26,26 @@ let showsAll = false;
 /** @type {Record<string, (operation: any) => string>} */
 const DID = {
   setStartDate: () => t('trip.did.date'),
+  orderDays: () => t('trip.did.order'),
   removeDays: () => t('trip.did.restDays'),
-  changeDay: ({ dayId }) => t('trip.did.daySettings', { number: dayNumbers(trip()).get(dayId) }),
+  changeDay: ({ dayId, changes }) =>
+    changes.avoid
+      ? t('trip.did.closures')
+      : t('trip.did.daySettings', { number: dayNumbers(trip()).get(dayId) }),
   changeStay: ({ stayId }) =>
     t('trip.did.stay', {
       place: endPlace(trip(), { kind: 'stay', stayId }).name || t('stay.unnamed'),
     }),
 };
 
-function settle({ dayId, operation }) {
+const DIALOGS = {
+  moveNight: openMoveNight,
+  showDay: selectInTrip,
+};
+
+function settle({ dayId, operation, dialog }) {
   if (operation) applyChange(operation, { label: DID[operation.kind](operation) });
-  else openMoveNight({ dayId });
+  else DIALOGS[dialog]({ dayId });
 }
 
 function createHint({ hint, text, action }) {
@@ -56,6 +68,7 @@ export function renderHints(known) {
     ...{ trip: known.trip, loads, fits },
     today: localToday(),
     features: FEATURES,
+    found: [...closureHints(known), ...adviceHints(known)],
   });
   const shown = showsAll ? hints : hints.slice(0, FIRST_HINTS);
   const hadFocus = dom.tripHints.contains(document.activeElement);

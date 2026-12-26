@@ -13,6 +13,22 @@ import { MAX_DAY_STOPS } from './tripLimits.js';
 const SECONDS_PER_MINUTE = 60;
 
 /**
+ * The outline of a route as a line of its own: a little less exact than its points, but always there.
+ *
+ * @param {any} route @returns {{ points: [number, number][], checkpoints: import('./daySchedule.js').Checkpoint[] }}
+ */
+export const outlineOf = ({ outline, distanceKm: km, durationSeconds: seconds }) => ({
+  points: outline,
+  checkpoints: [
+    { pointIndex: 0, km: 0, seconds: 0 },
+    { pointIndex: outline.length - 1, km, seconds },
+  ],
+});
+
+/** Its points once the day was opened, before that its outline. @param {any} route */
+export const bestLineOf = (route) => (route.points ? route : outlineOf(route));
+
+/**
  * The place a day is half ridden at, as a night of splitDay: near enough on the outline while the
  * points of the line are not there.
  *
@@ -21,18 +37,9 @@ const SECONDS_PER_MINUTE = 60;
  * @returns {{ km: number, beforeId: string, lat: number, lon: number }} `beforeId` is the stop after it
  */
 export function halfwayOf(route, day) {
-  const { checkpoints, durationSeconds, distanceKm: km, points, outline } = route;
+  const { checkpoints, durationSeconds } = route;
   const halfway = splitPoint(route, { ridingMinutes: durationSeconds / 2 / SECONDS_PER_MINUTE });
-  const line = points
-    ? { points, checkpoints }
-    : {
-        points: outline,
-        checkpoints: [
-          { pointIndex: 0, km: 0, seconds: 0 },
-          { pointIndex: outline.length - 1, km, seconds: durationSeconds },
-        ],
-      };
-  const [lat, lon] = pointAtKm(line, halfway);
+  const [lat, lon] = pointAtKm(bestLineOf(route), halfway);
   const next = day.stops.findIndex((_, index) => checkpoints[index + 1].km > halfway);
   return { km: halfway, beforeId: day.stops[next]?.id ?? '', lat, lon };
 }

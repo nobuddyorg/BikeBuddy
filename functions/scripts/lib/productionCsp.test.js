@@ -23,6 +23,18 @@ describe('productionCsp', () => {
     );
   });
 
+  it('leaves the services every deployment asks as they are', () => {
+    const policy =
+      "img-src 'self' https://maps.dwd.de https://*.blob.core.windows.net http://127.0.0.1:10000; " +
+      "connect-src 'self' https://api.open-meteo.com https://*.ciamlogin.com " +
+      'https://*.azurewebsites.net https://*.blob.core.windows.net http://127.0.0.1:10000';
+    expect(productionCsp(policy, DEPLOYMENT)).toBe(
+      "img-src 'self' https://maps.dwd.de https://bikebuddyfilesabc123.blob.core.windows.net; " +
+        "connect-src 'self' https://api.open-meteo.com https://bikebuddy.ciamlogin.com " +
+        'https://bikebuddy-api-abc123.azurewebsites.net https://bikebuddyfilesabc123.blob.core.windows.net',
+    );
+  });
+
   it('takes an origin with or without its trailing slash', () => {
     const policy = productionCsp(POLICY, { ...DEPLOYMENT, apiUrl: `${DEPLOYMENT.apiUrl}/` });
     expect(policy).toContain(' https://bikebuddy-api-abc123.azurewebsites.net ');

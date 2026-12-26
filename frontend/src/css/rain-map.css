@@ -1,0 +1,171 @@
+/* The rain map: its pictures lie below the lines, its controls at the lower edge of the map. */
+.rain-map {
+  position: absolute;
+  right: 12px;
+  /* Leaves the credit of the map in sight. */
+  bottom: 28px;
+  left: 12px;
+  /* Over the buttons of a low map (1001), below the menus of lines and roads (1003). */
+  z-index: 1002;
+  max-width: 480px;
+  /* On a map lower than this, all of it stays in reach by scrolling. */
+  max-height: calc(100% - 36px);
+  margin-inline: auto;
+  overflow-y: auto;
+  padding: 6px 12px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.rain-map-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rain-map-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.rain-map-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.rain-map-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Then the day goes on by hand only. */
+@media (prefers-reduced-motion: reduce) {
+  #btn-rain-play {
+    display: none;
+  }
+}
+
+.rain-map-clock {
+  flex: none;
+  min-width: 40px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rain-map-text {
+  /* One line even while it says nothing: the controls would jump at each step. */
+  min-height: 1.35em;
+  margin-top: 4px;
+}
+
+/* In the place of the legend, so that no row more covers the map. */
+.rain-map-status:empty,
+.rain-map-status:not(:empty) + .rain-map-legend {
+  display: none;
+}
+
+.rain-map-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.rain-map-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The colours of lib/rainPixels.js, as they look on a light map. */
+.rain-map-scale {
+  width: 54px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #92c0fd 33.3%, #5a80e2 33.3% 66.7%, #6a44a6 66.7%);
+  forced-color-adjust: none;
+}
+
+.rain-map-credit {
+  position: relative;
+  color: inherit;
+}
+
+/* A finger's size without hiding more of the map: over the legend above it, down to the edge. */
+@media (pointer: coarse) {
+  .rain-map-credit::after {
+    position: absolute;
+    inset: -20px 0 -8px;
+    content: '';
+  }
+}
+
+#btn-rain-map[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  box-shadow:
+    inset 0 0 0 1px var(--color-primary),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Over the tiles (200), below the lines (400). */
+.leaflet-container .leaflet-rain-pane {
+  z-index: 300;
+  pointer-events: none;
+}
+
+/* Its middle is the place; Leaflet gives the marker around it no size. */
+.rain-rider {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #c2410c;
+  box-shadow: 0 0 0 2px #111827;
+  translate: -50% -50%;
+}
+
+.rain-rider-label {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  width: max-content;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #111827;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  translate: -50% 0;
+}
+
+@media (forced-colors: active) {
+  .rain-rider {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  #btn-rain-map[aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}

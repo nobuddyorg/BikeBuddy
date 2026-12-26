@@ -130,6 +130,14 @@ describe('the request to Valhalla', () => {
     expect(sent().body).not.toHaveProperty('elevation_interval');
   });
 
+  it('says when the ride starts, by the clock there, only where a time is given', async () => {
+    const { findRoutes, sent } = setUp();
+
+    await findRoutes({ ...REQUEST, departAt: '2027-01-15T09:05' });
+
+    expect(sent().body.date_time).toEqual({ type: 1, value: '2027-01-15T09:05' });
+  });
+
   it('names the app in X-Client-Id and User-Agent only when one is configured', async () => {
     const named = setUp({ clientId: 'bikebuddy' });
     const unnamed = setUp({ clientId: '' });

@@ -7,6 +7,8 @@ import { tripListRows } from '../lib/tripListRows.js';
 import * as i18n from './i18n.js';
 import * as dom from './tripDom.js';
 import { showItems } from './keyedList.js';
+import { goRound } from './tripClosures.js';
+import { leaveAt } from './tripDayAdvice.js';
 import { dayCard, restCard, skippedCard } from './tripDayCard.js';
 import { openRoads, roadsAsTrip, setFromField } from './tripDaySettings.js';
 import { isDragging } from './tripDrag.js';
@@ -80,6 +82,8 @@ const ACTIONS = {
     applyWithUndo(setPlanB(trip(), { dayId }), { label: t('trip.did.planB') }),
   'open-roads': ({ dataset: { dayId } }) => openRoads(dayId),
   'roads-as-trip': ({ dataset: { dayId } }) => roadsAsTrip(dayId),
+  'leave-at': leaveAt,
+  'go-round': goRound,
 };
 
 /** What a button is about, by which it is found again after the list was drawn anew. */

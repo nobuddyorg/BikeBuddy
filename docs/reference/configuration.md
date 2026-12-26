@@ -51,6 +51,11 @@ and leaves the search off. Both are empty in `local.settings.json.example`, so a
 local stack answers a search with "not available"; the integration suite sets
 them to its own stub.
 
+The weather has no setting: the browser asks Open-Meteo and the Deutscher Wetterdienst
+itself, without a key, and the API has no part in it. Their addresses are in the
+security policy in `frontend/src/index.html`. Open-Meteo is free for non-commercial use
+only; [how to take the weather out](../how-to/host-your-own.md#take-out-the-weather).
+
 Two settings are no app setting but the site's address in `infrastructure/`: the
 `cors` block in `functions.tf` lets the page call the API, and the `cors_rule` in
 `storage.tf` lets it put a photo on a picture to share. Without the second one the

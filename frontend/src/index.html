@@ -7,7 +7,7 @@
     <!-- GitHub Pages cannot send headers, so the policy is a meta tag (docs/explanation/security.md). -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.blob.core.windows.net http://127.0.0.1:10000; connect-src 'self' https://*.ciamlogin.com https://login.microsoftonline.com https://*.azurewebsites.net https://*.blob.core.windows.net http://127.0.0.1:10000; frame-src 'self' https://*.ciamlogin.com https://login.microsoftonline.com; font-src 'self'"
+      content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://maps.dwd.de https://*.blob.core.windows.net http://127.0.0.1:10000; connect-src 'self' https://api.open-meteo.com https://*.ciamlogin.com https://login.microsoftonline.com https://*.azurewebsites.net https://*.blob.core.windows.net http://127.0.0.1:10000; frame-src 'self' https://*.ciamlogin.com https://login.microsoftonline.com; font-src 'self'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>BikeBuddy</title>
@@ -52,8 +52,10 @@
     <link rel="stylesheet" href="css/stays.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/trip-dialogs.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/trip-text.css" data-screen="trip" disabled />
+    <link rel="stylesheet" href="css/weather.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/line-selection.css" />
     <link rel="stylesheet" href="css/trip-map.css" data-screen="trip" disabled />
+    <link rel="stylesheet" href="css/rain-map.css" data-screen="rain" disabled />
     <link rel="stylesheet" href="css/share.css" data-screen="share" disabled />
     <link rel="stylesheet" href="css/profile.css" />
     <link rel="stylesheet" href="css/admin.css" />
@@ -1069,6 +1071,24 @@
             <ul id="trip-hint-list" class="trip-hint-list"></ul>
             <button id="btn-all-trip-hints" type="button" class="btn btn-ghost hidden"></button>
           </section>
+          <!-- Once for all days: when the weather was asked for and by whom, or that there is none. -->
+          <div id="trip-weather" class="trip-weather hidden">
+            <p id="trip-weather-text" class="trip-weather-text" role="status"></p>
+            <button
+              id="btn-retry-weather"
+              type="button"
+              class="btn btn-secondary trip-btn hidden"
+              data-i18n="sidebar.retry"
+            ></button>
+            <a
+              id="trip-weather-credit"
+              class="trip-weather-credit"
+              href="https://open-meteo.com/"
+              target="_blank"
+              rel="noopener"
+              data-i18n="weather.credit"
+            ></a>
+          </div>
           <ol id="trip-days" class="trip-days"></ol>
           <button
             id="btn-add-trip-day"
@@ -1453,7 +1473,60 @@
             data-i18n="common.cancel"
           ></button>
         </div>
+        <!-- What it shows is said in words below its slider; the pictures are Leaflet layers. -->
+        <section id="rain-map" class="rain-map hidden" data-i18n-aria-label="rain.map">
+          <div class="rain-map-row">
+            <button
+              id="btn-rain-play"
+              type="button"
+              class="btn btn-secondary rain-map-btn"
+              data-i18n-aria-label="rain.play"
+            >
+              <svg aria-hidden="true"><use id="rain-play-icon" href="icons.svg#play" /></svg>
+            </button>
+            <input id="rain-time" type="range" step="15" data-i18n-aria-label="rain.time" />
+            <span id="rain-clock" class="rain-map-clock" aria-hidden="true"></span>
+            <button
+              id="btn-close-rain"
+              type="button"
+              class="btn btn-ghost rain-map-btn"
+              data-i18n-aria-label="rain.close"
+              data-i18n-title="rain.close"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+            </button>
+          </div>
+          <p id="rain-text" class="rain-map-text"></p>
+          <div class="rain-map-foot">
+            <p id="rain-status" class="rain-map-status" role="status"></p>
+            <p class="rain-map-legend">
+              <span data-i18n="rain.light"></span>
+              <span class="rain-map-scale" aria-hidden="true"></span>
+              <span data-i18n="rain.heavy"></span>
+            </p>
+            <a
+              id="rain-credit"
+              class="rain-map-credit"
+              href="https://www.dwd.de/copyright"
+              target="_blank"
+              rel="noopener"
+              data-i18n="rain.credit"
+            ></a>
+          </div>
+        </section>
         <div id="map-toolbar" class="map-top-controls">
+          <button
+            id="btn-rain-map"
+            type="button"
+            class="pin-toggle hidden"
+            aria-pressed="false"
+            data-i18n-aria-label="rain.map"
+          >
+            <span class="btn-icon" aria-hidden="true">
+              <svg><use href="icons.svg#sky-rain" /></svg>
+            </span>
+            <span class="toggle-label-text" data-i18n="rain.map"></span>
+          </button>
           <label
             id="filter-in-view-toggle"
             class="pin-toggle hidden"
@@ -1688,6 +1761,10 @@
           <div id="help-trips">
             <h3 data-i18n="help.q11"></h3>
             <p data-i18n-html="help.a11"></p>
+          </div>
+          <div id="help-weather">
+            <h3 data-i18n="help.q12"></h3>
+            <p data-i18n-html="help.a12"></p>
           </div>
           <h3 data-i18n="help.q7"></h3>
           <p data-i18n-html="help.a7"></p>

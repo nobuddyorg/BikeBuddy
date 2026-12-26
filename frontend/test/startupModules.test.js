@@ -28,8 +28,11 @@ const LOADED_LATER = [
   'ui/planner.js',
   'ui/plannerSave.js',
   'ui/profile.js',
+  'ui/rainMap.js',
+  'ui/rainMapEntry.js',
   'ui/shareDialog.js',
   'ui/statsModal.js',
+  'ui/tripClosures.js',
   'ui/tripCopy.js',
   'ui/tripExport.js',
   'ui/tripFromGpx.js',
@@ -39,7 +42,9 @@ const LOADED_LATER = [
   'ui/tripPanel.js',
   'ui/tripRows.js',
   'ui/tripStore.js',
+  'ui/tripWeather.js',
   'ui/uploadModal.js',
+  'ui/weatherData.js',
 ];
 
 describe('the modules that load with the page', () => {
