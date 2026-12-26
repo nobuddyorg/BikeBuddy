@@ -30,7 +30,7 @@ import { selectInTrip } from './tripSelection.js';
 import { placeName } from './tripStopRow.js';
 import { routes, trip } from './tripStore.js';
 import { applyWithUndo } from './tripNotice.js';
-import { applyChange } from './tripTalk.js';
+import { applyChange, applyTogether } from './tripTalk.js';
 
 const t = i18n.t;
 
@@ -118,7 +118,7 @@ export function addDayAtEnd() {
   const newDayId = newId();
   const step = { label: t('trip.did.dayAdded'), group: `day:${newDayId}` };
   const operations = [...hotelAtTheEnd(trip(), newId()), addDay(trip(), { newDayId })];
-  if (!operations.every((operation) => applyChange(operation, step))) return;
+  if (!applyTogether(operations, step)) return;
   selectInTrip({ dayId: newDayId });
   openMoveNight({ dayId: newDayId });
 }

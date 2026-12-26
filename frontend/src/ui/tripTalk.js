@@ -27,3 +27,15 @@ export function applyChange(operation, step) {
   else say(step.label);
   return refused === '';
 }
+
+/**
+ * Several changes that belong together, as one step where `group` joins them: none, if one is refused.
+ *
+ * @param {Parameters<typeof change>[0][]} operations @param {{ label: string, group: string }} step
+ * @returns {boolean} whether it was done
+ */
+export function applyTogether(operations, step) {
+  const refusal = operations.find((operation) => 'refused' in operation);
+  if (refusal) return applyChange(refusal, step);
+  return operations.every((operation) => applyChange(operation, step));
+}
