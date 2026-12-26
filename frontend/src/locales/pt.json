@@ -517,6 +517,7 @@
   "trip.checkUnread.one": "{count} linha por ler",
   "trip.checkUnread.other": "{count} linhas por ler",
   "trip.checkWished": "desejado: {distance}",
+  "trip.checkDayMissing": "Não está no texto; por agora, um dia de descanso",
   "trip.export": "Calendário, GPX e ficheiro de viagem",
   "trip.exportTitle": "Levar a viagem contigo",
   "trip.calendar": "Calendário",

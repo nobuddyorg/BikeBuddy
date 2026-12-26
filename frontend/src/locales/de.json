@@ -517,6 +517,7 @@
   "trip.checkUnread.one": "{count} Zeile nicht gelesen",
   "trip.checkUnread.other": "{count} Zeilen nicht gelesen",
   "trip.checkWished": "gewünscht: {distance}",
+  "trip.checkDayMissing": "Nicht im Text, daher erst einmal ein Ruhetag",
   "trip.export": "Kalender, GPX und Reisedatei",
   "trip.exportTitle": "Reise mitnehmen",
   "trip.calendar": "Kalender",

@@ -9,5 +9,6 @@ export const day = (parts) => ({
   isRest: false,
   km: 0,
   startsElsewhere: false,
+  isWritten: true,
   ...parts,
 });

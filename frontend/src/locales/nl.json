@@ -517,6 +517,7 @@
   "trip.checkUnread.one": "{count} regel niet gelezen",
   "trip.checkUnread.other": "{count} regels niet gelezen",
   "trip.checkWished": "gewenst: {distance}",
+  "trip.checkDayMissing": "Niet in de tekst, dus voorlopig een rustdag",
   "trip.export": "Agenda, GPX en reisbestand",
   "trip.exportTitle": "Reis meenemen",
   "trip.calendar": "Agenda",

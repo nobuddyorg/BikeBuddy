@@ -91,7 +91,12 @@ function choose(name, choice) {
   render();
 }
 
-function createDay({ title, places, isRest }, { number, firstIndex, isGoingOn }) {
+const whatIs = ({ title, isRest, isWritten }) => {
+  if (!isWritten) return t('trip.checkDayMissing');
+  return title || (isRest ? t('trip.restDay', { count: 1 }) : '');
+};
+
+function createDay(day, { number, firstIndex, isGoingOn }) {
   const heading = document.createElement('h4');
   heading.className = 'trip-check-day';
   const element = createTextSpan('trip-check-figures', '');
@@ -99,7 +104,7 @@ function createDay({ title, places, isRest }, { number, firstIndex, isGoingOn })
   heading.append(createTextSpan('trip-check-number', t('trip.day', { number })), ' ', element);
   const list = document.createElement('ul');
   list.className = 'trip-check-places';
-  places.forEach((name, place) => {
+  day.places.forEach((name, place) => {
     // It stands at the end of the day before.
     if (place === 0 && isGoingOn) return;
     const row = createPlaceCheck({ name, onChoose: (choice) => choose(name, choice) });
@@ -109,7 +114,7 @@ function createDay({ title, places, isRest }, { number, firstIndex, isGoingOn })
   const item = document.createElement('li');
   item.dataset.testid = 'trip-check-day';
   item.append(heading);
-  const what = title || (isRest ? t('trip.restDay', { count: 1 }) : '');
+  const what = whatIs(day);
   if (what) item.append(createTextSpan('trip-check-title', what));
   if (list.children.length > 0) item.append(list);
   return item;

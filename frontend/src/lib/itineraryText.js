@@ -8,11 +8,12 @@ import { TRIP } from './itineraryWords.js';
 import { MAX_DAY_STOPS, MAX_NAME_LENGTH, MAX_TRIP_DAYS } from './tripLimits.js';
 import { trimMarksAtEnd } from './trimMarks.js';
 
-/** @typedef {{ title: string, places: string[], isRest: boolean, km: number, startsElsewhere: boolean }} ItineraryDay
- *   `km` as written, 0 for none; `startsElsewhere` than the day before ended */
+/** @typedef {{ title: string, places: string[], isRest: boolean, km: number, startsElsewhere: boolean, isWritten: boolean }} ItineraryDay
+ *   `km` as written, 0 for none; `startsElsewhere` than the day before ended; not `isWritten` where
+ *   only its number is missing in the text */
 /** @typedef {{ name: string, days: ItineraryDay[], unread: string[], isShortened: boolean }} Itinerary */
-/** @typedef {Omit<ItineraryDay, 'startsElsewhere'> & { number: number, isOpen?: boolean, isWritten: boolean }} DayInWork
- *   `isOpen` for places in the lines below; not `isWritten` where only its number is missing */
+/** @typedef {Omit<ItineraryDay, 'startsElsewhere'> & { number: number, isOpen?: boolean }} DayInWork
+ *   `isOpen` for places in the lines below */
 /** @typedef {{ days: DayInWork[], unread: string[], lines: string[] }} Block a line that starts days, with those below it */
 
 const MAX_CHARACTERS = 20_000;
@@ -67,13 +68,13 @@ const reachedBefore = (days, index) =>
     .at(-1);
 
 /** @param {DayInWork} day @param {number} index @param {DayInWork[]} days @returns {ItineraryDay} */
-function finished({ title, places, isRest, km }, index, days) {
+function finished({ title, places, isRest, km, isWritten }, index, days) {
   const reached = reachedBefore(days, index);
   // One place alone is where a day ends, but where a rest begins too.
   const [start] = isRest || places.length > 1 ? places : [];
   const startsElsewhere =
     start !== undefined && reached !== undefined && placeKey(start) !== placeKey(reached);
-  return { title, places, isRest, km, startsElsewhere };
+  return { title, places, isRest, km, startsElsewhere, isWritten };
 }
 
 /** @param {string} line @param {import('./itineraryLine.js').DayHead} head @returns {Block} */

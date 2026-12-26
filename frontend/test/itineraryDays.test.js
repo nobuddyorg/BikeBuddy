@@ -104,9 +104,9 @@ describe('a day named twice', () => {
 });
 
 describe('a day left out', () => {
-  it('is a day of rest, or all others would have a wrong date', () => {
+  it('is a day of rest that nobody wrote, or all others would have a wrong date', () => {
     const { days, unread } = readItinerary('Day 1: Trier > Metz\nDay 4: Metz > Nancy');
-    const rest = day({ isRest: true });
+    const rest = day({ isRest: true, isWritten: false });
     expect(days).toEqual([
       ...[day({ places: ['Trier', 'Metz'] }), rest, rest, day({ places: ['Metz', 'Nancy'] })],
     ]);

@@ -95,6 +95,19 @@ for (const { language, answer, name, distances } of [
   });
 }
 
+staticTest('a day left out of the text is a rest day, and says why', async ({ on, page }) => {
+  await answerWith(page, { Trier: [49.76, 6.64], Metz: [49.12, 6.18], Nancy: [48.69, 6.18] });
+  await openText(page, on);
+  const { text } = on(page).tripImport;
+
+  await text.read('Day 1: Trier > Metz\nDay 3: Metz > Nancy\nDay 4: Rest in Nancy');
+
+  const days = text.locators.checkedDays;
+  await expect(days).toHaveCount(4);
+  await expect(days.filter({ hasText: english['trip.checkDayMissing'] })).toHaveCount(1);
+  await expect(days.nth(1)).toContainText(english['trip.checkDayMissing']);
+});
+
 staticTest('of several places the right one is chosen', async ({ on, page, collectionApi }) => {
   await answerPlacesOf(page, ENGLISH_ANSWER);
   await openText(page, on);
