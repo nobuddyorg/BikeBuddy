@@ -7,16 +7,15 @@ import {
   nightChanges,
   nightOf,
 } from '../lib/nightMoves.js';
-import { chooseAlternative, editStay, setEnd } from '../lib/tripChanges.js';
+import { chooseAlternative, setEnd } from '../lib/tripChanges.js';
 import { dayDates, dayNumbers, nightsAt, runDayIds, stayIdOf } from '../lib/tripDays.js';
 import { formatDay } from '../lib/tripWords.js';
 import * as i18n from './i18n.js';
-import { lookUpPlaces } from './plannerRequests.js';
 import { askChoice } from './tripChoice.js';
 import { tripDays } from './tripDom.js';
 import { showUndoNotice } from './tripNotice.js';
 import { selectedInTrip, selectInTrip } from './tripSelection.js';
-import { change, trip } from './tripStore.js';
+import { trip } from './tripStore.js';
 import { applyChange } from './tripTalk.js';
 
 const t = i18n.t;
@@ -85,30 +84,14 @@ async function askScope(dayId) {
   });
 }
 
-/** @param {{ dayId: string, scope: string, place: { lat: number, lon: number }, operation: object, label: string, group?: string }} move */
-function applyMove({ dayId, scope, place, operation, ...step }) {
+/** @param {{ dayId: string, scope: string, place: { lat: number, lon: number }, operation: object, label: string }} move */
+function applyMove({ dayId, scope, place, operation, label }) {
   const left = nightStay(dayId);
   const sentences = changesAt(nightOf(trip(), chosenNights(trip(), { dayId, scope })), place);
-  if (!applyChange(operation, step)) return false;
+  if (!applyChange(operation, { label })) return false;
   followSelection({ dayId, left });
-  const { label } = step;
   showNotice({ sentences: sentences.length > 0 ? sentences : [label], label, left });
   return true;
-}
-
-/** What is there, for a night that was only pointed at; it stays without a name if nobody knows. */
-async function nameStay(stayId, { step, at }) {
-  const { answer } = await lookUpPlaces({ at });
-  const [found] = answer?.places ?? [];
-  const stay = trip()?.stays.find(({ id }) => id === stayId);
-  if (!found || !stay || stay.name || stay.lat !== at.lat || stay.lon !== at.lon) return;
-  change(
-    editStay(trip(), {
-      ...{ stayId, newStayId: stayId },
-      changes: { name: found.name, address: found.detail },
-    }),
-    step,
-  );
 }
 
 /**
@@ -116,24 +99,16 @@ async function nameStay(stayId, { step, at }) {
  * booking, and with Undo. Only several nights in a row ask which ones are meant.
  *
  * @param {{ dayId: string, place: import('../lib/nightMoves.js').FoundPlace }} move without a name, the
- *   place is looked up
+ *   place is looked up later (tripNaming.js)
  * @returns {Promise<boolean>} whether it was done
  */
 export async function moveNightTo({ dayId, place }) {
   const scope = await askScope(dayId);
   if (!scope || !trip()) return false;
   const newStayId = crypto.randomUUID();
-  const step = {
-    label: t(nightStay(dayId) ? 'trip.did.nightMoved' : 'trip.did.nightChosen'),
-    // With the name that is still looked up, it is one step for Undo.
-    group: `night:${newStayId}`,
-  };
+  const label = t(nightStay(dayId) ? 'trip.did.nightMoved' : 'trip.did.nightChosen');
   const operation = moveNight(trip(), { dayId, place, scope, newStayId });
-  if (!applyMove({ dayId, scope, place, operation, ...step })) return false;
-  const { id: stayId, name } = nightStay(dayId);
-  const { lat, lon } = place;
-  if (!name) nameStay(stayId, { step, at: { lat, lon } });
-  return true;
+  return applyMove({ dayId, scope, place, operation, label });
 }
 
 /** Ends the day back at the start. @param {string} dayId @returns {Promise<boolean>} */

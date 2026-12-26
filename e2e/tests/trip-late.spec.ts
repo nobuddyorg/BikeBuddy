@@ -1,8 +1,9 @@
 import type { Page, Route } from '@playwright/test';
-import { expect, staticTest } from '../fixtures/api-mocks';
+import type { MockTrip } from '../fixtures/collection-api';
+import { expect, json, staticTest } from '../fixtures/api-mocks';
 import { english } from '../fixtures/collection-journeys';
 import { gate } from '../fixtures/planner-journeys';
-import { accountWith, dayOf, openTrip } from '../fixtures/trip-journeys';
+import { accountWith, dayOf, openTrip, storedTrip } from '../fixtures/trip-journeys';
 import { WEEKEND } from '../fixtures/trips';
 
 // What comes late, a screen that loads or an answer, takes nothing from what the rider has gone on to.
@@ -94,6 +95,35 @@ staticTest('a copy does not take the place of an open dialog', async ({ on, page
   await expect(trip.locators.title).toHaveText(WEEKEND.name);
 });
 
+staticTest('a name that comes late is no step for Undo', async ({ on, page }) => {
+  const { open, opened } = gate();
+  const asked: unknown[] = [];
+  await page.route(PLACE_LOOKUPS, async (route) => {
+    asked.push(route.request().postDataJSON());
+    await opened;
+    await json(route, {
+      body: { places: [{ name: 'Weiler', detail: 'Alsace', lat: 49, lon: 7.9 }] },
+    });
+  });
+  await openTrip(page, { on, trip: WEEKEND });
+  const { trip, tripMap } = on(page);
+  const night = trip.locators.nights.nth(1);
+  const { name } = WEEKEND.stays[1];
+  await expect(night).toContainText(name);
+  await trip.dayHead(2).click();
+  await tripMap.do.drag(tripMap.locators.hotels.nth(1), { right: 80, below: -60 });
+  await expect.poll(() => asked.length).toBe(1);
+  // Later than changes that follow each other are taken back together.
+  await page.clock.install();
+  await page.clock.fastForward(5000);
+  open();
+  await expect(night).toContainText('Weiler');
+  await trip.do.undo();
+  await expect(night).toContainText(name);
+  await expect(trip.locators.buttons.undo).toBeDisabled();
+  expect(asked).toHaveLength(1);
+});
+
 staticTest('the road for another night does not come instead', async ({ on, page }) => {
   await openTrip(page, { on, trip: WEEKEND });
   const { open, opened } = gate();
@@ -134,4 +164,32 @@ staticTest('another start ends what was begun with the last one', async ({ on, p
   await expect(status).toHaveText(english['trip.creating']);
   await buttons.changeStart.dispatchEvent('click');
   await expect(status).toBeEmpty({ timeout: 10_000 });
+});
+
+staticTest.describe('a trip that is full', () => {
+  const [gateHotel] = WEEKEND.stays;
+  const end = { kind: 'place' as const, name: 'Speyer', lat: 49.317, lon: 8.441 };
+  const FULL: MockTrip = {
+    ...WEEKEND,
+    stays: [gateHotel],
+    days: Array.from({ length: 42 }, (_, index) => ({
+      ...dayOf(WEEKEND, 1),
+      id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+      stops: [],
+      end: index === 41 ? end : { kind: 'stay' as const, stayId: gateHotel.id },
+    })),
+  };
+  staticTest.use({ mockAccount: accountWith(FULL) });
+
+  staticTest('stays as it is when a day more is refused', async ({ collectionApi, on, page }) => {
+    await page.goto('/');
+    await on(page).tabs.do.showPlanned();
+    await on(page).trips.row(FULL.name).click();
+    const { main, trip } = on(page);
+    await trip.do.addDay();
+    await expect(main.locators.alerts).toHaveCount(1);
+    await expect(trip.locators.buttons.undo).toBeDisabled();
+    await trip.do.close();
+    expect(storedTrip(collectionApi, FULL).stays).toHaveLength(1);
+  });
 });

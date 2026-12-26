@@ -14,18 +14,18 @@ const REFUSAL_PAUSE_MS = 30_000;
  * Looks up names for tapped and dragged stops, one at a time and each position once. A failure is
  * silent: the stop then shows its coordinates.
  *
- * @param {{ currentStops: () => object[], onNamed: (stop: object) => void }} planner
+ * @param {{ currentStops: () => object[], onNamed: (stop: object, place: { detail: string }) => void }} planner `place`: what was found there
  */
 export function createStopNaming({ currentStops, onNamed }) {
-  // By position, so a plan saved before a name arrived shows it when opened again; '' for none.
+  // By position, so a plan saved before a name arrived shows it when opened again; undefined for none.
   const names = new Map();
   let awaitingAnswer = false;
   let pausedUntil = 0;
 
   function applyKnownNames() {
     for (const { lat, lon } of unnamedStops(currentStops())) {
-      const name = names.get(positionKey({ lat, lon }));
-      if (name) onNamed({ lat, lon, name });
+      const place = names.get(positionKey({ lat, lon }));
+      if (place?.name) onNamed({ lat, lon, name: place.name }, place);
     }
   }
 
@@ -36,7 +36,7 @@ export function createStopNaming({ currentStops, onNamed }) {
     );
     if (!stop) return;
     const { lat, lon } = stop;
-    names.set(positionKey(stop), '');
+    names.set(positionKey(stop), undefined);
     awaitingAnswer = true;
     const { answer, status } = await lookUpPlaces({ at: { lat, lon } });
     awaitingAnswer = false;
@@ -46,7 +46,7 @@ export function createStopNaming({ currentStops, onNamed }) {
       return;
     }
     const [place] = answer?.places ?? [];
-    if (place) names.set(positionKey(stop), place.name);
+    if (place) names.set(positionKey(stop), place);
     applyKnownNames();
     lookUpNext();
   }, NAME_DELAY_MS);

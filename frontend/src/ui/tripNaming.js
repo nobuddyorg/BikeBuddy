@@ -11,13 +11,15 @@ const staysOf = ({ stays }) => stays.filter(({ address }) => !address);
 
 const naming = createStopNaming({
   currentStops: () => (trip() ? [...stopsOf(trip()), ...staysOf(trip())] : []),
-  onNamed({ name, ...position }) {
+  onNamed({ name, ...position }, { detail }) {
     const changes = { name: cutText(name, MAX_NAME_LENGTH) };
     const isMeant = (place) => !place.name && positionKey(place) === positionKey(position);
     const stop = stopsOf(trip()).find(isMeant);
     if (stop) changeQuietly(changeStop(trip(), { stopId: stop.id, changes }));
     const stay = staysOf(trip()).find(isMeant);
-    if (stay) changeQuietly(editStay(trip(), { stayId: stay.id, changes, newStayId: '' }));
+    if (!stay) return;
+    const named = { ...changes, address: cutText(detail, MAX_NAME_LENGTH) };
+    changeQuietly(editStay(trip(), { stayId: stay.id, changes: named, newStayId: '' }));
   },
 });
 
