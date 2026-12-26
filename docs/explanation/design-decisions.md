@@ -816,6 +816,9 @@ downloads as GPX and can be saved as a plan.
   map: they get their hotel together, and a day that arrives moves with them. Days that
   lead home do not, since each can be ridden in any order; only the days of rest at home
   belong to the day before them.
+- **Every night of a new trip is a hotel** (`lib/tripHotels.js`), if only with the name of
+  the place: a booking, details and rest days belong to a hotel. The place where a trip
+  ends is none until a day follows. The API takes nights at a mere place all the same.
 - **Text is read by rules, not by an AI service** (`itineraryText.js`, `bookingText.js`):
   no cost, no further company that sees a trip, the same answer each time. The app gives the
   rider a question to put to an assistant of their own, whose answer has a layout it can
@@ -844,6 +847,10 @@ downloads as GPX and can be saved as a plan.
   those of the tours on the picture: a ride may pass the home another one starts
   from. While the points of any tour are missing there is no picture with
   **Hide home** on.
+- **Of a trip only its start is a home** (`lib/tripPicture.js`): the days end at hotels,
+  and circles around those would tear every line apart. The homes of the tours are hidden
+  on it as well. It says that it is planned, and has dates only once the trip is over, as
+  they would tell when nobody is at home.
 - **Only the visible length is told.** The full length, climb or riding time beside
   a line with a gap would tell how much is missing, and so how far away home is.
 - **The circle is moved off the home** by a random number kept in the browser

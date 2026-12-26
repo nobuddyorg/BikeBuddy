@@ -115,6 +115,9 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   no start, no place and no line near it. **What is left:** a text that names the
   home, such as the title of a day, is not looked through; without that choice the
   home is in the file, as it is in the GPX of a day that starts there.
+- The picture of a planned trip hides the start of the trip and the homes of all tours,
+  and has no dates before the trip is over. **What is left:** it shows where the rider
+  will sleep, as the lines meet there.
 - A picture to share leaves the app by the rider's own hand and may show where they
   live, so **Hide home** is on until they turn it off. It covers the start and end of
   _every_ tour of the rider, and without the points of all of them no picture is made.

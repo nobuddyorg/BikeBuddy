@@ -113,6 +113,11 @@ Serverless bills per **Request Unit (RU)** consumed plus storage.
   it reckons with for any other request. A route is deleted once for each time it was
   stored.
 
+  Measured with 28 days of which 21 are ridden, and the straight roads of the routing
+  stub: 76 KB to open the trip (21 KB if compressed), at most two requests to Cosmos, and
+  90 KB once for the routes of all its days. Real roads bend, so the 360 KB of
+  28 days at every limit are the upper end.
+
 - 300 day routes are at most 31 MB per rider, and 100 of the largest trips 47 MB: for 20
   riders at both limits 1.6 GB or about €0.36 a month, and €0.73 for reading the list at
   30 visits each. A data export grows by the same 78 MB at most.

@@ -197,6 +197,7 @@ You can also start from something you have:
   what is within about 2 km of the start of the trip and of where your rides start
   and end.
 
+**Picture to share** makes a [picture](#picture-to-share) of all its days.
 **Copy trip** makes a second one without a date. In the menu of a day,
 **Copy to my plans** saves it as a plan and **Download GPX** gives you its file.
 The other way round, **Use as a day of a trip** below a saved plan adds it to the
@@ -260,8 +261,8 @@ map zoomed far out there are no pins: zoom in to see them.
 
 ## Picture to share
 
-Open a tour, or a [collection](#collections), and click **Picture to share** for a
-picture of its lines with the name and figures, as a **Story**, **Post** or
+Open a tour, a [collection](#collections) or a [trip](#plan-a-trip), and choose
+**Picture to share** (in the menu of a trip) for a picture of its lines with the name and figures, as a **Story**, **Post** or
 **Square**. Choose one of the photos or
 **No photo**, and which figures it shows. **Share** hands the picture to another
 app; where the browser can't do that, **Save** downloads it.
@@ -308,8 +309,10 @@ Changes from another device are put together with yours.
 
 ## Choose and change where you sleep on a trip
 
-In an open trip, each night lies between two days, with its hotel, **Details**
-and **Move**.
+In an open trip, each night lies between two days, with its hotel. **Tap the hotel**
+for its rest days, **Details** and **Move**; on the map, tap its bed. At first it is
+only the place where the day ends. Where the trip ends there is no night; add a day
+and there is one.
 
 To sleep elsewhere, choose **Move** (**Choose** while a night is open) and take
 one of these ways:

@@ -206,7 +206,9 @@ place; the admin's load them through `loadAdmin`.
     design-decisions.md, "Trips".
   - The rules for changing, importing and exporting a trip are pure modules in
     `frontend/src/lib/` (`trip*.js`, `day*.js`, `booking*.js`, `itinerary*.js`,
-    `calendarFile.js`). No screen uses them yet.
+    `calendarFile.js`); the screens are `frontend/src/ui/trip*.js`, `stay*.js` and
+    `moveNight.js`. They load when a trip is opened or made (`ui/tripScreens.js`), so a
+    visit without one loads a single module more than before.
 - **Place lookup** (`POST /places/lookup`): the JSON body is
   `{ text, near?: { lat, lon }, language }` for a search, with 2 to 200
   characters of text and `near` preferring the area around it,
