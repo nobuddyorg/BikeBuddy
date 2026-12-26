@@ -2,8 +2,9 @@
 import { formatDateRange } from '../lib/format.js';
 import { collectionTotals } from '../lib/collections.js';
 import { routePointSets } from '../lib/routes.js';
-import { visibleFigures, wholeFigures } from '../lib/shareFigures.js';
+import { figuresOfTrip, visibleFigures, wholeFigures } from '../lib/shareFigures.js';
 import { linesWithoutHome, wholeLines } from '../lib/shareLines.js';
+import { formatTripDates } from '../lib/tripSummaries.js';
 import * as i18n from './i18n.js';
 import { setVisible } from './dom.js';
 import * as dom from './collectionDom.js';
@@ -35,7 +36,7 @@ const t = i18n.t;
 const PREPARING_AFTER_MS = 500;
 const MOST_NAMES = 3;
 const NOTHING_LEFT = 'share.nothingLeft';
-const NO_CONTENT = { title: '', rides: [], photos: [] };
+const NO_CONTENT = { title: '', rides: [], photos: [], planned: undefined };
 
 let content = NO_CONTENT;
 // Every tour's line, and with it every home, read once for each opening and each "Try again".
@@ -78,19 +79,32 @@ function photoImage(photoId) {
   );
 }
 
-function shownDate() {
-  const { from, to } = collectionTotals(content.rides.map(({ tour }) => tour));
-  return formatDateRange({ from, to }, i18n.intlLocale());
+const hasDate = () => !content.planned || content.planned.startDate !== undefined;
+
+function dates() {
+  const { rides, planned } = content;
+  const locale = i18n.intlLocale();
+  if (planned) return formatTripDates(planned, locale);
+  const { from, to } = collectionTotals(rides.map(({ tour }) => tour));
+  return formatDateRange({ from, to }, locale);
 }
 
+/** The date, and of a trip that nobody has ridden this yet. */
+const shownDate = ({ showsDate }) =>
+  [content.planned && t('planner.gpxName'), showsDate && hasDate() && dates()]
+    .filter(Boolean)
+    .join(' · ');
+
 function picturedLines({ allLines, lines }, { hidesHome, radiusKm }) {
-  if (hidesHome) return linesWithoutHome({ lines, allLines }, { radiusKm, shift: homeShift() });
-  return wholeLines(lines);
+  if (!hidesHome) return wholeLines(lines);
+  const start = content.planned?.start;
+  return linesWithoutHome({ lines, allLines, start }, { radiusKm, shift: homeShift() });
 }
 
 function picturedFigures(lines, { hidesHome }) {
-  if (hidesHome) return visibleFigures(lines);
-  return wholeFigures(content.rides.map(({ tour }) => tour));
+  const tours = content.rides.map(({ tour }) => tour);
+  const figures = hidesHome ? visibleFigures(lines) : wholeFigures(tours);
+  return content.planned ? figuresOfTrip(figures, content.planned.dayCount) : figures;
 }
 
 /** What stands on the picture, and what the rider is told about it. */
@@ -102,7 +116,7 @@ function composePicture({ choices, read, image }) {
     picture: {
       format: choices.format,
       title: content.title,
-      date: choices.showsDate ? shownDate() : '',
+      date: shownDate(choices),
       figures: problem ? [] : figureTexts(picturedFigures(lines, choices)),
       lines,
       image,
@@ -175,7 +189,9 @@ async function makePicture(request) {
 }
 
 function redraw() {
-  syncChoices(content.rides);
+  const lines = content.rides.map(({ tour }) => ({ id: tour.id, parts: [] }));
+  const kinds = picturedFigures(lines, chosen()).map(({ kind }) => kind);
+  syncChoices({ kinds, hasDate: hasDate() });
   requests += 1;
   file = makePicture(requests);
   return file;
@@ -199,12 +215,14 @@ function closeShareDialog() {
  * Reads the lines of these rides, and the homes to hide, from all of the rider's tours itself: a
  * caller could forget a home. Without the map's data no picture may leave the dialog with home hidden.
  *
- * @param {{ title: string, rides: Ride[], photos: Picture[] }} wanted `rides` as collectionRides
- *   answers them, a single one without its number on the line; `photos` to choose from, the best first
+ * @param {{ title: string, rides: Ride[], photos: Picture[],
+ *   planned?: import('../lib/tripPicture.js').Planned }} wanted `rides` as collectionRides answers them, a
+ *   single one without its number on the line, or the days of a trip that is `planned`; `photos` to
+ *   choose from, the best first
  */
 export async function openShareDialog(wanted) {
   await loadStyles('share');
-  content = wanted;
+  content = { ...NO_CONTENT, ...wanted };
   resetChoices(content);
   report({ error: '', status: '' });
   showButton('');

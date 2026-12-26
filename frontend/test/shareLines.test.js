@@ -53,6 +53,21 @@ describe('linesWithoutHome', () => {
     expect(nearest(answer)).toBeGreaterThan(3);
   });
 
+  it('hides the start of a planned trip, but not the hotels its days lead to', () => {
+    const days = [ride('d1', eastwards(8, 9)), ride('d2', eastwards(9, 10))];
+    const answer = linesWithoutHome({ lines: days, allLines: [], start: HOME }, CIRCLE);
+    expect(nearest(answer)).toBeGreaterThan(3);
+    expect(answer.lines[1].parts).toEqual([eastwards(9, 10)]);
+    expect(answer.lines[0].parts.flat().at(-1)).toEqual([48, 9]);
+  });
+
+  it('hides the homes of all tours on the picture of a trip too', () => {
+    const passing = ride('d1', eastwards(7, 9));
+    const trip = { lines: [passing], start: [48, 7] };
+    const answer = linesWithoutHome({ ...trip, allLines: [FROM_HOME] }, CIRCLE);
+    expect(nearest(answer)).toBeGreaterThan(3);
+  });
+
   it.each([
     ['of another tour', { lines: [FROM_HOME], allLines: [FROM_HOME, ride('a', [])] }],
     ['of a tour without parts', { lines: [FROM_HOME], allLines: [ride('a')] }],

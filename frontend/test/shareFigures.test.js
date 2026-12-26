@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { visibleFigures, wholeFigures } from '../src/lib/shareFigures.js';
+import { figuresOfTrip, visibleFigures, wholeFigures } from '../src/lib/shareFigures.js';
 
 const tour = (changes) => ({
   id: 'a',
@@ -31,6 +31,24 @@ describe('wholeFigures', () => {
       'distance',
       'elevationGain',
     ]);
+  });
+});
+
+describe('figuresOfTrip', () => {
+  const figures = [
+    { kind: 'count', value: 2 },
+    { kind: 'distance', value: 150 },
+  ];
+
+  it('counts the days of the trip, not its rides', () => {
+    expect(figuresOfTrip(figures, 4)).toEqual([
+      { kind: 'days', value: 4 },
+      { kind: 'distance', value: 150 },
+    ]);
+  });
+
+  it('does not count a single day', () => {
+    expect(kinds(figuresOfTrip(figures, 1))).toEqual(['distance']);
   });
 });
 

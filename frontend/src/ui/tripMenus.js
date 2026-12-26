@@ -14,6 +14,7 @@ import { openDefaultsDialog, openIdeaDialog } from './tripForms.js';
 import { changeStart } from './tripPlaces.js';
 import { state } from './state.js';
 import { copyTrip } from './tripCopy.js';
+import { shareTrip } from './shareTrip.js';
 import { focusTripRow } from './tripRows.js';
 import { openTripExport } from './tripScreens.js';
 import { findStop, STOP_ACTIONS } from './tripStopActions.js';
@@ -163,6 +164,7 @@ export function setupTripMenus({ close }) {
       [dom.reverseTripButton, turnTrip],
       [dom.newTripIdeaButton, () => openIdeaDialog()],
       [dom.copyTripButton, () => copyTrip(state.openCollectionId)],
+      [dom.shareTripButton, shareTrip],
       [dom.exportTripButton, openTripExport],
       [dom.deleteTripButton, deleteTrip],
     ],

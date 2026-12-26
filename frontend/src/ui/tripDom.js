@@ -18,6 +18,7 @@ export const editTripButton = byId('btn-edit-trip');
 export const tripStartButton = byId('btn-trip-start');
 export const tripDefaultsButton = byId('btn-trip-defaults');
 export const copyTripButton = byId('btn-copy-trip');
+export const shareTripButton = byId('btn-share-trip');
 export const reverseTripButton = byId('btn-reverse-trip');
 export const newTripIdeaButton = byId('btn-new-trip-idea');
 export const exportTripButton = byId('btn-export-trip');
