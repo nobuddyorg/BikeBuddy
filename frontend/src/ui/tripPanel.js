@@ -18,6 +18,7 @@ import { renderIdeas, setupIdeas } from './tripIdeas.js';
 import { readTrip } from './tripKnown.js';
 import { clearTripMap, drawTrip, markSelectedOnMap } from './tripMap.js';
 import { closeTripMenus, setupTripMenus } from './tripMenus.js';
+import { removeNotice } from './tripNotice.js';
 import { forgetNews, sayNewDistances, saySelectedDay } from './tripNews.js';
 import { askForRoutes, stopAskingForRoutes } from './tripRoutes.js';
 import { focusTripRow } from './tripRows.js';
@@ -91,6 +92,7 @@ function resetPanel() {
   clearHead();
   foldHints();
   forgetNews();
+  removeNotice();
   hideElement(dom.tripContent);
   forgetSelection();
 }

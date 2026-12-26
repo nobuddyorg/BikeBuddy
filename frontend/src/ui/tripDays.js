@@ -43,9 +43,13 @@ function selectStay({ dataset: { dayId, stayId } }) {
 const selectStop = ({ dataset: { dayId, stopId } }) =>
   selectInTrip({ dayId, stopId: isSelection({ stopId }) ? '' : stopId });
 
+/** The night whose rest days were changed last: at none, the way back stays where it was. */
+let steppedDayId = '';
+
 const stepRests =
   (step) =>
-  ({ dataset: { dayId } }) =>
+  ({ dataset: { dayId } }) => {
+    steppedDayId = dayId;
     applyChange(
       setRestDays(trip(), {
         dayId,
@@ -54,6 +58,7 @@ const stepRests =
       }),
       { label: t('trip.did.restDays'), group: `rest:${dayId}` },
     );
+  };
 
 /** @type {Record<string, (button: HTMLElement) => unknown>} */
 const ACTIONS = {
@@ -96,7 +101,7 @@ function rememberFocus() {
     const neighbour = rows[position] ?? rows.at(-1);
     const same = activeElement.isConnected
       ? activeElement
-      : about && dom.tripDays.querySelector(about);
+      : about && dom.tripDays.querySelector(`${about}:not(:disabled)`);
     (same || neighbour?.querySelector('button') || dom.addTripDayButton).focus({
       preventScroll: true,
     });
@@ -129,7 +134,7 @@ export function renderDays() {
     return;
   }
   const giveFocusBack = rememberFocus();
-  const drawn = { known: readTrip(), selection: selectedInTrip() };
+  const drawn = { known: readTrip(), selection: selectedInTrip(), steppedDayId };
   const rows = tripListRows(drawn.known.trip, { selectedDayId: drawn.selection.dayId });
   showItems(
     dom.tripDays,
@@ -140,6 +145,7 @@ export function renderDays() {
 
 /** Opens what was selected and shows it; the map marks it in tripMap.js. */
 export function showSelection() {
+  steppedDayId = '';
   renderDays();
   const selected = [...dom.tripDays.querySelectorAll('.selected')].at(-1);
   selected?.scrollIntoView({ block: 'nearest' });

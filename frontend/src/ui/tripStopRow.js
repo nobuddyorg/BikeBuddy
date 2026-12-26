@@ -63,6 +63,7 @@ export const stopList = ({ day, arrivals, selectedStopId }) => ({
   create() {
     const list = document.createElement('ol');
     list.className = 'trip-stops';
+    list.dataset.testid = 'trip-stops';
     drags.set(list, createStopDrag(list));
     return list;
   },

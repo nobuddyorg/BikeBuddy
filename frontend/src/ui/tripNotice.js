@@ -20,7 +20,8 @@ export function takeBack() {
   else say(t('trip.undone', { change: label }));
 }
 
-function removeNotice() {
+/** Also for the panel that closes: its Undo is about the open trip. */
+export function removeNotice() {
   const { remove } = notice;
   notice = noNotice;
   remove();

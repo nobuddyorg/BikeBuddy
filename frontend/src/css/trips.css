@@ -119,9 +119,8 @@
 }
 
 .trip-hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto 1fr;
   gap: 8px;
   padding: 10px 12px;
   border-radius: 10px;
@@ -131,12 +130,12 @@
 }
 
 .trip-hint-text {
-  flex: 1 1 160px;
   overflow-wrap: anywhere;
 }
 
 .trip-hint .trip-btn {
-  margin-left: auto;
+  grid-column: 2;
+  justify-self: start;
 }
 
 #btn-all-trip-hints {

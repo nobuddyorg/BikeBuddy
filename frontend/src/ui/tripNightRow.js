@@ -81,7 +81,7 @@ function sentencesOf({ dayId, stayId }, known) {
   };
 }
 
-function stayItems(night, { known, isSelected }) {
+function stayItems(night, { known, isSelected, isStepped }) {
   const { dayId, end, nights, restCount } = night;
   const { stayId } = end;
   const stay = known.trip.stays.find(({ id }) => id === stayId);
@@ -106,7 +106,7 @@ function stayItems(night, { known, isSelected }) {
           },
         ]
       : []),
-    ...(isSelected || restCount > 0
+    ...(isSelected || isStepped || restCount > 0
       ? [
           {
             key: 'stepper',
@@ -149,9 +149,10 @@ function plainItems({ dayId, end }, { known }) {
 
 /**
  * @param {Night} night
- * @param {{ known: import('./tripKnown.js').Known, selection: import('./tripSelection.js').Selection }} drawn
+ * @param {{ known: import('./tripKnown.js').Known, selection: import('./tripSelection.js').Selection,
+ *   steppedDayId: string }} drawn
  */
-export function nightRow(night, { known, selection }) {
+export function nightRow(night, { known, selection, steppedDayId }) {
   const { dayId, end } = night;
   const isSelected = selection.stayId !== '' && selection.stayId === end.stayId;
   const items = end.kind === 'stay' ? stayItems : plainItems;
@@ -165,7 +166,7 @@ export function nightRow(night, { known, selection }) {
     update(row) {
       row.className = `trip-night trip-night-${end.kind}`;
       row.classList.toggle('selected', isSelected);
-      showItems(row, items(night, { known, isSelected }));
+      showItems(row, items(night, { known, isSelected, isStepped: steppedDayId === dayId }));
     },
   };
 }

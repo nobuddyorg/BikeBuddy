@@ -36,6 +36,9 @@ function figureTexts({ distanceKm, durationSeconds, isEstimate }, state) {
   return [distance, state === 'asking' ? t('trip.calculating') : duration];
 }
 
+/** So that a line ends between two figures, never within one. @param {string} text */
+const inOnePiece = (text) => text.replaceAll(' ', '\u00a0');
+
 function metaOf(day, { dates, figures }) {
   const date = dates.get(day.id);
   const figure = figures.get(day.id);
@@ -45,6 +48,7 @@ function metaOf(day, { dates, figures }) {
     ...(figure ? figureTexts(figure, routeStatus(day.id).state) : []),
   ]
     .filter(Boolean)
+    .map(inOnePiece)
     .join(' · ');
 }
 
@@ -75,8 +79,10 @@ function createText({ name, meta, tags = [], warnings = [] }) {
   text.className = 'trip-row-text';
   // The spaces keep the parts apart in the button's name.
   text.append(createTextSpan('trip-row-name', name));
-  if (warnings.length > 0) text.lastElementChild.append(' ', createWarningSign(warnings));
-  if (meta) text.append(' ', createTextSpan('trip-row-meta', meta));
+  const figures = createTextSpan('trip-row-meta', meta);
+  // In front of them, so that it is never left alone on a line.
+  if (warnings.length > 0) figures.prepend(createWarningSign(warnings), ' ');
+  if (meta) text.append(' ', figures);
   for (const tag of tags) text.append(' ', createTextSpan('trip-tag', tag));
   return text;
 }
@@ -89,7 +95,10 @@ function createHead({ dayId, isSelected, disc, text }) {
   });
   head.dataset.testid = 'trip-day-head';
   head.setAttribute('aria-expanded', String(isSelected));
-  head.append(createLineDisc(disc), createText(text));
+  const number = document.createElement('span');
+  number.className = 'trip-number';
+  number.append(createLineDisc(disc));
+  head.append(number, createText(text));
   return head;
 }
 

@@ -21,6 +21,7 @@ const PRECACHE_URLS = [
   'css/collection-dialogs.css',
   'css/trips.css',
   'css/trip-days.css',
+  'css/trip-open-day.css',
   'css/stays.css',
   'css/trip-dialogs.css',
   'css/line-selection.css',

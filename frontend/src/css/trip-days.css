@@ -132,17 +132,32 @@
 }
 
 /* A day of rest in a row with others is not dragged. */
-.trip-row-main > .line-disc:first-child {
+.trip-number {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 26px;
+}
+
+.trip-day-rest .trip-number {
+  width: auto;
+}
+
+.trip-row-main > .trip-number:first-child {
   margin-left: var(--trip-grip);
 }
 
+/* In line with the names of the days that have a number. */
 .trip-day-skipped .trip-row {
-  padding-left: var(--trip-grip);
+  padding-left: calc(var(--trip-grip) + 36px);
 }
 
 .trip-day-skipped .trip-row-name {
   color: var(--color-text-muted);
   font-weight: 500;
+}
+
+.trip-day-skipped .trip-row-name:not(:only-child) {
   text-decoration: line-through;
 }
 
@@ -200,173 +215,6 @@
 
 .trip-day-problem p {
   flex: 1 1 160px;
-}
-
-/* An opened day */
-
-.trip-note {
-  padding: 0 12px 10px var(--trip-grip);
-  font-size: 14px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
-.trip-place {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  min-height: 36px;
-  padding: 0 12px 0 var(--trip-grip);
-  font-size: 14px;
-}
-
-.trip-place .trip-stop-name {
-  flex: 1 1 120px;
-  min-width: 0;
-}
-
-.trip-depart {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 12px 6px var(--trip-grip);
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-
-.trip-depart input,
-.trip-roads select {
-  min-height: 36px;
-  padding: 4px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  font: inherit;
-}
-
-@media (pointer: coarse) {
-  .trip-depart input,
-  .trip-roads select {
-    min-height: 44px;
-  }
-}
-
-.trip-stops {
-  list-style: none;
-}
-
-.trip-stop {
-  display: flex;
-  align-items: center;
-  background: var(--color-surface);
-  font-size: 14px;
-}
-
-.trip-stop .trip-row-main {
-  min-height: 44px;
-  padding: 6px 0;
-}
-
-.trip-stop .trip-grip {
-  margin-block: -6px;
-}
-
-.trip-stop.selected {
-  background: var(--color-surface-2);
-  box-shadow: inset 3px 0 0 var(--line-colour);
-}
-
-.trip-stop-time {
-  flex: none;
-  min-width: 40px;
-  color: var(--color-text-muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.trip-day-notes {
-  padding: 6px 12px 0 var(--trip-grip);
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-
-.trip-day-actions,
-.trip-night-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.trip-day-actions,
-.trip-exact-line {
-  padding: 8px 12px 12px var(--trip-grip);
-}
-
-.trip-day-actions + .trip-day-actions {
-  padding-top: 0;
-}
-
-.trip-exact-line {
-  font-size: 13px;
-}
-
-.trip-exact-line .trip-btn {
-  margin-block: 8px 6px;
-}
-
-.trip-roads {
-  border-top: 1px solid var(--color-border);
-}
-
-.trip-roads summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px 0 var(--trip-grip);
-  color: var(--color-text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.trip-roads summary svg {
-  width: 14px;
-  height: 14px;
-  margin-left: auto;
-}
-
-.trip-roads[open] summary svg {
-  rotate: 90deg;
-}
-
-.trip-roads-fields {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 0 12px 12px var(--trip-grip);
-}
-
-.trip-roads-fields .field {
-  align-self: stretch;
-}
-
-/* The dialogs draw theirs tighter, as a hint follows. */
-.trip-check {
-  margin-block: -4px;
-}
-
-.trip-closures {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-self: stretch;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
 }
 
 /* Scrolled to, clear of the map above and of what saving says below. */
@@ -443,7 +291,7 @@
 .trip-bed-nights {
   position: absolute;
   top: -6px;
-  right: -8px;
+  right: -6px;
   min-width: 16px;
   padding: 0 4px;
   border-radius: 8px;
