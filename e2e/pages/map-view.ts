@@ -1,4 +1,5 @@
 import { expect, Locator, Page } from '@playwright/test';
+import { stopClock } from '../clock';
 import { boxOf } from '../geometry';
 import type { Point } from './touch-gesture';
 
@@ -35,6 +36,8 @@ interface MapView {
     clickCentre(beside?: Partial<Offset>): Promise<void>;
     /** The same with a finger, which needs `hasTouch`. */
     touchCentre(beside?: Partial<Offset>): Promise<void>;
+    /** Two taps with no time between them, which needs an installed clock. */
+    doubleTouchCentre(): Promise<void>;
   };
   /** Raw locators. */
   locators: {
@@ -191,6 +194,13 @@ export function initMapView(page: Page): MapView {
     touchCentre: async (beside = {}) => {
       const { x, y } = await centreSpot(beside);
       await page.touchscreen.tap(x, y);
+    },
+    doubleTouchCentre: async () => {
+      const { x, y } = await centreSpot({});
+      await stopClock(page);
+      await page.touchscreen.tap(x, y);
+      await page.touchscreen.tap(x, y);
+      await page.clock.resume();
     },
   };
   return Object.assign(() => root, { locators, do: interactions });

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, mockCollection, mockTour, staticTest } from '../fixtures/api-mocks';
 import type { On } from '../fixtures/planner-journeys';
+import { stopClock } from '../clock';
 import { boxOf } from '../geometry';
 import { contrastOf, luminancesAcross } from '../pixels';
 
@@ -121,8 +122,7 @@ staticTest.describe('all tours, with a finger', () => {
     const overview = Number(await on(page).map.do.settle());
     await page.clock.install();
 
-    await on(page).map.do.touchCentre();
-    await on(page).map.do.touchCentre();
+    await on(page).map.do.doubleTouchCentre();
     await page.clock.runFor(PAST_DOUBLE_TAP_MS);
 
     await expect(on(page).map()).toHaveAttribute('data-zoom', String(overview + 1));
@@ -356,8 +356,10 @@ staticTest.describe('the lines of a collection', () => {
     await openCollection(page, on);
     await collection.tour(SOUTH).click();
     await expect(map()).toHaveAttribute('data-selected-line', idOf(4));
+    const { x, y } = await map.do.lineSpot('south');
     await page.clock.install();
-    await map.do.clickLine('south');
+    await stopClock(page);
+    await page.mouse.click(x, y);
 
     await page.goBack();
     await expect(collection()).toBeHidden();
