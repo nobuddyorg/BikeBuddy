@@ -164,6 +164,7 @@ staticTest.describe('without a pointer', () => {
     await expect(openAtCentre).toBeFocused();
 
     await page.keyboard.press('Enter');
+    await expect(lineChooser.line(THERE).first()).toBeFocused();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
 
