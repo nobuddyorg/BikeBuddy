@@ -6,6 +6,7 @@ const {
   MAX_TRIP_DAYS,
   MAX_ROUTE_DAYS,
   MAX_DAY_STOPS,
+  MAX_DAY_TOURS,
   MAX_TRIP_STAYS,
   MAX_TRIP_IDEAS,
   MAX_AVOIDED,
@@ -34,6 +35,7 @@ const withStop = (change) => withDay({ stops: [{ ...DAY.stops[0], ...change }] }
 const withStay = (change) => ({ stays: [{ ...STAY, ...change }, CANAL, LAKE] });
 const withDefaults = (change) => ({ defaults: { ...TRIP_BODY.defaults, ...change } });
 const accepts = (change) => collectionSchema.safeParse(tripWith(change)).success;
+const manyIds = (count) => Array.from({ length: count }, () => randomUUID());
 const many = (count, item) => Array.from({ length: count }, () => ({ ...item, id: randomUUID() }));
 
 describe('the schema of a trip', () => {
@@ -60,12 +62,19 @@ describe('the schema of a trip', () => {
         optional: true,
         skipped: true,
         planB: ride,
+        tourIds: [TRIP_ID],
+        done: [DAY.stops[0].id],
+        skippedStops: [],
       }),
       ...withStay({ alternativeTo: STAY_IDS.C, wakeUpAt: PLACE }),
       ideas: [{ id: TRIP_ID, name: 'Museum', note: 'On Monday', ...POSITION }],
     });
 
     expect(collectionSchema.parse(trip)).toStrictEqual(trip);
+  });
+
+  it('takes a tick at a stop that another device has taken out since', () => {
+    expect(accepts(withDay({ done: [UNKNOWN_ID], skippedStops: [UNKNOWN_ID] }))).toBe(true);
   });
 
   it('is new with the id it is to have', () => {
@@ -181,6 +190,16 @@ describe('the schema of a trip', () => {
   });
 
   it.each([
+    ['a ride that is no id', withDay({ tourIds: ['x'] })],
+    ['a ride twice on a day', withDay({ tourIds: [TRIP_ID, TRIP_ID] })],
+    ['a ride on two days', { days: TRIP_BODY.days.map((day) => ({ ...day, tourIds: [TRIP_ID] })) }],
+    ['a ticked stop that is no id', withDay({ done: [1] })],
+    ['a stop ticked twice', withDay({ done: [STOP_IDS.a, STOP_IDS.a] })],
+    ['a stop left out twice', withDay({ skippedStops: [STOP_IDS.a, STOP_IDS.a] })],
+    [
+      'a tick in plan B, whose stops are ticked in the day',
+      withDay({ planB: { stops: [], done: [] } }),
+    ],
     ['an end of a kind it does not know', withDay({ end: { kind: 'ferry' } })],
     ['a day without its end', withDay({ end: undefined })],
     ['a day without its stops', withDay({ stops: undefined })],
@@ -204,7 +223,7 @@ describe('the limits of a trip', () => {
   it('are those the app goes by', () => {
     const lists = [MAX_TRIP_DAYS, MAX_ROUTE_DAYS, MAX_DAY_STOPS, MAX_TRIP_STAYS, MAX_TRIP_IDEAS];
 
-    expect([...lists, MAX_AVOIDED]).toEqual([42, 28, 8, 60, 60, 5]);
+    expect([...lists, MAX_AVOIDED, MAX_DAY_TOURS]).toEqual([42, 28, 8, 60, 60, 5, 5]);
   });
 
   const text = (length) => 'x'.repeat(length);
@@ -224,6 +243,10 @@ describe('the limits of a trip', () => {
     ],
     ['stops of a day', MAX_DAY_STOPS, (count) => withDay({ stops: many(count, PLACE) })],
     ['stops of plan B', 8, (count) => withDay({ planB: { stops: many(count, PLACE) } })],
+    ['rides of a day', MAX_DAY_TOURS, (count) => withDay({ tourIds: manyIds(count) })],
+    // As many as the day and its plan B have stops.
+    ['stops ticked off', 16, (count) => withDay({ done: manyIds(count) })],
+    ['stops left out', 16, (count) => withDay({ skippedStops: manyIds(count) })],
     ['closed points', MAX_AVOIDED, (count) => withDay({ avoid: Array(count).fill(POSITION) })],
     [
       'stays',

@@ -22,13 +22,16 @@ export default defineConfig({
         // JSON feeds the job summary (.github/actions/playwright-results); HTML is the failure artifact.
         ['json', { outputFile: 'reports/e2e-results.json' }],
         ['html', { open: 'never', outputFolder: 'playwright-report' }],
+        ['list'], // how long each test took
       ]
     : [['list']],
   use: {
     baseURL: `http://localhost:${PORT}`,
-    // Without the film strip, which costs a fifth of the run; the page can still be looked at step by step.
-    trace: { mode: 'retain-on-failure', screenshots: false, snapshots: true, sources: true },
-    // page.route cannot see a service worker's fetches; the worker itself is unit-tested (frontend/test/sw.test.js).
+    // Recording every test made each page load a third slower; run a failed one again with --trace on.
+    trace: 'off',
+    screenshot: 'only-on-failure',
+    // page.route cannot see a service worker's fetches. Its rules are unit-tested (frontend/test/sw.test.js);
+    // what opens without a network allows it and mocks the whole context (fixtures/road-test.ts).
     serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

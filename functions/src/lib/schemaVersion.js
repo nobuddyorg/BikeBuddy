@@ -28,6 +28,9 @@
  * `startDate`, `start`, `defaults`, `days` with their stops and nights, `stays`, `ideas`,
  * `calendarSequence` (lib/tripSchema.js), and the last five fields of 1. A collection of 1 is read as
  * it is and written as 2 with its next save, so there is no backfill.
+ * Collection 3: as 2, with what a trip's day may hold once it is ridden: `tourIds` (its rides, each on
+ * one day), `done` and `skippedStops` (ids of its stops). A trip without them reads as one nobody has
+ * ridden yet, so there is no backfill.
  * Collection route 1: the route of a day (lib/dayRoute.js) under the id of its trip and its
  * `fingerprint`; never changed, only created and deleted.
  * User 1: id, name, email, createdAt, and `language` once one is chosen; `role`, only where the
@@ -38,7 +41,7 @@
 const TOUR_SCHEMA_VERSION = 4;
 const TRACK_SCHEMA_VERSION = 1;
 const PLAN_SCHEMA_VERSION = 1;
-const COLLECTION_SCHEMA_VERSION = 2;
+const COLLECTION_SCHEMA_VERSION = 3;
 const COLLECTION_ROUTE_SCHEMA_VERSION = 1;
 const USER_SCHEMA_VERSION = 1;
 const LIMITS_SCHEMA_VERSION = 1;

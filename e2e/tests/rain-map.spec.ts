@@ -359,8 +359,11 @@ weatherTest.describe('pictures', () => {
   weatherTest('of the next hours come from the radar', async ({ on, page, weatherApi }) => {
     await weatherApi.setClock('2090-06-02T10:20:00+02:00');
     weatherApi.show(rainBetween({ from: 10, to: 11, date: '2090-06-02' }));
-    await openRainMap(page, { on });
-    const { rainMap } = on(page);
+    // The trip runs, so it opens on today, which the map shows.
+    await openTrip(page, { on, trip: WEEKEND });
+    const { map, rainMap } = on(page);
+    await map.do.settle();
+    await rainMap.do.open();
     const { text, time } = rainMap.locators;
     // Now, as the rider is on the way.
     await expect(time).toHaveValue('615');
@@ -436,6 +439,7 @@ weatherTest.describe('another day', () => {
   weatherTest('that is over has none', async ({ on, page, weatherApi }) => {
     await weatherApi.setClock('2090-06-03T08:00:00+02:00');
     await openTrip(page, { on, trip: WEEKEND });
+    await on(page).today.do.showPlan();
     await on(page).trip.dayHead(1).click();
     await on(page).map.do.settle();
     await expect(on(page).rainMap.locators.button).toBeHidden();

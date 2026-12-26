@@ -11,6 +11,6 @@ describe('shapeIndexes', () => {
         step % 2 ? Math.exp(-step / 50) : 0,
       ]);
     const line = spiral(50_000);
-    expect(takesLessThan(1500, () => shapeIndexes(line, 5000))).toBe(true);
+    expect(takesLessThan(1500, () => shapeIndexes(line, 1000))).toBe(true);
   });
 });

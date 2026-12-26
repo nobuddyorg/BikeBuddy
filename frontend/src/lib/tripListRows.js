@@ -13,7 +13,7 @@ import { activeDays, nightRuns, readDays, restDayIds } from './tripDays.js';
 
 /** Nothing to tell of it but its date. @param {Reading} reading */
 const isPlainRest = ({ kind, day }) =>
-  kind === 'rest' && day.title.trim() === '' && day.note.trim() === '';
+  kind === 'rest' && day.title.trim() === '' && day.note.trim() === '' && !day.tourIds;
 
 /** The nights that begin with this day; home and the end of the trip are no place to look for a hotel. @param {Trip} trip @param {Day[]} [run] @returns {Row[]} */
 function nightRow(trip, run) {

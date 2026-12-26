@@ -7,8 +7,10 @@ import { setVisible } from './dom.js';
 import * as dom from './tripDom.js';
 import { editCollection } from './collectionForms.js';
 import { askToDelete } from './collectionRemoval.js';
+import { localToday } from './localToday.js';
 import { wirePanelMenu } from './panelMenu.js';
 import { createRowMenu } from './rowMenu.js';
+import * as rides from './ridesDom.js';
 import { DAY_ACTIONS } from './tripDayActions.js';
 import { openDefaultsDialog, openIdeaDialog } from './tripForms.js';
 import { changeStart } from './tripPlaces.js';
@@ -29,6 +31,8 @@ const LABELS = { rename: 'trip.did.name', describe: 'trip.did.description' };
 /** By the name of what they do; days and stops offer only some of it. */
 const DAY_ENTRIES = {
   note: dom.dayNoteButton,
+  chooseRide: rides.dayChooseRideButton,
+  mark: rides.dayMarkButton,
   earlier: dom.dayEarlierButton,
   later: dom.dayLaterButton,
   reverse: dom.dayReverseButton,
@@ -41,6 +45,7 @@ const DAY_ENTRIES = {
   transfer: dom.dayTransferButton,
   optional: dom.dayOptionalButton,
   skip: dom.daySkipButton,
+  endHere: dom.dayEndHereButton,
   restore: dom.dayRestoreButton,
   gpx: dom.dayGpxButton,
   toPlans: dom.dayToPlansButton,
@@ -83,7 +88,8 @@ const press = (entry, isOn) => entry.setAttribute('aria-pressed', String(isOn));
 export function openDayMenu(button) {
   const { dayId } = button.dataset;
   const day = trip().days.find(({ id }) => id === dayId);
-  showOffered(DAY_ENTRIES, dayOffers(trip(), { dayId, route: routes().get(dayId)?.route }));
+  const { route } = routes().get(dayId) ?? {};
+  showOffered(DAY_ENTRIES, dayOffers(trip(), { dayId, route, today: localToday() }));
   press(dom.dayTransferButton, day.transfer === true);
   press(dom.dayOptionalButton, day.optional === true);
   dayMenu.open({

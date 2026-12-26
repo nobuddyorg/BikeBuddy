@@ -2,10 +2,9 @@ import * as i18n from './i18n.js';
 import { defaultTourName, validateGpxUpload } from '../lib/files.js';
 import { uploadFields } from '../lib/upload.js';
 import { planGpxBatch, hasSendable, batchSummary, skippedCount } from '../lib/batchUpload.js';
-import { xhrUpload } from './uploadRequest.js';
+import { sendGpx, uploadGpx } from './rideUpload.js';
 import { renderBatch, sendBatch } from './uploadBatch.js';
 import { state } from './state.js';
-import { getAccessToken, API_BASE } from './api.js';
 import { toast } from './toast.js';
 import { loadTours, refreshTours } from './sidebar.js';
 import { selectNewTour } from './tourPanel.js';
@@ -34,8 +33,6 @@ import {
 
 const t = i18n.t;
 
-const NO_ANSWER = 'errors.uploadNetwork';
-const TOUR_MAY_BE_STORED = 'errors.tourUploadNetwork';
 const SPACE_USED_UP = 'errors.storageLimit';
 
 let selectedFiles = [];
@@ -94,6 +91,12 @@ export function openUpload() {
   openUploadFor(NO_PLAN, '');
 }
 
+/** For files that came from elsewhere than this dialog, as if they were dropped on it. @param {File[]} files */
+export function openUploadWith(files) {
+  openUpload();
+  selectFiles(files);
+}
+
 /** `onUploaded` runs once the ride is stored, for a batch once all of it is. */
 export function openUploadForPlan({ planId, name, onUploaded }) {
   openUploadFor({ planId, onUploaded, hint: t('upload.replacesPlan', { name }) }, name);
@@ -149,32 +152,20 @@ function showUploadFailure(message) {
   submitUploadButton.disabled = false;
 }
 
-async function sendGpx({ file, fields = {}, onProgress = () => {} }) {
-  const token = await getAccessToken();
-  try {
-    return await xhrUpload({ url: `${API_BASE}/api/v1/tours`, file, fields, token, onProgress });
-  } catch (error) {
-    // The tour may be stored all the same, and another try would store it twice.
-    if (error.message === NO_ANSWER) throw new Error(TOUR_MAY_BE_STORED, { cause: error });
-    throw error;
-  }
-}
-
-/** Uploads one ride; without an answer the list is read again, so that it shows a stored one. */
-export async function uploadGpx(ride) {
-  try {
-    return await sendGpx(ride);
-  } catch (error) {
-    // The error thrown here already sends the rider to the list, so a failure needs no second one.
-    if (error.message === TOUR_MAY_BE_STORED) {
-      refreshTours().catch((reason) => console.warn(reason));
-    }
-    throw error;
-  }
-}
-
 // While an upload runs the dialog can be opened for something else, so both kinds keep what they
 // were started with and leave a form alone that is no longer theirs.
+
+/** Most uploads belong to no trip, and then nothing is loaded for it. @param {string[]} tourIds */
+async function offerToTrips(tourIds) {
+  if (state.trips.length === 0 || tourIds.length === 0) return;
+  try {
+    const { offerUploaded } = await import('./uploadedRides.js');
+    await offerUploaded(tourIds);
+  } catch (error) {
+    // The rides are stored, and their trip offers them as well once it is open.
+    console.warn(error);
+  }
+}
 
 // An open tour keeps the map; closing it draws the new routes.
 async function showBatchTours() {
@@ -191,6 +182,7 @@ async function showBatchTours() {
 
 // One list reload and one toast for the whole batch, and no detail panel.
 async function submitBatch() {
+  const createdIds = [];
   const entries = batchEntries;
   const { onUploaded } = ridePlan;
   submitUploadButton.disabled = true;
@@ -198,14 +190,18 @@ async function submitBatch() {
   // Named from its file, as one file is by default; the backend would use the GPX's own name.
   const { stoppedBy } = await sendBatch({
     entries,
-    uploadFile: ({ file, onProgress }) =>
-      sendGpx({ file, fields: { name: defaultTourName(file.name) }, onProgress }),
+    async uploadFile({ file, onProgress }) {
+      const fields = { name: defaultTourName(file.name) };
+      const created = await sendGpx({ file, fields, onProgress });
+      createdIds.push(created.id);
+    },
   });
   const summary = batchSummary(entries);
   if (entries === batchEntries) showBatchOutcome({ summary, stoppedBy });
   toast(t(summary.key, summary.params), { type: summary.type });
   if (summary.type === 'success') await onUploaded();
   await showBatchTours();
+  await offerToTrips(createdIds);
 }
 
 function showBatchOutcome({ summary, stoppedBy }) {
@@ -273,6 +269,7 @@ async function submitUpload(event) {
   await onUploaded();
   await loadTours();
   await selectNewTour(created.id);
+  await offerToTrips([created.id]);
 }
 
 // No backdrop here: a stray click must not throw typed text away (#778).

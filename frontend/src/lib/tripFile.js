@@ -4,6 +4,7 @@ import { heightsAlong } from './lineHeights.js';
 import { routedDays } from './tripDays.js';
 import { MAX_ROUTE_DAYS } from './tripLimits.js';
 import { without } from './tripParts.js';
+import { ROAD_FIELDS } from './tripRoadOperations.js';
 import { areLines, isTripShape } from './tripShape.js';
 import { lineWithoutHome, tripWithoutHome } from './tripWithoutHome.js';
 
@@ -39,7 +40,8 @@ function shared(trip, { notes, prices, contacts }) {
     ...(startDate && { startDate }),
     start,
     defaults,
-    days: days.map(noted),
+    // Whoever gets the file has ridden nothing of it yet.
+    days: days.map((/** @type {object} */ day) => without(noted(day), ROAD_FIELDS)),
     // Whoever gets the file has booked nothing.
     stays: stays.map((/** @type {object} */ stay) => ({
       ...without(noted(stay), ownFields),

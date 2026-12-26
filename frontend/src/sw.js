@@ -1,8 +1,8 @@
 'use strict';
 
-// Every file is fetched network-first, so a deploy needs no bump; a new name only drops the old cache.
+// The network comes first, so a deploy needs no bump; a new name only drops the old cache.
 const CACHE_PREFIX = 'bikebuddy-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v19`;
+const CACHE_NAME = `${CACHE_PREFIX}v21`;
 
 const PRECACHE_URLS = [
   './',
@@ -28,6 +28,10 @@ const PRECACHE_URLS = [
   'css/weather.css',
   'css/line-selection.css',
   'css/trip-map.css',
+  'css/offline.css',
+  'css/rides.css',
+  'css/waiting.css',
+  'css/today.css',
   'css/rain-map.css',
   'css/share.css',
   'css/profile.css',
@@ -116,9 +120,12 @@ const PRECACHE_URLS = [
   'lib/pausableTimer.js',
   'lib/pendingActions.js',
   'lib/markup.js',
+  'lib/navigationLinks.js',
   'lib/nightMoves.js',
   'lib/nightPush.js',
+  'lib/offlineTrip.js',
   'lib/otherRoads.js',
+  'lib/photoWaiting.js',
   'lib/pinLayout.js',
   'lib/placeChain.js',
   'lib/planner.js',
@@ -129,8 +136,10 @@ const PRECACHE_URLS = [
   'lib/rainPixels.js',
   'lib/rainRide.js',
   'lib/rainSection.js',
+  'lib/riddenHalf.js',
   'lib/riders.js',
   'lib/roadBook.js',
+  'lib/roadWords.js',
   'lib/routeQueue.js',
   'lib/routeSection.js',
   'lib/routes.js',
@@ -148,7 +157,9 @@ const PRECACHE_URLS = [
   'lib/stats.js',
   'lib/stayForm.js',
   'lib/sunTimes.js',
+  'lib/todayView.js',
   'lib/tourDetail.js',
+  'lib/tourMatching.js',
   'lib/tours.js',
   'lib/trackFiles.js',
   'lib/trackSplit.js',
@@ -173,6 +184,7 @@ const PRECACHE_URLS = [
   'lib/tripParts.js',
   'lib/tripPicture.js',
   'lib/tripRides.js',
+  'lib/tripRoadOperations.js',
   'lib/tripRoutes.js',
   'lib/tripShape.js',
   'lib/tripStayOperations.js',
@@ -195,6 +207,7 @@ const PRECACHE_URLS = [
   'ui/auth.js',
   'ui/calendarKept.js',
   'ui/clickGuard.js',
+  'ui/closureAnswers.js',
   'ui/collectionCreation.js',
   'ui/collectionData.js',
   'ui/collectionDom.js',
@@ -218,9 +231,13 @@ const PRECACHE_URLS = [
   'ui/collectionThumb.js',
   'ui/collectionTourMenu.js',
   'ui/confirm.js',
+  'ui/connection.js',
+  'ui/dayRides.js',
+  'ui/deletedRides.js',
   'ui/dialogTalk.js',
   'ui/dom.js',
   'ui/editForm.js',
+  'ui/emergencyCard.js',
   'ui/events.js',
   'ui/figureList.js',
   'ui/gallery.js',
@@ -241,12 +258,19 @@ const PRECACHE_URLS = [
   'ui/localToday.js',
   'ui/map.js',
   'ui/mapExpand.js',
+  'ui/markAsRidden.js',
+  'ui/matchTours.js',
   'ui/menus.js',
   'ui/modal.js',
   'ui/moveNight.js',
+  'ui/navigate.js',
+  'ui/needsNetwork.js',
   'ui/newTrip.js',
   'ui/newTripDom.js',
   'ui/newTripMap.js',
+  'ui/offlineCopy.js',
+  'ui/offlineState.js',
+  'ui/offlineStore.js',
   'ui/panelFrame.js',
   'ui/panelMenu.js',
   'ui/panelScroll.js',
@@ -255,12 +279,14 @@ const PRECACHE_URLS = [
   'ui/pins.js',
   'ui/placeField.js',
   'ui/popover.js',
+  'ui/position.js',
   'ui/placeMenu.js',
   'ui/placeNames.js',
   'ui/placeSearch.js',
   'ui/planAsDay.js',
   'ui/planData.js',
   'ui/planList.js',
+  'ui/plannedVsRidden.js',
   'ui/planRemoval.js',
   'ui/planStoring.js',
   'ui/planner.js',
@@ -281,12 +307,17 @@ const PRECACHE_URLS = [
   'ui/profile.js',
   'ui/profileEntry.js',
   'ui/pushNight.js',
+  'ui/quickNote.js',
   'ui/rainDom.js',
   'ui/rainLayer.js',
   'ui/rainLoading.js',
   'ui/rainMap.js',
   'ui/rainMapEntry.js',
   'ui/refusal.js',
+  'ui/rider.js',
+  'ui/riddenTours.js',
+  'ui/rideUpload.js',
+  'ui/ridesDom.js',
   'ui/roadBook.js',
   'ui/roadChooser.js',
   'ui/router.js',
@@ -296,6 +327,7 @@ const PRECACHE_URLS = [
   'ui/saveFile.js',
   'ui/selectMode.js',
   'ui/shareChoices.js',
+  'ui/sharedFile.js',
   'ui/shareDialog.js',
   'ui/sharePicture.js',
   'ui/shareShift.js',
@@ -305,6 +337,7 @@ const PRECACHE_URLS = [
   'ui/sidebarTabs.js',
   'ui/signInMemory.js',
   'ui/spaceBar.js',
+  'ui/startSession.js',
   'ui/state.js',
   'ui/stopNames.js',
   'ui/statsModal.js',
@@ -320,11 +353,20 @@ const PRECACHE_URLS = [
   'ui/stayMoves.js',
   'ui/stayNote.js',
   'ui/summaryList.js',
+  'ui/tellSomeone.js',
+  'ui/todayDom.js',
+  'ui/todayEntry.js',
+  'ui/todayHotel.js',
+  'ui/todayNext.js',
+  'ui/todayPanel.js',
+  'ui/todayStops.js',
+  'ui/todayWay.js',
   'ui/tourList.js',
   'ui/tourPanel.js',
   'ui/tourRemoval.js',
   'ui/tripChoice.js',
   'ui/tripClosures.js',
+  'ui/tripCopies.js',
   'ui/tripCopy.js',
   'ui/tripDayActions.js',
   'ui/tripDayAdvice.js',
@@ -360,6 +402,7 @@ const PRECACHE_URLS = [
   'ui/tripPins.js',
   'ui/tripPlaces.js',
   'ui/tripRequests.js',
+  'ui/tripRoad.js',
   'ui/tripRoads.js',
   'ui/tripRouteLoading.js',
   'ui/tripRoutes.js',
@@ -378,6 +421,11 @@ const PRECACHE_URLS = [
   'ui/uploadBatch.js',
   'ui/uploadModal.js',
   'ui/uploadRequest.js',
+  'ui/uploadedRides.js',
+  'ui/waitingDom.js',
+  'ui/waitingKept.js',
+  'ui/waitingList.js',
+  'ui/waitingPhotos.js',
   'ui/weatherData.js',
   'ui/weatherDom.js',
   'locales/de.json',
@@ -389,22 +437,40 @@ const PRECACHE_URLS = [
   'locales/pt.json',
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) =>
-        Promise.all(
-          PRECACHE_URLS.map((url) => {
-            // 'reload' skips the HTTP cache, which could hand back the previous deploy's file.
-            const added = cache.add(new Request(url, { cache: 'reload' }));
-            // config.js is generated per deployment and gitignored, so a dev checkout may lack it.
-            return url === 'config.js' ? added.catch(() => {}) : added;
-          }),
-        ),
-      )
-      .then(() => self.skipWaiting()),
+const PAGE_URL = new URL('./', self.location).href;
+// config.js is generated per deployment and gitignored, so a dev checkout may lack it.
+const OPTIONAL_URL = 'config.js';
+// One bar in the mountains sends requests and never brings an answer.
+const SLOW_AFTER_MS = 2000;
+// The page itself loads first.
+const REFRESH_AFTER_MS = 5000;
+
+// Only the head has arrived with the response, and the network may go before the rest.
+async function inFull(response) {
+  await response.clone().arrayBuffer();
+  return response;
+}
+
+/** Takes a deploy into the cache as a whole or not at all, so that it never holds files of two. */
+async function keepDeploy(ask) {
+  const files = await Promise.all(
+    PRECACHE_URLS.map(async (url) => ({ url, response: await inFull(await ask(url)) })),
   );
+  const missing = files.find(({ url, response }) => !response.ok && url !== OPTIONAL_URL);
+  if (missing) throw new Error(`${missing.url} answered ${missing.response.status}`);
+  const cache = await caches.open(CACHE_NAME);
+  // The page last: until it is there, the next load finds the cache old and starts again.
+  for (const { url, response } of files.reverse()) {
+    if (response.ok) await cache.put(url, response);
+  }
+}
+
+// 'reload' skips the HTTP cache, which could hand back the previous deploy's file.
+const fetchAnew = (url) => fetch(new Request(url, { cache: 'reload' }));
+
+self.addEventListener('install', (event) => {
+  // The cache may be in use already: the worker before this one has the same.
+  event.waitUntil(keepDeploy(fetchAnew).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -426,8 +492,102 @@ self.addEventListener('activate', (event) => {
 // Always asks the server (a 304 for an unchanged file): the HTTP cache may mix two deploys' files.
 const fetchCurrent = (request) => fetch(request, { cache: 'no-cache' });
 
+// The app at any query, but not the privacy notice, which is a page of its own.
+const isAppPage = ({ mode, url }) =>
+  mode === 'navigate' && [PAGE_URL, `${PAGE_URL}index.html`].includes(url.split(/[?#]/)[0]);
+
+async function cachedCopy(request) {
+  const cache = await caches.open(CACHE_NAME);
+  return cache.match(isAppPage(request) ? 'index.html' : request);
+}
+
+/** The answer, or a rejection once it is too late for a page that is to be there soon. */
+function soon(answer) {
+  let timer;
+  const isSlow = new Promise((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error('No answer yet')), SLOW_AFTER_MS);
+  });
+  return Promise.race([answer, isSlow]).finally(() => clearTimeout(timer));
+}
+
+// The page loads that met a file without an answer. Were each file to wait for itself, every level of
+// imports would wait again; and what still came would be mixed with the files of an older deploy.
+const loadsFromCache = new Set();
+
+async function answerFile(request, load) {
+  if (loadsFromCache.has(load)) return (await cachedCopy(request)) ?? fetchCurrent(request);
+  const answer = fetchCurrent(request);
+  try {
+    return await soon(answer);
+  } catch {
+    const copy = await cachedCopy(request);
+    // Nothing is here, so all that is left is the network, however slow.
+    if (!copy) return answer;
+    answer.catch(() => {});
+    loadsFromCache.add(load);
+    return copy;
+  }
+}
+
+// GitHub Pages gives every file a new one with each deploy.
+const deployOf = (response) =>
+  response?.headers.get('ETag') ?? response?.headers.get('Last-Modified') ?? '';
+
+let isRefreshing = false;
+
+/** After a load that brought another page than the cache holds. */
+async function refreshCache(page, load) {
+  const cache = await caches.open(CACHE_NAME);
+  if (isRefreshing || deployOf(page) === deployOf(await cache.match('index.html'))) return;
+  isRefreshing = true;
+  try {
+    await new Promise((resolve) => setTimeout(resolve, REFRESH_AFTER_MS));
+    if (loadsFromCache.has(load)) return;
+    await keepDeploy(fetchCurrent);
+  } catch (error) {
+    console.warn(error); // a file is missing, or the network has gone: the cache stays the older deploy's
+  } finally {
+    isRefreshing = false;
+  }
+}
+
+async function answerPage(event) {
+  const { request, resultingClientId: load } = event;
+  const page = await answerFile(request, load);
+  if (page.ok && !loadsFromCache.has(load)) event.waitUntil(refreshCache(page.clone(), load));
+  return page;
+}
+
+// A GPX file from another app's share sheet (manifest.webmanifest, share_target). Any website can send
+// such a form too, so the file only waits for the page, which only shows it in the upload dialog.
+const SHARED_CACHE = 'bikebuddy-shared-file';
+const SHARE_URL = `${PAGE_URL}?shared-file`;
+const MAX_SHARED_BYTES = 10 * 1024 * 1024;
+
+async function sharedFiles(request) {
+  try {
+    return (await request.formData()).getAll('gpx');
+  } catch {
+    return []; // not such a form
+  }
+}
+
+async function takeSharedFile(request) {
+  const [file, ...others] = await sharedFiles(request);
+  const isOneFile = file instanceof File && others.length === 0;
+  if (!isOneFile || file.size > MAX_SHARED_BYTES) return Response.redirect(PAGE_URL, 303);
+  const cache = await caches.open(SHARED_CACHE);
+  const headers = { 'X-File-Name': encodeURIComponent(file.name) };
+  await cache.put('shared-file', new Response(file, { headers }));
+  return Response.redirect(`${PAGE_URL}#shared-file`, 303);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+  if (request.method === 'POST' && request.mode === 'navigate' && request.url === SHARE_URL) {
+    event.respondWith(takeSharedFile(request));
+    return;
+  }
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
@@ -435,27 +595,6 @@ self.addEventListener('fetch', (event) => {
   // The API is same-origin behind Static Web Apps; its responses are never served from cache.
   if (url.pathname.startsWith('/api/')) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetchCurrent(request).catch(() =>
-        caches.match('index.html').then((cached) => cached || caches.match('./')),
-      ),
-    );
-    return;
-  }
-
-  // Network-first, so the page and its modules come from one deploy; the cache is the offline copy.
-  event.respondWith(
-    fetchCurrent(request).then(
-      (response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
-        }
-        return response;
-      },
-      (networkError) =>
-        caches.match(request).then((cached) => cached || Promise.reject(networkError)),
-    ),
-  );
+  const load = event.resultingClientId || event.clientId;
+  event.respondWith(isAppPage(request) ? answerPage(event) : answerFile(request, load));
 });

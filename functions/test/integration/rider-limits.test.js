@@ -30,22 +30,22 @@ process.env.COSMOS_DATABASE ??= 'bikebuddy';
 const usersContainer = db.usersContainer();
 let users;
 
+const emptied = async () => {
+  for (const { id } of await db.listUsers(users))
+    await db.deleteItem(users, { id, partitionKey: id });
+};
+
+// Kept from run to run: the Cosmos emulator sometimes fails to delete a container.
 beforeAll(async () => {
-  const { container } = await usersContainer.database.containers.create({
-    id: `users-${randomUUID()}`,
+  const { container } = await usersContainer.database.containers.createIfNotExists({
+    id: 'users-rider-limits',
     partitionKey: { paths: ['/id'] },
   });
   users = container;
+  await emptied();
 }, 60_000);
 
-afterAll(async () => {
-  await users?.delete();
-});
-
-afterEach(async () => {
-  for (const { id } of await db.listUsers(users))
-    await db.deleteItem(users, { id, partitionKey: id });
-});
+afterEach(emptied);
 
 const signedIn = (userId) => ({
   authenticate: signedInAs(userId, { userName: 'Ada' }),

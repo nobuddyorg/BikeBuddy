@@ -167,6 +167,31 @@ short-lived **SAS URLs** rather than public containers.
   detail refetch within the hour is served from the browser cache instead of
   Blob Storage (#578). The frontend refetches signed URLs after 45 minutes,
   inside the shortest lifetime.
+- A page may name the id of a photo itself (`POST /tours/{tourId}/images?imageId=`),
+  so that it can send the photo again when the answer got lost. The API answers a
+  photo it has with what is stored, before it reads the upload or counts the 20
+  of a ride. Of two such requests at once one records the photo, and the other
+  leaves the blobs, which both wrote under the same names. The document keeps no
+  field of its own for that. The normal upload names no id: its tile offers a
+  retry, and after a lost answer the photo may be there twice, as before.
+- **Photos of a trip wait on the device** until their day has a ride, as a photo
+  is stored with a ride (`ui/waitingPhotos.js`, `lib/photoWaiting.js`).
+  - The original file waits, not a smaller copy, which would have lost the
+    position and time that the upload reads from its EXIF. The page reads
+    neither, so a photo keeps on its ride what any other upload keeps.
+  - At most 30 wait, over all trips. The page says that they are only on this
+    device and that the browser may delete them. After the first one it asks the
+    browser to spare them (`navigator.storage.persist()`), which may say no.
+  - They are sent only once the rider asks for it, one after the other, and each
+    leaves the device after the server has it. Which ride a photo was given to is
+    noted with it first, so a page that was closed, or lost the network, goes on
+    by itself, with the same id for the same ride.
+  - Of several rides on a day a photo goes to the last that had begun when its
+    file was last changed, which for a photo from the camera is when it was
+    taken.
+  - A ride that is full or gone, or a damaged photo, is a final answer: what is
+    concerned waits again and the page says why. Everything else may hide an
+    upload that arrived, and is sent again.
 
 ## Write ordering and concurrency
 
@@ -484,13 +509,18 @@ which the number of tours per rider bounds.
   a typed safety check, identical in every language.
 - Icons are inline SVG from one sprite (`icons.svg`), not emoji, so they render
   the same on every platform.
-- The service worker fetches every same-origin file network-first and keeps
-  its cache current, so a deploy reaches returning users on their next load
-  and the page never runs one deploy's HTML with another's modules. It asks
-  with `no-cache`: GitHub Pages lets the browser reuse each file for ten
-  minutes, which mixed two deploys' modules and left the page a grey skeleton.
-  An unchanged file costs a 304. The cache is only the offline copy, and the
-  worker deletes none but BikeBuddy's own: cache storage belongs to the whole
+- The service worker fetches every same-origin file network-first, so a deploy reaches
+  returning users on their next load. It asks with `no-cache`: GitHub Pages lets the browser
+  reuse each file for ten minutes, which mixed two deploys' modules and left the page a grey
+  skeleton. An unchanged file costs a 304. **It decides once for each load of the page**: after
+  the first file that fails, or takes longer than two seconds, all of that load comes from the
+  cache, as each level of imports would wait again. The cache is only the offline copy, and it
+  is replaced only as a whole, once every file has arrived in full: with a new worker, or a few
+  seconds after a load that brought a new `index.html`. So
+  neither the network nor the cache runs one deploy's HTML with another's modules. One gap is
+  left: which loads run from the cache is known only to the running worker, so one that the
+  browser stopped in between may fetch a later module from a newer deploy; a reload cures it. The
+  worker deletes no cache but BikeBuddy's own: cache storage belongs to the whole
   origin, `nobuddy.org`, not to `/BikeBuddy/`. Cache-first behind a hand-bumped `CACHE_NAME` was
   dropped after a missed bump left users on stale code (#544); the name now
   changes only to discard an old cache.
@@ -836,6 +866,28 @@ downloads as GPX and can be saved as a plan.
   and the trip counts its exports (`calendarSequence`), so a calendar changes the entries it
   has; what is no longer in the trip is written once more as cancelled, for which the device
   remembers what it exported last.
+- **What happened on the way is kept beside the plan** (`frontend/src/lib/tripRoadOperations.js`).
+  A tick, a stop left out and a ride are ids at their day (`done`, `skippedStops`,
+  `tourIds`); no stop moves and no line changes, so "Planned 212 km, ridden 231 km"
+  stays true. Ending a trip early skips the later days, which keeps them and their
+  hotels for Undo, and needs no field of its own. A copy of a day or trip and an
+  exported file leave all of it out.
+- **A trip may name a ride that is not the caller's, and never shows it.** Saving does
+  not look the rides up: a ride deleted on another device would otherwise block every
+  later save. Reading does (`GetCollection`), with one query in the caller's own
+  partition, only for a trip that names rides, and leaves out what is not found there.
+  The list names the ids as they were saved, because offering rides must know which
+  belong to a trip already.
+- **A ride is offered to its day, never put there** (`lib/tourMatching.js`, in the browser,
+  which has both lines). It fits on the same date if 60 % of the shorter line lie within
+  1 km of the other, or if start and end are within 10 km; whichever way round, so half a
+  day and a way there and back count too. A date that is one off is said to be a guess,
+  and is offered only for a day that has no ride and none that fits. The date is the one
+  where the ride began: by the device's clock, and by the sun to the hour where the ride
+  was too far from the device for that. A ride over midnight belongs to the day it began.
+- **"Mark as ridden" uploads the planned line as a GPX file** with the date of the day, like
+  any recording, so it needs no endpoint and no field of its own. Its description says
+  that it is no recording; its time is noon UTC, as nobody knows another.
 
 ### Weather of a trip
 
@@ -844,8 +896,9 @@ downloads as GPX and can be saved as a plan.
 - **Asked seldom** (`lib/forecastKeeper.js`): all places of a trip in one request, again
   after two hours or for new places only. A refusal, or two tries in vain, means a quarter
   of an hour without asking, unless the rider presses "Try again"; until then a forecast
-  up to twelve hours old stays, with its time. It is kept in the memory of the page:
-  session storage has to hold the changes to a trip that are not saved yet.
+  up to a day old stays, with its time, so that the one of the evening is there in the morning
+  without a network. It is kept in the memory of the page and in the copy of a trip on the
+  device ("Without a network").
 - **Two services.** Open-Meteo has numbers for each hour but no pictures; the Deutscher
   Wetterdienst has pictures of the rain but no numbers for a place. They come from
   different models and may disagree. Once the rider has looked at the rain map of a day, its
@@ -901,6 +954,42 @@ downloads as GPX and can be saved as a plan.
   that a road is open: OpenStreetMap does not know every closure. Breaks and visits are
   not sent, so a road that is closed for some hours only is checked for a little too early.
 
+### Without a network
+
+A trip that runs, or starts within a week, opens on the road where there is no network.
+
+- **A copy on the device** (`ui/offlineStore.js`, IndexedDB) of the trip, its routes with all
+  their points, its forecast and closed roads. It is written whenever the open trip was read,
+  saved or given a new forecast, and for the other near trips after the list was read
+  (`ui/tripCopies.js`), without a forecast, as nobody has looked at them. It goes seven days
+  after the last day. No map tiles are fetched ahead, which OpenStreetMap forbids: without a
+  network the line of the route lies on whatever the browser still has.
+- **The device belongs to one rider** (`claim`). A record of anybody else is refused in the same
+  transaction, so another tab cannot write one back after a sign-out. What a
+  sign-out, the deletion of the account and another rider take away is one function,
+  `forgetDevice()`, and the page waits for it before it leaves for the provider.
+- **A network that answers nothing is the usual case**, not one that is gone, and the browser
+  calls it online. So nothing waits for an answer without a limit: the worker two seconds, the
+  sign-in and the first answer of the API three, a trip or its save ten. After that the page asks
+  `/api/v1/health` (`ui/connection.js`), and without an answer it goes on with the copy.
+- **While it is offline the page sends nothing** (`ui/api.js`). A request without a token would
+  only end the session. What needs a network says so and stays within reach of the keyboard:
+  one list of them all, `ui/needsNetwork.js`, which loads with the first copy, as nothing loads later.
+- **Copies are written and dropped one after the other** (`ui/tripCopies.js`), or a trip that was
+  deleted elsewhere could come back from a copy that was just being written.
+- **Back again** it asks every half minute, when the rider looks at the page and when the browser
+  reports a network, then for a token, and sends what waits. If only a sign-in helps, it asks with a
+  button and leaves the copy on the screen.
+- **Unsaved changes of a trip** wait in the save queue as always, and are kept on the device as well
+  as in the tab. The tab's storage is written at once, the device's a moment later but it
+  outlives the tab. Each page holds a lock (Web Locks) while it has some: only the changes of a page
+  that is gone are taken over by the next one, so no change is sent by two tabs. They are merged with
+  what another device saved by the same rules as ever.
+- **Only a device with a copy goes offline.** Everywhere else a failed request is reported as before.
+- **A GPX file from another app** (`share_target`) reaches the worker as a form, which any website
+  can send: it takes one file of at most 10 MB from exactly that form, and all it does is fill
+  the upload dialog.
+
 ### Picture to share
 
 - **Made in the browser** (`ui/sharePicture.js` on a canvas, `lib/shareLayout.js`
@@ -926,6 +1015,30 @@ downloads as GPX and can be saved as a plan.
   refuse to let the canvas use it.
 - **Numbers on the lines all or none** (`lib/shareDiscs.js`): some without the others
   would look like rides that are missing.
+
+### Today
+
+- **The first stop that is neither ticked nor skipped is next** (`lib/todayView.js`), whatever the
+  phone knows: no position is needed for it, and none is asked for. Until 04:00 it is still the day before.
+- **Skipping changes neither the planned day nor its line.** A way the day's route does not have,
+  as after "Straight to the hotel", is asked of `POST /api/v1/routes/plan` (`ui/todayWay.js`), which
+  stores nothing, and is kept for the visit only. Until that answers, and without a network, it is the
+  straight line × 1.35 at 55 km/h, and the page says that it is estimated.
+- **Arrivals count from the planned departure** until the first tick or until the planned arrival at the next
+  stop has passed, and from now on after that. The rain and the warnings count from the same times, and all of
+  them are drawn again each minute while the page lies open.
+- **On a phone the map takes 26 % of the height beside Today**, not 45 % (`css/trip-map.css`), so that "Navigate"
+  and "Straight to the hotel" are there without scrolling. The rain map takes the usual height.
+- **It opens by itself once per opened trip**, and not if the address names a day. It selects its day, so that the map
+  shows it and its closed roads are looked up; whoever selects something else on the map gets the plan.
+- **The position is asked for only after a tap** (`ui/position.js`), shown on the page, and forgotten when Today is
+  left. It goes nowhere: not to our API, and into a message only if the rider shares it.
+- **Navigation apps get links, made of numbers only** (`lib/navigationLinks.js`), so no key and no script of
+  theirs is needed. Google Maps takes three stops on the way in a phone's browser, so its link has the next
+  four places and Today says so; Apple Maps documents no limit. Its addresses open the app from iOS 18.4 on. Both are
+  told to avoid motorways on a day without any, and choose their own roads all the same: ours are in the GPX file.
+- **The numbers for an emergency and the chosen app are in `localStorage`** (`bb-emergency-numbers`,
+  `bb-navigation-app`): they must be there without a network, and are nobody else's business.
 
 ### Place search
 
@@ -1012,7 +1125,8 @@ downloads as GPX and can be saved as a plan.
   OpenStreetMap Foundation again for the place search, which receives the search
   texts, the rough map area and the positions of stops, also without whose they
   are, Open-Meteo for the forecast and the Deutscher Wetterdienst for the rain map,
-  which the rider's own browser asks and which therefore see its IP address, and GitHub,
+  which the rider's own browser asks and which therefore see its IP address, Google Maps
+  or Apple Maps, which receive the next places once a rider taps Navigate, and GitHub,
   for Pages and for the daily deletion job, which reads the
   account ID
 - retention, including the sign-in account of somebody who found no place, Entra's
@@ -1023,7 +1137,8 @@ downloads as GPX and can be saved as a plan.
   [Azure's default for the Application Insights tables](https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-configure#log-tables-with-90-day-default-retention);
   the 30 days in `infrastructure/monitoring.tf` apply to the workspace's other
   tables
-- what the browser stores
+- what the browser stores, among it what stays on the device for a trip on the road, and
+  that the rider's position is neither stored nor sent
 - the rider's rights
 
 It is a page of its own, so it opens without signing in and the Entra sign-up

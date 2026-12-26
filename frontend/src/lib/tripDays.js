@@ -13,7 +13,8 @@ import { addDays } from './localDates.js';
  * @typedef {Variant & {
  *   id: string, title: string, note: string, end: End, departMinute?: number, breakMinutes?: number,
  *   transfer?: true, optional?: true, skipped?: true, planB?: Variant, lineId?: string,
- * }} Day
+ *   tourIds?: string[], done?: string[], skippedStops?: string[],
+ * }} Day `tourIds` are its recorded rides, the others ids of its stops: ticked, and left out on the way
  */
 /**
  * @typedef {Place & {

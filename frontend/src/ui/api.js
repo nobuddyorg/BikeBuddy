@@ -7,19 +7,54 @@ import {
   requireCached,
 } from '../lib/authFlow.js';
 import { createAuthedFetch, createTokenSource, withBearer } from '../lib/session.js';
-import { announce, SESSION_EXPIRED } from './events.js';
+import { announce, OFFLINE_CHANGED, SESSION_EXPIRED, whenAnnounced } from './events.js';
+import { offline } from './offlineState.js';
 
 const msal = window.msal;
 
 // Set by the classic config.js <script>, which index.html loads before this module.
 export const AUTH_CONFIG = resolveAuthConfig(window.BIKEBUDDY_CONFIG || {});
 export const API_BASE = AUTH_CONFIG.apiBase;
-export const LOGIN_REQUEST = { scopes: AUTH_CONFIG.loginScopes };
+const LOGIN_REQUEST = { scopes: AUTH_CONFIG.loginScopes };
+
+// The browser sets none, and MSAL shares one request among all who ask meanwhile.
+const PROVIDER_LIMIT_MS = 10_000;
+const HEALTH_LIMIT_MS = 10_000;
 
 let msalClient;
 // Whose page this is. The cache cannot tell: another tab may have signed in someone else since.
 let account;
 
+const noAnswer = (cause) =>
+  Object.assign(new Error('No answer', { cause }), { errorCode: 'no_network_connectivity' });
+
+/** @template T @param {Promise<T>} asked @param {number} limitMs @returns {Promise<T>} which fails like a missing network once it is too late */
+export function within(asked, limitMs) {
+  let timer;
+  const isLate = new Promise((_resolve, reject) => {
+    timer = setTimeout(() => reject(noAnswer()), limitMs);
+  });
+  return Promise.race([asked, isLate]).finally(() => clearTimeout(timer));
+}
+
+/** MSAL's own requests, with an end. */
+const askProvider =
+  (method) =>
+  async (url, { headers, body } = {}) => {
+    try {
+      const signal = AbortSignal.timeout(PROVIDER_LIMIT_MS);
+      const response = await fetch(url, { method, headers, body, signal });
+      return {
+        headers: Object.fromEntries(response.headers),
+        status: response.status,
+        body: await response.json(),
+      };
+    } catch (error) {
+      throw noAnswer(error);
+    }
+  };
+
+/** @returns {Promise<void>} once the client can say who is signed in */
 export async function createAuthClient() {
   // The page itself, already registered in Entra; app.js makes it the redirect bridge too.
   const appUrl = window.location.origin + window.location.pathname;
@@ -33,9 +68,32 @@ export async function createAuthClient() {
     },
     // localStorage, not sessionStorage: the session survives closing the tab (not the browser).
     cache: { cacheLocation: 'localStorage' },
+    system: {
+      networkClient: {
+        sendGetRequestAsync: askProvider('GET'),
+        sendPostRequestAsync: askProvider('POST'),
+      },
+    },
   });
   await msalClient.initialize();
-  return msalClient;
+}
+
+/** What the provider answered to a redirect of an earlier page, null without one. */
+export const takeRedirectAnswer = () => msalClient.handleRedirectPromise();
+
+/** Leaves the page for the provider's sign-in. @param {{ prompt?: string }} [options] */
+export const signInAtProvider = (options = {}) =>
+  msalClient.loginRedirect({ ...LOGIN_REQUEST, ...options });
+
+/** Whether a redirect would get anywhere, and not to the browser's own page for a missing network. */
+export async function isProviderThere(limitMs) {
+  const url = `${AUTH_CONFIG.authority}v2.0/.well-known/openid-configuration`;
+  try {
+    await fetch(url, { mode: 'no-cors', signal: AbortSignal.timeout(limitMs) });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export const cachedAccount = () => onlyAccount(msalClient.getAllAccounts());
@@ -59,10 +117,33 @@ export async function signOutAtProvider() {
   await msalClient.logoutRedirect({ account });
 }
 
-// Starts a cold Function App while the page loads; its answer carries nothing, so it is not awaited.
+/** @type {Date | undefined} */
+let lastAnswer;
+/** When the API answered anything last; undefined while it has not. */
+export const answeredAt = () => lastAnswer;
+
+let hearUnanswered = () => {};
+/** @param {() => void} listener hears of each request that got no answer */
+export const whenUnanswered = (listener) => {
+  hearUnanswered = listener;
+};
+
+/** Any answer counts, as a server in trouble is reached. It carries nothing and needs no token. */
+export async function isApiAnswering() {
+  try {
+    const signal = AbortSignal.timeout(HEALTH_LIMIT_MS);
+    await fetch(`${API_BASE}/api/v1/health`, { cache: 'no-store', signal });
+    lastAnswer = new Date();
+    return true;
+  } catch (error) {
+    console.warn(error);
+    return false;
+  }
+}
+
+// Starts a cold Function App while the page loads, so it is not awaited.
 export function wakeApi() {
-  if (AUTH_CONFIG.useDevAuth) return;
-  fetch(`${API_BASE}/api/v1/health`).catch((error) => console.warn(error));
+  if (!AUTH_CONFIG.useDevAuth) isApiAnswering();
 }
 
 async function acquireSilently({ forceRefresh }) {
@@ -75,21 +156,25 @@ async function acquireSilently({ forceRefresh }) {
 }
 
 /**
- * Whether the cached session still gives a token, asked once on load. Offline counts as usable:
- * the requests that follow report it.
+ * Whether the cached session still gives a token.
+ *
+ * @param {number} limitMs @returns {Promise<import('../lib/authFlow.js').Session>}
  */
-export async function isSessionUsable() {
+export async function checkSession(limitMs) {
   try {
-    await acquireSilently({ forceRefresh: false });
-    return true;
+    await within(acquireSilently({ forceRefresh: false }), limitMs);
+    return 'usable';
   } catch (error) {
-    if (needsSignIn(error)) return false;
+    if (needsSignIn(error)) return 'lapsed';
     console.warn(error);
-    return true;
+    return 'unreachable';
   }
 }
 
-const endSession = () => announce(SESSION_EXPIRED);
+// Without a network the copy stays on the screen, whatever an old request learns.
+const endSession = () => {
+  if (!offline.since()) announce(SESSION_EXPIRED);
+};
 const tokens = createTokenSource({
   acquireSilently,
   needsInteraction: needsSignIn,
@@ -97,25 +182,58 @@ const tokens = createTokenSource({
 });
 const authedFetch = createAuthedFetch({
   tokens,
-  fetch: (url, options) => fetch(url, options),
+  fetch: askApi,
   onSessionExpired: endSession,
 });
 
+async function askApi(url, options) {
+  try {
+    const response = await fetch(url, options);
+    lastAnswer = new Date();
+    return response;
+  } catch (error) {
+    hearUnanswered();
+    throw error;
+  }
+}
+
+/** How to end what is still asked for, once the page goes on without a network. */
+const givingUp = new Set();
+whenAnnounced(OFFLINE_CHANGED, () => {
+  if (offline.since()) givingUp.forEach((giveUp) => giveUp(new Error('errors.network')));
+});
+
+/** Asks nothing while the page is offline: without a token a request would only end the session. */
+function whileOnline(ask) {
+  if (offline.since()) {
+    hearUnanswered();
+    return Promise.reject(new Error('errors.network'));
+  }
+  return new Promise((resolve, reject) => {
+    givingUp.add(reject);
+    ask()
+      .then(resolve, reject)
+      .finally(() => givingUp.delete(reject));
+  });
+}
+
 // Throws SessionExpiredError when only a sign-in would give one; each upload attempt asks anew.
-export const getAccessToken = tokens.token;
+export const getAccessToken = () => whileOnline(tokens.token);
 
 // No response at all (offline, a blocked token popup) is its own outcome, not an exception.
 export async function apiRequest(path, options = {}) {
   try {
     return { response: await apiFetch(path, options) };
   } catch (networkError) {
-    console.error(networkError);
+    if (offline.since()) console.warn(networkError);
+    else console.error(networkError);
     return { networkError };
   }
 }
 
 /** For what the rider did not ask for: answers nothing where it fails, and ends no session. */
 export async function askQuietly(path) {
+  if (offline.since()) return {};
   try {
     const token = await acquireSilently({ forceRefresh: false });
     const response = await fetch(API_BASE + path, withBearer({}, token));
@@ -138,6 +256,5 @@ export async function prepareAccountDeletion() {
   return () => fetch(`${API_BASE}/api/v1/account`, withBearer({ method: 'DELETE' }, token));
 }
 
-export function apiFetch(path, options = {}) {
-  return authedFetch(API_BASE + path, options);
-}
+export const apiFetch = (path, options = {}) =>
+  whileOnline(() => authedFetch(API_BASE + path, options));

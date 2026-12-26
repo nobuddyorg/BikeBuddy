@@ -26,6 +26,9 @@ export interface TripDay {
   skipped?: true;
   planB?: { stops: TripStop[]; motorwayKm?: number; curvy?: boolean; avoid?: Position[] };
   lineId?: string;
+  tourIds?: string[];
+  done?: string[];
+  skippedStops?: string[];
 }
 
 export type TripStay = Place & {
@@ -296,19 +299,27 @@ export function createRouteStore(trips: StoredTrip[]) {
   };
 }
 
+const ridesOf = (days: TripDay[]) => days.flatMap(({ tourIds = [] }) => tourIds);
+
 export const tripSummary = ({ id, kind, name, startDate, days, updatedAt }: StoredTrip) => ({
   id,
   kind,
   name,
   ...(startDate && { startDate }),
   dayCount: days.length,
-  tourCount: 0,
-  tourIds: [],
+  tourCount: ridesOf(days).length,
+  tourIds: ridesOf(days),
   updatedAt,
 });
 
+/** A day without the rides that are gone from the account. */
+function dayView({ tourIds = [], ...day }: TripDay, ownTourIds: string[]): TripDay {
+  const existing = tourIds.filter((tourId) => ownTourIds.includes(tourId));
+  return { ...day, ...(existing.length > 0 && { tourIds: existing }) };
+}
+
 /** What the app reads of a trip, without what only the API needs. */
-export const tripView = (trip: StoredTrip) => ({
+export const tripView = (trip: StoredTrip, ownTourIds: string[]) => ({
   id: trip.id,
   kind: trip.kind,
   name: trip.name,
@@ -316,7 +327,7 @@ export const tripView = (trip: StoredTrip) => ({
   startDate: trip.startDate,
   start: trip.start,
   defaults: trip.defaults,
-  days: trip.days,
+  days: trip.days.map((day) => dayView(day, ownTourIds)),
   stays: trip.stays,
   ideas: trip.ideas,
   calendarSequence: trip.calendarSequence,

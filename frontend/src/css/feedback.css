@@ -25,6 +25,8 @@
 
 .toast-message {
   flex: 1;
+  /* A long action wraps before it squeezes this. */
+  min-width: 8em;
 }
 
 .toast-error {
@@ -37,7 +39,6 @@
 
 /* A real button, 44px tall (WCAG 2.5.5), in the text shade of the brand colour (4.5:1). */
 .toast-action {
-  flex-shrink: 0;
   min-height: 44px;
   padding: 0 14px;
   background: var(--color-surface-2);

@@ -26,6 +26,7 @@ export interface TourDocument {
   name: string;
   description?: string;
   createdAt: string;
+  images?: { id: string }[];
 }
 
 /** A tour's points, stored apart from the tour under its id (#615). */

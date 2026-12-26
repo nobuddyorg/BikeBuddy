@@ -18,6 +18,7 @@ describe('a refusal', () => {
     'exactLine',
     'tooManyStops',
     'tooManyAvoided',
+    'tooManyTours',
     'noteTooLong',
     'noName',
     'tooMuchText',

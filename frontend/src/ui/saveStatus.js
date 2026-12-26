@@ -7,6 +7,7 @@ const SAVED_SHOWN_MS = 4000;
 
 const PROBLEMS = {
   retrying: () => t('collection.notSaved'),
+  waiting: (_problem, unsaved) => t('offline.waiting', { count: unsaved }),
   signedOut: () => t('collection.signInToSave'),
   refused: (problem) => problem,
 };
@@ -43,14 +44,15 @@ export function createSaveStatus(element) {
     /**
      * On every change of it.
      *
-     * @param {{ state: import('../lib/saveQueue.js').State, problem: string, mergeKey: string }} saving
+     * @param {{ state: import('../lib/saveQueue.js').State, problem: string, unsaved: number,
+     *   mergeKey: string }} saving
      */
-    render({ state, problem, mergeKey }) {
+    render({ state, problem, unsaved, mergeKey }) {
       const isSame = state === shownState;
       shownState = state;
       if (PROBLEMS[state]) {
         owesAnswer = true;
-        show(PROBLEMS[state](problem));
+        show(PROBLEMS[state](problem, unsaved));
       } else if (state === 'saved') {
         if (!isSame || mergeKey) showSaved(mergeKey);
       } else if (!isSame && !owesAnswer) {

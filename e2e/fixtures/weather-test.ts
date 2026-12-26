@@ -28,12 +28,17 @@ async function refuseIdentity(route: Route) {
     throw new Error(`The app sent ${told.join(' and ')} to ${route.request().url()}`);
 }
 
-async function mockServices(page: Page, { forecast, rain, closures }: WeatherApi) {
+/** Open-Meteo, for either suite. */
+export async function mockForecast(page: Page, forecast: ReturnType<typeof createForecastApi>) {
   await page.route('https://api.open-meteo.com/v1/forecast?**', async (route) => {
     await refuseIdentity(route);
     const { status, body } = forecast.answer(route.request().url());
     await route.fulfill({ status, headers: ANYWHERE, json: body });
   });
+}
+
+async function mockServices(page: Page, { forecast, rain, closures }: WeatherApi) {
+  await mockForecast(page, forecast);
   await page.route('https://maps.dwd.de/geoserver/dwd/wms?**', async (route) => {
     await refuseIdentity(route);
     await route.fulfill({ headers: ANYWHERE, ...rain.answer(route.request().url()) });

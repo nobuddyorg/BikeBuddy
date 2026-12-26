@@ -15,51 +15,26 @@ import { initials } from '../lib/format.js';
 import { parseErrorMessage } from '../lib/upload.js';
 import { clearRouteLayer } from './routes.js';
 import { clearPins } from './pins.js';
-import {
-  discardPlan,
-  discardSavedPlan,
-  keepUnsavedDraft,
-  mayDropPlan,
-  resumeKeptDraft,
-} from './plannerEntry.js';
-import { consumeAdminLink, whenHistorySettled } from './router.js';
-import { renderSidebar, loadTours } from './sidebar.js';
+import { discardPlan, discardSavedPlan, keepUnsavedDraft, mayDropPlan } from './plannerEntry.js';
+import { whenHistorySettled } from './router.js';
+import { renderSidebar } from './sidebar.js';
 import { clearSelection } from './selectMode.js';
 import { closeAllModals } from './modal.js';
-import { loadPlans } from './planData.js';
-import {
-  dropUnsavedCollection,
-  forgetCollections,
-  loadCollections,
-  mayDropCollection,
-} from './collectionData.js';
-import { userFromAccount, userFromAuthResult } from '../lib/authConfig.js';
-import { startupStep } from '../lib/authFlow.js';
+import { dropUnsavedCollection, forgetCollections, mayDropCollection } from './collectionData.js';
 import { DEFAULT_TAB } from '../lib/sidebarView.js';
 import {
-  API_BASE,
   AUTH_CONFIG,
-  LOGIN_REQUEST,
   apiRequest,
-  bindToAccount,
-  cachedAccount,
-  createAuthClient,
   forgetAccounts,
-  isSessionUsable,
+  isProviderThere,
   prepareAccountDeletion,
+  signInAtProvider,
   signOutAtProvider,
 } from './api.js';
-import {
-  forgetDevSignOut,
-  forgetSignedIn,
-  isDevSignedOut,
-  rememberDevSignOut,
-  rememberSignedIn,
-  rememberSilentSignIn,
-  takeSilentSignInFlag,
-  wasSignedIn,
-} from './signInMemory.js';
-import { openAdminPage } from './adminEntry.js';
+import { forgetDevSignOut, forgetSignedIn, rememberDevSignOut } from './signInMemory.js';
+import { stopWaiting } from './connection.js';
+import { offline } from './offlineState.js';
+import { forgetDevice } from './offlineStore.js';
 import { showRefusal } from './refusal.js';
 import { toast } from './toast.js';
 import { commitAllPending, discardAllPending } from './undoableAction.js';
@@ -70,124 +45,42 @@ const NO_PLACE_ERRORS = ['errors.ridersFull', 'errors.ridersPaused'];
 const ACCOUNT_DELETED = 410;
 // Enough for dozens of deletes, sent three at a time, and still an end if the server hangs.
 const SIGN_OUT_COMMIT_WAIT_MS = 10_000;
+const PROVIDER_WAIT_MS = 5000;
 
 const t = i18n.t;
 
-let msalClient;
-
-const SYNTHETIC_USER = {
-  id: 'local-dev-user',
-  name: 'Local Dev',
-  email: 'dev@localhost',
-  createdAt: new Date().toISOString(),
-};
-
 // One-way: a user without a saved language keeps the active one until choosing in settings.
-function applyProfile(user) {
+export function applyProfile(user) {
   if (user.language && user.language !== i18n.getLocale()) i18n.setLanguage(user.language);
 }
 
-async function devSignIn() {
-  try {
-    const response = await fetch(`${API_BASE}/api/v1/me`);
-    if (await sessionEndedBy(response)) return;
-    state.user = response.ok ? await response.json() : SYNTHETIC_USER;
-  } catch {
-    // Dev mode only: no backend to reach (the frontend alone, or opened from file://).
-    state.user = SYNTHETIC_USER;
-  }
-  state.loadingTours = true;
-  renderNavAuth();
-  renderSidebar();
-  await resumeKeptDraft();
-  // Signed out while the planner loaded.
-  if (!state.user) return;
-  const loading = Promise.all([loadTours(), loadPlans(), loadCollections(), openLinkedAdminPage()]);
-  applyProfile(state.user);
-  await loading;
-}
-
-async function signInSilently() {
-  rememberSilentSignIn();
-  await msalClient.loginRedirect({ ...LOGIN_REQUEST, prompt: 'none' });
-}
-
-// The page as the bridge (app.js): hands the identity provider's answer to the window that asked.
-export async function relayAuthResponse() {
-  // The way back to a tour's address (#/tour/…) changes only the hash, which loads no page.
-  window.addEventListener('hashchange', () => window.location.reload());
-  await window.msalRedirectBridge.broadcastResponseToMainFrame();
-}
-
-export async function initAuth() {
-  if (AUTH_CONFIG.useDevAuth) {
-    if (isDevSignedOut()) {
-      renderNavAuth();
-      return;
-    }
-    await devSignIn();
-    return;
-  }
-  msalClient = await createAuthClient();
-  const silentSignInTried = takeSilentSignInFlag();
-  let result;
-  try {
-    result = await msalClient.handleRedirectPromise();
-  } catch (error) {
-    // A silent sign-in that found no Entra session, or an interactive one that failed.
-    console.warn(error);
-    if (silentSignInTried) return endLapsedSession();
-    renderNavAuth();
-    toast(t('toast.signInError'), { type: 'error' });
-    return;
-  }
-  if (result) {
-    await bindToAccount(result.account);
-    state.user = userFromAuthResult(result);
-    return startSignedIn();
-  }
-  await restoreSession(silentSignInTried);
-}
-
-async function restoreSession(silentSignInTried) {
-  const account = cachedAccount();
-  if (account) await bindToAccount(account);
-  const step = startupStep({
-    hasAccount: Boolean(account),
-    sessionUsable: Boolean(account) && (await isSessionUsable()),
-    wasSignedIn: wasSignedIn(),
-    silentSignInTried,
-  });
-  if (step === 'restore') {
-    state.user = userFromAccount(account);
-    return startSignedIn();
-  }
-  if (step === 'silent-sign-in') return signInSilently();
-  if (step === 'session-ended') return endLapsedSession();
-  renderNavAuth();
-}
-
-function startSignedIn() {
-  rememberSignedIn();
-  return renderSignedIn();
-}
-
 // Signing in again would need the user's hand; the next load must not try silently again.
-function endLapsedSession() {
+export function endLapsedSession() {
   forgetSignedIn();
   renderNavAuth();
   offerSignIn();
 }
 
+let signInForDev = async () => {};
+/** @param {() => Promise<void>} start what a sign-in does in dev auth, which has no provider */
+export const whenDevSignsIn = (start) => {
+  signInForDev = start;
+};
+
 export async function signIn() {
   if (AUTH_CONFIG.useDevAuth) {
     forgetDevSignOut();
-    await devSignIn();
+    await signInForDev();
+    return;
+  }
+  // The redirect would leave the page, and with it the copy of a trip, for an error of the browser.
+  if (!(await isProviderThere(PROVIDER_WAIT_MS))) {
+    toast(t('errors.network'), { type: 'error' });
     return;
   }
   // A redirect, not a popup: no popup blocker, and the answer comes back through the bridge.
   try {
-    await msalClient.loginRedirect(LOGIN_REQUEST);
+    await signInAtProvider();
   } catch (error) {
     console.error(error);
     toast(t('toast.signInError'), { type: 'error' });
@@ -195,7 +88,7 @@ export async function signIn() {
 }
 
 /** Signs out whoever has no account here, now or any more; resolves to whether it did. */
-async function sessionEndedBy(response) {
+export async function sessionEndedBy(response) {
   if (response.status === ACCOUNT_DELETED) {
     await signOutDeletedAccount();
     return true;
@@ -236,6 +129,9 @@ export async function endLocalSession() {
   discardAllPending();
   clearSignedInState();
   dropUnsavedWork();
+  stopWaiting();
+  offline.set(undefined);
+  await forgetDevice();
 }
 
 // For the next person at this browser, nothing of it stays.
@@ -260,10 +156,13 @@ export async function signOut() {
   // Now, as an answer still on its way could end the session first and keep it for a next sign-in.
   dropUnsavedWork();
   await sendPendingDeletes();
-  if (AUTH_CONFIG.useDevAuth) return endLocalSession();
+  // Without a network the provider's page would not come.
+  if (AUTH_CONFIG.useDevAuth || offline.since()) return endLocalSession();
   // A plan begun meanwhile goes too.
   dropUnsavedWork();
   await whenHistorySettled();
+  // Before the page is left: whoever opens it next without a network must not find a trip.
+  await forgetDevice();
   try {
     await signOutAtProvider();
   } catch (error) {
@@ -293,11 +192,10 @@ function clearSignedInState() {
   renderNavAuth();
 }
 
+export const signInAction = () => ({ label: t('nav.signIn'), onClick: signIn });
+
 function offerSignIn() {
-  toast(t('errors.unauthorized'), {
-    type: 'error',
-    action: { label: t('nav.signIn'), onClick: signIn },
-  });
+  toast(t('errors.unauthorized'), { type: 'error', action: signInAction() });
 }
 
 // Mid-session the sign-in waits for the toast's button: a redirect would drop unsaved work.
@@ -310,29 +208,6 @@ function askToSignInAgain() {
 }
 
 whenAnnounced(SESSION_EXPIRED, askToSignInAgain);
-
-// Whoever asks for its address: the server tells everybody but the admin that it is not for them.
-async function openLinkedAdminPage() {
-  if (consumeAdminLink()) await openAdminPage();
-}
-
-// Renders before awaiting, so the Sign In prompt never lingers behind the tours request.
-async function renderSignedIn() {
-  state.loadingTours = true;
-  renderNavAuth();
-  renderSidebar();
-  // Before anything loads, so its rider cannot have begun another plan.
-  await resumeKeptDraft();
-  // Signed out while the planner loaded.
-  if (!state.user) return;
-  await Promise.all([
-    loadTours(),
-    loadPlans(),
-    loadCollections(),
-    refreshUser(),
-    openLinkedAdminPage(),
-  ]);
-}
 
 // Token claims can lack the name right after sign-up; a failure keeps the token's values.
 export async function refreshUser() {

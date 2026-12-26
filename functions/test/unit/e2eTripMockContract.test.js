@@ -27,6 +27,7 @@ const USER_ID = 'u1';
 const NEW = '88888888-8888-4888-8888-888888888888';
 const MISSING = '99999999-9999-4999-8999-999999999999';
 const SAVE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const RIDE = { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', userId: USER_ID, name: 'Vosges' };
 const LINE = {
   lineId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   points: [
@@ -91,7 +92,7 @@ function tripAnswer(response) {
 /** The same trips on both sides, the API's in its database. */
 function bothSides() {
   const collections = fakeCollectionsContainer(
-    everyTrip().map((trip) => ({ ...trip, userId: USER_ID, schemaVersion: 2 })),
+    everyTrip().map((trip) => ({ ...trip, userId: USER_ID, schemaVersion: 3 })),
   );
   const routes = fakeCollectionRoutesContainer();
   const shared = {
@@ -99,7 +100,7 @@ function bothSides() {
     authenticate: signedInAs(USER_ID),
     collectionsContainer: () => collections,
     collectionRoutesContainer: () => routes,
-    toursContainer: () => fakeToursContainer([]),
+    toursContainer: () => fakeToursContainer([RIDE]),
     rateLimiter: ALWAYS,
     saveRateLimiter: ALWAYS,
     readRateLimiter: ALWAYS,
@@ -116,7 +117,7 @@ function bothSides() {
   const mock = collectionMocks.createCollectionApi({
     collections: [],
     trips: everyTrip(),
-    tours: [],
+    tours: [{ ...RIDE, images: [] }],
     now: fixedClock,
   });
   mock.forgetRoutes();
@@ -205,6 +206,22 @@ describe('trips', () => {
 
     expect(answer.status).toBe(200);
     expect(tripAnswer(send(mock))).toStrictEqual(answer);
+  });
+
+  it('are ridden: rides of the account, ticks and stops left out', async () => {
+    const { handlers, mock } = bothSides();
+    const [first, second] = trips.WEEKEND.days[1].stops;
+    const marks = { tourIds: [MISSING, RIDE.id], done: [first.id], skippedStops: [second.id] };
+    const { id } = trips.WEEKEND;
+    const send = (api) => api.save(id, saveOf(trips.WEEKEND, withDay(trips.WEEKEND, 2, marks)));
+
+    expect(received(await send(handlers)).status).toBe(200);
+    expect(send(mock).status).toBe(200);
+
+    const read = tripAnswer(await handlers.read(id));
+    expect(read.body.collection.days[1]).toMatchObject({ ...marks, tourIds: [RIDE.id] });
+    expect(tripAnswer(mock.read(id))).toStrictEqual(read);
+    expect(received(mock.list())).toStrictEqual(received(await handlers.list()));
   });
 
   it('name the same route after a night on a ferry', async () => {

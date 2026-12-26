@@ -53,7 +53,7 @@ of its own that starts with `admin`.
 | `POST /tours`                               | UploadTour — parse GPX, downsample, store                                        |
 | `PATCH /tours/{tourId}`                     | EditTour — name, description, date                                               |
 | `DELETE /tours/{tourId}`                    | DeleteTour — the document, then its GPX and photo blobs                          |
-| `POST /tours/{tourId}/images`               | UploadImage — resize, read EXIF, measure, store                                  |
+| `POST /tours/{tourId}/images`               | UploadImage — resize, read EXIF, measure, store; once for one `?imageId=`        |
 | `DELETE /tours/{tourId}/images/{imageId}`   | DeleteImage                                                                      |
 | `POST /routes/plan`                         | PlanRoute — a motorbike route through 2–10 stops; stores nothing                 |
 | `POST /routes/alternatives`                 | FindAlternatives — up to three roads between two places; stores nothing          |
@@ -186,12 +186,17 @@ admin's load them through `loadAdmin`.
   `ideas` and `calendarSequence`. Dates are calendar days and times are minutes
   of the day, both as on the spot, never in UTC. The routes above hold for
   trips as for collections, except:
+  - A day that is ridden can hold `tourIds` (at most 5 of the rider's tours, each on
+    one day of the trip), `done` and `skippedStops` (ids of its stops: reached, and
+    left out on the way). An id of a stop that is gone is accepted and means nothing.
   - The answers of `POST` and `PUT` add `dayRoutes: [{ dayId, routeId }]`: which
     route each day with one is to have. The app compares these ids and never works
     them out. A trip cannot be saved as a collection, nor the reverse (400).
-  - A row of the list has `startDate?` and `dayCount`, and no tours.
+  - A row of the list has `startDate?` and `dayCount`, and names the rides of all days
+    in `tourCount` and `tourIds`, as saved.
   - `GET /collections/{collectionId}` answers `{ collection, dayRoutes, routes }`,
-    where `routes` are those stored already, without their points.
+    where `routes` are those stored already, without their points. A day names only
+    rides that the caller still owns.
   - `POST /collections/{collectionId}/routes` takes `{ dayId }`, or
     `{ lineId, points, heights }` for a line of the rider's own (2 to 5,000 points,
     and a height for each or none). It answers
@@ -225,6 +230,11 @@ admin's load them through `loadAdmin`.
     `calendarFile.js`); the screens are `frontend/src/ui/trip*.js`, `stay*.js` and
     `moveNight.js`. They load when a trip is opened or made (`ui/tripScreens.js`), so a
     visit without one loads a single module more than before.
+  - On the road, the pure rules are `todayView.js`, `navigationLinks.js`, `offlineTrip.js`,
+    `photoWaiting.js`, `tourMatching.js`, `riddenHalf.js` and `dayOffers.js` in `frontend/src/lib/`.
+    Of the screens, `ui/connection.js` alone decides whether the page is offline,
+    `ui/offlineStore.js` alone opens IndexedDB, and `ui/needsNetwork.js` lists the buttons that need a
+    network. See design-decisions.md, "Without a network" and "Today".
 - **Place lookup** (`POST /places/lookup`): the JSON body is
   `{ text, near?: { lat, lon }, language }` for a search, with 2 to 200
   characters of text and `near` preferring the area around it,

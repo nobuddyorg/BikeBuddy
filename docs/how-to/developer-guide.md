@@ -64,7 +64,10 @@ PR only shows each job's pass/fail status. Everything else is in the Actions run
 - **Summary tab** of the run: one section per job (test results, coverage
   tables, mutation score, and the output of every static check).
 - **Artifacts** at the bottom of the Summary tab: the Playwright HTML report
-  (only when the run failed) and the Stryker HTML report.
+  (only when the run failed) and the Stryker HTML report. The static UI tests
+  keep a screenshot of a failure and no trace, as recording every test took the
+  job to its time limit: `npx playwright test <spec> --trace on` in `e2e/`
+  records one again.
 - **Security tab → Code scanning**: SAST and IaC findings (SARIF uploads).
 
 Codecov keeps its commit status (`codecov.yml` has `comment: false`).

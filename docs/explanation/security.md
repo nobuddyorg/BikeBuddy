@@ -51,6 +51,9 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   gets 401 with nothing written (`functions/test/integration/`).
 - Uploads are validated by magic bytes and resized server-side; images are served
   via short-lived SAS URLs, not public containers.
+- The page may choose the id of a photo it uploads (`?imageId=`). It has to be a
+  UUID, and names a blob only below the caller's own user id and a tour they own;
+  a photo that is recorded already is answered as it is.
 - Request bodies are limited twice. The API keeps at most 512 KiB of a JSON body
   (`lib/jsonBody.js`), twice the longest plan, and answers a longer one like any
   other invalid body, with or without a `Content-Length`. The Functions host
@@ -102,6 +105,10 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   link may, and a website is an `https:` link without a user name or password in it.
   What a place search finds for a hotel passes the same two rules before the app
   sees it.
+- The rides that a trip's day names are claims as well: `GetCollection` looks their ids up in the
+  caller's partition and leaves out any it does not find there, a deleted one like another
+  rider's, without a word. The list names the ids as this rider once sent them, unchecked, and
+  nothing else of them.
 - The route of a trip's day (`collectionRoutes`) is calculated from the stored trip,
   never from the request, so nobody can store an invented one for a calculated day;
   a rider's own line is marked as one. Items are named and found by the caller's
@@ -134,7 +141,21 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   tell (design-decisions.md, "Picture to share").
 - Changes to a collection that are not saved yet wait in `sessionStorage`, for this
   tab and this rider only, like an unsaved plan. Signing out asks first, and removes
-  them.
+  them. Those of a trip also wait in IndexedDB, for this rider in this browser.
+- A trip that runs or starts within a week is kept on the device (IndexedDB), to be opened
+  without a network. **The copy proves nobody**: it holds the rider's id and name but no token,
+  no request is made because of it, and it shows only what this browser has shown to that rider
+  before. Who is signed in is decided as ever, by the tenant and the API: the page falls back
+  on the copy only if neither answers, never if one refuses, and the first answer of another
+  rider deletes it. A sign-out, the deletion of the account and another rider's sign-in delete
+  it with everything else the road left here, before anything else is shown or the page is
+  left (`forgetDevice()`). **What is left:** whoever holds the unlocked device and starts the
+  app without a network sees the copy without signing in, also after the browser itself has
+  forgotten the account or the session has ended; only a sign-out takes it away. Whoever can read
+  the browser's profile on the disk can read it there.
+- A GPX that another app shares waits in a cache of its own until the page has read it, at the
+  latest until the next start. Any website can send the same form, so a file is never uploaded
+  without the rider's tap.
 - User text (tour, plan, collection and stop names, descriptions, texts, profile names) is stored as typed,
   only trimmed (#574), and with a mark in the place of half an emoji, which the database refuses. XSS is prevented where it is shown: the page writes it
   through `textContent` or `value`, and the frontend ESLint config fails on every

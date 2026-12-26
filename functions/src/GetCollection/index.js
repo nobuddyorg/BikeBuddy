@@ -28,14 +28,31 @@ async function readTours(container, { userId, tourIds }) {
   return tourIds.flatMap((tourId) => tours.filter(({ id }) => id === tourId));
 }
 
-/** A trip with the routes of its days, but for their points: those come with the day looked at. */
-async function readTrip(container, { userId, document }) {
-  const routes = await readRouteSummaries(container, {
+// In the caller's partition only, as above.
+async function readOwnTourIds(container, { userId, tourIds }) {
+  if (tourIds.length === 0) return [];
+  const tours = await db.queryUserItems(container(), {
     userId,
-    collectionId: document.id,
-    routeIds: dayRoutesOf(document).map(({ routeId }) => routeId),
+    query: 'SELECT c.id FROM c WHERE c.userId = @userId AND ARRAY_CONTAINS(@tourIds, c.id)',
+    parameters: [{ name: '@tourIds', value: tourIds }],
   });
-  return toTripDetailResponse(document, routes);
+  return tours.map(({ id }) => id);
+}
+
+/** A trip with the routes of its days, but for their points: those come with the day looked at. */
+async function readTrip({ userId, document }, { collectionRoutesContainer, toursContainer }) {
+  const [routes, ownTourIds] = await Promise.all([
+    readRouteSummaries(collectionRoutesContainer(), {
+      userId,
+      collectionId: document.id,
+      routeIds: dayRoutesOf(document).map(({ routeId }) => routeId),
+    }),
+    readOwnTourIds(toursContainer, {
+      userId,
+      tourIds: document.days.flatMap(({ tourIds = [] }) => tourIds),
+    }),
+  ]);
+  return toTripDetailResponse(document, { routes, ownTourIds });
 }
 
 async function getCollection(
@@ -63,7 +80,10 @@ async function getCollection(
 
   const { collection: document } = guard;
   if (document.kind === 'trip') {
-    const jsonBody = await readTrip(collectionRoutesContainer(), { userId, document });
+    const jsonBody = await readTrip(
+      { userId, document },
+      { collectionRoutesContainer, toursContainer },
+    );
     return { status: 200, jsonBody };
   }
   const tours = await readTours(toursContainer(), { userId, tourIds: document.tourIds });

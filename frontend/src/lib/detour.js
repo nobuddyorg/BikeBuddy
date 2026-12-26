@@ -5,7 +5,7 @@ import { distanceKm } from './earthDistance.js';
 /** @typedef {import('./tripDays.js').Position} Position */
 
 /** A rule of thumb for how much longer country roads are than the straight line. */
-const ROAD_SHARE = 1.3;
+const ROAD_SHARE = 1.35;
 
 /** About how far it is on the road. @param {Position} from @param {Position} to */
 export const roadKm = (from, to) => distanceKm(from, to) * ROAD_SHARE;

@@ -4,6 +4,7 @@ import { activeDays, routedDays } from './tripDays.js';
 import {
   MAX_AVOIDED,
   MAX_DAY_STOPS,
+  MAX_DAY_TOURS,
   MAX_NOTE_LENGTH,
   MAX_ROUTE_DAYS,
   MAX_TRIP_CHARACTERS,
@@ -12,6 +13,7 @@ import {
   MAX_TRIP_STAYS,
 } from './tripLimits.js';
 import { holdsId, without } from './tripParts.js';
+import { ROAD_OPERATIONS, withoutStrayMarks } from './tripRoadOperations.js';
 import { DAY_OPERATIONS } from './tripDayOperations.js';
 import { STAY_OPERATIONS } from './tripStayOperations.js';
 import { STOP_OPERATIONS } from './tripStopOperations.js';
@@ -101,6 +103,7 @@ const RULES = [
     'tooManyStops',
     onAnyDay((day) => variantsOf(day).some(({ stops }) => stops.length > MAX_DAY_STOPS)),
   ],
+  ['tooManyTours', onAnyDay(({ tourIds = [] }) => tourIds.length > MAX_DAY_TOURS)],
   [
     'tooManyAvoided',
     onAnyDay((day) => variantsOf(day).some(({ avoid }) => (avoid?.length ?? 0) > MAX_AVOIDED)),
@@ -168,6 +171,7 @@ const OPERATIONS = {
   ...STOP_OPERATIONS,
   ...STAY_OPERATIONS,
   ...DAY_OPERATIONS,
+  ...ROAD_OPERATIONS,
 };
 
 /** @param {Trip} trip @param {Operation} operation @returns {{ trip: Trip, refused: string }} */
@@ -175,7 +179,7 @@ function attempt(trip, operation) {
   const { obstacle, change } = OPERATIONS[operation.kind];
   const refused = obstacle?.(trip, operation) ?? '';
   if (refused) return { trip, refused };
-  const next = change(trip, operation);
+  const next = withoutStrayMarks(change(trip, operation));
   const broken = newlyBroken(trip, next);
   return broken ? { trip, refused: broken } : { trip: next, refused: '' };
 }

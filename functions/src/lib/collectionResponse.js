@@ -24,14 +24,14 @@ const toSavedCollectionResponse = (document) => ({
 });
 
 // With the fields every row has, so that what counts tours need not ask for the kind.
-const toTripSummary = ({ id, kind, name, startDate, dayCount, updatedAt }) => ({
+const toTripSummary = ({ id, kind, name, startDate, dayCount, dayTourIds, updatedAt }) => ({
   id,
   kind,
   name,
   ...(startDate && { startDate }),
   dayCount,
-  tourCount: 0,
-  tourIds: [],
+  tourCount: dayTourIds.length,
+  tourIds: dayTourIds,
   updatedAt,
 });
 
@@ -136,17 +136,27 @@ const TRIP_FIELDS = [
   'updatedAt',
 ];
 
+// Without a ride that is gone, so the next save forgets it.
+function toTripDay({ tourIds = [], ...day }, ownTourIds) {
+  const existing = tourIds.filter((tourId) => ownTourIds.includes(tourId));
+  return { ...day, ...(existing.length > 0 && { tourIds: existing }) };
+}
+
 /**
  * @param {any} document a trip
- * @param {any[]} routes those stored for its days; the app asks for the others one by one
+ * @param {{ routes: any[], ownTourIds: string[] }} stored the routes there are for its days, the app
+ *   asks for the others one by one; and which of its rides the caller has
  */
-const toTripDetailResponse = (document, routes) => ({
-  collection: Object.fromEntries(
-    TRIP_FIELDS.filter((field) => document[field] !== undefined).map((field) => [
-      field,
-      document[field],
-    ]),
-  ),
+const toTripDetailResponse = (document, { routes, ownTourIds }) => ({
+  collection: {
+    ...Object.fromEntries(
+      TRIP_FIELDS.filter((field) => document[field] !== undefined).map((field) => [
+        field,
+        document[field],
+      ]),
+    ),
+    days: document.days.map((day) => toTripDay(day, ownTourIds)),
+  },
   dayRoutes: dayRoutesOf(document),
   routes: routes.map(toRouteSummary),
 });

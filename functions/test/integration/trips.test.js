@@ -92,6 +92,44 @@ describe('a trip', () => {
     expect((await read(id)).collection).toMatchObject({ kind: 'trip', revision: 2 });
   });
 
+  test("shows the caller's own rides on a day, until they are deleted, and nobody else's", async () => {
+    const other = harness.newUser();
+    const [kept, deleted, foreign] = await Promise.all([
+      rider.api.createTour({ name: 'Day one' }),
+      rider.api.createTour({ name: 'Day one, too' }),
+      other.api.createTour({ name: 'Not yours' }),
+    ]);
+    const { id } = await rider.api.createTrip();
+    const marks = { done: [randomUUID()], skippedStops: [randomUUID()] };
+    const ridden = { ...WAY_THERE, ...marks, tourIds: [deleted, foreign, kept] };
+
+    const saved = await save(id, { revision: 1, days: [ridden, WAY_HOME] });
+    await rider.api.request(`/tours/${deleted}`, { method: 'DELETE' });
+    const { days } = (await read(id)).collection;
+    await other.api.deleteAccount();
+
+    expect(saved.status).toBe(200);
+    expect(days).toEqual([{ ...ridden, tourIds: [kept] }, WAY_HOME]);
+  });
+
+  test('is listed and exported with its rides, a ride on one day only', async () => {
+    const { id } = await rider.api.createTrip();
+    const tourIds = [randomUUID()];
+    const ridden = [{ ...WAY_THERE, tourIds }, WAY_HOME];
+
+    const saved = await save(id, { revision: 1, days: ridden });
+    const onTwoDays = await save(id, {
+      revision: 2,
+      days: ridden.map((day) => ({ ...day, tourIds })),
+    });
+
+    expect([saved.status, onTwoDays.status]).toEqual([200, 400]);
+    const [row] = (await rider.api.readJson('/collections')).collections;
+    expect(row).toMatchObject({ id, tourCount: 1, tourIds });
+    const { collections } = await rider.api.readJson('/me/export');
+    expect(collections[0].days).toEqual(ridden);
+  });
+
   test('with a text cut within an emoji is stored, though the database takes no half one', async () => {
     const { id } = await rider.api.createTrip({ name: 'Alps 🏍'.slice(0, -1) });
 

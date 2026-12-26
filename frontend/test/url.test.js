@@ -40,6 +40,22 @@ describe('parseAppUrl', () => {
     }
   });
 
+  it('knows Today of a trip, and only that', () => {
+    expect(parseAppUrl('', '#/collection/a%20b/today')).toMatchObject({
+      collectionId: 'a b',
+      dayId: '',
+      today: true,
+    });
+    expect(parseAppUrl('', '#/collection/trip-1/day/today')).toMatchObject({
+      dayId: 'today',
+      today: false,
+    });
+    const others = ['#/collection/a/today/stops', '#/collection//today', '#x#/collection/a/today'];
+    for (const hash of others) {
+      expect(parseAppUrl('', hash)).toMatchObject({ collectionId: '', today: false });
+    }
+  });
+
   it('opens no collection for a malformed escape or a longer hash', () => {
     expect(parseAppUrl('', '#/collection/%').collectionId).toBe('');
     expect(parseAppUrl('', '#/collection/abc/rides').collectionId).toBe('');
@@ -67,6 +83,7 @@ describe('parseAppUrl', () => {
       tourId: '',
       collectionId: '',
       dayId: '',
+      today: false,
       sort: 'name-asc',
       search: 'alps',
       inView: true,
@@ -84,6 +101,7 @@ describe('parseAppUrl', () => {
       tourId: 'xyz',
       collectionId: '',
       dayId: '',
+      today: false,
       sort: 'date-asc',
       search: '',
       inView: false,
@@ -143,13 +161,28 @@ describe('buildAppUrl', () => {
     expect(buildAppUrl({ collectionId: '', dayId: 'd1' }, path)).toBe(path);
   });
 
+  it('names Today in the place of the selected day, and never alone', () => {
+    expect(buildAppUrl({ collectionId: 'a b', dayId: 'd1', today: true }, path)).toBe(
+      `${path}#/collection/a%20b/today`,
+    );
+    expect(buildAppUrl({ tourId: 'abc', collectionId: 't1', today: true }, path)).toBe(
+      `${path}#/tour/abc`,
+    );
+    expect(buildAppUrl({ collectionId: '', today: true }, path)).toBe(path);
+  });
+
   it.each([
-    { tourId: 'tour-1', collectionId: '', dayId: '' },
-    { tourId: '', collectionId: 'collection-1', dayId: '' },
-    { tourId: '', collectionId: 'trip-1', dayId: 'day-1' },
-  ])('round-trips $tourId$collectionId$dayId through parseAppUrl', (ids) => {
+    ['a tour', { tourId: 'tour-1' }],
+    ['a collection', { collectionId: 'collection-1' }],
+    ['a day', { collectionId: 'trip-1', dayId: 'day-1' }],
+    ['Today', { collectionId: 'trip-1', today: true }],
+  ])('round-trips %s through parseAppUrl', (_name, opened) => {
     const original = {
-      ...ids,
+      tourId: '',
+      collectionId: '',
+      dayId: '',
+      today: false,
+      ...opened,
       sort: 'length-desc',
       search: 'coast run',
       inView: true,

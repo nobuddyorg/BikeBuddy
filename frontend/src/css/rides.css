@@ -1,0 +1,62 @@
+/* The rides of a trip's days: what is offered, what was planned and what was ridden. */
+.ride-offer-list,
+.day-rides {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+#ride-offers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ride-offer {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.ride-offer-text {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.ride-offer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ride-offer-actions .btn,
+#btn-add-all-rides {
+  min-height: 44px;
+}
+
+.day-rides {
+  gap: 0;
+  padding: 0 0 8px 12px;
+}
+
+.day-ride {
+  display: flex;
+  align-items: center;
+  border-left: 5px solid var(--line-colour);
+  padding-left: 10px;
+  font-size: 14px;
+}
+
+.day-ride .trip-row-main {
+  min-height: 44px;
+  padding: 6px 0;
+}
+
+.day-ride-km {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-text-muted);
+}

@@ -7,7 +7,7 @@ import { readDays } from './tripDays.js';
 /** @typedef {{ distanceKm: number, durationSeconds: number, isEstimate: boolean }} Figures */
 
 /** On country roads, with the villages on the way. */
-const ESTIMATED_KM_PER_HOUR = 55;
+export const ESTIMATED_KM_PER_HOUR = 55;
 const SECONDS_PER_HOUR = 3600;
 
 /** @param {import('./tripDays.js').Position[]} places @returns {Figures} */

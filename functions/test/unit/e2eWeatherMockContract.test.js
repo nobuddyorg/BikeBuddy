@@ -227,7 +227,7 @@ describe('closed roads', () => {
   function handlerFor(stored) {
     const road = { ...stretchBetween({ fromKm: 5700, toKm: 5710 }), timeRestricted: true };
     const route = { ...DAY_ROUTE, hasTimeRestrictions: true, points: road.points };
-    const owned = { userId: 'u1', schemaVersion: 2 };
+    const owned = { userId: 'u1', schemaVersion: 3 };
     const collections = fakeCollectionsContainer(stored.map((trip) => ({ ...trip, ...owned })));
     const routes = fakeCollectionRoutesContainer(
       stored.flatMap((trip) =>

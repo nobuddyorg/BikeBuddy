@@ -4,6 +4,8 @@ import { dragRow, touchDragRow } from './row-drag';
 /** The entries of a day's menu, as their buttons are called. */
 type DayEntry =
   | 'note'
+  | 'choose-ride'
+  | 'mark'
   | 'earlier'
   | 'later'
   | 'duplicate'
@@ -16,6 +18,7 @@ type DayEntry =
   | 'optional'
   | 'transfer'
   | 'skip'
+  | 'end-here'
   | 'restore'
   | 'gpx'
   | 'to-plans'

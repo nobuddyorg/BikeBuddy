@@ -163,9 +163,12 @@ export async function fakeEntra(page: Page): Promise<FakeEntra> {
     return redirectTo(route, params.get('post_logout_redirect_uri') ?? '/');
   };
 
-  await page.route('**/config.js', (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: ENTRA_CONFIG_JS }),
-  );
+  // Of the whole context: the service worker keeps its own copy, and page.route cannot see it ask.
+  await page
+    .context()
+    .route('**/config.js', (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: ENTRA_CONFIG_JS }),
+    );
   await page.route(`${ORIGIN}/**`, (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname.endsWith('/.well-known/openid-configuration')) return metadata(route);

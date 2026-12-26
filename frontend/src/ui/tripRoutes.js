@@ -7,6 +7,7 @@ import { state } from './state.js';
 import { announce, TRIP_CHANGED } from './events.js';
 import * as dom from './tripDom.js';
 import { requestDayRoute } from './tripRequests.js';
+import { offline } from './offlineState.js';
 import { learnRoute, routes, saving } from './tripStore.js';
 
 const t = i18n.t;
@@ -67,8 +68,10 @@ const createQueue = (tripId) =>
 
 /** What is still missing of the open trip. The API knows only what is saved, so it waits for that. */
 export function askForRoutes() {
+  // With the network back, whatever failed without it is asked for anew.
+  if (offline.since()) stopAskingForRoutes();
   renderStatus();
-  if (saving().state !== 'saved') return;
+  if (offline.since() || saving().state !== 'saved') return;
   const { openCollectionId, openDayId } = state;
   // Also with nothing new to ask for: the day that was opened just now goes first.
   queue?.select(openDayId);

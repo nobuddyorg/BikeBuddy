@@ -231,10 +231,14 @@ export function createCollectionApi({
       const found = find(collectionId);
       if (!found) return { status: 404, body: COLLECTION_NOT_FOUND };
       if (isCollection(found)) return { status: 200, body: collectionDetail(found, tours) };
+      const collection = tripView(
+        found,
+        tours.map(({ id }) => id),
+      );
       const dayRoutes = dayRoutesOf(found);
       return {
         status: 200,
-        body: { collection: tripView(found), dayRoutes, routes: routes.summaries(found) },
+        body: { collection, dayRoutes, routes: routes.summaries(found) },
       };
     },
     /** The route of a day, or a line of the rider's own to be stored. */

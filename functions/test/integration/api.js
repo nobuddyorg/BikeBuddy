@@ -136,8 +136,9 @@ function apiClient({ baseUrl, headers }) {
       body: gpxForm({ gpx, fields: {} }),
     });
 
-  const uploadImage = ({ tourId, jpeg }) =>
-    request(`/tours/${tourId}/images`, {
+  /** `query` as the photos of a trip add it: `?imageId=` and the page's own id. */
+  const uploadImage = ({ tourId, jpeg, query = '' }) =>
+    request(`/tours/${tourId}/images${query}`, {
       method: 'POST',
       body: fileForm({ content: jpeg, type: 'image/jpeg', filename: 'photo.jpg' }),
     });

@@ -20,6 +20,8 @@ const at = (items, number) => items[number % items.length];
 const every = (trip, field) => trip.days.flatMap((day) => day[field] ?? []);
 const idOf = (items, number) => at(items, number)?.id ?? 'nobody';
 
+const TOUR_IDS = Array.from({ length: 7 }, () => newId());
+
 /** The example with something of everything a day, a stay or an idea can have. */
 const RICH = {
   ...TRIP_BODY,
@@ -126,6 +128,25 @@ const KEEPING = {
   joinDays: (trip, [a]) => blocks.joinDays(trip, { dayId: idOf(trip.days, a) }),
   duplicateDay: (trip, [a]) => duplicateDay(trip, { dayId: idOf(trip.days, a), newId }),
   reverseTrip,
+  tickStop: (trip, [a]) => changes.tickStop(trip, { stopId: idOf(every(trip, 'stops'), a) }),
+  untickStop: (trip, [a]) => changes.untickStop(trip, { stopId: idOf(every(trip, 'stops'), a) }),
+  skipStops: (trip, [a, b]) => {
+    const { id, stops } = at(trip.days, a);
+    return changes.skipStops(trip, {
+      dayId: id,
+      stopIds: stops.slice(b % 3).map((stop) => stop.id),
+    });
+  },
+  putStopsBack: (trip, [a, b]) => {
+    const { id, skippedStops = [] } = at(trip.days, a);
+    return changes.putStopsBack(trip, { dayId: id, stopIds: skippedStops.slice(b % 2) });
+  },
+  addTours: (trip, [a, b]) =>
+    changes.addTours(trip, { dayId: idOf(trip.days, a), tourIds: [at(TOUR_IDS, b)] }),
+  removeTours: (trip, [a]) => changes.removeTours(trip, { tourIds: [at(TOUR_IDS, a)] }),
+  addNote: (trip, [a, b]) =>
+    changes.addNote(trip, { dayId: idOf(trip.days, a), text: `Fuel ${b % 5}` }),
+  endTrip: (trip, [a]) => changes.endTrip(trip, { dayId: idOf(trip.days, a) }),
 };
 const TAKING = {
   moveStay: (trip, [a, b]) =>

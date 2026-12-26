@@ -13,6 +13,7 @@ import {
   skipDay,
   splitDay,
 } from '../lib/tripBlocks.js';
+import { endTrip } from '../lib/tripChanges.js';
 import { dayNumbers } from '../lib/tripDays.js';
 import { variantOf } from '../lib/tripDayOperations.js';
 import { duplicateDay } from '../lib/tripCopies.js';
@@ -24,6 +25,7 @@ import { askChoice } from './tripChoice.js';
 import { copyDayToPlans, downloadDay, makeDayMovable } from './tripDayFiles.js';
 import { toggleDay } from './tripDaySettings.js';
 import { openDayDialog } from './tripForms.js';
+import { chooseRide } from './dayRides.js';
 import { moveDayBy } from './tripMoves.js';
 import { openMoveNight } from './tripScreens.js';
 import { selectInTrip } from './tripSelection.js';
@@ -93,6 +95,11 @@ function duplicate(dayId) {
 /** @type {Record<string, (dayId: string) => unknown>} */
 export const DAY_ACTIONS = {
   note: openDayDialog,
+  chooseRide,
+  async mark(dayId) {
+    const { markAsRidden } = await import('./markAsRidden.js');
+    await markAsRidden(dayId);
+  },
   earlier: (dayId) => step(dayId, -1),
   later: (dayId) => step(dayId, 1),
   reverse: (dayId) =>
@@ -106,6 +113,7 @@ export const DAY_ACTIONS = {
   transfer: (dayId) => toggleDay(dayId, 'transfer'),
   optional: (dayId) => toggleDay(dayId, 'optional'),
   skip: (dayId) => applyWithUndo(skipDay(trip(), { dayId }), { label: t('trip.did.daySkipped') }),
+  endHere: (dayId) => applyWithUndo(endTrip(trip(), { dayId }), did('trip.did.ended', dayId)),
   restore: (dayId) =>
     applyChange(restoreDay(trip(), { dayId }), { label: t('trip.did.dayRestored') }),
   gpx: downloadDay,

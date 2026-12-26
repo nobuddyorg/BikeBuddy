@@ -97,6 +97,24 @@ describe('GET /api/collections', () => {
     });
   });
 
+  it('names the rides of a trip, day by day', async () => {
+    const [first, second, ...others] = tripDocument().days;
+    const ridden = tripDocument({
+      days: [
+        { ...first, tourIds: [OTHER_TOUR_ID] },
+        second,
+        { ...others[0], tourIds: [TOUR_ID] },
+        ...others.slice(1),
+      ],
+    });
+    const { run } = setUp({ documents: [ridden] });
+
+    expect((await run()).jsonBody.collections[0]).toMatchObject({
+      tourCount: 2,
+      tourIds: [OTHER_TOUR_ID, TOUR_ID],
+    });
+  });
+
   it('lists a trip without a date, too', async () => {
     const { startDate, ...undated } = tripDocument();
     const { run } = setUp({ documents: [undated] });
@@ -126,7 +144,7 @@ describe('GET /api/collections', () => {
     expect(collections.calls).toHaveLength(1);
     const [{ spec, options }] = collections.calls;
     expect(options).toEqual({ partitionKey: 'u1', maxItemCount: MAX_ITEMS_PER_REQUEST });
-    expect(spec.query).not.toMatch(/texts|highlights|description|stays|c\.days[, ]|\*/);
+    expect(spec.query).not.toMatch(/texts|highlights|description|stays|c\.days(?:,| FROM)|\*/);
   });
 
   it('answers an empty list for a rider without collections, touching no photo', async () => {

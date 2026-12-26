@@ -2,7 +2,13 @@
 'use strict';
 
 const { z } = require('zod');
-const { nameSchema, titleSchema, descriptionSchema } = require('./validation');
+const {
+  nameSchema,
+  titleSchema,
+  descriptionSchema,
+  listWithoutRepeats,
+  idListSchema,
+} = require('./validation');
 const { COLLECTION_SCHEMA_VERSION } = require('./schemaVersion');
 const { tripFields, isConsistentTrip, textsOfTrip } = require('./tripSchema');
 
@@ -16,13 +22,6 @@ const MAX_COLLECTION_CHARACTERS = 100_000;
 const REMEMBERED_SAVES = 10;
 const COLLECTION_KINDS = ['collection', 'trip'];
 
-const listWithoutRepeats = (itemSchema, { max, keyOf }) =>
-  z
-    .array(itemSchema)
-    .max(max)
-    .refine((items) => new Set(items.map(keyOf)).size === items.length);
-const itself = (value) => value;
-
 const pictureSchema = z.strictObject({ tourId: z.uuid(), imageId: z.uuid() });
 const tourTextSchema = z.strictObject({
   tourId: z.uuid(),
@@ -35,12 +34,12 @@ const collectionFields = {
   name: nameSchema,
   description: descriptionSchema,
   order: z.enum(['date', 'own']),
-  tourIds: listWithoutRepeats(z.uuid(), { max: MAX_COLLECTION_TOURS, keyOf: itself }),
+  tourIds: idListSchema(MAX_COLLECTION_TOURS),
   highlights: listWithoutRepeats(pictureSchema, {
     max: MAX_CHOSEN_HIGHLIGHTS,
     keyOf: ({ imageId }) => imageId,
   }),
-  dismissedImages: listWithoutRepeats(z.uuid(), { max: MAX_DISMISSED_IMAGES, keyOf: itself }),
+  dismissedImages: idListSchema(MAX_DISMISSED_IMAGES),
   cover: pictureSchema.optional(),
   texts: listWithoutRepeats(tourTextSchema, {
     max: MAX_COLLECTION_TOURS,

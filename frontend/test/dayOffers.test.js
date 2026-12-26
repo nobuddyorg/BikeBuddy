@@ -64,8 +64,8 @@ describe('a day one place on', () => {
 });
 
 describe('the menu of a day', () => {
-  const offers = (dayId, { trip = TRIP_BODY, route } = {}) => [
-    ...dayOffers(trip, { dayId, route }),
+  const offers = (dayId, { trip = TRIP_BODY, route, today = '2000-01-01' } = {}) => [
+    ...dayOffers(trip, { dayId, route, today }),
   ];
 
   it('has all that a day with a route can do', () => {
@@ -73,6 +73,38 @@ describe('the menu of a day', () => {
       ...['note', 'earlier', 'later', 'reverse', 'loop', 'split', 'join', 'duplicate', 'planB'],
       ...['transfer', 'optional', 'skip', 'gpx', 'toPlans', 'delete'],
     ]);
+  });
+
+  it('can end the trip there once it has begun, but not at its last day', () => {
+    const trip = { ...TRIP_BODY, startDate: '2027-06-03' };
+    const isOffered = (dayId, context) =>
+      offers(dayId, { trip, today: '2027-06-03', ...context }).includes('endHere');
+    expect(isOffered(d2)).toBe(true);
+    expect(isOffered(d2, { today: '2027-06-02' })).toBe(false);
+    expect(isOffered(d6)).toBe(false);
+    expect(
+      isOffered(d5, { trip: { ...trip, days: withDays({ [d6]: { skipped: true } }).days } }),
+    ).toBe(false);
+    expect(isOffered(d2, { trip: { ...trip, startDate: undefined } })).toBe(false);
+    const allSkipped = trip.days.map((day) => ({ ...day, skipped: true }));
+    expect(isOffered(d2, { trip: { ...trip, days: allSkipped } })).toBe(false);
+  });
+
+  it('has rides for a day that has come, up to five', () => {
+    const trip = { ...TRIP_BODY, startDate: '2027-06-03' };
+    const rides = (dayId, context) =>
+      offers(dayId, { trip, route: DAY_ROUTE, today: '2027-06-04', ...context }).filter((name) =>
+        ['chooseRide', 'mark'].includes(name),
+      );
+    expect(rides(d1)).toEqual(['chooseRide', 'mark']);
+    expect(rides(d2)).toEqual(['chooseRide', 'mark']);
+    expect(rides(d3)).toEqual([]);
+    expect(rides(d1, { trip: { ...trip, startDate: undefined } })).toEqual([]);
+    expect(rides(d1, { route: undefined })).toEqual(['chooseRide']);
+    const holding = (count) =>
+      withDays({ [d1]: { tourIds: Array.from({ length: count }, (_, index) => `${index}`) } });
+    expect(rides(d1, { trip: holding(4) })).toEqual(['chooseRide']);
+    expect(rides(d1, { trip: holding(5) })).toEqual([]);
   });
 
   it('leaves out what does not fit the day', () => {

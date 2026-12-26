@@ -25,7 +25,7 @@ const t = i18n.t;
 const dayLabel = (number) => t('trip.day', { number });
 
 /** @returns {Promise<any>} its route with the points; undefined after the rider was told why not, or has left */
-async function wholeRoute(dayId) {
+export async function wholeRoute(dayId) {
   const tripId = state.openCollectionId;
   const isWanted = () => state.openCollectionId === tripId;
   const { found, problem } = await loadRoutesWithNotice([dayId], {

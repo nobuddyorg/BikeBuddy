@@ -1,3 +1,4 @@
+import { createRoadWords } from '../lib/roadWords.js';
 import { createTripWords } from '../lib/tripWords.js';
 import { createWeatherWords } from '../lib/weatherWords.js';
 import * as i18n from './i18n.js';
@@ -9,3 +10,6 @@ export const tripWords = () => createTripWords(language());
 
 /** The same for weather, rain and closed roads. */
 export const weatherWords = () => createWeatherWords(language());
+
+/** The same for a trip on the road. */
+export const roadWords = () => createRoadWords(language());

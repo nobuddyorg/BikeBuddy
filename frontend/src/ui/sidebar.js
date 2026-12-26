@@ -3,7 +3,7 @@ import { sidebarViewState } from '../lib/sidebarView.js';
 import { state } from './state.js';
 import { apiFetch } from './api.js';
 import { loadMapData, redrawSelectedToursInPlace, renderAllRoutes } from './routes.js';
-import { announce, TOURS_LOADED } from './events.js';
+import { announce, TOURS_LOADED, TOURS_WANTED, whenAnnounced } from './events.js';
 import { isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
 import { openCollection, renderCollections, whenCollectionsShown } from './collectionList.js';
@@ -11,6 +11,7 @@ import { collectSelectedButton, newTripButton, tripFromSelectedButton } from './
 import { renderTourList } from './tourList.js';
 import { renderSidebarTabs } from './sidebarTabs.js';
 import { consumeDeepLink, syncUrl } from './router.js';
+import { offline } from './offlineState.js';
 import { toast } from './toast.js';
 import { pendingKeys } from './undoableAction.js';
 import { tourKey, withKnownTours } from '../lib/tours.js';
@@ -58,7 +59,8 @@ async function fetchTours() {
   } catch {
     state.tours = [];
     state.toursLoadFailed = true;
-    toast(t('toast.toursLoadError'), { type: 'error' });
+    // Without a network there is a trip to look at, and a line that says why the rides are missing.
+    if (!offline.since()) toast(t('toast.toursLoadError'), { type: 'error' });
   } finally {
     state.loadingTours = false;
   }
@@ -81,15 +83,17 @@ export async function refreshTours() {
   if (mapShowsTours) await redrawSelectedToursInPlace();
   else if (listFollowsMap()) await loadMapData();
 }
+// Whoever asks has told the rider what is wrong, so a failure needs no word of its own.
+whenAnnounced(TOURS_WANTED, () => refreshTours().catch((reason) => console.warn(reason)));
 
 // Only the first load has a deep link; consuming it keeps a retry from reopening it.
 async function openDeepLink() {
-  const { tourId, collectionId, dayId } = consumeDeepLink();
+  const { tourId, collectionId, dayId, today } = consumeDeepLink();
   // Opened behind the planner, it would take the phone's map and the next Back step; after a tour
   // uploaded while the list loaded, that tour's place.
   const isPlannerNext = state.planning || state.awaitedScreen.name === 'planner';
   if (isPlannerNext || state.selectedTourId) return;
-  if (collectionId) await openCollection(collectionId, { dayId });
+  if (collectionId) await openCollection(collectionId, { dayId, today });
   if (!tourId) return;
   if (state.tours.some((tour) => tour.id === tourId)) await selectTour(tourId);
   else syncUrl(); // an unknown or deleted tour leaves the URL

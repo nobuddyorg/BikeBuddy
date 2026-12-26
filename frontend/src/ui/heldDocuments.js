@@ -3,7 +3,7 @@ import { collectionKey } from '../lib/collectionSummaries.js';
 import { createSaveQueue } from '../lib/saveQueue.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { confirmDialog } from './confirm.js';
+import { offline } from './offlineState.js';
 import { toast } from './toast.js';
 import { pendingKeys } from './undoableAction.js';
 import { fetchCollection, saveCollection } from './collectionRequests.js';
@@ -11,14 +11,19 @@ import { fetchCollection, saveCollection } from './collectionRequests.js';
 const t = i18n.t;
 
 const SIGN_OUT_SAVE_WAIT_MS = 5000;
+const NOT_FOUND = 404;
 
 /**
- * @typedef {{ id: string, queue: ReturnType<typeof createSaveQueue>, updatedAt: string, mergeKey: string }
- *   & Record<string, any>} Entry `mergeKey` names the notice after another device changed it too
+ * @typedef {{ id: string, queue: ReturnType<typeof createSaveQueue>, updatedAt: string, asOf: Date,
+ *   mergeKey: string }
+ *   & Record<string, any>} Entry `mergeKey` names the notice after another device changed it too, and
+ *   `asOf` is when the API last told how it is
  */
 /**
  * @typedef {{
- *   kept: { get: (id: string) => object, keep: (id: string, unsaved: object | null) => void },
+ *   kept: { whenRead: () => Promise<void>, get: (id: string) => object,
+ *     keep: (id: string, unsaved: object | null) => void },
+ *   copyOf?: (id: string) => Promise<{ answer: object, copiedAt: Date } | undefined>,
  *   bodyOf: (document: object) => object,
  *   applyOperations: Function,
  *   partsOf: (answer: object) => object,
@@ -26,7 +31,8 @@ const SIGN_OUT_SAVE_WAIT_MS = 5000;
  *   publish: (entry: Entry) => void,
  *   dropped: (id: string) => void,
  *   isCurrent: (entry: Entry, answer: object) => boolean,
- * }} Kind what is particular to collections or to trips: `partsOf` what an entry holds beside its
+ * }} Kind what is particular to collections or to trips: `copyOf` what this device has of it, for a
+ *   rider who should not have to wait, or has no network; `partsOf` what an entry holds beside its
  *   document, anew with each answer; `learn` what a save or a reading answered; `publish` and
  *   `dropped` tell the screens; `isCurrent` whether what is held stays when it is read again
  */
@@ -53,6 +59,7 @@ function reportProblem({ id, queue }) {
 /** @param {Kind} kind */
 export function createHolder({
   kept,
+  copyOf = async () => undefined,
   bodyOf,
   applyOperations,
   partsOf,
@@ -61,15 +68,15 @@ export function createHolder({
   dropped,
   isCurrent,
 }) {
-  function takeIn(entry, answer) {
-    Object.assign(entry, partsOf(answer), { updatedAt: answer.collection.updatedAt });
+  function takeIn(entry, answer, asOf = new Date()) {
+    Object.assign(entry, partsOf(answer), { updatedAt: answer.collection.updatedAt, asOf });
     learn(entry, { document: answer.collection, answer });
   }
 
-  function createEntry(answer) {
+  function createEntry(answer, asOf) {
     const { id } = answer.collection;
     const entry = { id, mergeKey: '' };
-    takeIn(entry, answer);
+    takeIn(entry, answer, asOf);
     entry.queue = createSaveQueue({
       document: answer.collection,
       send: async ({ saveId, revision, document }) => {
@@ -80,7 +87,7 @@ export function createHolder({
         });
         // A higher one is another device's, which the queue reads next.
         if (outcome.answer?.revision === revision + 1) {
-          entry.updatedAt = outcome.answer.updatedAt;
+          Object.assign(entry, { updatedAt: outcome.answer.updatedAt, asOf: new Date() });
           learn(entry, { document, answer: outcome.answer });
         }
         return outcome;
@@ -97,6 +104,7 @@ export function createHolder({
         return () => clearTimeout(timer);
       },
       newSaveId: () => crypto.randomUUID(),
+      isOffline: () => offline.since() !== undefined,
       keep: (unsaved) => kept.keep(id, unsaved),
       onChange: () => {
         reportProblem(entry);
@@ -118,6 +126,17 @@ export function createHolder({
     dropped(id);
   }
 
+  /** Shows it, with what a page that went away had not saved of it. */
+  function take(answer, asOf) {
+    const entry = createEntry(answer, asOf);
+    held.set(entry.id, entry);
+    entry.readAgain = () => readAgain(entry.id);
+    publish(entry);
+    const unsaved = kept.get(entry.id);
+    if (unsaved) entry.queue.resume(unsaved);
+    return entry;
+  }
+
   async function read(id) {
     const documentBefore = documentOf(held.get(id));
     const outcome = await fetchCollection(id);
@@ -131,25 +150,38 @@ export function createHolder({
     // Or the session has ended.
     if (!outcome.answer || !state.user) return outcome;
     before?.queue.stop();
-    const entry = createEntry(outcome.answer);
-    held.set(id, entry);
-    publish(entry);
-    const unsaved = kept.get(id);
-    if (unsaved) entry.queue.resume(unsaved);
-    return { answer: entry };
+    return { answer: take(outcome.answer) };
+  }
+
+  /** While it is on the screen already. */
+  async function readAgain(id) {
+    const { status, problem } = await read(id);
+    if (status === NOT_FOUND) {
+      toast(problem, { type: 'error' });
+      drop(id);
+    }
+  }
+
+  async function readFirst(id) {
+    const [copy] = await Promise.all([copyOf(id), kept.whenRead()]);
+    if (!copy || held.has(id) || !state.user) return read(id);
+    const answer = take(copy.answer, copy.copiedAt);
+    if (!offline.since()) readAgain(id);
+    return { answer };
   }
 
   /**
    * Reads it in full, unless changes to it still wait for their save, and takes up what a page that
-   * went away had not saved.
+   * went away had not saved. What this device has a copy of is there at once, and read behind it.
    *
    * @param {string} id @returns {Promise<import('../lib/saveQueue.js').Outcome>} never a rejection
    */
   function hold(id) {
     if (!reading.has(id)) {
+      const asked = held.has(id) ? read(id) : readFirst(id);
       reading.set(
         id,
-        read(id).finally(() => reading.delete(id)),
+        asked.finally(() => reading.delete(id)),
       );
     }
     return reading.get(id);
@@ -169,22 +201,22 @@ export function createHolder({
 const entriesToSave = () =>
   [...held.values()].filter((entry) => isUnsaved(entry) && !isBeingDeleted(entry.id));
 
-/** Asked before a sign-out. @returns {Promise<boolean>} whether nothing is lost, or the rider agrees */
-export async function mayDropChanges() {
-  if (entriesToSave().length === 0) return true;
+/** Saves what waits, for a while. @returns {Promise<string[]>} the names of what could not be saved */
+export async function saveAll() {
+  if (entriesToSave().length === 0) return [];
   const waitedLongEnough = new Promise((resolve) => setTimeout(resolve, SIGN_OUT_SAVE_WAIT_MS));
   await Promise.race([
     Promise.all(entriesToSave().map(({ queue }) => queue.flush())),
     waitedLongEnough,
   ]);
-  const names = entriesToSave().map((entry) => documentOf(entry).name);
-  if (names.length === 0) return true;
-  return confirmDialog({
-    title: t('collection.unsavedTitle'),
-    message: t('planner.discardMessage', { name: names.join(', ') }),
-    confirmLabel: t('nav.signOut'),
-  });
+  return entriesToSave().map((entry) => documentOf(entry).name);
 }
+
+/** With the network back: sends what waited, and reads anew what may have changed meanwhile. */
+export const catchUp = () =>
+  Promise.all(
+    [...held.values()].map((entry) => (isUnsaved(entry) ? entry.queue.flush() : entry.readAgain())),
+  );
 
 /** For good, as the session is over; what is kept in this tab stays. */
 export function stopSaving() {

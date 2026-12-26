@@ -9,6 +9,9 @@ const t = i18n.t;
 const KEEPALIVE_CHARACTERS = 20_000;
 
 const MS_PER_SECOND = 1000;
+// Where nothing answers, a browser would wait for minutes.
+const ANSWER_LIMIT_MS = 10_000;
+const inTime = () => AbortSignal.timeout(ANSWER_LIMIT_MS);
 
 /** What a refusal says about when to come back; 0 where the browser may not read it. */
 const retryAfterMs = ({ headers }) => Number(headers.get('Retry-After')) * MS_PER_SECOND || 0;
@@ -43,7 +46,8 @@ export const send = (path, { method, body, signal }) => {
 
 export const fetchCollections = () => ask('/api/v1/collections');
 
-export const fetchCollection = (collectionId) => ask(`/api/v1/collections/${collectionId}`);
+export const fetchCollection = (collectionId) =>
+  ask(`/api/v1/collections/${collectionId}`, { signal: inTime() });
 
 /** Sent again with the same id, it is stored once. */
 export const createCollection = (collection) =>
@@ -51,7 +55,7 @@ export const createCollection = (collection) =>
 
 /** @param {string} collectionId @param {{ saveId: string, revision: number, collection: object }} save */
 export const saveCollection = (collectionId, save) =>
-  send(`/api/v1/collections/${collectionId}`, { method: 'PUT', body: save });
+  send(`/api/v1/collections/${collectionId}`, { method: 'PUT', body: save, signal: inTime() });
 
 export async function deleteCollection(collectionId) {
   const { response, networkError } = await apiRequest(`/api/v1/collections/${collectionId}`, {

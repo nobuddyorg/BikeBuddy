@@ -3,6 +3,7 @@ import {
   accessTokenFor,
   accountsBeside,
   hasAuthResponse,
+  isUnreachable,
   needsSignIn,
   onlyAccount,
   requireCached,
@@ -20,19 +21,27 @@ describe('needsSignIn', () => {
     'no_tokens_found',
   ])('asks for a sign-in after %s', (code) => {
     expect(needsSignIn(msalError(code))).toBe(true);
+    expect(isUnreachable(msalError(code))).toBe(false);
   });
 
-  it.each(['no_network_connectivity', 'post_request_failed', 'get_request_failed'])(
-    'treats %s as offline, not signed out',
-    (code) => {
-      expect(needsSignIn(msalError(code))).toBe(false);
-    },
-  );
+  it.each([
+    'no_network_connectivity',
+    'post_request_failed',
+    'get_request_failed',
+    'network_error',
+    // Without a network at the start of the page: before, this ended the session.
+    'endpoints_resolution_error',
+  ])('treats %s as offline, not signed out', (code) => {
+    expect(needsSignIn(msalError(code))).toBe(false);
+    expect(isUnreachable(msalError(code))).toBe(true);
+  });
 
   it('leaves errors that are not MSAL errors to surface as bugs', () => {
     expect(needsSignIn(new TypeError('x is undefined'))).toBe(false);
     expect(needsSignIn({ errorCode: 42 })).toBe(false);
     expect(needsSignIn(undefined)).toBe(false);
+    expect(isUnreachable(new TypeError('x is undefined'))).toBe(false);
+    expect(isUnreachable(undefined)).toBe(false);
   });
 });
 
@@ -130,64 +139,36 @@ describe('hasAuthResponse', () => {
 });
 
 describe('startupStep', () => {
-  const facts = {
-    hasAccount: true,
-    sessionUsable: true,
-    wasSignedIn: true,
-    silentSignInTried: false,
-  };
+  const facts = { session: 'usable', wasSignedIn: true, silentSignInTried: false };
 
   it('restores a session that still gives a token', () => {
     expect(startupStep(facts)).toBe('restore');
   });
 
-  it('renews a lapsed session silently, once per tab', () => {
-    expect(startupStep({ ...facts, sessionUsable: false })).toBe('silent-sign-in');
-    expect(startupStep({ ...facts, sessionUsable: false, silentSignInTried: true })).toBe(
-      'session-ended',
-    );
-  });
-
-  it('renews silently after a browser restart dropped the cached account', () => {
-    expect(startupStep({ ...facts, hasAccount: false, sessionUsable: false })).toBe(
-      'silent-sign-in',
-    );
-    expect(
-      startupStep({
-        ...facts,
-        hasAccount: false,
-        sessionUsable: false,
-        silentSignInTried: true,
-      }),
-    ).toBe('session-ended');
+  it.each(['lapsed', 'none'])('renews a %s session silently, once per tab', (session) => {
+    expect(startupStep({ ...facts, session })).toBe('silent-sign-in');
+    expect(startupStep({ ...facts, session, silentSignInTried: true })).toBe('session-ended');
   });
 
   it('asks to sign in when a cached account lapsed without the signed-in flag', () => {
-    expect(startupStep({ ...facts, sessionUsable: false, wasSignedIn: false })).toBe(
-      'session-ended',
-    );
+    expect(startupStep({ ...facts, session: 'lapsed', wasSignedIn: false })).toBe('session-ended');
   });
 
-  it('stays signed out for someone who never signed in', () => {
-    expect(
-      startupStep({
-        hasAccount: false,
-        sessionUsable: false,
-        wasSignedIn: false,
-        silentSignInTried: false,
-      }),
-    ).toBe('signed-out');
-    expect(
-      startupStep({
-        hasAccount: false,
-        sessionUsable: false,
-        wasSignedIn: false,
-        silentSignInTried: true,
-      }),
-    ).toBe('signed-out');
-  });
+  it.each([true, false])(
+    'stays signed out for someone who never signed in (tried: %s)',
+    (silentSignInTried) => {
+      const session = 'none';
+      expect(startupStep({ session, wasSignedIn: false, silentSignInTried })).toBe('signed-out');
+    },
+  );
 
-  it('never restores without an account, even if asked about its session', () => {
-    expect(startupStep({ ...facts, hasAccount: false })).toBe('silent-sign-in');
+  it('decides nothing while nobody answers, whatever this browser remembers', () => {
+    for (const wasSignedIn of [true, false]) {
+      for (const silentSignInTried of [true, false]) {
+        expect(startupStep({ session: 'unreachable', wasSignedIn, silentSignInTried })).toBe(
+          'wait',
+        );
+      }
+    }
   });
 });

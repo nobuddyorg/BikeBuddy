@@ -18,6 +18,8 @@ export const state = {
   openCollectionId: '',
   // The selected day of the open trip; '' for none.
   openDayId: '',
+  // Whether the open trip shows Today instead of its plan.
+  todayOpen: false,
   // View state only: neither stored nor in the URL.
   sidebarTab: DEFAULT_TAB,
   selectedTourId: null,
