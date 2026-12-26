@@ -269,10 +269,13 @@ describe('sleeping elsewhere', () => {
 });
 
 describe('the words for it', () => {
-  const said = createNightWords({
-    translate: (key, values) => `${key} ${values.number} ${values.change ?? ''}`.trim(),
-    locale: 'en',
-  });
+  const said = (trip, changes) => {
+    const words = createNightWords({
+      translate: (key, values) => `${key} ${values.number} ${values.change ?? ''}`.trim(),
+      locale: 'en',
+    });
+    return words(trip, changes);
+  };
   const change = (km, isWhole = false) => [{ dayId: d2, km, isWhole }];
 
   it('name the day and say longer or shorter', () => {

@@ -9,7 +9,7 @@ const wishAfter = (change, dayId = RIDE_OUT) => {
   change(trip);
   return routeWishes(trip).get(dayId);
 };
-const WISH = wishAfter(() => {});
+const unchangedWish = () => wishAfter(() => {});
 
 describe('what shapes the route of a day', () => {
   it('is said of each day with a route, of a line by its id', () => {
@@ -37,7 +37,7 @@ describe('what shapes the route of a day', () => {
     ['a transfer', ({ days }) => Object.assign(days[0], { transfer: true })],
     ['a closed road', ({ days }) => Object.assign(days[0].avoid[0], { lat: 48.6 })],
   ])('changes with %s', (_what, change) => {
-    expect(wishAfter(change)).not.toBe(WISH);
+    expect(wishAfter(change)).not.toBe(unchangedWish());
   });
 
   it('is the same with other words, times and dates', () => {
@@ -48,7 +48,7 @@ describe('what shapes the route of a day', () => {
       Object.assign(trip.stays[0], { name: 'Inn', status: 'idea' });
     });
 
-    expect(same).toBe(WISH);
+    expect(same).toBe(unchangedWish());
   });
 });
 

@@ -1289,7 +1289,12 @@ reloading the module per mutant. A test that first requires a module inside
 its body (to spy on its load, like `functionsApp.test.js`) makes that
 module's imports look covered by that one test instead, so Stryker runs only it
 against their load-time mutants; such a test file requires those imports at
-its top first. Break thresholds start one point below the measured score and
+its top first. In the frontend such mutants do count, and each runs every test, so
+a test calls the code inside its body, not while its file is read. Left out of the
+mutation run (`vitest.mutation.config.js`), with the unit job running them: tests that
+measure time (`*.performance.test.js`), those that read files the sandbox lacks or
+Stryker has rewritten, and `tripProperties.test.js`, whose random trips would kill a
+mutant by chance and take a third of the time. Break thresholds start one point below the measured score and
 only move up; known equivalent mutants are listed here when one blocks a
 raise. None survive: both packages measured 100 % (#602), after these
 equivalent mutants were designed out rather than tested around:

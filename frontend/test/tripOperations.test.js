@@ -31,15 +31,15 @@ const IDEA = { id: '00000009-0000-4000-8000-000000000001', name: 'Museum', note:
 const nothingToDo = { refused: 'nothingToDo' };
 
 describe('a new trip', () => {
-  const trip = newTrip({
-    id: TRIP_ID,
-    name: 'Vosges',
-    start: START,
-    startDate: '2027-06-03',
-    firstDayId: d1,
-  });
-
   it('has one day that ends nowhere yet', () => {
+    const trip = newTrip({
+      id: TRIP_ID,
+      name: 'Vosges',
+      start: START,
+      startDate: '2027-06-03',
+      firstDayId: d1,
+    });
+
     expect(trip).toEqual({
       id: TRIP_ID,
       kind: 'trip',

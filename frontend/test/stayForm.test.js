@@ -53,10 +53,10 @@ describe('the fields of a hotel', () => {
   });
 
   it.each([
-    ['as they are', {}],
-    ['as they were', stayFields(booked)],
+    ['as they are', () => ({})],
+    ['as they were', () => stayFields(booked)],
   ])('change nothing %s', (_label, typed) => {
-    expect(stayEdit(booked, typed)).toEqual(NOTHING);
+    expect(stayEdit(booked, typed())).toEqual(NOTHING);
   });
 });
 

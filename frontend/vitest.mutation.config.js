@@ -11,6 +11,8 @@ export default defineConfig({
     exclude: [
       // Instrumented code is many times slower, so a timing bound would measure Stryker, not the code.
       '**/*.performance.test.js',
+      // A mutant that only random input finds would be killed by chance.
+      'test/tripProperties.test.js',
       // It looks for words in the source, which Stryker has rewritten; the unit job runs it.
       'test/tripRefusals.test.js',
       '**/node_modules/**',

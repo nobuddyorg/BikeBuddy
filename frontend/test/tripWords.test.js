@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { formatDuration } from '../src/lib/format.js';
 import { tripHints } from '../src/lib/tripHints.js';
 import { formatClock, formatDay } from '../src/lib/tripWords.js';
@@ -6,7 +6,11 @@ import { IDS, smallTrip } from './smallTrip.js';
 import { wordsIn } from './tripWords.setup.js';
 
 const { RIDE_OUT, RIDE_HOME, HOTEL, OTHER_HOTEL } = IDS;
-const words = wordsIn('en');
+let words;
+
+beforeEach(() => {
+  words = wordsIn('en');
+});
 /** With the spaces of numbers and units as a reader sees them. */
 const plain = (text) => text.replace(/[\u00a0\u202f]/g, ' ');
 

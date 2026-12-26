@@ -120,8 +120,6 @@ describe('a day in time', () => {
 });
 
 describe('where the rider is', () => {
-  const schedule = day([300]);
-
   it.each([
     [0, 0],
     [540, 0],
@@ -132,7 +130,7 @@ describe('where the rider is', () => {
     [681, 121],
     [2000, 300],
   ])('at minute %i: at kilometre %i', (minute, km) => {
-    expect(kmAt(schedule, minute)).toBeCloseTo(km);
+    expect(kmAt(day([300]), minute)).toBeCloseTo(km);
   });
 
   it('is the end of a last way that takes less than a minute', () => {

@@ -21,10 +21,10 @@ const routes = new Map([
 ]);
 
 describe('roadBook', () => {
-  const book = roadBook(smallTrip(), routes);
+  const book = () => roadBook(smallTrip(), routes);
 
   it('has a page for each day that counts', () => {
-    expect(book.map(({ number, date, name, kind }) => [number, date, name, kind])).toEqual([
+    expect(book().map(({ number, date, name, kind }) => [number, date, name, kind])).toEqual([
       [1, '2027-06-04', 'Trier – Hotel Sonne', 'ride'],
       [2, '2027-06-05', 'Rest', 'rest'],
       [3, '2027-06-06', 'Bakery – Trier', 'ride'],
@@ -32,7 +32,7 @@ describe('roadBook', () => {
   });
 
   it('says when one gets where, but not what one only rides through', () => {
-    expect(book[0]).toMatchObject({
+    expect(book()[0]).toMatchObject({
       note: 'Bring a coat',
       way: [
         { name: 'Trier', minute: 540 },
@@ -44,14 +44,14 @@ describe('roadBook', () => {
   });
 
   it('goes without times until there is a route', () => {
-    const [, rest, home] = book;
+    const [, rest, home] = book();
     expect(home.way).toEqual([{ name: 'Bakery' }, { name: 'Trier' }]);
     expect(home.figures).toMatchObject({ isEstimate: true });
     expect([rest.figures, rest.way]).toEqual([undefined, []]);
   });
 
   it('describes a hotel on the day it is reached', () => {
-    expect(book.map(({ hotel }) => hotel?.name)).toEqual(['Hotel Sonne', undefined, undefined]);
+    expect(book().map(({ hotel }) => hotel?.name)).toEqual(['Hotel Sonne', undefined, undefined]);
   });
 
   it('comes back to a hotel after another one', () => {

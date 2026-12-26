@@ -46,10 +46,10 @@ describe('what can be taken back', () => {
 });
 
 describe('taking back', () => {
-  const steps = history(step('a'), step('b'));
+  const steps = () => history(step('a'), step('b'));
 
   it('restores the trip before the last change', () => {
-    const undone = undoStep(steps, { document: named('c') });
+    const undone = undoStep(steps(), { document: named('c') });
 
     expect(undone).toEqual({
       operation: { kind: 'restore', trip: { ...TRIP_BODY, name: 'b' }, loadedRevision: 12 },
@@ -69,7 +69,7 @@ describe('taking back', () => {
 
   it('is refused at the beginning, and once another device has changed the trip', () => {
     expect(undoStep([], { document: named('c') })).toEqual({ refused: 'nothingToDo' });
-    expect(undoStep(steps, { document: named('c', { revision: 13 }) })).toEqual({
+    expect(undoStep(steps(), { document: named('c', { revision: 13 }) })).toEqual({
       refused: 'changedElsewhere',
     });
   });

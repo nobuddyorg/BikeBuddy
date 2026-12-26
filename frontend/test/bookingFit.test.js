@@ -4,7 +4,7 @@ import { nightsAt } from '../src/lib/tripDays.js';
 import { STAY_IDS, TRIP_BODY } from './trips.js';
 
 const [atTheGate, onTheCanal, byTheLake] = TRIP_BODY.stays;
-const runs = nightsAt(TRIP_BODY);
+const exampleRuns = () => nightsAt(TRIP_BODY);
 const run = (arrives, nights, stayId = STAY_IDS.C) => ({ stayId, dayIds: [], arrives, nights });
 const booked = (bookedFrom, bookedNights) => ({ ...onTheCanal, bookedFrom, bookedNights });
 
@@ -14,7 +14,7 @@ describe('a booking', () => {
     ['is too short', onTheCanal, { kind: 'tooFewNights', booked: 2, needed: 3 }],
     ['is none', byTheLake, { kind: 'notBooked' }],
   ])('of the example %s', (_name, stay, expected) => {
-    expect(bookingFit({ stay, runs })).toEqual(expected);
+    expect(bookingFit({ stay, runs: exampleRuns() })).toEqual(expected);
   });
 
   it('is for another date', () => {
@@ -34,7 +34,7 @@ describe('a booking', () => {
   });
 
   it('is unused where the trip has no night there', () => {
-    const others = runs.filter(({ stayId }) => stayId !== STAY_IDS.C);
+    const others = exampleRuns().filter(({ stayId }) => stayId !== STAY_IDS.C);
 
     expect(bookingFit({ stay: onTheCanal, runs: others })).toEqual({ kind: 'unused' });
     expect(bookingFit({ stay: { ...onTheCanal, status: 'toCancel' }, runs: others })).toEqual({
@@ -55,9 +55,13 @@ describe('a booking', () => {
     const unknown = { kind: 'unknown' };
 
     expect(bookingFit({ stay: onTheCanal, runs: [run('', 3)] })).toEqual(unknown);
-    expect(bookingFit({ stay: booked(undefined, undefined), runs })).toEqual(unknown);
-    expect(bookingFit({ stay: booked('2027-06-04', undefined), runs })).toEqual(unknown);
-    expect(bookingFit({ stay: booked(undefined, 2), runs })).toEqual(unknown);
+    expect(bookingFit({ stay: booked(undefined, undefined), runs: exampleRuns() })).toEqual(
+      unknown,
+    );
+    expect(bookingFit({ stay: booked('2027-06-04', undefined), runs: exampleRuns() })).toEqual(
+      unknown,
+    );
+    expect(bookingFit({ stay: booked(undefined, 2), runs: exampleRuns() })).toEqual(unknown);
   });
 });
 
