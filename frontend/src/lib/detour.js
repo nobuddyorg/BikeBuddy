@@ -28,3 +28,17 @@ export function detourKm({ route, place }) {
     after: to ? wholeKm(roadKm(place, to) - roadKm(night, to)) : 0,
   };
 }
+
+/**
+ * Where a new stop is the least detour: its place among the stops between the first and the last of
+ * these places.
+ *
+ * @param {{ places: Position[], place: Position }} addition at least two places
+ */
+export function leastDetourIndex({ places, place }) {
+  const detours = places.slice(1).map((to, index) => {
+    const from = places[index];
+    return distanceKm(from, place) + distanceKm(place, to) - distanceKm(from, to);
+  });
+  return detours.indexOf(Math.min(...detours));
+}

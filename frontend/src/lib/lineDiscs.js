@@ -50,22 +50,44 @@ export function discSpots(parts) {
 const roomAround = (spot, taken) =>
   taken.reduce((least, other) => Math.min(least, distance(spot, other)), Infinity);
 
+/** The first place with enough room around it, else the one with the most. @param {Point[]} candidates @param {{ taken: Point[], room: number }} around */
+function roomiest(candidates, { taken, room }) {
+  const rooms = candidates.map((spot) => roomAround(spot, taken));
+  const most = Math.max(...rooms);
+  return { place: candidates[rooms.findIndex((space) => space >= Math.min(room, most))], most };
+}
+
 /**
  * One place for each line, so that no number hides another where that can be helped: the first with
  * enough room, else the one with the most. Crowded is a number that would be half hidden even there.
  *
- * @param {{ spots: Point[][], room: number }} lines `room` between two numbers, in the unit of the spots
+ * @param {{ spots: Point[][], room: number, keepFree?: Point[] }} lines `room` between two numbers, in
+ *   the unit of the spots; `keepFree` are places that a number covers only where it finds no other
  * @returns {{ place: Point, isCrowded: boolean }[]}
  */
-export function spreadDiscs({ spots, room }) {
+export function spreadDiscs({ spots, room, keepFree = [] }) {
   /** @type {Point[]} */
   const taken = [];
   return spots.map((candidates) => {
-    const rooms = candidates.map((spot) => roomAround(spot, taken));
-    const most = Math.max(...rooms);
-    const place = candidates[rooms.findIndex((space) => space >= Math.min(room, most))];
+    const clear = roomiest(candidates, { taken: [...taken, ...keepFree], room });
+    const { place, most } = clear.most < room / 2 ? roomiest(candidates, { taken, room }) : clear;
     const isCrowded = most < room / 2;
     if (!isCrowded) taken.push(place);
     return { place, isCrowded };
+  });
+}
+
+/**
+ * Which of these spots, the first ones first, have less room than that around them.
+ *
+ * @param {{ spots: Point[], taken: Point[], room: number }} marks `taken` is there in any case
+ * @returns {boolean[]}
+ */
+export function crowdedSpots({ spots, taken, room }) {
+  const shown = [...taken];
+  return spots.map((spot) => {
+    const isCrowded = roomAround(spot, shown) < room;
+    if (!isCrowded) shown.push(spot);
+    return isCrowded;
   });
 }

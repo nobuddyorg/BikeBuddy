@@ -75,6 +75,11 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
   and want the sidebar list to match what you're looking at. While it is on,
   selecting several tours leaves the map where it is, so the list stays the same.
 
+An open trip has a line in its own colour, with a number, for each day. Tap a line to open
+its day, and once more for what you can do at that place: stop or sleep there, split the day,
+take another road or lead around a closed one. While a day is open, a tap beside the lines
+adds a stop to it, and you can drag its stops and hotels.
+
 ## Plan a motorbike route
 
 1. Click **Plan a route** in the sidebar.

@@ -1,17 +1,57 @@
-// The routes of the open trip, asked for one after the other, the selected day first.
-import { createRouteQueue } from '../lib/routeQueue.js';
+// The routes of the open trip, asked for one after the other, the selected day first, and what there is
+// to say while they are missing.
+import { aboutSeconds, createRouteQueue } from '../lib/routeQueue.js';
 import { missingRoutes } from '../lib/tripRoutes.js';
+import * as i18n from './i18n.js';
 import { state } from './state.js';
 import { announce, TRIP_CHANGED } from './events.js';
+import * as dom from './tripDom.js';
 import { requestDayRoute } from './tripRequests.js';
 import { learnRoute, routes, saving } from './tripStore.js';
 
+const t = i18n.t;
+
 const NOTHING_WANTED = '[]';
+const TICK_MS = 1000;
 
 /** @type {ReturnType<typeof createRouteQueue> | undefined} */
 let queue;
 // What the queue was given last, as it announces each of its steps and is asked again then.
 let wanted = NOTHING_WANTED;
+let goesOnAtMs = 0;
+let ticking;
+
+function statusText() {
+  if (!queue || wanted === NOTHING_WANTED) return '';
+  if (queue.isDown()) return t('trip.routesDown');
+  const leftMs = goesOnAtMs - Date.now();
+  return leftMs > 0 ? t('trip.waitSeconds', { count: aboutSeconds(leftMs) }) : '';
+}
+
+function renderStatus() {
+  const text = statusText();
+  // Written again, a screen reader would say it again.
+  if (dom.tripRouteStatus.textContent !== text) dom.tripRouteStatus.textContent = text;
+  if (goesOnAtMs <= Date.now()) clearInterval(ticking);
+}
+
+function waitFor(delayMs) {
+  goesOnAtMs = Date.now() + delayMs;
+  clearInterval(ticking);
+  ticking = setInterval(renderStatus, TICK_MS);
+}
+
+let isAnnounced = false;
+
+/** The queue takes several steps at once, and each announcement draws the whole trip. */
+function announceSoon(tripId) {
+  if (isAnnounced) return;
+  isAnnounced = true;
+  queueMicrotask(() => {
+    isAnnounced = false;
+    if (tripId === state.openCollectionId) announce(TRIP_CHANGED);
+  });
+}
 
 const createQueue = (tripId) =>
   createRouteQueue({
@@ -21,15 +61,17 @@ const createQueue = (tripId) =>
       return () => clearTimeout(timer);
     },
     onRoute: (route) => learnRoute(tripId, route),
-    onChange: () => {
-      if (tripId === state.openCollectionId) announce(TRIP_CHANGED);
-    },
+    onChange: () => announceSoon(tripId),
+    onPause: waitFor,
   });
 
 /** What is still missing of the open trip. The API knows only what is saved, so it waits for that. */
 export function askForRoutes() {
+  renderStatus();
   if (saving().state !== 'saved') return;
   const { openCollectionId, openDayId } = state;
+  // Also with nothing new to ask for: the day that was opened just now goes first.
+  queue?.select(openDayId);
   const missing = missingRoutes(routes(), { selectedDayId: openDayId });
   const key = JSON.stringify(missing);
   if (key === wanted) return;
@@ -55,4 +97,6 @@ export function stopAskingForRoutes() {
   queue?.stop();
   queue = undefined;
   wanted = NOTHING_WANTED;
+  goesOnAtMs = 0;
+  renderStatus();
 }

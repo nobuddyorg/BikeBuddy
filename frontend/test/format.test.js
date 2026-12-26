@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   cutText,
   formatBytes,
+  formatChange,
   formatCount,
   formatDate,
   formatDateRange,
@@ -195,5 +196,19 @@ describe('cutText', () => {
 
     expect(cutText(text, whole)).toBe(`Alps${character}`);
     for (let length = 4; length < whole; length++) expect(cutText(text, length)).toBe('Alps');
+  });
+});
+
+describe('formatChange', () => {
+  const kilometres = (km) => `${Math.round(km)} km`;
+
+  it('says how much more or less it is', () => {
+    expect(formatChange(5.4, kilometres)).toBe('+5 km');
+    expect(formatChange(-12, kilometres)).toBe('−12 km');
+  });
+
+  it('has no sign where nothing is left of it', () => {
+    expect(formatChange(0.4, kilometres)).toBe('0 km');
+    expect(formatChange(-0.4, kilometres)).toBe('0 km');
   });
 });

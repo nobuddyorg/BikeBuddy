@@ -21,6 +21,18 @@ export const openMoveNight = ({ dayId }) =>
     open: ({ openMoveNightDialog }) => openMoveNightDialog({ dayId }),
   });
 
+/**
+ * To a place that was dragged to or tapped on the map, without the dialog.
+ *
+ * @param {{ dayId: string, place: import('../lib/tripDays.js').Place }} night its name '' until it is found
+ */
+export const moveNight = ({ dayId, place }) =>
+  openOnTap({
+    name: 'moveNight',
+    load: loadMoveNight,
+    open: ({ moveNightTo }) => moveNightTo({ dayId, place }),
+  });
+
 /** Calendar, GPX and trip file. */
 export const openTripExport = () =>
   openOnTap({

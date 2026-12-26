@@ -805,7 +805,13 @@ downloads as GPX and can be saved as a plan.
   one answer and are parted at once (`ui/collectionData.js`), so that no picker offers a trip.
 - **The app asks for missing routes one after another**, the selected day first, and only
   for a day whose change is saved. It keeps routes by what shapes them, never by the day,
-  so a day that moves or a change taken back has its route at once.
+  so a day that moves or a change taken back has its route at once. Where a rider has asked
+  for too much it waits 5 and then 30 seconds, and says so, as the browser may not read when
+  the API wants to be asked again. While the routing server is down, or the page is offline,
+  three tries stop all days, and one "Try again" goes on with all of them.
+- **On the map another road is a stop** that is only ridden through, put where the chosen
+  road is farthest from the present one (`lib/otherRoads.js`). So the day needs no field of
+  its own for it, and the rider can drag it like any other stop.
 - **Nights in a row at one place belong together**, be it a hotel or only a place on the
   map: they get their hotel together, and a day that arrives moves with them. Days that
   lead home do not, since each can be ridden in any order; only the days of rest at home

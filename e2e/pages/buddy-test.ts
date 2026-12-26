@@ -12,6 +12,7 @@ import { initCollectionDialogs } from './collection-dialogs';
 import { initTripList } from './trip-list';
 import { initTripPanel } from './trip-panel';
 import { initTripDay, initTripNight } from './trip-day';
+import { initTripMap } from './trip-map';
 import { initLineChooser } from './line-chooser';
 import { initShareDialog } from './share-dialog';
 import { initSidebarTabs } from './sidebar-tabs';
@@ -72,6 +73,9 @@ function createPageTree(page: Page) {
     },
     tripDay: (number: number) => initTripDay(page, number),
     tripNight: (number: number) => initTripNight(page, number),
+    get tripMap() {
+      return initTripMap(page);
+    },
     get lineChooser() {
       return initLineChooser(page);
     },
