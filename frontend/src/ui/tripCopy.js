@@ -21,7 +21,7 @@ export async function copyTrip(tripId) {
   if (isCopying) return;
   isCopying = true;
   const original = trip();
-  toast(t('trip.creating'));
+  const hideNotice = toast(t('trip.creating'));
   const name = cutText(t('trip.copyName', { name: original.name }), MAX_NAME_LENGTH);
   const { id, problem } = await makeTrip({
     key: JSON.stringify(['copy', tripId, original]),
@@ -32,6 +32,7 @@ export async function copyTrip(tripId) {
     },
   });
   isCopying = false;
+  hideNotice();
   if (problem) toast(problem, { type: 'error' });
   // Gone on meanwhile, the rider finds it in the list.
   if (id && state.openCollectionId === tripId) showTrip(id);

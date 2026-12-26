@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { initTripNight } from './trip-day';
 
 interface MoveNight {
   /** Points to self (the dialog for where to sleep). */
@@ -63,12 +64,12 @@ export function initMoveNight(page: Page): MoveNight {
     buttons,
   };
   const interactions = {
-    open: (night: number) =>
-      page
-        .getByTestId('trip-night')
-        .nth(night - 1)
-        .getByTestId('trip-night-move-night')
-        .click(),
+    open: async (number: number) => {
+      const night = initTripNight(page, number);
+      // An open night has its button at once, a hotel once it is selected.
+      if (!(await night.locators.move.isVisible())) await night.locators.hotel.click();
+      await night.locators.move.click();
+    },
     searchFor: async (text: string) => {
       await locators.field.fill(text);
       await locators.field.press('Enter');

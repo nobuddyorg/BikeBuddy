@@ -113,7 +113,7 @@ async function create() {
           );
           if ('refused' in days) return days;
           made = {
-            ...tripOf(days, { id: newId(), name: suggestedName(days) }),
+            ...tripOf(days, { id: newId(), name: suggestedName(days), newId }),
             notices: days.notices,
           };
           return made;

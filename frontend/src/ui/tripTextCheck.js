@@ -46,7 +46,7 @@ const placesOf = (checked) => checked.map(({ place }) => place);
 
 /** As far as the crow flies and a bit: whether a place is the wrong one shows here first. */
 function renderFigures(read) {
-  const { trip = undefined } = read.refused ? {} : tripOf(read, { id: '', name: '' });
+  const { trip = undefined } = read.refused ? {} : tripOf(read, { id: '', name: '', newId });
   const known = trip ? dayFigures(trip, createDayRoutes().routesOf(trip)) : new Map();
   const locale = i18n.intlLocale();
   for (const { element, index } of figures) {
@@ -218,7 +218,7 @@ async function create() {
     make: () => {
       const read = draftOf(places);
       if ('refused' in read) return read;
-      return tripOf(read, { id: newId(), name: name || suggestedName(read) });
+      return tripOf(read, { id: newId(), name: name || suggestedName(read), newId });
     },
   });
   dom.tripCheckStatus.textContent = '';

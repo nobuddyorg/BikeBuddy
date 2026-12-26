@@ -225,9 +225,9 @@ staticTest.describe('beside all lines', () => {
 });
 
 staticTest.describe('a marker', () => {
-  staticTest('of a hotel says how many nights, and selects its day', async ({ on, page }) => {
+  staticTest('of a hotel says how many nights, and selects it', async ({ on, page }) => {
     await openTrip(page, { on, trip: TWELVE_DAYS });
-    const { trip, tripMap } = on(page);
+    const { trip, tripMap, tripNight } = on(page);
     const { ideas, nights } = tripMap.locators;
     await expect(ideas).toHaveCount(1);
     await trip.dayHead(4).click();
@@ -236,7 +236,7 @@ staticTest.describe('a marker', () => {
     await expect(hotel).toHaveCount(1);
 
     await hotel.click();
-    await expect(trip.dayHead(4)).toHaveAttribute('aria-expanded', 'true');
+    await expect(tripNight(4).locators.hotel).toHaveAttribute('aria-expanded', 'true');
     await expect(hotel).toContainText(CANAL);
     await hotel.click();
     await expect(tripMap.locators.stay).toContainText(CANAL);

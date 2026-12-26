@@ -88,6 +88,14 @@ describe('planAsLastDay', () => {
     expect(trip.ideas).toHaveLength(notices[1].count);
   });
 
+  it('makes a hotel of the place where the trip ended', () => {
+    const [first] = smallTrip().days;
+    const days = [{ ...first, end: { kind: 'place', ...METZ } }];
+    const { trip } = extended(smallTrip({ days, stays: [] }), plan(METZ, at(9)));
+    expect(trip.stays).toMatchObject([{ ...METZ, status: 'idea' }]);
+    expect(trip.days.map(({ end }) => end.kind)).toEqual(['stay', 'place']);
+  });
+
   it('starts anywhere after an open night', () => {
     const [first] = smallTrip().days;
     const days = [{ ...first, end: { kind: 'open' } }];

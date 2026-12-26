@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tripEnds, tripOf } from '../src/lib/tripDrafts.js';
 import { tripBody } from '../src/lib/tripOperations.js';
+import { countingIds } from './smallTrip.js';
 
 const TRIER = { name: 'Trier', lat: 49.757, lon: 6.641 };
 const METZ = { name: 'Metz', lat: 49.12, lon: 6.177 };
@@ -30,7 +31,7 @@ describe('tripOf', () => {
     const { days, start } = read([at(METZ)]);
     const { trip } = tripOf(
       { start: { ...start, detail: 'a town' }, days, ideas: [{ id: 'i' }] },
-      { id: 't', name: 'x'.repeat(201) },
+      { id: 't', name: 'x'.repeat(201), newId: countingIds() },
     );
     expect(trip).toMatchObject({ id: 't', kind: 'trip', start: TRIER, days, ideas: [{ id: 'i' }] });
     expect(trip.start).toEqual(TRIER);
@@ -39,15 +40,33 @@ describe('tripOf', () => {
     expect(trip).not.toHaveProperty('startDate');
   });
 
+  it('sleeps at a hotel wherever it goes on the next day', () => {
+    const { trip } = tripOf(read([at(METZ), at(COLMAR)]), {
+      id: 't',
+      name: 'A',
+      newId: countingIds(),
+    });
+    expect(trip.stays).toMatchObject([{ ...METZ, status: 'idea' }]);
+    expect(trip.days.map(({ end }) => end.kind)).toEqual(['stay', 'place']);
+  });
+
   it('takes a start that has no name', () => {
     const { lat, lon } = TRIER;
-    const { trip } = tripOf(read([at(METZ)], { lat, lon }), { id: 't', name: 'A' });
+    const { trip } = tripOf(read([at(METZ)], { lat, lon }), {
+      id: 't',
+      name: 'A',
+      newId: countingIds(),
+    });
     expect(trip.start).toEqual({ name: '', lat, lon });
   });
 
   it('holds as many ideas as the API stores', () => {
     const withIdeas = (count) => ({ ...read([at(METZ)]), ideas: Array(count).fill({ id: 'i' }) });
-    expect(tripOf(withIdeas(60), { id: 't', name: 'A' })).toHaveProperty('trip');
-    expect(tripOf(withIdeas(61), { id: 't', name: 'A' })).toEqual({ refused: 'tooManyIdeas' });
+    expect(tripOf(withIdeas(60), { id: 't', name: 'A', newId: countingIds() })).toHaveProperty(
+      'trip',
+    );
+    expect(tripOf(withIdeas(61), { id: 't', name: 'A', newId: countingIds() })).toEqual({
+      refused: 'tooManyIdeas',
+    });
   });
 });

@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { initTripNight } from './trip-day';
 
 interface StayDialog {
   /** Points to self (the details of a hotel). */
@@ -127,12 +128,11 @@ export function initStayDialog(page: Page): StayDialog {
     },
   };
   const interactions = {
-    open: (night: number) =>
-      page
-        .getByTestId('trip-night')
-        .nth(night - 1)
-        .getByTestId('trip-night-open-stay')
-        .click(),
+    open: async (number: number) => {
+      const night = initTripNight(page, number);
+      if (!(await night.locators.details.isVisible())) await night.locators.hotel.click();
+      await night.locators.details.click();
+    },
     showMore: () => page.locator('#stay-more > summary').click(),
     readBooking: async (text: string) => {
       await locators.buttons.paste.click();

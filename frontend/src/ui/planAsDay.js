@@ -40,7 +40,7 @@ async function startTripWith({ plan, closePlanner }) {
     ]),
     make: () => {
       const read = daysFromPlans([plan], { newId });
-      return tripOf(read, { id: newId(), name: suggestedName(read) });
+      return tripOf(read, { id: newId(), name: suggestedName(read), newId });
     },
   });
   if (problem) toast(problem, { type: 'error' });

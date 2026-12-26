@@ -16,6 +16,7 @@ import {
 import { dayNumbers } from '../lib/tripDays.js';
 import { variantOf } from '../lib/tripDayOperations.js';
 import { duplicateDay } from '../lib/tripCopies.js';
+import { hotelAtTheEnd } from '../lib/tripHotels.js';
 import { MAX_NAME_LENGTH } from '../lib/tripLimits.js';
 import * as i18n from './i18n.js';
 import { lookUpPlaces } from './plannerRequests.js';
@@ -115,7 +116,9 @@ export const DAY_ACTIONS = {
 /** One more day behind all others, and at once the question where it ends. */
 export function addDayAtEnd() {
   const newDayId = newId();
-  if (!applyChange(addDay(trip(), { newDayId }), { label: t('trip.did.dayAdded') })) return;
+  const step = { label: t('trip.did.dayAdded'), group: `day:${newDayId}` };
+  const operations = [...hotelAtTheEnd(trip(), newId()), addDay(trip(), { newDayId })];
+  if (!operations.every((operation) => applyChange(operation, step))) return;
   selectInTrip({ dayId: newDayId });
   openMoveNight({ dayId: newDayId });
 }

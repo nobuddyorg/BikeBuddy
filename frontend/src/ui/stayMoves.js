@@ -64,7 +64,11 @@ function followSelection({ dayId, left }) {
 export function focusNight(dayId) {
   // What was hidden or removed keeps the focus for a moment; it has no such parent, nor has the body.
   if (document.activeElement?.offsetParent) return;
-  tripDays.querySelector(`[data-action="move-night"][data-day-id="${dayId}"]`)?.focus();
+  // A hotel has its buttons only while it is selected.
+  const [button] = ['move-night', 'select-stay'].flatMap(
+    (action) => tripDays.querySelector(`[data-action="${action}"][data-day-id="${dayId}"]`) ?? [],
+  );
+  button?.focus();
 }
 
 /** All nights in a row, or only this one? @param {string} dayId @returns {Promise<string>} '' for neither */

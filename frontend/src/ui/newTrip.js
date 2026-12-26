@@ -101,7 +101,7 @@ async function createToEnd(end) {
   }));
   const makeOfPlaces = () => {
     const read = daysFromRides([{ title: '', places }], { newId });
-    return tripOf(read, { id: newId(), name: suggestedName(read) });
+    return tripOf(read, { id: newId(), name: suggestedName(read), newId });
   };
   await create({ key: JSON.stringify(['places', places]), make: makeOfPlaces });
 }

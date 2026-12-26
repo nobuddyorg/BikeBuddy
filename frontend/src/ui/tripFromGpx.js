@@ -152,7 +152,7 @@ function forget() {
 const makeOfFiles = () => {
   const { lines, ...known } = named(read);
   const name = nameOfFiles(files) || suggestedName(known);
-  return { ...tripOf(known, { id: newId(), name }), lines };
+  return { ...tripOf(known, { id: newId(), name, newId }), lines };
 };
 
 async function create() {

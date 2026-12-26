@@ -217,8 +217,10 @@ staticTest.describe('without an answer from the search', () => {
 
 staticTest('a night moves with the keyboard only', async ({ on, page }) => {
   await openTrip(page, { on, trip: WEEKEND });
-  const { moveNight, trip } = on(page);
-  const opener = trip.locators.nights.first().getByTestId('trip-night-move-night');
+  const { moveNight, trip, tripNight } = on(page);
+  const { hotel, move: opener } = tripNight(1).locators;
+  await hotel.focus();
+  await page.keyboard.press('Enter');
   await opener.focus();
   await page.keyboard.press('Enter');
   await expect(moveNight.locators.field).toBeFocused();

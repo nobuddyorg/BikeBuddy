@@ -3,6 +3,7 @@
 import { distanceKm } from './earthDistance.js';
 import { cutText } from './format.js';
 import { MAX_NAME_LENGTH, MAX_TRIP_IDEAS } from './tripLimits.js';
+import { withHotels } from './tripHotels.js';
 import { newTrip } from './tripOperations.js';
 
 /** @typedef {import('./tripRides.js').Place} Place */
@@ -30,14 +31,14 @@ export function tripEnds(read) {
 /**
  * A new trip of days that were read from elsewhere.
  *
- * @param {Read} read @param {{ id: string, name: string }} trip
+ * @param {Read} read @param {{ id: string, name: string, newId: () => string }} trip
  * @returns {{ trip: object } | { refused: 'tooManyIdeas' }}
  */
-export function tripOf({ start, days, ideas }, { id, name }) {
+export function tripOf({ start, days, ideas }, { id, name, newId }) {
   if (ideas.length > MAX_TRIP_IDEAS) return { refused: 'tooManyIdeas' };
   const { name: startName = '', lat, lon } = start;
-  return {
-    trip: {
+  const trip = /** @type {import('./tripDays.js').Trip} */ (
+    /** @type {any} */ ({
       ...newTrip({
         id,
         name: cutText(name, MAX_NAME_LENGTH),
@@ -46,6 +47,7 @@ export function tripOf({ start, days, ideas }, { id, name }) {
       }),
       days,
       ideas,
-    },
-  };
+    })
+  );
+  return { trip: withHotels(trip, newId) };
 }
