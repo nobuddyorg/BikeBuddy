@@ -4,6 +4,7 @@ prek = "prek"
 # Files that hold words of the other languages, as the locales do.
 [type.foreign-words]
 extend-glob = [
+  "booking-texts.ts",
   "bookingContact.test.js",
   "bookingDates.js",
   "bookingDates.test.js",

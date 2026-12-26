@@ -11,6 +11,8 @@ import { initCollectionPanel } from './collection-panel';
 import { initCollectionDialogs } from './collection-dialogs';
 import { initTripList } from './trip-list';
 import { initTripPanel } from './trip-panel';
+import { initMoveNight } from './move-night';
+import { initStayDialog } from './stay-dialog';
 import { initLineChooser } from './line-chooser';
 import { initShareDialog } from './share-dialog';
 import { initSidebarTabs } from './sidebar-tabs';
@@ -68,6 +70,12 @@ function createPageTree(page: Page) {
     },
     get trip() {
       return initTripPanel(page);
+    },
+    get moveNight() {
+      return initMoveNight(page);
+    },
+    get stay() {
+      return initStayDialog(page);
     },
     get lineChooser() {
       return initLineChooser(page);

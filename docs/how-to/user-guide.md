@@ -228,6 +228,35 @@ Everything saves by itself. Without a connection the app says so and keeps tryin
 if your session ends, the changes are saved after you sign in again in the same tab.
 Changes from another device are put together with yours.
 
+## Choose and change where you sleep on a trip
+
+In an open trip, each night lies between two days, with its hotel, **Details**
+and **Move**.
+
+To sleep elsewhere, choose **Move** (**Choose** while a night is open) and take
+one of these ways:
+
+- Type a hotel, a place or an address. Each result says about how many
+  kilometres the days before and after get longer or shorter.
+- **Hotels nearby** lists hotels around the night.
+- **Push along the route** moves the night along the road of both days. It is
+  there once both days have a route.
+
+The night moves at once. If you sleep several nights in a row there, BikeBuddy
+asks whether all of them move or only this one; pushing asks too. A hotel you had
+booked is listed under **Still to cancel**: BikeBuddy never cancels a booking for
+you. **Undo** takes the move back.
+
+**Details** holds what you know of a hotel: whether it is booked and for which
+nights, check-in times, phone, link, price and a note. It says right away
+whether the booking suits the nights of the trip and whether you arrive in time.
+**Paste booking text** reads these details from a confirmation, in any of the
+seven languages. The text is read on your device and not kept. Look at what was
+found, untick what is wrong, choose **Use these details**, then **Save**.
+
+Not sure yet? **Add an alternative**, then **Compare** shows the hotels beside
+each other, and **Take this one** swaps them.
+
 ## Select and delete several at once
 
 Click **Select** in the sidebar (the checklist icon on a phone) to enter selection mode, check
