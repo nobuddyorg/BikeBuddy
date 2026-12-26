@@ -150,6 +150,32 @@ the change to another app on your phone, in the same browser tab; it is gone onc
 you sign out, which asks first, or close the tab. If your session ends while you plan, the route
 stays on screen, and it is back after you sign in again in that tab.
 
+## Change the days of a trip
+
+An open trip lists its days with the nights between them. **Tap a day** to open it:
+when you leave and when you are where, its stops, and under **Roads** the breaks and
+how much motorway it may take. **For all days** in the menu of the trip sets the same
+for every day that has nothing of its own.
+
+- **Menu of a day (⋮):** move it, split it, join it with the next, turn it round,
+  duplicate it, or add a loop that comes back to the hotel. An **optional** day is
+  marked as one you may leave out; a **transfer** day gets there fast. **Skip this
+  day** takes it out without losing it. **Plan B** is a second route, for rain for
+  example.
+- **Order:** drag a day or a stop by its grip, or use **Move earlier** and **Move
+  later**. A stop goes to another day from its own menu.
+- **Rest days:** tap the hotel, then **+** and **−**. The days after it move along.
+- **Date:** tap it to set the first day; the arrows beside it move the whole trip by
+  a day. A trip works without a date too.
+- **Worth a look** says what does not fit, such as a day that is too long or an
+  arrival after check-in ends, with a button that settles it. Nothing changes by
+  itself.
+- **Ideas** are places that belong to no day yet. **Put into a day** makes one a stop.
+
+Every change can be taken back with the arrow at the top, or **Ctrl+Z**, one after
+the other. Once a change from another device has come in, only what you do after it
+can be. Trips save by themselves, as [collections](#collections) do.
+
 ## Read a tour's stats
 
 Open a tour (click it) to see its stats in the detail panel: distance,
