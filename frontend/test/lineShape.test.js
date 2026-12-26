@@ -21,6 +21,7 @@ const bentCorner = (legLength) => {
 describe('shapeIndexes', () => {
   it('keeps every point of a line that is short enough', () => {
     expect(shapeIndexes(corner(4), 8)).toEqual(numbersTo(8));
+    expect(shapeIndexes([], 8)).toEqual([]);
   });
 
   it('keeps both ends and the corner', () => {

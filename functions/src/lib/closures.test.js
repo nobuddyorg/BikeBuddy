@@ -184,5 +184,7 @@ it('the place to go round is always on the part that is closed', async () => {
       expect(at.lat).toBeGreaterThanOrEqual(latitudeAt(fromKm) - 1e-5);
       expect(at.lat).toBeLessThanOrEqual(latitudeAt(toKm) + 1e-5);
     }),
+    // Each compares two whole rides, twice.
+    { numRuns: 60 },
   );
 });

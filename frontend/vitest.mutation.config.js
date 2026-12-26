@@ -1,4 +1,5 @@
 import path from 'node:path';
+import process from 'node:process';
 
 import { defineConfig } from 'vitest/config';
 import { BaseSequencer } from 'vitest/node';
@@ -23,6 +24,9 @@ class OwnTestsFirst extends BaseSequencer {
 // Stryker runs in a sandbox copy of this package, where vitest.config.js's
 // import of ../mutation-targets.mjs does not resolve, and coverage thresholds
 // are the unit job's gate, not Stryker's. Keep `test` in step with vitest.config.js.
+// Each mutant starts a new thread, which would compile Vitest anew.
+process.env.NODE_COMPILE_CACHE ??= path.resolve('node_modules/.cache/mutation');
+
 export default defineConfig({
   test: {
     environment: 'node',
