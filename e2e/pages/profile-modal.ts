@@ -32,6 +32,7 @@ interface ProfileModal {
     nameError: Locator;
     /** Opens the privacy notice in a new tab. */
     privacyLink: Locator;
+    legalLink: Locator;
     lang: {
       button: Locator;
       menu: Locator;
@@ -73,6 +74,7 @@ export function initProfileModal(page: Page): ProfileModal {
     nameInput: page.locator('#profile-name-input'),
     nameError: page.locator('#profile-name-error'),
     privacyLink: page.locator('#link-privacy-profile'),
+    legalLink: page.locator('#link-legal-profile'),
     lang: {
       button: page.locator('#btn-lang'),
       menu: page.locator('#lang-menu'),

@@ -197,7 +197,7 @@ or is not yours, until they are changed:
 | `infrastructure/functions.tf`               | the address allowed to call the API; your site's name for the route and place search |
 | `infrastructure/storage.tf`                 | the address allowed to load photos                                                   |
 | `infrastructure/tests/transport.tftest.hcl` | the same names, checked by a test                                                    |
-| `frontend/src/index.html`                   | the address shown when somebody shares the link                                      |
+| `frontend/src/index.html`                   | the address shown when somebody shares the link, and the links to the legal notice   |
 | `frontend/src/404.html`                     | the folder that unknown addresses lead back to                                       |
 | `frontend/src/privacy.html`                 | who runs the site, and their email address                                           |
 | `e2e/tests/privacy.spec.ts`                 | the same email address, checked by a test                                            |
@@ -218,6 +218,7 @@ sed -i "s/bikebuddytfstate8769/$STATE_ACCOUNT/" infrastructure/main.tf
 sed -i "s/2026-06-01T/$(date -u +%Y-%m)-01T/" infrastructure/variables.tf
 sed -i '/github\.io/d; /Custom domain the GitHub Pages site/d' infrastructure/functions.tf
 sed -i 's/, "https:\/\/nobuddyorg\.github\.io"//' infrastructure/storage.tf
+sed -i 's#https://nobuddy\.org/about#privacy.html#' frontend/src/index.html e2e/tests/privacy.spec.ts
 sed -i "s#https://nobuddy\.org/BikeBuddy/#$SITE$FOLDER#; s#https://nobuddy\.org#$SITE#" \
   infrastructure/functions.tf infrastructure/storage.tf \
   infrastructure/tests/transport.tftest.hcl frontend/src/index.html
@@ -268,6 +269,10 @@ responsible for the riders of your copy, so read it, and change what is not true
 for you in `frontend/src/locales/*.json` (the entries starting with `privacy.`).
 Which laws apply, for example whether you also have to publish a postal address,
 depends on where you live and who uses the site. This guide is no legal advice.
+
+The links called **Legal notice** then lead to this page too, as it names you. If you
+publish a legal notice of your own, put its address into the three `link-legal-…`
+links in `frontend/src/index.html`.
 
 ## 5. Tell GitHub the keys
 

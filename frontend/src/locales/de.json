@@ -893,6 +893,7 @@
   "confirm.deleteAccountTitle": "Konto löschen",
   "confirm.deleteAccount": "Konto endgültig löschen? Deine Touren, Sammlungen, Reisen, Pläne und Fotos werden sofort entfernt; deine Anmeldung wird kurz danach vollständig entfernt. Das kann nicht rückgängig gemacht werden.",
   "confirm.deleteAccountPhraseHint": "Gib {phrase} ein, um zu bestätigen.",
+  "legal.title": "Impressum",
   "privacy.link": "Datenschutz",
   "privacy.title": "Datenschutzhinweis",
   "privacy.back": "← Zurück zu BikeBuddy",

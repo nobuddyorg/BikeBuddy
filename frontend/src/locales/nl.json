@@ -893,6 +893,7 @@
   "confirm.deleteAccountTitle": "Account verwijderen",
   "confirm.deleteAccount": "Je account permanent verwijderen? Je ritten, verzamelingen, reizen, plannen en foto's worden direct verwijderd; je inlog wordt kort daarna volledig verwijderd. Dit kan niet ongedaan worden gemaakt.",
   "confirm.deleteAccountPhraseHint": "Typ {phrase} om te bevestigen.",
+  "legal.title": "Juridische informatie",
   "privacy.link": "Privacy",
   "privacy.title": "Privacyverklaring",
   "privacy.back": "← Terug naar BikeBuddy",

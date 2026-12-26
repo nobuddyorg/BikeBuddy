@@ -469,13 +469,23 @@ body.privacy-page.i18n-loading .privacy {
 .auth-privacy a,
 .planner-hint a,
 .help-privacy a,
-.profile-privacy-link {
+.profile-legal a {
   color: var(--color-primary-text);
 }
 
-.profile-privacy-link {
-  display: block;
+.help-privacy,
+.profile-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.auth-privacy a + a {
+  margin-left: 8px;
+}
+
+.profile-legal {
+  justify-content: center;
   margin-top: 16px;
   font-size: 13px;
-  text-align: center;
 }
