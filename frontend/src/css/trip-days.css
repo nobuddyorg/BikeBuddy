@@ -69,6 +69,10 @@
   .trip-day-open .trip-row-main:hover {
     background: var(--color-border);
   }
+
+  .trip-row-main:hover .trip-row-meta {
+    color: inherit;
+  }
 }
 
 .trip-row-text {

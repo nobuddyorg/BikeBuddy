@@ -20,7 +20,6 @@ const noteOf = ({ note }) => ({
 
 /** The place of a morning is without a name where it is a hotel's. */
 function startName({ from, day }, { trip }) {
-  if (from.unknown) return '';
   if (from.name) return from.name;
   const before = trip.days.slice(0, trip.days.indexOf(day)).findLast(({ skipped }) => !skipped);
   return placeName({ ...from, ...(before && endPlace(trip, before.end)) });
@@ -36,7 +35,9 @@ function placesOf(reading, { known, selection }) {
   const end = endPlace(trip, day.end);
   return [
     departRow({ dayId, departMinute }),
-    placeRow({ key: 'start', name: startName(reading, known), minute: departMinute }),
+    ...(reading.from.unknown
+      ? []
+      : [placeRow({ key: 'start', name: startName(reading, known), minute: departMinute })]),
     ...(day.stops.length > 0
       ? [stopList({ day, arrivals, selectedStopId: selection.stopId })]
       : []),

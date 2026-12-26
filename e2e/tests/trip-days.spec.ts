@@ -182,3 +182,30 @@ staticTest.describe('a loop from a hotel', () => {
       .toEqual([2, 3, 4, 1].map((number) => dayOf(TWELVE_DAYS, number).id));
   });
 });
+
+staticTest.describe('a day opened with the mouse', () => {
+  staticTest.use({ mockAccount: accountWith(TWELVE_DAYS) });
+
+  staticTest('can be read under the pointer, and so can its choice', async ({ on, page }) => {
+    await openTrip(page, { on, trip: TWELVE_DAYS });
+    const { a11y, trip } = on(page);
+    await on(page).tripDay(2).do.toggle();
+    await on(page).tripDay(2).locators.head.hover();
+    await expect(on(page).tripDay(2).locators.addStop).toBeVisible();
+    await a11y.check('an opened day under the pointer');
+
+    await trip.locators.ideas.last().getByTestId('trip-idea-to-day').click();
+    await trip.locators.choice.answers.nth(1).hover();
+    await a11y.check('an answer under the pointer');
+  });
+
+  staticTest('begins with its first known place after an open night', async ({ on, page }) => {
+    await openTrip(page, { on, trip: TWELVE_DAYS });
+    const day = on(page).tripDay(8);
+    await day.do.toggle();
+    await expect(day.locators.departAt).toHaveValue('09:00');
+    await expect(day()).toContainText('Hotel Neuchâtel');
+    // The time would stand there without a place.
+    await expect(day()).not.toContainText('09:00');
+  });
+});
