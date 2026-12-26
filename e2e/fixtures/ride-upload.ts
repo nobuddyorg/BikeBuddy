@@ -1,7 +1,7 @@
 // Uploading a ride on staticTest: a recording to pick, and an API that stores it.
 import type { Page } from '@playwright/test';
 import { json } from './api-mocks';
-import { listItem, tourDetail, type MockTour } from './api-responses';
+import { listItem, mapEntry, tourDetail, type MockTour } from './api-responses';
 
 export const RECORDING = {
   name: 'ride.gpx',
@@ -38,4 +38,24 @@ export async function acceptRide(
     json(route, { body: tourDetail(ride) }),
   );
   return uploads;
+}
+
+/** Stores the uploads as these rides, one after the other, in the array of the account's `tours`. */
+export async function acceptRides(
+  page: Page,
+  { rides, tours }: { rides: MockTour[]; tours: MockTour[] },
+) {
+  const waiting = [...rides];
+  await page.route('**/api/v1/tours', (route) => {
+    if (route.request().method() !== 'POST') return json(route, { body: tours.map(listItem) });
+    const uploaded = waiting.splice(0, 1);
+    tours.push(...uploaded);
+    return json(route, { status: 201, body: uploaded.map(listItem)[0] });
+  });
+  await page.route('**/api/v1/map', (route) => json(route, { body: tours.map(mapEntry) }));
+  for (const ride of rides) {
+    await page.route(`**/api/v1/tours/${ride.id}`, (route) =>
+      json(route, { body: tourDetail(ride) }),
+    );
+  }
 }

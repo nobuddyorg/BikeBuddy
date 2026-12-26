@@ -41,6 +41,8 @@ function toTourSummaryResponse(tour) {
     description: tour.description,
     distance: tour.distance,
     createdAt: tour.createdAt,
+    elevationGain: tour.elevationGain ?? null,
+    photoCount: tour.photoCount ?? tour.images?.length ?? 0,
   };
 }
 

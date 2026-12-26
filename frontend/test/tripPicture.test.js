@@ -44,6 +44,7 @@ describe('the picture of a trip', () => {
         number: 1,
         colour: expect.stringMatching(/^#/),
         dashed: false,
+        isPlanned: true,
       },
       expect.objectContaining({ number: 3, dashed: false }),
     ]);

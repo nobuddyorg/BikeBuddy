@@ -91,6 +91,7 @@ for (const { language, answer, name, distances } of [
       language === 'English' ? [1, 3, 0, 3, 3, 3] : [1, 2, 0, 3, 2, 1],
     );
     await on(page).trip.do.close();
+    await on(page).places.do.showCollections();
     await expect(on(page).trips.row(name)).toBeVisible();
   });
 }

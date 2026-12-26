@@ -1,5 +1,5 @@
-// The enlarged map: on a phone the only one beside the list, on a desktop without the panels.
-import { mapExpandControl, mapExpandTransition } from '../lib/layout.js';
+// The enlarged map, without the list or the panel beside it. A phone also has one as a place (places.js).
+import { mapExpandControl } from '../lib/layout.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import {
@@ -10,8 +10,6 @@ import {
   whenLayoutChanges,
 } from './map.js';
 import { openModalCount } from './modal.js';
-import { state } from './state.js';
-import { renderSelectedToursRoutes } from './routes.js';
 import { openLayers, pushLayer, releaseLayer } from './router.js';
 
 const t = i18n.t;
@@ -40,17 +38,10 @@ export function setupMapExpand() {
     restoreMapToAppLayout();
     const expanded = dom.appLayout.classList.toggle('map-expanded');
     describeMapExpandButton();
-    const { intoDetail, showFab } = mapExpandTransition({
-      expanded,
-      tourOpen: !dom.isHidden(dom.detailPanel),
-      collectionOpen: state.openCollectionId !== '',
-      mobile: isMobileLayout(),
-    });
-    if (intoDetail) moveMapIntoDetailPanel();
-    dom.setVisible(dom.mobileMapButton, showFab);
-    // The pressed button is hidden or moved now; the other one is the way back.
-    const showsMapButton = showFab && isMobileLayout();
-    (showsMapButton ? dom.mobileMapButton : dom.mapExpandButton).focus();
+    // Beside an open tour, a phone's map collapses into that tour's preview.
+    if (!expanded && !dom.isHidden(dom.detailPanel) && isMobileLayout()) moveMapIntoDetailPanel();
+    // Pressed, it may have moved.
+    dom.mapExpandButton.focus();
     refreshMapSize();
     if (!expanded) releaseLayer(collapseMap);
     else if (isMobileLayout()) pushLayer(collapseMap);
@@ -62,10 +53,5 @@ export function setupMapExpand() {
     describeMapExpandButton();
     if (!isPhoneMapOpen() || openLayers().includes(collapseMap)) return;
     pushLayer(collapseMap, { below: openModalCount() });
-  });
-  dom.mobileMapButton.addEventListener('click', () => {
-    dom.mapExpandButton.click();
-    // Mobile's map was display:none until now, so its last fitBounds measured a zero-size box.
-    renderSelectedToursRoutes();
   });
 }

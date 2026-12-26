@@ -2,7 +2,7 @@
    of WCAG AAA, and what is tapped most is 56 px high. */
 
 /* What belongs to the plan makes room; its days are hidden by script. */
-.shows-today :is(#trip-dates, #trip-figures, #trip-description) {
+.shows-today :is(#trip-dates, #trip-figures, #trip-progress, #trip-description) {
   display: none;
 }
 
@@ -19,14 +19,10 @@
   font-size: 15px;
 }
 
-.trip-view-btn[aria-pressed='true'] {
-  border-color: var(--color-text);
-  background: var(--color-text);
-  color: var(--color-surface);
-}
-
+.trip-view-btn[aria-pressed='true'],
 .trip-view-btn[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--color-text);
+  border-color: var(--color-primary);
+  background: var(--color-chosen);
 }
 
 .today {

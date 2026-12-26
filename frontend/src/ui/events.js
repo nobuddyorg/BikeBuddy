@@ -7,6 +7,10 @@ export const TOURS_LOADED = 'tours-loaded';
 // It has to be read again: a ride may have been stored without an answer.
 export const TOURS_WANTED = 'tours-wanted';
 export const PLANS_CHANGED = 'plans-changed';
+// About to be drawn anew for whatever reason: other rides, plans, order, tab, or part of the map in view.
+export const LISTS_REDRAWN = 'lists-redrawn';
+// Another place of the app is shown (places.js).
+export const PLACE_CHANGED = 'place-changed';
 // The list of collections or that of trips.
 export const COLLECTIONS_CHANGED = 'collections-changed';
 // The open trip, its routes or what saving it has to say (tripStore.js).
@@ -21,6 +25,8 @@ export const WEATHER_CHANGED = 'weather-changed';
 export const OFFLINE_CHANGED = 'offline-changed';
 // The panel of a tour has closed: what lay under it has the map again.
 export const TOUR_CLOSED = 'tour-closed';
+// The planner has closed: what lay under it has the map again.
+export const PLAN_CLOSED = 'plan-closed';
 // Before the answer: an older search must not hide the new plan, a newer one stays.
 export const NEW_PLAN_SAVING = 'new-plan-saving';
 export const PHOTO_LOCATIONS_CHANGED = 'photo-locations-changed';

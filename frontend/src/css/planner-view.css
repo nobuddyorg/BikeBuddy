@@ -8,7 +8,14 @@
 .planner-outcome:has(:is(#planner-busy, #planner-result, #planner-error):not(.hidden)) {
   margin: 8px -16px -12px;
   padding: 16px 16px 12px;
-  background: linear-gradient(transparent, var(--color-surface) 12px);
+  background: linear-gradient(transparent, var(--color-ground) 12px);
+}
+
+@media (forced-colors: active) {
+  /* Without the fade what scrolls beneath would show between the letters. */
+  .planner-outcome:has(:is(#planner-busy, #planner-result, #planner-error):not(.hidden)) {
+    background: Canvas;
+  }
 }
 
 @media (min-height: 280px) {
@@ -32,16 +39,20 @@
 
 /* The phone shows map and stops together, and the page scrolls, not the panel. */
 @media (max-width: 768px) {
-  /* Keeps a focused control out from under the navbar. */
+  /* Lower than beside a collection, as the stops need the room. */
   html:has(.app-layout.planning) {
-    scroll-padding-top: var(--navbar-height);
+    --panel-map-height: calc(45vh - var(--panel-head-height));
+  }
+
+  .app-layout.planning {
+    padding-top: var(--panel-head-height);
   }
 
   .app-layout.planning .map-container {
     display: block;
     flex: none;
     order: -1;
-    height: 45vh;
+    height: var(--panel-map-height);
   }
 
   .planner-panel {
@@ -59,13 +70,13 @@
 /* The map stays put while the stops scroll below it, with room for them above the line. */
 @media (max-width: 768px) and (min-height: 480px) {
   html:has(.app-layout.planning) {
-    scroll-padding-top: calc(var(--navbar-height) + 45vh);
+    scroll-padding-top: calc(var(--panel-map-height) + var(--panel-head-height));
   }
 
   .app-layout.planning .map-container {
     position: sticky;
-    top: var(--navbar-height);
-    z-index: 1;
+    top: var(--panel-head-height);
+    z-index: 3;
   }
 }
 

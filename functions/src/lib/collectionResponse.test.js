@@ -13,9 +13,11 @@ const {
   OTHER_TOUR_ID,
   IMAGE_ID,
   OTHER_IMAGE_ID,
+  PLAN_ID,
   collectionDocument,
 } = require('../../test/fixtures/collections');
-const { DAY_ROUTE, TRIP_BODY, tripDocument } = require('../../test/fixtures/trips');
+const { planDocument, PLAN_POINTS } = require('../../test/fixtures/plans');
+const { DAY_IDS, DAY_ROUTE, TRIP_BODY, tripDocument } = require('../../test/fixtures/trips');
 const { dayRoutesOf } = require('./routeFingerprint');
 
 const SIGNING = { userId: 'u1', signUrl: async (blobName) => `signed:${blobName}` };
@@ -56,7 +58,8 @@ const TOUR_FROM_BEFORE = {
   distance: 10,
   images: [{ id: OTHER_IMAGE_ID, blobName: 'other/name.jpg' }],
 };
-const detailOf = (document, tours) => toCollectionDetailResponse({ document, tours }, SIGNING);
+const detailOf = (document, tours, plans = [planDocument({ id: PLAN_ID })]) =>
+  toCollectionDetailResponse({ document, tours, plans }, SIGNING);
 
 describe('toSavedCollectionResponse', () => {
   it('answers the version the next save names, and nothing else', () => {
@@ -79,7 +82,7 @@ describe('toTripDetailResponse', () => {
     );
 
     const { userId, schemaVersion, recentSaveIds, ...shown } = tripDocument();
-    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 3, []]);
+    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 4, []]);
     expect(collection).toStrictEqual(shown);
     expect(dayRoutes).toEqual(dayRoutesOf(TRIP_BODY));
     expect(routes).toMatchObject([{ routeId, distanceKm: DAY_ROUTE.distanceKm }]);
@@ -134,7 +137,7 @@ describe('toCollectionSummary', () => {
     tourIds: [TOUR_ID, OTHER_TOUR_ID],
     updatedAt: '2026-01-02T10:00:00.000Z',
   };
-  const summary = { ...row, tourCount: 2 };
+  const summary = { ...row, tourCount: 2, planIds: [] };
 
   it('links the thumbnail of the chosen cover, named from the ids and the caller', async () => {
     const cover = { tourId: TOUR_ID, imageId: IMAGE_ID, userId: 'u2' };
@@ -147,6 +150,59 @@ describe('toCollectionSummary', () => {
 
   it('has no link without a cover', async () => {
     expect(await toCollectionSummary(row, SIGNING)).toStrictEqual(summary);
+  });
+
+  it('names the planned routes beside the rides', async () => {
+    const { planIds } = await toCollectionSummary({ ...row, planIds: [PLAN_ID] }, SIGNING);
+
+    expect(planIds).toEqual([PLAN_ID]);
+  });
+
+  it('names the rides of each day of a trip but the rest days', async () => {
+    const { d3, d4 } = DAY_IDS;
+    const days = TRIP_BODY.days.map((day) =>
+      [d3, d4].includes(day.id) ? { ...day, tourIds: [day.id] } : day,
+    );
+    const trip = await toCollectionSummary(tripDocument({ days }), SIGNING);
+
+    expect(trip.ridesByDay).toEqual([[], [], [d4], [], []]);
+    expect(trip.tourIds).toEqual([d3, d4]);
+    expect(trip.dayCount).toBe(6);
+  });
+
+  it('names what a rider may look for in a trip, each once and none empty', async () => {
+    const [first, ...others] = TRIP_BODY.days;
+    const end = { kind: 'place', name: 'Wissembourg', lat: 49, lon: 8 };
+    const days = [{ ...first, title: 'Over the wine road', end }, ...others];
+
+    const { places } = await toCollectionSummary(tripDocument({ days }), SIGNING);
+
+    expect(places).toEqual([
+      'Frankfurt am Main',
+      'Over the wine road',
+      'Bad Dürkheim',
+      'Wissembourg',
+      'Château du Haut-Barr',
+      'Mont Sainte-Odile',
+      'Grand Ballon',
+      'Triberg',
+      'Hotel at the Gate',
+      'Rue 1, Wissembourg',
+      'Hotel on the Canal',
+      'Quai 2, Colmar',
+      'Hotel by the Lake',
+    ]);
+  });
+
+  it('says how long a trip is once every route is there, to a tenth of a kilometre', async () => {
+    const known = await toCollectionSummary(tripDocument(), {
+      ...SIGNING,
+      distanceKm: 812.3000001,
+    });
+    const unknown = await toCollectionSummary(tripDocument(), SIGNING);
+
+    expect(known.distanceKm).toBe(812.3);
+    expect(unknown).not.toHaveProperty('distanceKm');
   });
 });
 
@@ -246,6 +302,27 @@ describe('toCollectionDetailResponse', () => {
     expect(collection.texts).toHaveLength(1);
     expect(tours.map(({ id }) => id)).toEqual([OTHER_TOUR_ID]);
     expect(highlights.chosen).toEqual([]);
+  });
+
+  it('answers each planned route with a line to draw, and without who owns it', async () => {
+    const { plans } = await detailOf(collectionDocument(), [TOUR]);
+
+    expect(plans).toMatchObject([{ id: PLAN_ID, name: 'Odenwald', outline: PLAN_POINTS }]);
+    expect(JSON.stringify(plans)).not.toMatch(/"userId"|"points"|"stops"/);
+  });
+
+  it('forgets a deleted plan and a deleted tour in the order, too', async () => {
+    const { collection, plans } = await detailOf(collectionDocument(), [TOUR], []);
+
+    expect(collection.planIds).toEqual([]);
+    expect(collection.itemOrder).toEqual([TOUR_ID]);
+    expect(plans).toEqual([]);
+  });
+
+  it('names no order where none was made', async () => {
+    const { collection } = await detailOf(collectionDocument({ itemOrder: undefined }), [TOUR]);
+
+    expect(collection).not.toHaveProperty('itemOrder');
   });
 
   it('forgets a deleted photo of a tour that is still there', async () => {

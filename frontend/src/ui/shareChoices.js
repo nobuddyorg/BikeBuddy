@@ -114,13 +114,19 @@ export const chosen = () => ({
   showsDate: checkedFigures().has(DATE),
 });
 
-/** The figures the rider wants, as they stand on the picture. @param {import('../lib/shareFigures.js').ShareFigure[]} figures */
+/** The figures the rider wants, as they stand on the picture: beside planned routes "2 of 5 ridden". @param {import('../lib/shareFigures.js').ShareFigure[]} figures */
 export function figureTexts(figures) {
   const wanted = checkedFigures();
   return figures
     .filter(({ kind }) => wanted.has(kind))
-    .map(({ kind, value }) => {
+    .map(({ kind, value, total }) => {
       const { labelKey, format } = FIGURES[kind];
-      return { value: format(value, i18n.intlLocale()), label: t(labelKey) };
+      const locale = i18n.intlLocale();
+      if (total === undefined) return { value: format(value, locale), label: t(labelKey) };
+      const partly = {
+        ridden: formatCount(Math.round(value), locale),
+        total: format(total, locale),
+      };
+      return { value: t('collection.partlyRidden', partly), label: t(labelKey) };
     });
 }

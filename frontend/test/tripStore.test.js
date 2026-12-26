@@ -121,6 +121,8 @@ describe('the open trip', () => {
         name: 'To the Vosges',
         startDate: '2027-06-04',
         dayCount: 4,
+        ridesByDay: [[], []],
+        places: ['Trier', 'Metz', 'Rest', 'Hotel Sonne', 'Beispielweg 1, Colmar'],
         tourCount: 0,
         tourIds: [],
         updatedAt: 'version 1',
@@ -213,7 +215,7 @@ describe('a change', () => {
 
     expect(later.store.trip().name).toBe('Alps');
     expect(server.stored().name).toBe('Alps');
-    expect(JSON.parse(sessionStorage.getItem('bb-unsaved-collections'))).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem('bb-changed-collections'))).toBeNull();
   });
 
   it('is joined with what another device changed, and says so', async () => {

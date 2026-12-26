@@ -2,7 +2,7 @@
 
 const { randomUUID } = require('node:crypto');
 const {
-  MAX_COLLECTION_TOURS,
+  MAX_COLLECTION_ITEMS,
   MAX_CHOSEN_HIGHLIGHTS,
   MAX_DISMISSED_IMAGES,
   collectionSchema,
@@ -17,9 +17,11 @@ const {
   COLLECTION_ID,
   TOUR_ID,
   IMAGE_ID,
+  PLAN_ID,
   SAVE_ID,
   collectionDocument,
 } = require('../../test/fixtures/collections');
+const { TRIP_BODY, tripDocument } = require('../../test/fixtures/trips');
 
 const NOW = new Date('2026-03-01T12:00:00.000Z');
 const PICTURE = { tourId: TOUR_ID, imageId: IMAGE_ID };
@@ -47,6 +49,25 @@ describe('collectionSchema', () => {
 
     expect(cover).toBeDefined();
     expect(collectionSchema.parse(empty)).toStrictEqual(empty);
+  });
+
+  it('accepts one from before planned routes were held, which names none', () => {
+    const { planIds, itemOrder, ...fromBefore } = COLLECTION_BODY;
+
+    expect([planIds, itemOrder]).toHaveLength(2);
+    expect(collectionSchema.parse(fromBefore)).toStrictEqual(fromBefore);
+    const full = { ...fromBefore, tourIds: uuids(MAX_COLLECTION_ITEMS) };
+    expect(collectionSchema.safeParse(full).success).toBe(true);
+  });
+
+  it('accepts an order that names something it does not hold, which says nothing', () => {
+    expect(accepts({ itemOrder: [SAVE_ID] })).toBe(true);
+  });
+
+  it('holds 200 rides and planned routes together and not one more', () => {
+    const holds = (tours, plans) => accepts({ tourIds: uuids(tours), planIds: uuids(plans) });
+
+    expect([holds(120, 80), holds(121, 80), holds(120, 81)]).toEqual([true, false, false]);
   });
 
   it('trims every text', () => {
@@ -82,6 +103,8 @@ describe('collectionSchema', () => {
     ['an empty name', { name: ' ' }],
     ['an order it does not know', { order: 'name' }],
     ['a tour id that is no UUID', { tourIds: ['t1'] }],
+    ['a plan id that is no UUID', { planIds: ['p1'] }],
+    ['a place in the order that is no UUID', { itemOrder: ['p1'] }],
     ['a dismissed image that is no UUID', { dismissedImages: ['i1'] }],
     ['a highlight without its tour', { highlights: [{ imageId: IMAGE_ID }] }],
     ['a highlight without its image', { highlights: [{ tourId: TOUR_ID }] }],
@@ -96,6 +119,8 @@ describe('collectionSchema', () => {
 
   it.each([
     ['tour', { tourIds: [TOUR_ID, TOUR_ID] }],
+    ['plan', { planIds: [PLAN_ID, PLAN_ID] }],
+    ['place in the order', { itemOrder: [PLAN_ID, PLAN_ID] }],
     ['highlight', { highlights: [PICTURE, PICTURE] }],
     ['dismissed image', { dismissedImages: [IMAGE_ID, IMAGE_ID] }],
     ['text of a tour', { texts: [TEXT, { ...TEXT, title: 'Second' }] }],
@@ -104,12 +129,19 @@ describe('collectionSchema', () => {
   });
 
   it.each([
-    ['tours', MAX_COLLECTION_TOURS, 200, (count) => ({ tourIds: uuids(count) })],
+    ['tours', MAX_COLLECTION_ITEMS, 200, (count) => ({ tourIds: uuids(count), planIds: [] })],
+    [
+      'planned routes',
+      MAX_COLLECTION_ITEMS,
+      200,
+      (count) => ({ planIds: uuids(count), tourIds: [] }),
+    ],
+    ['places in the order', MAX_COLLECTION_ITEMS, 200, (count) => ({ itemOrder: uuids(count) })],
     ['highlights', MAX_CHOSEN_HIGHLIGHTS, 60, (count) => ({ highlights: picturesOf(count) })],
     ['dismissed images', MAX_DISMISSED_IMAGES, 500, (count) => ({ dismissedImages: uuids(count) })],
     [
       'texts',
-      MAX_COLLECTION_TOURS,
+      MAX_COLLECTION_ITEMS,
       200,
       (count) => ({ texts: uuids(count).map((tourId) => ({ ...TEXT, tourId })) }),
     ],
@@ -255,6 +287,50 @@ describe('savedCollectionDocument', () => {
 
     expect(saved).not.toHaveProperty('cover');
     expect(Object.keys(saved).filter((key) => key.startsWith('_'))).toEqual([]);
+  });
+
+  describe('of a page from before planned routes were held', () => {
+    const { planIds, itemOrder, ...collection } = COLLECTION_BODY;
+    const saveOver = (stored) =>
+      savedCollectionDocument(stored, { collection, saveId: SAVE_ID, updatedAt: NOW });
+
+    it('takes none out, and leaves their order', () => {
+      expect(saveOver(collectionDocument())).toMatchObject({ planIds, itemOrder });
+    });
+
+    it('adds no order where there was none', () => {
+      const saved = saveOver(collectionDocument({ itemOrder: undefined }));
+
+      expect(saved.planIds).toEqual(planIds);
+      expect(saved).not.toHaveProperty('itemOrder');
+    });
+
+    it('adds nothing to a collection that never held one', () => {
+      const saved = saveOver(collectionDocument({ planIds: undefined, itemOrder: undefined }));
+
+      expect(saved).not.toHaveProperty('planIds');
+    });
+
+    it('is told from one that takes the last of them out', () => {
+      const saved = savedCollectionDocument(collectionDocument(), {
+        collection: { ...collection, planIds: [] },
+        saveId: SAVE_ID,
+        updatedAt: NOW,
+      });
+
+      expect(saved.planIds).toEqual([]);
+      expect(saved).not.toHaveProperty('itemOrder');
+    });
+  });
+
+  it('adds nothing of a collection to a trip', () => {
+    const saved = savedCollectionDocument(tripDocument({ planIds: [PLAN_ID] }), {
+      collection: TRIP_BODY,
+      saveId: SAVE_ID,
+      updatedAt: NOW,
+    });
+
+    expect(saved).not.toHaveProperty('planIds');
   });
 
   it('remembers the last ten saves', () => {

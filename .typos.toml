@@ -11,9 +11,13 @@ extend-glob = [
   "bookingText.test.js",
   "bookingTimes.test.js",
   "bookingWords.js",
+  "collectionWords.test.js",
   "itineraryLine.js",
   "itineraryText.test.js",
   "itineraryWords.js",
+  "searchDates.test.js",
+  "searchText.js",
+  "searchText.test.js",
   "weatherWords.test.js",
 ]
 check-file = false

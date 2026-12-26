@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
-import { expect, json, mockPlan, mockTour, PLANNED_ROUTE, staticTest } from '../fixtures/api-mocks';
+import {
+  expect,
+  json,
+  mockCollection,
+  mockPlan,
+  mockTour,
+  PLANNED_ROUTE,
+  staticTest,
+} from '../fixtures/api-mocks';
 import { FAILED } from '../fixtures/api-responses';
 import { RECORDING, acceptRide } from '../fixtures/ride-upload';
+import type { CollectionApi } from '../fixtures/collection-api';
 import { messagesIn, type On } from '../fixtures/planner-journeys';
 
 // After the ride a plan becomes a tour: from its recording, or from the plan itself.
@@ -28,11 +37,20 @@ async function expectRideInPlaceOfPlan(page: Page, on: On) {
   await expect(on(page).plans.locators.rows).toHaveCount(0);
 }
 
-staticTest.use({ mockAccount: { tours: [], plans: [PLAN] } });
+const WISHES = mockCollection({
+  id: 'e5555555-5555-4555-8555-555555555555',
+  name: 'Wishes',
+  planIds: [PLAN.id],
+});
+/** What the only collection holds: the ride, once it is stored, in the place of the plan. */
+const rideOf = (collectionApi: CollectionApi) =>
+  collectionApi.stored().map(({ tourIds, planIds }) => ({ tourIds, planIds }));
+
+staticTest.use({ mockAccount: { tours: [], plans: [PLAN], collections: [WISHES] } });
 
 staticTest(
   'a plan marked as ridden becomes a tour with its route',
-  async ({ on, page, planApi }) => {
+  async ({ collectionApi, on, page, planApi }) => {
     const uploads = await acceptRide(page, { ride: RIDE });
     await openPlan(page, on);
 
@@ -43,6 +61,7 @@ staticTest(
     expect(planApi.stored()).toEqual([]);
     expect(uploads).toHaveLength(1);
     expect(uploads[0]).toContain(PLAN.name);
+    expect(rideOf(collectionApi)).toEqual([{ tourIds: [RIDE.id], planIds: [] }]);
 
     // The planner took its Back step with it: one step back closes the tour.
     await page.goBack();
@@ -70,7 +89,7 @@ staticTest('a slip onto the ridden button changes nothing', async ({ on, page, p
 
 staticTest(
   'the recording of the ride takes the place of its plan',
-  async ({ on, page, planApi }) => {
+  async ({ collectionApi, on, page, planApi }) => {
     const uploads = await acceptRide(page, { ride: RIDE });
     const { upload } = on(page).modal;
     await openPlan(page, on);
@@ -88,6 +107,9 @@ staticTest(
     await expect(upload()).toBeHidden();
     await expectRideInPlaceOfPlan(page, on);
     expect(planApi.stored()).toEqual([]);
+    // Nothing is asked: the rider has said which plan it was.
+    await expect(on(page).modal.ridden.question()).toBeHidden();
+    expect(rideOf(collectionApi)).toEqual([{ tourIds: [RIDE.id], planIds: [] }]);
     expect(uploads).toHaveLength(1);
 
     await page.goBack();

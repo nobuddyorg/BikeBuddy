@@ -1,0 +1,111 @@
+/* The page of all collections and trips. */
+
+.collection-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* All as high as the highest, so that no gap opens beside a long name. */
+  grid-auto-rows: 1fr;
+  align-content: start;
+  gap: 12px;
+  padding: 4px 16px 16px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.collection-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+  min-height: 164px;
+  padding: 44px 10px 10px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background-color: #475569;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.collection-card-ghost {
+  background: var(--color-surface-2);
+  cursor: default;
+}
+
+.collection-card .collection-picture {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.collection-picture > :is(svg, img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Keeps the words readable on every picture. */
+.collection-card:not(.collection-card-ghost)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(rgb(15 17 23 / 0%) 10%, rgb(15 17 23 / 82%) 62%);
+}
+
+.collection-card:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.collection-card-name,
+.collection-card-meta,
+.collection-card-state {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.collection-card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.collection-card-meta,
+.collection-card-state {
+  font-size: 12px;
+}
+
+.collection-card .ridden-bar {
+  flex: none;
+  height: 4px;
+  margin: 8px 0 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.35);
+}
+
+.collection-card .ridden-bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+
+@media (max-width: 768px), (min-width: 769px) and (max-height: 500px) {
+  /* The page scrolls. */
+  .collection-cards {
+    flex: none;
+    overflow-y: visible;
+  }
+}

@@ -109,7 +109,7 @@ fullstackTest('saved plans become the days of a trip', async ({ on, page, seed }
   await tabs.do.showPlanned();
   await list.do.enterSelectMode();
   await plans.row('Down the Rhine').click();
-  await trips.locators.buttons.fromSelected.click();
+  await trips.locators.fromSelected.click();
   await tripImport.plans.plan('Over the Taunus').click();
   await tripImport.plans.locators.create.click();
   await expect(trip.locators.days).toHaveCount(2);

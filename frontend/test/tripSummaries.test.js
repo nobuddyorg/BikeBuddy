@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatTripDates, lastDate, tripsByTime } from '../src/lib/tripSummaries.js';
+import { formatTripDates, isOver, lastDate } from '../src/lib/tripSummaries.js';
 
 const trip = (id, changes) => ({ id, name: id, dayCount: 3, updatedAt: '', ...changes });
 
@@ -20,9 +20,11 @@ describe('trips in the list', () => {
     ];
 
     expect(lastDate({ startDate: '2027-06-04', dayCount: 3 })).toBe('2027-06-06');
-    expect(tripsByTime([over, ends, undated], { today: '2027-06-06' })).toEqual({
-      ahead: [ends, undated],
-      over: [over],
-    });
+    const today = '2027-06-06';
+    expect([ends, over, undated].map((summary) => isOver(summary, today))).toEqual([
+      false,
+      true,
+      false,
+    ]);
   });
 });

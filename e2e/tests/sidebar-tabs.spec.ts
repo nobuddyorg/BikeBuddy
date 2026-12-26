@@ -80,29 +80,31 @@ staticTest.describe('the tabs', () => {
       await expectShown(page, { on, tab });
     }
 
-    // One stop for both tabs, then the panel, then what is in it.
+    // One stop for both tabs, then what works on both lists, then the panel and what is in it.
     await page.keyboard.press('Home');
+    await page.keyboard.press('Tab');
+    await expect(on(page).list.locators.buttons.sortMenu).toBeFocused();
+    await on(page).search.locators.filters.last().focus();
     await page.keyboard.press('Tab');
     await expect(panels.planned).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(on(page).plans.row(PLAN.name)).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Shift+Tab');
-    await expect(planned).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(on(page).list.locators.buttons.selectMode).toBeFocused();
+    await expect(on(page).search.locators.filters.last()).toBeFocused();
   });
 
-  staticTest('are equally wide and stay in place', async ({ on, page }) => {
+  staticTest('stay in place', async ({ on, page }) => {
     const { planned, done } = on(page).tabs.locators;
     await page.goto('/');
     await expect(on(page).list.locators.rows).toHaveCount(2);
     const before = await boxOf(planned);
-    expect((await boxOf(done)).width).toBeCloseTo(before.width, 0);
+    const beside = await boxOf(done);
 
     await on(page).tabs.do.showPlanned();
 
     expect(await boxOf(planned)).toEqual(before);
+    expect(await boxOf(done)).toEqual(beside);
   });
 
   staticTest('leave no trace: not in the URL, not after a reload', async ({ on, page }) => {
@@ -135,7 +137,7 @@ staticTest.describe('the controls above both tabs', () => {
     const { locators } = on(page).list;
     const controls = [
       locators.search,
-      locators.sort,
+      locators.buttons.sortMenu,
       locators.buttons.selectMode,
       on(page).main.locators.buttons.stats,
     ];
@@ -149,7 +151,13 @@ staticTest.describe('the controls above both tabs', () => {
 
     expect(await boxes()).toEqual(before);
     await expect(locators.filterInView.toggle).toBeHidden();
-    expect((await boxOf(locators.search)).y).toBeLessThan((await boxOf(on(page).tabs())).y);
+    expect((await boxOf(on(page).tabs())).y).toBeLessThan((await boxOf(locators.search)).y);
+
+    await page.setViewportSize({ width: 360, height: 640 });
+    const tabs = await boxOf(on(page).tabs());
+    expect((await boxOf(locators.buttons.sortMenu)).y, 'one line').toBeLessThan(
+      tabs.y + tabs.height,
+    );
   });
 
   staticTest('end a selection with the tab it was made in', async ({ on, page }) => {
@@ -248,7 +256,7 @@ staticTest.describe('the done tab', () => {
 
     await on(page).planner.do.close();
 
-    await expect(on(page).planner.locators.buttons.open).toHaveText(english['planner.resume']);
+    await expect(on(page).planner.locators.offer).toHaveText(english['planner.resume']);
     await expectShown(page, { on, tab: 'done' });
   });
 
@@ -327,7 +335,7 @@ staticTest.describe('on a phone', () => {
     await page.goto('/');
     await on(page).tabs.do.showPlanned();
 
-    await on(page).main.do.openMobileMap();
+    await on(page).places.do.showMap();
     await expect(on(page).map()).toBeVisible();
     await page.goBack();
 

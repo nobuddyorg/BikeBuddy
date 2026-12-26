@@ -1,8 +1,9 @@
 import type { APIRequestContext } from '@playwright/test';
-import { messagesIn } from '../fixtures/planner-journeys';
+import { json, PLANNED_ROUTE } from '../fixtures/api-mocks';
+import { messagesIn, PLAN_URL, planRouteFromHere } from '../fixtures/planner-journeys';
 import { AFTER_UNDO_WINDOW, expect, fullstackTest } from './fullstack-test';
-import { PHOTOS } from './seed';
-import { devUserCollections, devUserTours, letPagesReadPhotos } from './store';
+import { gpx, PHOTOS } from './seed';
+import { devUserCollections, devUserPlans, devUserTours, letPagesReadPhotos } from './store';
 
 // One journey per way a collection reaches the store or leaves it, and the picture made of it from
 // the stored tracks and photos; the screens' own rules are static specs.
@@ -105,6 +106,74 @@ fullstackTest('a collection is made, changed, kept and shared', async ({ on, pag
   expect((await download).suggestedFilename()).toBe('Summer_in_the_hills.png');
 });
 
+fullstackTest(
+  'planned routes wait beside a ride until an uploaded one takes the place of its plan',
+  async ({ on, page, seed }) => {
+    const { collection, collections, main, map, modal, places, planner, plans, tabs } = on(page);
+    const { upload, ridden } = modal;
+    const { items } = modal.collection;
+    await page.goto('/');
+    for (const { name, latitude } of [
+      { name: 'Stelvio Pass', latitude: 46.5 },
+      { name: 'Furka Pass', latitude: 47.1 },
+    ]) {
+      const route = { ...PLANNED_ROUTE, points: lineAt(latitude) };
+      await page.route(PLAN_URL, (answer) => json(answer, { body: route }));
+      await planRouteFromHere(page, on);
+      await planner.do.setName(name);
+      await planner.do.save();
+      await expect(planner.locators.save.status).toHaveText(english['toast.planSaved']);
+      await planner.do.close();
+    }
+    const idOf = Object.fromEntries((await devUserPlans()).map(({ name, id }) => [name, id]));
+    const [stelvioId, furkaId] = [idOf['Stelvio Pass'], idOf['Furka Pass']];
+    const rhineId = await seed.tour(RIDES[0]);
+    await page.reload();
+    await places.do.start('collection');
+    await modal.collection.picker.create(SUMMER);
+    await collection.locators.buttons.add.click();
+    await items.choice(RHINE).check();
+    await items.locators.planned.click();
+    await items.choice('Stelvio Pass').check();
+    await items.choice('Furka Pass').check();
+    await items.locators.close.click();
+    await expect(collection.locators.progress).toHaveText('1 of 3 ridden');
+    await collection.do.dragTour({ from: 2, to: 0 });
+    await expect(collection.locators.tours).toHaveText([/Stelvio/, /Rhine/, /Furka/]);
+    await expect
+      .poll(async () => (await devUserCollections())[0])
+      .toMatchObject({ order: 'own', itemOrder: [stelvioId, rhineId, furkaId] });
+    await collection.locators.buttons.close.click();
+
+    await main.do.openUpload();
+    // A little beside the plan, as a recording is.
+    const ride = { name: '', time: '2026-07-01T08:00:00Z', points: lineAt(46.502) };
+    await upload.do.pickFile({
+      name: 'over-the-pass.gpx',
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(gpx(ride)),
+    });
+    await upload.do.submit();
+    await expect(ridden.question()).toContainText('Stelvio Pass');
+    await ridden.question.do.yes();
+
+    await expect.poll(async () => (await devUserCollections())[0].planIds).toEqual([furkaId]);
+    const [stored] = await devUserCollections();
+    const [rideId] = stored.tourIds.filter((id) => id !== rhineId);
+    expect((await devUserTours()).map(({ id }) => id).sort()).toEqual([rideId, rhineId].sort());
+    expect(stored).toMatchObject({ order: 'own', itemOrder: [rideId, rhineId, furkaId] });
+
+    await page.reload();
+    await collections.do.open(SUMMER);
+    await expect(collection.locators.tours).toHaveText([/over-the-pass/, /Rhine/, /Furka/]);
+    await expect(map()).toHaveAttribute('data-lines', /[23]/);
+    // It can be ridden again.
+    await places.do.showTours();
+    await tabs.do.showPlanned();
+    await expect(plans.row('Stelvio Pass')).toBeVisible();
+  },
+);
+
 fullstackTest.describe('what does not go smoothly', () => {
   // The lost and the refused save are expected, and the browser logs both as console errors.
   fullstackTest.use({
@@ -124,7 +193,7 @@ fullstackTest.describe('what does not go smoothly', () => {
       return route.fulfill({ status: 503, body: '{}' });
     });
     await page.goto('/');
-    await collections.row(SUMMER).click();
+    await collections.do.open(SUMMER);
     await collection.do.openTourMenu(RHINE);
 
     await collection.locators.tourMenu.remove.click();
@@ -138,7 +207,7 @@ fullstackTest.describe('what does not go smoothly', () => {
     await seed.collection({ name: SUMMER, tourIds });
     const { collection, collections } = on(page);
     await page.goto('/');
-    await collections.row(SUMMER).click();
+    await collections.do.open(SUMMER);
     await expect(collection.locators.tours).toHaveCount(2);
     await renameOnAnotherDevice(request, 'Two days in June');
 
@@ -164,12 +233,12 @@ fullstackTest(
     await detail.do.deleteTour();
     await expect.poll(async () => (await devUserTours()).length, AFTER_UNDO_WINDOW).toBe(1);
     await page.reload();
-    await collections.row(SUMMER).click();
+    await collections.do.open(SUMMER);
     await expect(collection.locators.tours).toHaveText([/1.*Vosges crest/]);
 
     await collection.do.delete();
 
-    await expect(collections()).toBeHidden();
+    await expect(collections.row(SUMMER)).toBeHidden();
     expect(await storedNames()).toEqual([SUMMER]);
     await expect.poll(storedNames, AFTER_UNDO_WINDOW).toEqual([]);
     expect((await devUserTours()).map(({ name }) => name)).toEqual([VOSGES]);

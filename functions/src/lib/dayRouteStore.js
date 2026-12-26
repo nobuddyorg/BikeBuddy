@@ -15,6 +15,8 @@ const DELETE_CONCURRENCY = 10;
 const SUMMARIES_QUERY =
   `SELECT ${['fingerprint', ...SUMMARY_FIELDS].map((field) => 'c.' + field).join(', ')} ` +
   'FROM c WHERE c.userId = @userId AND ARRAY_CONTAINS(@ids, c.id)';
+const DISTANCES_QUERY =
+  'SELECT c.id, c.distanceKm FROM c WHERE c.userId = @userId AND ARRAY_CONTAINS(@ids, c.id)';
 const SAME_ROUTE_QUERY =
   'SELECT TOP 1 * FROM c WHERE c.userId = @userId AND c.fingerprint = @fingerprint';
 const IDS_OF_TRIP_QUERY =
@@ -50,6 +52,37 @@ const readRouteSummaries = (container, { userId, collectionId, routeIds }) =>
       },
     ],
   });
+
+/**
+ * How long the days of several trips are, in one query. A trip has no distance as long as one of its
+ * days waits for its route.
+ *
+ * @param {() => any} container opened only where a trip has days to ride
+ * @param {{ userId: string, trips: any[] }} riders
+ * @returns {Promise<Map<string, number>>} kilometres by the id of the trip
+ */
+async function readTripDistances(container, { userId, trips }) {
+  const routesOfTrips = trips
+    .map((trip) => ({
+      tripId: trip.id,
+      ids: dayRoutesOf(trip).map(({ routeId }) =>
+        dayRouteId({ collectionId: trip.id, fingerprint: routeId }),
+      ),
+    }))
+    .filter(({ ids }) => ids.length > 0);
+  if (routesOfTrips.length === 0) return new Map();
+  const routes = await db.queryUserItems(container(), {
+    userId,
+    query: DISTANCES_QUERY,
+    parameters: [{ name: '@ids', value: routesOfTrips.flatMap(({ ids }) => ids) }],
+  });
+  const kmById = new Map(routes.map(({ id, distanceKm }) => [id, distanceKm]));
+  return new Map(
+    routesOfTrips
+      .filter(({ ids }) => ids.every((id) => kmById.has(id)))
+      .map(({ tripId, ids }) => [tripId, ids.reduce((sum, id) => sum + kmById.get(id), 0)]),
+  );
+}
 
 /** @param {any} container @param {{ userId: string, collectionId: string }} trip */
 async function deleteRoutesOfTrip(container, { userId, collectionId }) {
@@ -177,6 +210,7 @@ function tripRouteStore({
 module.exports = {
   MAX_ROUTES_PER_USER,
   readRouteSummaries,
+  readTripDistances,
   deleteRoutesOfTrip,
   tripRouteStore,
 };

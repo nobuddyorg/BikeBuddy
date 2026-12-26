@@ -92,7 +92,7 @@ function tripAnswer(response) {
 /** The same trips on both sides, the API's in its database. */
 function bothSides() {
   const collections = fakeCollectionsContainer(
-    everyTrip().map((trip) => ({ ...trip, userId: USER_ID, schemaVersion: 3 })),
+    everyTrip().map((trip) => ({ ...trip, userId: USER_ID, schemaVersion: 4 })),
   );
   const routes = fakeCollectionRoutesContainer();
   const shared = {

@@ -28,33 +28,36 @@ staticTest.beforeEach(async ({ page }) => {
 staticTest(
   'marks the contiguous hit, not an earlier scatter of its letters',
   async ({ on, page }) => {
-    await on(page).list.do.search('see');
+    const { search } = on(page);
+    await search.locators.field.fill('see');
 
-    await expect(on(page).list.row('Starnberger See Umrundung').locators.nameMarks).toHaveText([
-      'See',
+    await expect(search.locators.names).toHaveText([
+      'Starnberger See Umrundung',
+      'Kesselberg & Walchensee',
     ]);
-    await expect(on(page).list.row('Kesselberg & Walchensee').locators.nameMarks).toHaveText([
-      'see',
-    ]);
-    await expect(on(page).list.locators.rows).toHaveCount(2);
+    const [lake, pass] = await search.locators.hits.all();
+    await expect(search.marksIn(lake).name).toHaveText(['See']);
+    await expect(search.marksIn(pass).name).toHaveText(['see']);
   },
 );
 
-staticTest('a description match shows the hit under the row', async ({ on, page }) => {
-  await on(page).list.do.search('coffee');
+staticTest('a description match shows the hit under the name', async ({ on, page }) => {
+  const { a11y, search } = on(page);
+  await search.locators.field.fill('coffee');
 
-  const row = on(page).list.row('Isar Radweg');
-  await expect(on(page).list.locators.rows).toHaveCount(1);
-  await expect(row.locators.excerpt).toContainText('coffee stop');
-  await expect(row.locators.excerpt.locator('mark')).toHaveText('coffee');
-  await on(page).a11y.check('search with a description match');
+  await expect(search.locators.names).toHaveText(['Isar Radweg']);
+  await expect(search.locators.excerpts).toContainText('coffee stop');
+  await expect(search.marksIn(search.locators.hits).excerpt).toHaveText('coffee');
+  await a11y.check('search with a description match');
 });
 
 staticTest('letters scattered across a description match nothing', async ({ on, page }) => {
   // Every letter occurs in order in the description, but never as one run.
-  await on(page).list.do.search('rivbrew');
+  const { hits, nothing } = on(page).search.locators;
+  await on(page).search.locators.field.fill('rivbrew');
 
-  await expect(on(page).list.locators.rows).toHaveCount(0);
+  await expect(nothing).toContainText('rivbrew');
+  await expect(hits).toHaveCount(0);
 });
 
 for (const { query, name, marks } of [
@@ -63,17 +66,19 @@ for (const { query, name, marks } of [
   { query: 'umrundung see', name: 'Starnberger See Umrundung', marks: ['See', 'Umrundung'] },
 ]) {
   staticTest(`"${query}" finds and marks "${name}"`, async ({ on, page }) => {
-    await on(page).list.do.search(query);
+    const { search } = on(page);
+    await search.locators.field.fill(query);
 
-    await expect(on(page).list.locators.rows).toHaveCount(1);
-    await expect(on(page).list.row(name).locators.nameMarks).toHaveText(marks);
+    await expect(search.locators.names).toHaveText([name]);
+    await expect(search.marksIn(search.locators.hits).name).toHaveText(marks);
   });
 }
 
 staticTest('marks a word in the name and one in the description', async ({ on, page }) => {
-  await on(page).list.do.search('coffee isar');
+  const { search } = on(page);
+  await search.locators.field.fill('coffee isar');
 
-  const row = on(page).list.row('Isar Radweg');
-  await expect(row.locators.nameMarks).toHaveText(['Isar']);
-  await expect(row.locators.excerpt.locator('mark')).toHaveText('coffee');
+  const marks = search.marksIn(search.hit('Isar Radweg'));
+  await expect(marks.name).toHaveText(['Isar']);
+  await expect(marks.excerpt).toHaveText('coffee');
 });

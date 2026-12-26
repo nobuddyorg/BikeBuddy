@@ -13,6 +13,9 @@ const BEST = mockCollection({
   tourIds: [RHINE.id],
 });
 
+// There a saved plan opens in the planner, without its card between.
+const PHONE = { width: 390, height: 844 };
+
 staticTest.use({ mockAccount: { tours: [RHINE], plans: [ALB], collections: [BEST] } });
 
 /** Holds back the module of a screen; answers what lets it through and waits until it has run. */
@@ -37,7 +40,7 @@ staticTest.describe('the planner stays closed', () => {
   staticTest('behind a dialog opened meanwhile', async ({ on, page }) => {
     const release = await holdModule(page, 'planner');
     await openPage(page, on);
-    await on(page).planner.locators.buttons.open.click();
+    await on(page).places.do.start('planRoute');
     await on(page).main.do.openHelp();
 
     await release();
@@ -51,7 +54,7 @@ staticTest.describe('the planner stays closed', () => {
   staticTest('behind a tour opened meanwhile', async ({ on, page }) => {
     const release = await holdModule(page, 'planner');
     await openPage(page, on);
-    await on(page).planner.locators.buttons.open.click();
+    await on(page).places.do.start('planRoute');
     await on(page).list.row(RHINE.name).do.tap();
 
     await release();
@@ -64,8 +67,8 @@ staticTest.describe('the planner stays closed', () => {
     const releasePlanner = await holdModule(page, 'planner');
     const releaseCollection = await holdModule(page, 'collectionPanel');
     await openPage(page, on);
-    await on(page).planner.locators.buttons.open.click();
-    await on(page).collections.row(BEST.name).click();
+    await on(page).places.do.start('planRoute');
+    await on(page).collections.do.open(BEST.name);
 
     await releasePlanner();
     await releaseCollection();
@@ -75,6 +78,7 @@ staticTest.describe('the planner stays closed', () => {
   });
 
   staticTest('when a saved plan was left for the other tab', async ({ on, page }) => {
+    await page.setViewportSize(PHONE);
     const release = await holdModule(page, 'planner');
     await openPage(page, on);
     await on(page).plans.do.pick(ALB.name);
@@ -92,14 +96,14 @@ staticTest.describe('the planner tapped last opens', () => {
     const releasePlanner = await holdModule(page, 'planner');
     const releaseCollection = await holdModule(page, 'collectionPanel');
     await openPage(page, on);
-    await on(page).collections.row(BEST.name).click();
-    await on(page).planner.locators.buttons.open.click();
+    await on(page).collections.do.open(BEST.name);
+    await on(page).places.do.start('planRoute');
 
     await releaseCollection();
     await releasePlanner();
 
     await expect(on(page).planner()).toBeVisible();
-    await expect(page).not.toHaveURL(/collection/);
+    await expect(page).not.toHaveURL(/collection\//);
   });
 
   staticTest('and not the tour in the address', async ({ on, page }) => {
@@ -110,7 +114,7 @@ staticTest.describe('the planner tapped last opens', () => {
       await route.fallback();
     });
     await page.goto(`/#/tour/${RHINE.id}`);
-    await on(page).planner.locators.buttons.open.click();
+    await on(page).places.do.start('planRoute');
     answer.open();
     await expect(on(page).list.row(RHINE.name)()).toBeVisible();
 
@@ -171,11 +175,11 @@ staticTest.describe('a planner that fails to load at first', () => {
     await page.route('**/ui/planner.js', (route) => route.abort(), { times: 1 });
     await page.reload();
     await expect(on(page).main.locators.toasts).toHaveText(english['toast.unexpectedError']);
-    await expect(locators.buttons.open).toHaveText(english['planner.resume']);
+    await expect(locators.offer).toHaveText(english['planner.resume']);
 
     await page.reload();
 
-    await expect(locators.buttons.open).toHaveText(english['planner.resume']);
+    await expect(locators.offer).toHaveText(english['planner.resume']);
     await on(page).planner.do.open();
     await expect(locators.stops).toHaveCount(2);
   });
@@ -187,6 +191,7 @@ staticTest.describe('a planner that fails to load at first', () => {
     );
     const url = '**/ui/planner.js';
     await page.route(url, (route) => route.abort());
+    await page.setViewportSize(PHONE);
     await openPage(page, on);
 
     await on(page).plans.do.pick(ALB.name);

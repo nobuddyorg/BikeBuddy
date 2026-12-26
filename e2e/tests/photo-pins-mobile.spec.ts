@@ -29,7 +29,7 @@ staticTest('toggle is visible and reveals pins on the mobile map view', async ({
   await expect(on(page).main.locators.userMenu).toBeVisible();
   await expect(on(page).list.locators.names).toHaveText(['Geotagged Tour']);
 
-  await on(page).main.do.openMobileMap();
+  await on(page).places.do.showMap();
 
   // Must be tappable, not covered, on the phone-width map view.
   await expect(on(page).map.locators.pins.toggle).toBeVisible();

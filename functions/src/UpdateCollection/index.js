@@ -4,7 +4,11 @@ const { apiRoute } = require('../lib/functionsApp');
 const authMiddleware = require('../middleware/authMiddleware');
 const db = require('../lib/db');
 const system = require('../lib/system');
-const { collectionSaveSchema, savedCollectionDocument } = require('../lib/collection');
+const {
+  collectionSaveSchema,
+  hasRoomForItems,
+  savedCollectionDocument,
+} = require('../lib/collection');
 const { toSavedCollectionResponse } = require('../lib/collectionResponse');
 const { ERROR_KEYS, error } = require('../lib/http');
 const { readJsonBody } = require('../lib/jsonBody');
@@ -62,8 +66,14 @@ async function updateCollection(
   if (holdsSave(stored, saveId)) return savedResponse(stored);
   if (revision !== stored.revision) return error(409, ERROR_KEYS.collectionChanged);
 
+  const document = savedCollectionDocument(stored, { collection, saveId, updatedAt: now() });
+  // With the planned routes that an app from before them leaves alone; no later save would be taken.
+  if (collection.kind === 'collection' && !hasRoomForItems(document)) {
+    return error(400, ERROR_KEYS.collectionInvalid);
+  }
+
   return replaceCollection(collectionsContainer(), {
-    document: savedCollectionDocument(stored, { collection, saveId, updatedAt: now() }),
+    document,
     partitionKey: user.userId,
     etag: stored._etag,
     saveId,

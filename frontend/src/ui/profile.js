@@ -3,11 +3,12 @@ import { initials, formatDate } from '../lib/format.js';
 import { parseErrorMessage } from '../lib/upload.js';
 import { state } from './state.js';
 import { apiRequest, askQuietly } from './api.js';
-import { refreshUser, renderNavAuth, endLocalSession } from './auth.js';
+import { refreshUser, endLocalSession } from './auth.js';
 import { toast } from './toast.js';
 import { saveFile } from './saveFile.js';
 import { openModal, closeModal, wireModalClose } from './modal.js';
 import { openAdminPage } from './adminEntry.js';
+import { renderNav } from './places.js';
 import { showSpace } from './spaceBar.js';
 import {
   showElement,
@@ -21,7 +22,6 @@ import {
   profileNameError,
   profileEmail,
   profileMemberSince,
-  profileSpaceLabel,
   profileSpace,
   profileSpaceUsed,
   profileSpaceBar,
@@ -45,7 +45,6 @@ const DELETE_ACCOUNT_PHRASE = 'DELETE';
 // What only GET /me answers: a sign-in session, or dev mode without a backend, has none of it.
 function renderAllowance() {
   const { space, isAdmin } = state.user;
-  setVisible(profileSpaceLabel, Boolean(space));
   setVisible(profileSpace, Boolean(space));
   if (space) showSpace({ bar: profileSpaceBar, text: profileSpaceUsed, space });
   setVisible(adminButton, Boolean(isAdmin));
@@ -127,7 +126,7 @@ async function saveProfileName(event) {
   }
   state.user = { ...state.user, ...(await response.json()) };
   renderProfile();
-  renderNavAuth();
+  renderNav();
   toast(t('toast.nameUpdated'), { type: 'success' });
 }
 

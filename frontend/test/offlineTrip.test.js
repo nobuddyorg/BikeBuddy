@@ -27,9 +27,12 @@ describe('a trip that is kept for the road', () => {
   });
 
   it('needs a date', () => {
-    expect(isKeptOffline({ trip: smallTrip({ startDate: undefined }), today: '2027-06-05' })).toBe(
-      false,
-    );
+    expect(
+      isKeptOffline({
+        trip: smallTrip({ startDate: undefined }),
+        today: '2027-06-05',
+      }),
+    ).toBe(false);
   });
 
   it('is found by what the list says of it', () => {
@@ -53,12 +56,14 @@ describe('a trip in the list', () => {
     const trip = stored({
       days: [{ ...days[0], tourIds: ['a', 'b'] }, days[1], { ...days[3], tourIds: ['c'] }],
     });
-    expect(summaryOfTrip(trip)).toEqual({
+    expect(summaryOfTrip({ collection: trip, dayRoutes: [], routes: [] })).toEqual({
       id: 'trip',
       kind: 'trip',
       name: 'To the Vosges',
       startDate: '2027-06-04',
       dayCount: 3,
+      ridesByDay: [['a', 'b'], ['c']],
+      places: ['Trier', 'Metz', 'Rest', 'Hotel Sonne', 'Beispielweg 1, Colmar'],
       tourCount: 3,
       tourIds: ['a', 'b', 'c'],
       updatedAt: '2027-05-01T00:00:00.000Z',
@@ -66,7 +71,35 @@ describe('a trip in the list', () => {
   });
 
   it('has no date of its own while the trip has none', () => {
-    expect(summaryOfTrip(stored({ startDate: undefined }))).not.toHaveProperty('startDate');
+    const trip = stored({ startDate: undefined });
+    expect(summaryOfTrip({ collection: trip, dayRoutes: [], routes: [] })).not.toHaveProperty(
+      'startDate',
+    );
+  });
+
+  it('is as long as its days once each has a route, to a tenth of a kilometre', () => {
+    const dayRoutes = [
+      { dayId: RIDE_OUT, routeId: 'out' },
+      { dayId: RIDE_HOME, routeId: 'home' },
+    ];
+    const out = { routeId: 'out', distanceKm: 200.1 };
+    const home = { routeId: 'home', distanceKm: 90.2 };
+    const summary = (...routes) => summaryOfTrip({ collection: stored(), dayRoutes, routes });
+
+    expect(summary(out, home).distanceKm).toBe(290.3);
+    expect(summary(home)).not.toHaveProperty('distanceKm');
+    const resting = stored({
+      days: [stored().days[1]],
+      start: { name: 'x', lat: 1, lon: 1 },
+    });
+    resting.stays[0] = { ...resting.stays[0], lat: 1, lon: 1 };
+    const none = summaryOfTrip({
+      collection: resting,
+      dayRoutes: [],
+      routes: [],
+    });
+    expect(none).toMatchObject({ ridesByDay: [] });
+    expect(none).not.toHaveProperty('distanceKm');
   });
 });
 

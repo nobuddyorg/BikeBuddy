@@ -1,5 +1,6 @@
 // Stores a new trip, wherever it comes from, with the lines of its days, and shows it.
 import { askInTurn } from '../lib/askInTurn.js';
+import { summaryOfTrip } from '../lib/offlineTrip.js';
 import { tripEnds } from '../lib/tripDrafts.js';
 import { tripBody } from '../lib/tripOperations.js';
 import * as i18n from './i18n.js';
@@ -66,16 +67,9 @@ export async function makeTrip({ key, make }) {
   attempt = NO_ATTEMPT;
   if (lineProblem) return { problem: lineProblem };
   if (!state.user) return {};
-  showSummary({
-    id: trip.id,
-    kind: 'trip',
-    name: trip.name,
-    ...(trip.startDate && { startDate: trip.startDate }),
-    dayCount: trip.days.length,
-    tourCount: 0,
-    tourIds: [],
-    updatedAt: answer.updatedAt,
-  });
+  // Its days have no lengths before it is open.
+  const collection = { ...trip, kind: 'trip', updatedAt: answer.updatedAt };
+  showSummary(summaryOfTrip({ collection, dayRoutes: [], routes: [] }));
   return { id: trip.id };
 }
 

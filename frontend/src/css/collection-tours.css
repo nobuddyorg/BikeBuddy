@@ -8,7 +8,7 @@
 
 .collection-tour {
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-ground);
 }
 
 .collection-tour-line {
@@ -75,6 +75,18 @@
   display: block;
   font-weight: 500;
   overflow-wrap: anywhere;
+}
+
+/* Ridden, said in words as well. */
+.collection-tour-tick {
+  flex: none;
+  color: var(--color-primary-text);
+}
+
+.collection-tour-tick svg {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .collection-tour-meta {
@@ -170,7 +182,7 @@
 .collection-panel > .collection-save-status:not(:empty) {
   padding: 10px 16px;
   border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-ground);
 }
 
 .collection-save-status {
@@ -185,10 +197,10 @@
   }
 }
 
-/* The phone shows map and rides together, and the page scrolls, not the panel. */
+/* The phone shows the name, the map and what is in it below each other, and the page scrolls, not the panel. */
 @media (max-width: 768px) {
-  html:has(.collection-panel:not(.hidden)) {
-    scroll-padding: var(--navbar-height) 0 48px;
+  html:has(.app-layout:not(.planning) .collection-panel:not(.hidden)) {
+    scroll-padding: var(--panel-head-height) 0 48px;
   }
 
   .collection-panel {
@@ -198,16 +210,20 @@
     flex: 1;
   }
 
-  .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded)
+  .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded, .planning) {
+    padding-top: var(--panel-head-height);
+  }
+
+  .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded, .planning)
     > .map-container:not(.in-detail) {
     display: block;
     flex: none;
     order: -1;
-    height: 45vh;
+    height: var(--panel-map-height);
   }
 
   /* Nothing is on it. */
-  .app-layout:has(.collection-panel:not(.hidden) #collection-empty:not(.hidden))
+  .app-layout:has(.collection-panel:not(.hidden) #collection-empty:not(.hidden)):not(.planning)
     > .map-container:not(.in-detail) {
     display: none;
   }
@@ -220,14 +236,14 @@
 
 /* The map stays put while the rides scroll below it. */
 @media (max-width: 768px) and (min-height: 480px) {
-  html:has(.collection-panel:not(.hidden)) {
-    scroll-padding-top: calc(var(--navbar-height) + 45vh);
+  html:has(.app-layout:not(.planning) .collection-panel:not(.hidden)) {
+    scroll-padding-top: calc(var(--panel-map-height) + var(--panel-head-height));
   }
 
-  .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded)
+  .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded, .planning)
     > .map-container:not(.in-detail) {
     position: sticky;
-    top: var(--navbar-height);
+    top: var(--panel-head-height);
     z-index: 3;
   }
 }

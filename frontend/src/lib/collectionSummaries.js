@@ -1,27 +1,28 @@
 // @ts-check
 
-import { matchScore } from './tours.js';
-
 /**
- * @typedef {{ id: string, name: string, tourIds: string[], coverUrl?: string, updatedAt: string }} Summary
+ * @typedef {{ id: string, name: string, tourIds: string[], planIds?: string[], coverUrl?: string, updatedAt: string }} Summary
  */
 
+/** @typedef {{ tourIds: string[], planIds?: string[] }} Held ids of rides and of planned routes */
+
+/** @param {Held} held */
+export const idsHeldIn = ({ tourIds, planIds = [] }) => [...tourIds, ...planIds];
+
 /**
- * How many of these tours a collection holds, for a tick, a dash or neither.
+ * How many of these rides and planned routes a collection holds, for a tick, a dash or neither.
  *
- * @param {{ tourIds: string[] }} collection
- * @param {string[]} tourIds
+ * @param {Held} collection
+ * @param {Held} chosen
  * @returns {'all' | 'some' | 'none'}
  */
-export function holding(collection, tourIds) {
-  const count = tourIds.filter((tourId) => collection.tourIds.includes(tourId)).length;
+export function holding(collection, chosen) {
+  const held = idsHeldIn(collection);
+  const ids = idsHeldIn(chosen);
+  const count = ids.filter((id) => held.includes(id)).length;
   if (count === 0) return 'none';
-  return count === tourIds.length ? 'all' : 'some';
+  return count === ids.length ? 'all' : 'some';
 }
-
-/** @param {Summary[]} collections @param {string} search */
-export const searchCollections = (collections, search) =>
-  collections.filter(({ name }) => matchScore(search, name).matched);
 
 /** The list as the API orders it, with this one new or changed. @param {Summary[]} collections @param {Summary} changed */
 export const withCollection = (collections, changed) =>
@@ -35,3 +36,10 @@ export const withoutCollection = (collections, collectionId) =>
 
 /** Names a pending delete, for pendingKeys. @param {string} collectionId */
 export const collectionKey = (collectionId) => `collection:${collectionId}`;
+
+/** Always the same of the choices for a collection or a trip. @template T @param {string} id @param {T[]} choices @returns {T} */
+export const choiceForId = (id, choices) =>
+  choices[
+    Array.from(id, (letter) => letter.charCodeAt(0)).reduce((sum, code) => sum + code, 0) %
+      choices.length
+  ];

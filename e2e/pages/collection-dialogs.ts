@@ -11,6 +11,20 @@ interface CollectionDialogs {
     create(name: string): Promise<void>;
     locators: { name: Locator; create: Locator; status: Locator; error: Locator; close: Locator };
   };
+  /** Puts rides and planned routes into the open collection. */
+  items: {
+    (): Locator;
+    /** The checkbox of the ride or the plan with this name. */
+    choice(name: string): Locator;
+    locators: {
+      planned: Locator;
+      ridden: Locator;
+      search: Locator;
+      choices: Locator;
+      none: Locator;
+      close: Locator;
+    };
+  };
   /** Name and description. */
   edit: {
     (): Locator;
@@ -30,6 +44,7 @@ interface CollectionDialogs {
 
 export function initCollectionDialogs(page: Page): CollectionDialogs {
   const collections = page.locator('#collection-picker-list').getByTestId('collection-choice');
+  const itemChoices = page.locator('#items-list').getByTestId('item-choice');
   const newName = page.locator('#collection-picker-name');
   const create = page.locator('#btn-create-collection');
   return {
@@ -45,6 +60,17 @@ export function initCollectionDialogs(page: Page): CollectionDialogs {
         status: page.locator('#collection-picker-status'),
         error: page.locator('#collection-picker-error'),
         close: page.locator('#btn-close-collection-picker'),
+      },
+    }),
+    items: Object.assign(() => page.locator('#collection-items-modal'), {
+      choice: (name: string) => itemChoices.filter({ hasText: name }).getByRole('checkbox'),
+      locators: {
+        planned: page.locator('#items-tab-planned'),
+        ridden: page.locator('#items-tab-done'),
+        search: page.locator('#items-search'),
+        choices: itemChoices,
+        none: page.locator('#items-none'),
+        close: page.locator('#btn-close-items'),
       },
     }),
     edit: Object.assign(() => page.locator('#collection-edit-modal'), {

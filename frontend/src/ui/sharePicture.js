@@ -15,8 +15,13 @@ const MOST_WIDE_LINES = 10;
 // The ground around each line and disc, so that they stay apart where they meet.
 const CASING = 4;
 const DASH = [26, 22];
+// What is only planned: round dots, in pairs where the colour comes a second time.
+const DOTS = [1, 19];
+const PAIRS = [1, 19, 1, 40];
 const DISC_RADIUS = 22;
 const DISC_FONT_PX = 24;
+// Round the number of what is only planned.
+const RING = 4;
 
 const TITLE_COLOUR = '#ffffff';
 const FIGURE_COLOUR = '#ffc48f';
@@ -64,7 +69,13 @@ function drawPhoto({ context, image, photo }) {
   context.fill();
 }
 
-function drawLine({ context, width, line: { parts, colour, dashed } }) {
+function dashOf({ dashed, isPlanned }) {
+  if (isPlanned) return dashed ? PAIRS : DOTS;
+  return dashed ? DASH : [];
+}
+
+function drawLine({ context, width, line }) {
+  const { parts, colour } = line;
   const path = new Path2D();
   for (const part of parts) {
     part.forEach(({ x, y }, index) => (index === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
@@ -75,7 +86,7 @@ function drawLine({ context, width, line: { parts, colour, dashed } }) {
   context.lineWidth = width + 2 * CASING;
   context.strokeStyle = GROUND;
   context.stroke(path);
-  context.setLineDash(dashed ? DASH : []);
+  context.setLineDash(dashOf(line));
   context.lineWidth = width;
   context.strokeStyle = brightColour(colour);
   context.stroke(path);
@@ -90,8 +101,14 @@ function drawDisc({ context, disc: { line, centre } }) {
   context.arc(centre.x, centre.y, DISC_RADIUS, 0, 2 * Math.PI);
   context.fillStyle = brightColour(line.colour);
   context.fill();
+  if (line.isPlanned) {
+    context.beginPath();
+    context.arc(centre.x, centre.y, DISC_RADIUS - RING, 0, 2 * Math.PI);
+    context.fillStyle = GROUND;
+    context.fill();
+  }
   context.font = fontOf({ face: 'title', fontPx: DISC_FONT_PX });
-  context.fillStyle = GROUND;
+  context.fillStyle = line.isPlanned ? TITLE_COLOUR : GROUND;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillText(String(line.number), centre.x, centre.y + 1);
@@ -111,7 +128,7 @@ export const loadTitleFont = () => document.fonts.load(TITLE_FONT).catch(console
 /**
  * @param {{
  *   canvas: HTMLCanvasElement, format: string, title: string, date: string, image?: ImageBitmap,
- *   lines: { parts: [number, number][][], colour: string, dashed: boolean, number: number }[],
+ *   lines: { parts: [number, number][][], colour: string, dashed: boolean, number: number, isPlanned?: boolean }[],
  *   figures: import('../lib/shareLayout.js').Figure[],
  * }} picture `lines` as they may be seen by others
  */

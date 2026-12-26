@@ -98,13 +98,14 @@ staticTest.describe('a selection of plans', () => {
 
 staticTest('counts are spoken, not only shown', async ({ on, page }) => {
   const { status } = on(page).list.locators;
+  const found = on(page).search.locators.status;
   await page.goto('/');
   await expect(status).toHaveRole('status');
 
   await on(page).list.do.search('harz');
-  await expect(status).toHaveText('Planned 1 / 4, Ridden 0 / 11');
+  await expect(found).toHaveText(english['search.found.one'].replace('{count}', '1'));
   await on(page).list.do.search('');
-  await expect(status).toHaveText('Planned 4, Ridden 11');
+  await expect(found).toBeEmpty();
   await on(page).list.do.enterSelectMode();
   await on(page).list.row('Ride 12').do.click();
 
@@ -116,20 +117,25 @@ staticTest('counts are spoken, not only shown', async ({ on, page }) => {
 staticTest.describe('while the plans cannot be loaded', () => {
   staticTest.use({ allowedConsoleErrors: { matching: [/status of 500 .*\/api\/v1\/plans/] } });
 
-  staticTest('no count of them is spoken', async ({ on, page }) => {
+  staticTest('a search says so below what it has found', async ({ on, page }) => {
     await page.route('**/api/v1/plans', (route) => json(route, { status: 500, body: FAILED }));
     await page.goto('/');
 
     await on(page).list.do.search('ride 1');
 
-    await expect(on(page).list.locators.status).toHaveText('Ridden 10 / 11');
+    const { hits, nothing, status } = on(page).search.locators;
+    await expect(hits).toHaveCount(10);
+    await expect(on(page).search()).toContainText(english['plans.loadError']);
+    await on(page).list.do.search('harz');
+    await expect(status).toHaveText(english['plans.loadError']);
+    await expect(nothing).toBeHidden();
   });
 });
 
 staticTest('a newly saved plan is not hidden by an older search', async ({ on, page }) => {
   await page.goto('/');
   await on(page).list.do.search('harz');
-  await expect(on(page).tabs.locators.planCount).toHaveText('1 / 4');
+  await expect(on(page).search.locators.names).toHaveText(['Harz']);
   await planRouteFromHere(page, on);
 
   await on(page).planner.do.save();
@@ -149,18 +155,18 @@ staticTest('a search begun while a new plan is saved stays', async ({ on, page }
   });
   await page.goto('/');
   await on(page).list.do.search('eifel');
-  await expect(on(page).tabs.locators.planCount).toHaveText('1 / 4');
+  await expect(on(page).search.locators.names).toHaveText(['Eifel']);
   await planRouteFromHere(page, on);
   await on(page).planner.do.save();
   await page.goBack();
   await expect(on(page).planner()).toBeHidden();
   expect(new URL(page.url()).search).toBe('');
   await on(page).list.do.search('harz');
-  await expect(on(page).plans.locators.names).toHaveText(['Harz']);
+  await expect(on(page).search.locators.names).toHaveText(['Harz']);
 
   answer.open();
 
-  await expect(on(page).tabs.locators.planCount).toHaveText('1 / 5');
+  await expect(on(page).tabs.locators.planCount).toHaveText('5');
   await expect(on(page).list.locators.search).toHaveValue('harz');
 });
 
@@ -251,7 +257,7 @@ staticTest.describe('on a phone held sideways', () => {
   });
 
   staticTest('every order can be picked and a focused row stays clear', async ({ on, page }) => {
-    const { buttons, rows, selection, sort } = on(page).list.locators;
+    const { buttons, rows, selection } = on(page).list.locators;
     await page.goto('/');
     await on(page).list.do.enterSelectMode();
     await on(page).list.row('Ride 19').locators.content.focus();
@@ -266,7 +272,7 @@ staticTest.describe('on a phone held sideways', () => {
     await buttons.sortMenu.click();
     await buttons.sortOptions.last().click();
 
-    await expect(sort).toHaveValue('length-asc');
+    await expect(page).toHaveURL(/sort=length-asc/);
   });
 });
 

@@ -55,7 +55,7 @@ staticTest('a hotel stays selected when its trip has been read again', async ({ 
   await openTrip(page, { on, trip: WEEKEND });
   await on(page).trip.do.close();
   const read = await holdBack(page, { url: TRIP });
-  await on(page).trips.row(WEEKEND.name).click();
+  await on(page).trips.do.open(WEEKEND.name);
   const { details, hotel } = on(page).tripNight(2).locators;
   await hotel.click();
   await expect(details).toBeVisible();
@@ -184,7 +184,7 @@ staticTest.describe('a trip that is full', () => {
   staticTest('stays as it is when a day more is refused', async ({ collectionApi, on, page }) => {
     await page.goto('/');
     await on(page).tabs.do.showPlanned();
-    await on(page).trips.row(FULL.name).click();
+    await on(page).trips.do.open(FULL.name);
     const { main, trip } = on(page);
     await trip.do.addDay();
     await expect(main.locators.alerts).toHaveCount(1);

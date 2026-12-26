@@ -90,14 +90,16 @@ staticTest.describe('Undo from the keyboard', () => {
   staticTest('it also takes back the only match of a search', async ({ on, page }) => {
     await page.goto('/');
     await on(page).list.do.search('Alps');
-    await expect(on(page).list.locators.names).toHaveText(['Alps crossing']);
-    await on(page).list.row('Alps crossing').do.click();
+    const { names, nothing } = on(page).search.locators;
+    await expect(names).toHaveText(['Alps crossing']);
+    await on(page).search.hit('Alps crossing').click();
     await on(page).detail.do.deleteTour();
     await expect(on(page).tabs.locators.done).toBeFocused();
+    await expect(nothing).toContainText('Alps');
 
     await page.keyboard.press('Control+z');
 
-    await expect(on(page).list.row('Alps crossing').locators.content).toBeFocused();
+    await expect(on(page).search.hit('Alps crossing')).toBeFocused();
     await expect(on(page).list.locators.search).toHaveValue('Alps');
   });
 
@@ -171,11 +173,11 @@ staticTest.describe('on a phone', () => {
     await page.goto('/');
     await on(page).list.row('Alps crossing').do.tap();
     await on(page).detail.do.deleteTour();
-    await expect(on(page).main.locators.buttons.mobileMapFab).toBeVisible();
+    await expect(on(page).places.locators.buttons.map).toBeVisible();
 
     const undo = await boxOf(on(page).main.locators.toastActions.last());
     const toast = await boxOf(on(page).main.locators.toasts.last());
-    const fab = await boxOf(on(page).main.locators.buttons.mobileMapFab);
+    const fab = await boxOf(on(page).places.locators.buttons.map);
     expect(undo.height).toBeGreaterThanOrEqual(44);
     expect(undo.width).toBeGreaterThanOrEqual(44);
     expect(toast.y + toast.height).toBeLessThanOrEqual(fab.y);

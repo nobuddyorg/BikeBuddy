@@ -87,7 +87,7 @@ staticTest.describe('turning the phone with a tour open', () => {
   });
 
   staticTest('keeps the enlarged map, which then shrinks into place', async ({ on, page }) => {
-    const { mapExpand, mobileMapFab } = on(page).main.locators.buttons;
+    const { mapExpand } = on(page).main.locators.buttons;
     await mapExpand.click();
     await page.setViewportSize(LANDSCAPE);
     await expectRoutesOnMap(page, on, 1);
@@ -102,7 +102,7 @@ staticTest.describe('turning the phone with a tour open', () => {
 
     await expect(on(page).detail()).toBeVisible();
     await expectRoutesOnMap(page, on, 1);
-    await expect(mobileMapFab).toBeHidden();
+    await expect(on(page).places()).toBeHidden();
   });
 
   staticTest('Back closes a map enlarged before the phone was upright', async ({ on, page }) => {

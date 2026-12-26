@@ -70,7 +70,7 @@ fullstackTest('a trip is made, changed and kept', async ({ on, page }) => {
 
 fullstackTest('an exact line is stored, copied and deleted with its trip', async ({ on, page }) => {
   await openNewTrip(page, on);
-  const { tabs, trip, tripExport, tripImport, trips } = on(page);
+  const { places, trip, tripExport, tripImport, trips } = on(page);
   await tripImport.locators.buttons.fromGpx.click();
   // The file field is there before its dialog is.
   await expect(tripImport.gpx()).toBeVisible();
@@ -86,6 +86,7 @@ fullstackTest('an exact line is stored, copied and deleted with its trip', async
   await expect(trip.locators.title).toHaveText('Copy of Stage 1');
   await expect.poll(devUserDayRoutes).toHaveLength(2);
   await trip.do.close();
+  await places.do.showCollections();
   await trips.locators.rows.filter({ hasNotText: 'Copy' }).click();
   await expect(trip.locators.title).toHaveText('Stage 1');
   await trip.do.delete();
@@ -97,8 +98,7 @@ fullstackTest('an exact line is stored, copied and deleted with its trip', async
 
   // It has its own line, now that the first trip is gone.
   await page.reload();
-  await tabs.do.showPlanned();
-  await trips.row('Copy of Stage 1').click();
+  await trips.do.open('Copy of Stage 1');
   await tripExport.do.open();
   const [{ text }] = await tripExport.do.save(tripExport.locators.gpx);
   expect(text.match(/<trkpt/g)).toHaveLength(LINE.length);
@@ -106,8 +106,9 @@ fullstackTest('an exact line is stored, copied and deleted with its trip', async
 
 fullstackTest('a deleted trip comes back with Undo', async ({ on, page }) => {
   await makeTrip(page, on);
-  const { main, trip, trips } = on(page);
+  const { main, places, trip, trips } = on(page);
   await trip.do.delete();
+  await places.do.showCollections();
   await expect(trips.row(TRIP)).toBeHidden();
   await main.do.undo();
   await expect(trips.row(TRIP)).toBeVisible();

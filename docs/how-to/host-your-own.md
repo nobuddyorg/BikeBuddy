@@ -383,7 +383,7 @@ through the app; it is an entry in the database:
    "role": "admin",
    ```
 
-5. Reload BikeBuddy. Your account (the avatar, top right) now has the button
+5. Reload BikeBuddy. Your account (**You**, at the lower left; in the bar on a phone) now has the button
    **Riders and limits**. What the page can do is in the
    [user guide](user-guide.md#run-bikebuddy-as-its-admin).
 

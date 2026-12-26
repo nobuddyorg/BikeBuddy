@@ -28,7 +28,7 @@ fullstackTest.describe('tour list: sort + fuzzy search', () => {
     await expect(on(page).main.locators.userMenu).toBeVisible();
 
     await on(page).list.do.search('cstrn'); // a subsequence of "Coastal Run"
-    await expect(on(page).list.locators.names).toHaveText(['Coastal Run']);
+    await expect(on(page).search.locators.names).toHaveText(['Coastal Run']);
 
     await on(page).list.do.search('');
     await on(page).list.do.sortBy('length-desc');

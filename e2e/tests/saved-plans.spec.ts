@@ -71,7 +71,7 @@ staticTest.describe('saving a new plan', () => {
     await expect(on(page).plans.locators.rows).toHaveText([
       /^Rüdesheim – Rüdesheim am Rhein86 km · 1 hr 35 mins · changed \d/,
     ]);
-    await expect(locators.buttons.open).toHaveText(english['planner.open']);
+    await expect(locators.offer).toHaveText(english['planner.open']);
     await on(page).planner.do.open();
     await expect(locators.stops).toHaveCount(0);
   });
@@ -268,17 +268,18 @@ staticTest.describe('a saved plan', () => {
     const { confirm } = on(page).modal;
     await planRoute(page, on);
     await on(page).planner.do.close();
-    await expect(locators.buttons.open).toHaveText(english['planner.resume']);
+    await expect(locators.offer).toHaveText(english['planner.resume']);
 
     await on(page).plans.do.pick(LAKE.name);
+    await on(page).planCard.do.edit();
     // The draft in question, not the plan just tapped.
     await expect(confirm.locators.message).toHaveText(discardQuestion('Planned route'));
     await confirm.do.dismiss();
     await expect(confirm()).toBeHidden();
     await expect(on(page).planner()).toBeHidden();
-    await expect(locators.buttons.open).toHaveText(english['planner.resume']);
+    await expect(locators.offer).toHaveText(english['planner.resume']);
 
-    await on(page).plans.do.pick(LAKE.name);
+    await on(page).planCard.do.edit();
     await confirm.do.confirm();
     await expect(on(page).planner()).toBeVisible();
     await expect(locators.save.name).toHaveValue(LAKE.name);
@@ -331,6 +332,7 @@ staticTest.describe('a plan changed on another device', () => {
 
     await expect(on(page).main.locators.alerts).toHaveText(english['errors.planNotFound']);
     await expect(on(page).plans.locators.empty).toBeVisible();
+    await expect(on(page).planCard()).toBeHidden();
     await expect(on(page).planner()).toBeHidden();
   });
 });

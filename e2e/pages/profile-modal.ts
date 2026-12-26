@@ -24,6 +24,8 @@ interface ProfileModal {
     /** The visible part inside the dimmed overlay, which it fills on a phone. */
     card: Locator;
     title: Locator;
+    /** The initials of the rider. */
+    avatar: Locator;
     email: Locator;
     since: Locator;
     /** How much of the rider's space is used. */
@@ -68,6 +70,7 @@ export function initProfileModal(page: Page): ProfileModal {
   const locators = {
     card: page.locator('#profile-modal .modal'),
     title: page.locator('#profile-modal-title'),
+    avatar: page.locator('#profile-avatar'),
     email: page.locator('#profile-email'),
     since: page.locator('#profile-since'),
     space: page.locator('#profile-space-used'),

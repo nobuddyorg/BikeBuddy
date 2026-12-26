@@ -54,6 +54,7 @@ describe('POST /api/plans', () => {
         id: PLAN_ID,
         name: 'Odenwald',
         updatedAt: NOW.toISOString(),
+        places: ['Frankfurt'],
         distanceKm: 84.2,
         durationSeconds: 5400,
       },

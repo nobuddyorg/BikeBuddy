@@ -14,7 +14,7 @@ fullstackTest.describe('mobile map access', () => {
 
     await expect(on(page).main.locators.sidebar).toBeVisible();
     await expect(on(page).map()).toBeHidden();
-    await expect(on(page).main.locators.buttons.mobileMapFab).toBeVisible();
+    await expect(on(page).places.locators.buttons.map).toBeVisible();
     // A phone never keeps the map on one tour behind the list, so there is nothing to reset.
     await expect(on(page).list.locators.buttons.showAll).toBeHidden();
   });
@@ -35,24 +35,23 @@ fullstackTest.describe('mobile map access', () => {
     },
   );
 
-  fullstackTest('the FAB opens the map full-screen over all tours', async ({ on, page }) => {
+  fullstackTest('the bar opens the map full-screen over all tours', async ({ on, page }) => {
     await page.goto('/');
     await expect(on(page).main.locators.userMenu).toBeVisible();
 
-    await on(page).main.do.openMobileMap();
+    await on(page).places.do.showMap();
 
     await expect(on(page).map()).toBeVisible();
     await expect(on(page).main.locators.sidebar).toBeHidden();
     await on(page).a11y.check('mobile map full-screen');
 
-    // Closing (the same expand/restore toggle) returns to the list.
-    await on(page).main.do.toggleSidebar();
+    await on(page).places.do.showTours();
     await expect(on(page).main.locators.sidebar).toBeVisible();
     await expect(on(page).map()).toBeHidden();
   });
 
   fullstackTest(
-    'the FAB opens the map over only the checked tours in select mode',
+    'the bar opens the map over only the checked tours in select mode',
     async ({ on, page }) => {
       await page.goto('/');
       await expect(on(page).main.locators.userMenu).toBeVisible();
@@ -60,7 +59,7 @@ fullstackTest.describe('mobile map access', () => {
       await on(page).list.row('Mobile Map Tour A').do.longPress();
       await expect(on(page).list.locators.selection.count).toHaveText('1 selected');
 
-      await on(page).main.do.openMobileMap();
+      await on(page).places.do.showMap();
       await expect(on(page).map()).toBeVisible();
     },
   );

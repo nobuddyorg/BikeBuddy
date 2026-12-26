@@ -5,6 +5,7 @@ import {
   highlightsOf,
   panelPhotos,
   picturesByPhoto,
+  plansOnScreen,
   toursOnScreen,
 } from '../src/lib/collectionView.js';
 
@@ -27,6 +28,26 @@ describe('picturesByPhoto', () => {
     const pictures = picturesByPhoto([picture('a', '1'), picture('b', '1'), picture('a', '1', 2)]);
 
     expect([...pictures.values()]).toEqual([picture('a', '1', 2), picture('b', '1')]);
+  });
+});
+
+describe('plansOnScreen', () => {
+  const answered = [{ id: 'p', name: 'Once', outline: [[48, 7]] }];
+
+  it('are those of the list, with the outline of the answer', () => {
+    const listed = [
+      { id: 'p', name: 'Renamed' },
+      { id: 'q', name: 'Another' },
+    ];
+    expect(plansOnScreen({ answered, listed, isListed: true })).toEqual([
+      { id: 'p', name: 'Renamed', outline: [[48, 7]] },
+      { id: 'q', name: 'Another' },
+    ]);
+    expect(plansOnScreen({ answered, listed: [], isListed: true })).toEqual([]);
+  });
+
+  it('are those of the answer until the list is there', () => {
+    expect(plansOnScreen({ answered, listed: [], isListed: false })).toEqual(answered);
   });
 });
 

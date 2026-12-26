@@ -2,7 +2,7 @@
 
 const { randomUUID } = require('node:crypto');
 const db = require('../../src/lib/db');
-const { ISO_TIMESTAMP_PATTERN, SAMPLE_COLLECTION } = require('./api');
+const { ISO_TIMESTAMP_PATTERN, SAMPLE_COLLECTION, SAMPLE_PLAN } = require('./api');
 const { assertEmulatorTargets } = require('./emulatorGuard');
 const { connectHarness } = require('./harness');
 const { blobNameOf, statusOf } = require('./views');
@@ -96,6 +96,7 @@ describe('POST and GET /api/collections', () => {
       name: SAMPLE_COLLECTION.name,
       tourCount: 2,
       tourIds: [second, first],
+      planIds: [],
       updatedAt,
     });
     expect(blobNameOf(coverUrl)).toBe(`${rider.userId}/${first}/${photo.id}_thumb.jpg`);
@@ -264,10 +265,74 @@ describe('a tour deleted while it is in a collection', () => {
   }, 60_000);
 });
 
+describe('the planned routes of a collection', () => {
+  test('are read in their own order beside the tours, and listed with their ids', async () => {
+    const tourId = await rider.api.createTour({ name: 'Ridden' });
+    const plan = await rider.api.createPlan({ ...SAMPLE_PLAN, name: 'Still to ride' });
+    const itemOrder = [plan.id, tourId];
+    const { id } = await rider.api.createCollection({
+      ...{ order: 'own', tourIds: [tourId], planIds: [plan.id], itemOrder },
+    });
+
+    const { collection, plans, tours } = await read(id);
+
+    expect(collection).toMatchObject({ planIds: [plan.id], itemOrder });
+    expect(tours).toHaveLength(1);
+    expect(plans).toEqual([
+      {
+        id: plan.id,
+        name: 'Still to ride',
+        updatedAt: plan.updatedAt,
+        places: SAMPLE_PLAN.stops.flatMap(({ name }) => name ?? []),
+        distanceKm: SAMPLE_PLAN.route.distanceKm,
+        durationSeconds: SAMPLE_PLAN.route.durationSeconds,
+        outline: SAMPLE_PLAN.route.points,
+      },
+    ]);
+    expect((await readList())[0]).toMatchObject({ tourCount: 1, planIds: [plan.id] });
+  }, 60_000);
+
+  test("another rider's plan and a deleted one are left out, and the next save drops them", async () => {
+    const other = harness.newUser();
+    try {
+      const foreign = await other.api.createPlan({ ...SAMPLE_PLAN, name: 'Not yours' });
+      const [kept, deleted] = [await rider.api.createPlan(), await rider.api.createPlan()];
+      const planIds = [foreign.id, kept.id, deleted.id];
+      const { id } = await rider.api.createCollection({
+        order: 'own',
+        planIds,
+        itemOrder: planIds,
+      });
+      const { status } = await rider.api.request(`/plans/${deleted.id}`, { method: 'DELETE' });
+      expect(status).toBe(204);
+
+      const detail = await read(id);
+
+      expect(detail.collection).toMatchObject({ planIds: [kept.id], itemOrder: [kept.id] });
+      expect(detail.plans.map((plan) => plan.id)).toEqual([kept.id]);
+      expect(JSON.stringify(detail)).not.toContain('Not yours');
+
+      const { revision, planIds: left, itemOrder } = detail.collection;
+      const saved = await save(id, { revision, order: 'own', planIds: left, itemOrder });
+      expect(saved.status).toBe(200);
+      const stored = await db.readItem(db.collectionsContainer(), {
+        id,
+        partitionKey: rider.userId,
+      });
+      expect(stored).toMatchObject({ planIds: [kept.id], itemOrder: [kept.id] });
+      expect(await other.api.readJson('/plans')).toHaveLength(1);
+    } finally {
+      await other.api.deleteAccount();
+    }
+  }, 60_000);
+});
+
 describe('GET /api/me/export', () => {
   test('holds every collection as it is stored', async () => {
     const tourId = await rider.api.createTour({ name: 'Exported' });
-    const { id } = await rider.api.createCollection({ tourIds: [tourId], description: 'Mine' });
+    const plan = await rider.api.createPlan();
+    const held = { tourIds: [tourId], planIds: [plan.id], itemOrder: [plan.id, tourId] };
+    const { id } = await rider.api.createCollection({ ...held, description: 'Mine' });
 
     const { collections } = await rider.api.readJson('/me/export');
 
@@ -276,9 +341,9 @@ describe('GET /api/me/export', () => {
         ...SAMPLE_COLLECTION,
         id,
         userId: rider.userId,
-        schemaVersion: 3,
+        schemaVersion: 4,
         description: 'Mine',
-        tourIds: [tourId],
+        ...held,
         recentSaveIds: [],
         revision: 1,
         createdAt: expect.stringMatching(ISO_TIMESTAMP_PATTERN),

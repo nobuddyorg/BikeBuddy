@@ -28,7 +28,7 @@ const save = ({ planId, ...body }) =>
   rider.api.sendJson(`/plans/${planId}`, { method: 'PUT', body });
 
 describe('POST and GET /api/plans', () => {
-  test('a saved plan is read back whole, and listed without its stops and points', async () => {
+  test('a saved plan is read back whole, and listed with the names of its stops alone', async () => {
     const created = await rider.api.sendJson('/plans', { method: 'POST', body: NEW_PLAN });
 
     expect(created.status).toBe(201);
@@ -37,6 +37,7 @@ describe('POST and GET /api/plans', () => {
       id: PLAN_ID,
       name: SAMPLE_PLAN.name,
       updatedAt: expect.stringMatching(ISO_TIMESTAMP_PATTERN),
+      places: ['Marienplatz'],
       distanceKm: 58.3,
       durationSeconds: 3600,
     });
@@ -81,7 +82,7 @@ describe('POST and GET /api/plans', () => {
     const withoutRoute = await rider.api.createPlan({ ...PLAN_WITHOUT_ROUTE, name: 'Second' });
 
     expect(await rider.api.readJson('/plans')).toEqual([withoutRoute, first]);
-    expect(Object.keys(withoutRoute).sort()).toEqual(['id', 'name', 'updatedAt']);
+    expect(Object.keys(withoutRoute).sort()).toEqual(['id', 'name', 'places', 'updatedAt']);
     expect(await rider.api.readJson(`/plans/${withoutRoute.id}`)).not.toHaveProperty('route');
   });
 

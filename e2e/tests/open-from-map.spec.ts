@@ -180,7 +180,7 @@ staticTest.describe('on a phone', () => {
 
   staticTest('a tap on the full-screen map opens the tour', async ({ on, page }) => {
     await page.goto('/');
-    await on(page).main.do.openMobileMap();
+    await on(page).places.do.showMap();
     await expect(on(page).map()).toHaveAttribute('data-route-lines', '3');
 
     await on(page).map.do.touchLine('south');
@@ -190,6 +190,9 @@ staticTest.describe('on a phone', () => {
     await expect(page).toHaveURL(/\/tour\/33333333/);
     await page.goBack();
     await expect(on(page).detail()).toBeHidden();
+    // Back on the map it was tapped on, and from there to the list.
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '3');
+    await page.goBack();
     await expect(on(page).list.row(FAR_SOUTH)()).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL('about:blank');

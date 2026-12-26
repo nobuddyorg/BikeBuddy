@@ -1,76 +1,59 @@
-// The groups of collections and trips on top of the lists, and every way into one of them.
+// Every way to the collections and trips: their page, one of them, and a new one.
 import { state } from './state.js';
-import { COLLECTIONS_CHANGED, TRIP_WANTED, whenAnnounced } from './events.js';
+import {
+  COLLECTIONS_CHANGED,
+  LISTS_REDRAWN,
+  OFFLINE_CHANGED,
+  PLACE_CHANGED,
+  TRIP_WANTED,
+  whenAnnounced,
+} from './events.js';
 import { selectModeButton } from './dom.js';
 import * as dom from './collectionDom.js';
-import {
-  loadCollections,
-  loadSaving,
-  loadTripStore,
-  whenCollectionsListed,
-} from './collectionData.js';
+import { loadSaving, loadTripStore, whenCollectionsListed } from './collectionData.js';
 import { fetchCollection } from './collectionRequests.js';
 import { renderSelectedToursRoutes } from './routes.js';
-import { isMobileLayout } from './map.js';
+import { isMapShown } from './map.js';
 import { exitSelectMode } from './selectMode.js';
 import { closeDetailPanel } from './tourPanel.js';
 import { syncUrl } from './router.js';
 import { lazily, openOnTap } from './screens.js';
 
-// Rides that wait longer than this for the group above them are shown without it.
-const LONGEST_WAIT_MS = 1000;
+let openPlan;
+// The one whose panel still loads.
+let opening = '';
 
-let drawing = Promise.resolve();
+// What a card says comes from all lists, which are redrawn once they have loaded, too.
+const PAGE_CHANGES = [LISTS_REDRAWN, OFFLINE_CHANGED, PLACE_CHANGED];
 
-async function loadCollectionList() {
-  const [rows, ofTour, { loadStyles }] = await Promise.all([
-    import('./collectionRows.js'),
-    import('./collectionsOfTour.js'),
-    import('./styles.js'),
-  ]);
-  await loadStyles('collection');
-  return () => {
-    rows.renderCollectionRows();
-    ofTour.renderCollectionsOfTour();
-  };
-}
-
-async function loadTripList() {
-  const [{ renderTripRows }, { loadStyles }] = await Promise.all([
-    import('./tripRows.js'),
-    import('./styles.js'),
-  ]);
-  await Promise.all([loadStyles('collection'), loadStyles('trip')]);
-  return renderTripRows;
-}
-
-/** What draws a list loads with the first row, so an account without one never fetches it. */
-function drawnWhenNeeded({ rows, load }) {
-  let draw;
-  return async () => {
-    if (!draw && rows().length === 0 && !state.collectionsLoadFailed) return;
-    draw ??= await load();
-    draw();
-  };
-}
-
-const drawCollections = drawnWhenNeeded({
-  rows: () => state.collections,
-  load: loadCollectionList,
+const loadPage = lazily(async () => {
+  const { loadStyles } = await import('./styles.js');
+  await loadStyles('collections');
+  return import('./collectionsPage.js');
 });
-const drawTrips = drawnWhenNeeded({ rows: () => state.trips, load: loadTripList });
 
-/** The groups of both tabs, and which collections the open tour is in. */
-export const renderCollections = () => Promise.all([drawCollections(), drawTrips()]);
-
-async function whenDrawn() {
-  await whenCollectionsListed();
-  await Promise.allSettled([drawing]);
+/** Loads with the first look at the page, and from then on follows what it shows. */
+async function renderPage() {
+  if (state.place !== 'collections') return;
+  const { renderCollectionsPage } = await loadPage();
+  renderCollectionsPage();
 }
 
-/** Resolves once the group is there or not needed, so that it does not push a ride from under a finger. */
-export const whenCollectionsShown = () =>
-  Promise.race([whenDrawn(), new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT_MS))]);
+const loadOfTour = lazily(async () => {
+  const { loadStyles } = await import('./styles.js');
+  await loadStyles('collection');
+  return import('./collectionsOfTour.js');
+});
+
+let isOfTourNeeded = false;
+
+/** Which collections the open tour is in; without one, nothing is loaded to say so. */
+export async function renderCollectionsOfTour() {
+  isOfTourNeeded ||= Boolean(state.selectedTourId) && state.collections.length > 0;
+  if (!isOfTourNeeded) return;
+  const { renderNamesOfTour } = await loadOfTour();
+  renderNamesOfTour();
+}
 
 async function loadScreens(screens, store) {
   const [{ loadStyles }] = await Promise.all([import('./styles.js'), store()]);
@@ -107,7 +90,7 @@ function leaveLink() {
   state.openDayId = '';
   state.todayOpen = false;
   syncUrl();
-  if (!isMobileLayout()) renderSelectedToursRoutes();
+  if (isMapShown()) renderSelectedToursRoutes();
 }
 
 async function loadPanel(collectionId) {
@@ -135,8 +118,10 @@ export async function openCollection(collectionId, { dayId = '', today = false }
   state.openCollectionId = collectionId;
   state.openDayId = dayId;
   state.todayOpen = today;
+  opening = collectionId;
   await whenCollectionsListed();
   const openPanel = await loadPanel(collectionId);
+  if (opening === collectionId) opening = '';
   // Signed out, or on to another collection.
   if (state.openCollectionId !== collectionId) return;
   // On to a tour or the planner, which are not to be closed again.
@@ -147,7 +132,12 @@ export async function openCollection(collectionId, { dayId = '', today = false }
     return;
   }
   if (selectedTourId) closeDetailPanel();
-  await openPanel(collectionId);
+  await openPanel(collectionId, { openPlan });
+}
+
+/** On to another place, the rider no longer waits for it. */
+function stopOpening() {
+  if (opening !== '' && opening === state.openCollectionId) leaveLink();
 }
 
 /** Opens the one in `state.openCollectionId`, as after a failure. */
@@ -159,13 +149,17 @@ async function openPicker(choice) {
   openCollectionPicker(choice);
 }
 
-const startCollection = () => openPicker({ tourIds: [], onCreated: openCollection });
+const startCollection = () => openPicker({ onCreated: openCollection });
 
 const collectTour = () => openPicker({ tourIds: [state.selectedTourId] });
 
+const collectPlan = ({ currentTarget }) => openPicker({ planIds: [currentTarget.dataset.planId] });
+
 const collectSelected = () =>
   openPicker({
-    tourIds: [...state.selectedIds],
+    ...(state.sidebarTab === 'planned'
+      ? { planIds: [...state.selectedPlanIds] }
+      : { tourIds: [...state.selectedIds] }),
     onCreated: (collectionId) => {
       // First, so that the map stays the collection's.
       openCollection(collectionId);
@@ -203,20 +197,21 @@ function openPressed({ target }) {
   if (collectionId) openCollection(collectionId);
 }
 
-export function setupCollections() {
-  whenAnnounced(COLLECTIONS_CHANGED, () => {
-    drawing = renderCollections();
-  });
+/** @param {{ openPlan: (planId: string) => Promise<void> }} planner which leads back here, so app.js hands it over */
+export function setupCollections(planner) {
+  ({ openPlan } = planner);
+  whenAnnounced(COLLECTIONS_CHANGED, renderCollectionsOfTour);
+  for (const change of PAGE_CHANGES) whenAnnounced(change, renderPage);
+  whenAnnounced(PLACE_CHANGED, stopOpening);
   whenAnnounced(TRIP_WANTED, reopen);
-  dom.collectionList.addEventListener('click', openPressed);
+  dom.collectionCards.addEventListener('click', openPressed);
   dom.tourCollections.addEventListener('click', openPressed);
-  dom.tripList.addEventListener('click', openPressed);
-  dom.pastTripList.addEventListener('click', openPressed);
   dom.retryCollectionButton.addEventListener('click', reopen);
-  dom.retryCollectionsButton.addEventListener('click', loadCollections);
   dom.newCollectionButton.addEventListener('click', startCollection);
   dom.newTripButton.addEventListener('click', startTrip);
   dom.tripFromSelectedButton.addEventListener('click', tripFromSelected);
   dom.collectSelectedButton.addEventListener('click', collectSelected);
   dom.collectTourButton.addEventListener('click', collectTour);
+  for (const button of [dom.collectPlanButton, dom.collectShownPlanButton])
+    button.addEventListener('click', collectPlan);
 }

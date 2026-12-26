@@ -43,7 +43,8 @@ const DEFAULT_TRACK: [number, number][] = [
   [48.138, 11.576],
 ];
 
-const gpx = ({ time, points = DEFAULT_TRACK }: SeedTour) =>
+/** The recording of such a ride. */
+export const gpx = ({ time, points = DEFAULT_TRACK }: SeedTour) =>
   '<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">' +
   `<metadata><time>${time}</time></metadata><trk><trkseg>` +
   points.map(([latitude, longitude]) => `<trkpt lat="${latitude}" lon="${longitude}"/>`).join('') +

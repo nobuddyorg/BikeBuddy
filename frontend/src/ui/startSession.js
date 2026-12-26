@@ -21,7 +21,6 @@ import {
   applyProfile,
   endLapsedSession,
   refreshUser,
-  renderNavAuth,
   sessionEndedBy,
   signInAction,
   whenDevSignsIn,
@@ -40,6 +39,7 @@ import { offline } from './offlineState.js';
 import { forgetDevice, offlineStore } from './offlineStore.js';
 import { loadPlans } from './planData.js';
 import { resumeKeptDraft } from './plannerEntry.js';
+import { renderNav, startIn } from './places.js';
 import { riderId } from './rider.js';
 import { consumeAdminLink } from './router.js';
 import { loadTours, refreshTours, renderSidebar } from './sidebar.js';
@@ -121,7 +121,7 @@ const setWaiting = (isWaiting) => document.body.classList.toggle('i18n-loading',
 async function renderSignedIn() {
   setWaiting(false);
   state.loadingTours = true;
-  renderNavAuth();
+  renderNav();
   renderSidebar();
   // Before anything loads, so its rider cannot have begun another plan.
   await resumeKeptDraft();
@@ -141,12 +141,12 @@ async function showCopies(copies) {
   const [{ riderId: accountId, riderName: name }] = copies;
   const { listCopies } = await import('./tripCopies.js');
   state.user = { accountId, name };
-  // The one with something in it.
-  state.sidebarTab = 'planned';
   const { answer, copiedAt } = listCopies(copies);
   offline.set(copiedAt);
   await renderSignedIn();
   if (!state.user) return;
+  // The one with something in it.
+  startIn('collections');
   await loadLists();
   // A link, or the rider, may have opened something else.
   const isElsewhere = state.openCollectionId || state.selectedTourId || state.planning;
@@ -262,7 +262,7 @@ export async function initAuth() {
   whenNetworkLost(loseNetwork);
   whenDevSignsIn(devSignIn);
   if (AUTH_CONFIG.useDevAuth) {
-    if (isDevSignedOut()) renderNavAuth();
+    if (isDevSignedOut()) renderNav();
     else await devSignIn();
     return;
   }
@@ -287,7 +287,7 @@ async function startSession() {
     if (isUnreachable(error)) return restoreSession(silentSignInTried);
     // A silent sign-in that found no Entra session, or an interactive one that failed.
     if (silentSignInTried) return endLapsedSession();
-    renderNavAuth();
+    renderNav();
     toast(t('toast.signInError'), { type: 'error' });
     return;
   }
@@ -331,7 +331,7 @@ async function restoreSession(silentSignInTried) {
     return signInAtProvider({ prompt: 'none' });
   }
   if (step === 'session-ended') return endLapsedSession();
-  renderNavAuth();
+  renderNav();
 }
 
 /** Nobody can say who is there. What this browser remembers of the session stays as it is. */
@@ -342,7 +342,7 @@ async function waitForStart({ copies, silentSignInTried }) {
     await showCopies(copies);
     return;
   }
-  renderNavAuth();
+  renderNav();
   const removeNotice = toast(t('offline.noTrip'), { type: 'error', durationMs: NO_END_MS });
   waitForNetwork(async () => {
     removeNotice();

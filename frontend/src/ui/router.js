@@ -3,12 +3,17 @@ import { parseAppUrl, buildAppUrl } from '../lib/url.js';
 
 // One entry per pushState, so popstate knows how many layers to close to reach its depth.
 const layerStack = [];
+const layerListeners = [];
 const NO_DEEP_LINK = { tourId: '', collectionId: '', dayId: '', today: false };
 let deepLink = NO_DEEP_LINK;
 let adminPageAsked = false;
 // A step back of our own lands only later: its popstate must close nothing, and an entry
 // pushed before that would be skipped.
 let ownBackPending = false;
+
+/** @param {() => void} listener hears whenever something has opened or closed on top of the page */
+export const whenLayersChange = (listener) => layerListeners.push(listener);
+const reportLayers = () => layerListeners.forEach((listener) => listener());
 
 function currentUrl() {
   return buildAppUrl(
@@ -21,6 +26,7 @@ function currentUrl() {
       dayId: state.openDayId,
       today: state.todayOpen,
       adminPage: state.adminPage,
+      place: state.place,
     },
     location.pathname,
   );
@@ -49,6 +55,7 @@ export function readInitialUrl() {
   if (parsed.sort) state.sort = parsed.sort;
   if (parsed.search) state.search = parsed.search;
   if (parsed.inView) state.filterInView = true;
+  state.place = parsed.place;
   const { tourId, collectionId, dayId, today } = parsed;
   deepLink = { tourId, collectionId, dayId, today };
   adminPageAsked = parsed.adminPage;
@@ -77,6 +84,7 @@ export function syncUrl() {
 // how many open layers stay on top of it.
 export function pushLayer(close, { below = 0 } = {}) {
   layerStack.splice(layerStack.length - below, 0, close);
+  reportLayers();
   matchEntriesToLayers();
 }
 
@@ -86,6 +94,22 @@ export function releaseLayer(close) {
   if (index === -1) return;
   // An entry carries only its depth, so one is as good as another for a layer below the top.
   layerStack.splice(index, 1);
+  reportLayers();
+  matchEntriesToLayers();
+}
+
+// Each runs its own `close`, from the top one down, and is told of by the time it does.
+function closeDownTo(depth) {
+  while (layerStack.length > depth) {
+    const close = layerStack.pop();
+    reportLayers();
+    close();
+  }
+}
+
+/** Closes everything that is open, as Back would, down to the layer to `keep`. @param {{ keep?: () => void }} choice */
+export function closeLayers({ keep }) {
+  closeDownTo(layerStack.lastIndexOf(keep) + 1);
   matchEntriesToLayers();
 }
 
@@ -121,7 +145,7 @@ export function initHistory() {
     }
     // Also fires for an address changed by hand or by the sign-in, which must stay as it is.
     if (layerStack.length === depth) return;
-    while (layerStack.length > depth) layerStack.pop()();
+    closeDownTo(depth);
     syncUrlAfterBack();
   });
 }

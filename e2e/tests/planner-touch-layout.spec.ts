@@ -69,12 +69,13 @@ for (const { layout, viewport } of [
     staticTest.use({ viewport });
 
     staticTest('has targets large enough for a thumb', async ({ on, page }) => {
+      const { places } = on(page);
       const { locators } = on(page).planner;
       const { planned, done } = on(page).tabs.locators;
       await page.goto('/');
       await on(page).tabs.do.showPlanned();
       expect(
-        await tooSmall([locators.buttons.open, planned, done, on(page).plans.row(PLAN.name)]),
+        await tooSmall([places.locators.buttons.add, planned, done, on(page).plans.row(PLAN.name)]),
       ).toEqual([]);
       await on(page).plans.do.open(PLAN.name);
       await on(page).planner.do.searchPlace('Rüdesheim');
@@ -90,8 +91,8 @@ for (const { layout, viewport } of [
       ];
 
       // Close, new plan, search, 2 places, 2 on each stop, map centre, reverse, save, download,
-      // save as new, upload, ridden, day of a trip and delete; 2 checkboxes; 3 fields.
-      expect(controls).toHaveLength(18 + 2 + 3);
+      // save as new, upload, ridden, collection, day of a trip and delete; 2 checkboxes; 3 fields.
+      expect(controls).toHaveLength(19 + 2 + 3);
       expect(await tooSmall(controls)).toEqual([]);
     });
 
@@ -161,9 +162,10 @@ for (const { layout, viewport } of [
 
           const close = await boxOf(locators.buttons.close);
           const newPlan = await boxOf(locators.buttons.newPlan);
-          const apart = newPlan.x + newPlan.width <= close.x || newPlan.y >= close.y + close.height;
-          expect(apart, 'new plan and close').toBe(true);
+          expect(close.x + close.width, 'new plan and close').toBeLessThanOrEqual(newPlan.x);
           expect(await cutOff(await locators.visibleButtons.all(), on(page).planner())).toEqual([]);
+          const title = await boxOf(locators.title);
+          expect(title.height, 'the name stays in its head').toBeLessThanOrEqual(60);
 
           await on(page).planner.do.close();
           const { planned, done } = on(page).tabs.locators;

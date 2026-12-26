@@ -26,9 +26,9 @@
 }
 
 @media (max-width: 768px) {
-  /* A focused row stays clear of the navbar, the selection bar and the map button. */
+  /* A focused row stays clear of the selection bar and the bar at the bottom. */
   html {
-    scroll-padding: calc(var(--navbar-height) + 70px) 0 84px;
+    scroll-padding: 70px 0 84px;
   }
 
   /* On mobile the page scrolls, not the panes: the list is the home screen. */
@@ -50,15 +50,15 @@
     flex-direction: column;
     height: auto;
     /* What shows now: 100vh also counts the browser's bar, which a short page would scroll by. */
-    min-height: calc(100dvh - var(--navbar-height));
+    min-height: 100dvh;
   }
 
-  /* The map stays off-screen until the map button or a tour's preview brings it up. */
+  /* The map stays off-screen until its own place or a tour's preview brings it up. */
   .sidebar {
     flex: 1;
     width: 100%;
-    /* Scrolled to the end, the map button covers no row. */
-    padding-bottom: 84px;
+    /* Scrolled to the end, the bar covers no row. */
+    padding-bottom: var(--bar-height);
     border-right: none;
     overflow: visible;
   }
@@ -70,78 +70,14 @@
     overflow-y: visible;
   }
 
-  .mobile-map-fab {
-    display: flex;
-    position: fixed;
-    right: 16px;
-    bottom: 16px;
-    z-index: 900;
-  }
-
-  /* Full width, above the 52px map button instead of over it. */
+  /* Full width, above the bar instead of over it. */
   .toasts {
     left: 16px;
-    bottom: 84px;
+    bottom: calc(var(--bar-height) + 16px);
   }
 
   .toast {
     max-width: none;
-  }
-
-  /* Search and sort share one row; the <select> gives way to the icon menu. */
-  .tour-controls {
-    flex-wrap: nowrap;
-    gap: 4px;
-  }
-
-  .tour-search-wrap {
-    flex: 1;
-    height: 44px;
-  }
-
-  .tour-search-clear {
-    width: 44px;
-  }
-
-  .tour-search-wrap .tour-search:not(:placeholder-shown) {
-    padding-right: 44px;
-  }
-
-  .tour-sort {
-    display: none;
-  }
-
-  .sort-menu {
-    display: block;
-  }
-
-  .tour-controls :is(.tour-stats-btn, .tour-select-btn) {
-    width: 44px;
-    height: 44px;
-    padding: 0;
-  }
-
-  /* The icon alone, its edge where the button above ends. */
-  .tour-controls .tour-select-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-right: -10px;
-  }
-
-  .tour-select-btn span {
-    display: none;
-  }
-
-  .sort-menu-option {
-    min-height: 44px;
-  }
-
-  .tour-stats-btn svg,
-  .tour-select-btn svg {
-    display: block;
-    width: 24px;
-    height: 24px;
   }
 
   /* The phone has no In view or Fit all tours: its own gestures come first in help. */
@@ -154,21 +90,12 @@
     order: -1;
   }
 
-  /* The ? glyph is too small at .btn's base size inside its 44px target. */
-  #btn-help {
-    font-size: 18px;
+  /* A screen of its own (ui/searchScreen.js). */
+  .sidebar:not(.search-open) .search {
+    display: none;
   }
 
-  /* Fixed, placed from the button's rect (ui/menus.js), since this row scrolls. */
-  .sort-menu-list {
-    position: fixed;
-    max-height: calc(100dvh - 32px);
-    overflow-y: auto;
-  }
-
-  /* The page scrolls here, so the bar stays below the fixed navbar. */
   .selection-bar {
-    top: var(--navbar-height);
     padding-block: 8px;
   }
 
@@ -194,31 +121,43 @@
   .app-layout.map-expanded .map-container {
     display: flex;
     position: fixed;
-    inset: var(--navbar-height) 0 0 0;
+    inset: 0;
     z-index: 1050;
   }
 
   .map-container.in-detail {
     display: block;
     /* Lower on a small phone, where a tour without photos fits the screen too. */
-    height: clamp(150px, 100vh - 610px, 200px);
-    /* Keeps .map-top-controls clear of .detail-close in the same corner. */
-    margin: 32px 0 16px;
-  }
-
-  /* Not the container: it would cut the line style menu off with the map. */
-  .map-container.in-detail #map {
-    border-radius: 8px;
+    height: clamp(170px, 100vh - 560px, 320px);
+    margin: 0 -16px 14px;
   }
 
   .detail-panel {
     position: fixed;
-    inset: var(--navbar-height) 0 0 0;
+    inset: 0;
     width: 100%;
     max-height: none;
+    padding: 0 16px 20px;
     border-left: none;
-    /* Above Leaflet's controls (1000; #map has no stacking context), below .navbar (1100). */
+    /* Above Leaflet's controls (1000; #map has no stacking context), below .main-nav (1100). */
     z-index: 1050;
+  }
+
+  /* The way back stays while the rest scrolls, above the controls of the map in it. */
+  .detail-head {
+    flex-direction: row;
+    position: sticky;
+    top: 0;
+    z-index: 1300;
+    min-height: 56px;
+    margin: 0 -16px;
+    padding: 6px 16px 6px 6px;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-ground);
+  }
+
+  .detail-panel > .detail-head + :not(.map-container) {
+    margin-top: 14px;
   }
 
   /* Mobile never keeps the map on one tour, so there is nothing to reset. */
@@ -231,27 +170,16 @@
     display: none;
   }
 
-  .navbar {
-    padding: 0 12px;
-  }
-
   /* iOS Safari zooms into a focused field under 16px and never zooms back; :root outranks .field input. */
   :root :is(input, textarea, select) {
     font-size: 16px;
-  }
-
-  /* The title would push the navbar buttons off narrow screens. */
-  .navbar-title {
-    display: none;
   }
 }
 
 /* Thumb-sized (WCAG 2.5.5), also on a phone held sideways, which has the desktop layout. */
 @media (max-width: 768px), (pointer: coarse) {
-  .btn-full,
   .confirm-modal-actions .btn,
-  .map-empty-card .btn,
-  .navbar-actions > button {
+  .map-empty-card .btn {
     min-height: 44px;
   }
 }
@@ -259,11 +187,6 @@
 @media (max-width: 480px) {
   .btn {
     padding: 7px 10px;
-  }
-
-  /* No room beside help, upload and sign-in; the help, sign-in prompt and profile link it. */
-  .navbar-privacy {
-    display: none;
   }
 
   .modal {

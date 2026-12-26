@@ -336,7 +336,7 @@ weatherTest.describe('an answer that comes late', () => {
     const answer = await holdForecast(page);
     await openTrip(page, { on, trip: WEEKEND });
     await on(page).trip.do.close();
-    await on(page).trips.row(FOUR_WEEKS.name).click();
+    await on(page).trips.do.open(FOUR_WEEKS.name);
     await expect(on(page).tripWeather.locators.text).toHaveText(english['weather.loading']);
     answer();
     await expect(on(page).tripWeather.day(1).trend).toBeVisible();

@@ -29,11 +29,16 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
-/* Turned inside out, not faded: the number stays as readable as before. */
-.line-disc-marker.dimmed .line-disc {
-  border-color: var(--line-colour);
+/* Planned, not ridden: a ring round the number, on white in both themes, as the colours were chosen for it. */
+.line-disc.planned {
+  border: 3px solid var(--line-colour);
   background: #fff;
   color: var(--line-colour);
+}
+
+/* Smaller, not faded: the number stays as readable as before. */
+.line-disc-marker.dimmed .line-disc {
+  scale: 0.85;
 }
 
 .line-disc-marker.selected .line-disc {
@@ -81,7 +86,7 @@
   }
 }
 
-/* Over the map's toolbar (1001), below the navbar (1100). */
+/* Over the map's toolbar (1001), below the rail (1100). */
 .line-chooser {
   position: absolute;
   top: 0;

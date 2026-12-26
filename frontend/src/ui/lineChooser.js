@@ -37,7 +37,7 @@ function choose(id) {
   onChoose(id);
 }
 
-function createChoice({ id, name, meta, colour, number }) {
+function createChoice({ id, name, meta, colour, number, isPlanned }) {
   const texts = document.createElement('span');
   texts.className = 'line-choice-texts';
   texts.append(createTextSpan('line-choice-name', name), createTextSpan('line-choice-meta', meta));
@@ -45,7 +45,7 @@ function createChoice({ id, name, meta, colour, number }) {
   button.type = 'button';
   button.className = 'line-choice';
   button.dataset.testid = 'line-choice';
-  button.append(...(number ? [createLineDisc({ number, colour })] : []), texts);
+  button.append(...(number ? [createLineDisc({ number, colour, isPlanned })] : []), texts);
   button.addEventListener('click', () => choose(id));
   const item = document.createElement('li');
   item.append(button);

@@ -8,7 +8,7 @@ const { toPlanSummaryResponse } = require('../lib/plan');
 
 // The list projection: points stays out of list responses.
 const LIST_QUERY =
-  'SELECT c.id, c.name, c.updatedAt, c.route ' +
+  'SELECT c.id, c.name, c.updatedAt, c.route, c.stops ' +
   'FROM c WHERE c.userId = @userId ORDER BY c.updatedAt DESC';
 
 async function getPlans(

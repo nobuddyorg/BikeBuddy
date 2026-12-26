@@ -10,6 +10,7 @@ import {
 } from '../lib/plans.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
+import { collectPlanButton } from './collectionDom.js';
 import { state } from './state.js';
 import { confirmDialog } from './confirm.js';
 import { saveFile } from './saveFile.js';
@@ -93,6 +94,8 @@ export function renderSaveControls() {
   dom.plannerDownloadButton.disabled = route === null;
   dom.setVisible(dom.newPlanButton, stops.length > 0 || isSaved());
   dom.setVisible(dom.plannerSavedActions, isSaved());
+  // Heard by collectionList.js, which this module cannot import.
+  collectPlanButton.dataset.planId = saved?.id ?? '';
   dom.plannerMarkDoneButton.disabled = route === null;
   // `disabled` would take the focus off the button just pressed; whenIdle ignores it instead.
   for (const button of [
@@ -246,12 +249,25 @@ async function removeShownPlan() {
   removePlans([summary]);
 }
 
+/** The ride goes where the plan was, before that is gone from its collections. @returns {Promise<boolean>} whether that is saved */
+async function replaceInCollections(ride) {
+  if (!state.collections.some(({ planIds }) => planIds.includes(ride.planId))) return true;
+  try {
+    const riddenPlans = await import('./riddenPlans.js');
+    return await riddenPlans.replaceInCollections(ride);
+  } catch (error) {
+    console.warn(error);
+    return false;
+  }
+}
+
 /**
  * The ride is stored by now, so a plan that stays behind is said and not tried again. Changes made
  * since `ridden` stay on screen as a plan of their own.
  */
-async function removeRiddenPlan(ridden) {
-  const removed = await deletePlan(ridden.id);
+async function removeRiddenPlan(ridden, tourIds) {
+  const isReplaced = await replaceInCollections({ planId: ridden.id, tourIds });
+  const removed = isReplaced && (await deletePlan(ridden.id));
   if (removed) showPlans(withoutPlan(state.plans, ridden.id));
   else toast(t('toast.planNotRemoved'), { type: 'error' });
   if (saved?.id === ridden.id && !hasUnsavedChanges(currentPlan(), ridden)) planner.leavePlan();
@@ -263,9 +279,9 @@ const isSavedSince = ({ id, updatedAt }) =>
   state.plans.some((plan) => plan.id === id && plan.updatedAt > updatedAt);
 
 /** A plan saved again since `ridden` is for another ride, and stays. */
-async function finishRiddenPlan(ridden) {
+async function finishRiddenPlan(ridden, tourIds) {
   await saving;
-  const removed = !isSavedSince(ridden) && (await removeRiddenPlan(ridden));
+  const removed = !isSavedSince(ridden) && (await removeRiddenPlan(ridden, tourIds));
   if (!state.planning) showTab('done');
   return removed;
 }
@@ -277,7 +293,7 @@ function uploadRide() {
   openUploadForPlan({
     planId: plan.id,
     name: plan.name,
-    onUploaded: () => finishRiddenPlan(plan),
+    onUploaded: (tourIds) => finishRiddenPlan(plan, tourIds),
   });
 }
 
@@ -300,7 +316,7 @@ async function markDone() {
   showSaveProblem('');
   setSending(true);
   const { tour, problem } = await uploadPlannedRoute(plan);
-  const removed = tour && (await finishRiddenPlan(plan));
+  const removed = tour && (await finishRiddenPlan(plan, [tour.id]));
   setSending(false);
   if (!tour) {
     reportProblem({ shown, name: plan.name, problem });

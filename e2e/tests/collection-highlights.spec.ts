@@ -160,11 +160,10 @@ staticTest.describe('photos that are gone', () => {
   staticTest('leave the colours of their tour', async ({ on, page }) => {
     await page.goto('/');
     const { collection, collections } = on(page);
-    await collections.row(ALPS.name).click();
-    const { photos, cover, title } = collection.locators;
+    await collections.do.open(ALPS.name);
+    const { photos, title } = collection.locators;
     await expect(photos).toHaveCount(2);
     await expect(photos.first().locator('img')).toHaveCount(0);
-    await expect(cover).toBeHidden();
     await expect(title).toHaveText(ALPS.name);
   });
 });

@@ -139,20 +139,23 @@ admin's load them through `loadAdmin`.
   with the limits of `POST /routes/plan`, names of 1 to 200 characters, and as
   `route` that endpoint's answer. `POST` adds the `id` (a UUID) the plan is to have,
   `PUT` the `updatedAt` it was opened with. Both answer the list's summary,
-  `{ id, name, updatedAt, distanceKm?, durationSeconds? }`: `POST` with 201 and
+  `{ id, name, updatedAt, places, distanceKm?, durationSeconds? }`, where `places` are the
+  names of its stops: `POST` with 201 and
   `Location: /api/v1/plans/{id}`, `PUT` with 200. `GET /plans/{planId}` answers
   the whole plan with `createdAt` and `updatedAt`; `DELETE` answers 204. Errors:
   `400 errors.planInvalid` (the body), `400 errors.planLimit` (100 plans),
   `404 errors.planNotFound`, `409 errors.planChanged` (changed since it was
   opened; for `POST`, stored already), `410 errors.accountDeleted` (`POST` only) and
   `429 errors.rateLimited`. See design-decisions.md, "Saved plans".
-- **Collections** (`/collections`): a named group of the rider's own tours. Its
-  fields are `kind` (`collection`), `name`, `description`, `order` (`date`, or
-  `own` for the order of `tourIds`), `tourIds`, `highlights`, `dismissedImages`
+- **Collections** (`/collections`): a named group of the rider's own tours and plans.
+  Its fields are `kind` (`collection`), `name`, `description`, `order` (`date`, or
+  `own` for the order of `itemOrder`), `tourIds`, `planIds`, `itemOrder` (ids of both, read
+  with `own` only; what it leaves out goes last), `highlights`, `dismissedImages`
   (image ids), `texts` and `cover`, and only `cover` may be missing. A highlight
   and the cover are `{ tourId, imageId }`, a text is
-  `{ tourId, title, text, quote }`. A field the API does not know is refused. At
-  most 200 tours, 60 highlights and 500 dismissed images, none twice; names and
+  `{ tourId, title, text, quote }`. A field the API does not know is refused. An
+  app from before plans sends neither `planIds` nor `itemOrder`: those stored then stay, and count. At
+  most 200 tours and plans together, 60 highlights and 500 dismissed images, none twice; names and
   titles up to 200 characters, other texts up to 2,000, all together up to
   100,000.
   - `POST` takes the fields and the `id` (a UUID) the collection is to have, and
@@ -164,16 +167,19 @@ admin's load them through `loadAdmin`.
     `{ id, revision, updatedAt }`, for one of the last ten saves sent again too,
     even at the same moment, without writing it twice.
   - `GET /collections` answers `{ collections: [...] }`, each with `id`, `kind`,
-    `name`, `tourCount`, `tourIds`, `updatedAt` and, where a cover is chosen, its
-    signed `coverUrl`; the link of a deleted photo reads nothing. `tourCount` and
-    `tourIds` include a deleted tour until the next save.
-  - `GET /collections/{collectionId}` answers `{ collection, tours, highlights }`:
+    `name`, `tourCount`, `tourIds`, `planIds`, `updatedAt` and, where a cover is chosen, its
+    signed `coverUrl`; the link of a deleted photo reads nothing. `tourCount`,
+    `tourIds` and `planIds` include what was deleted until the next save.
+  - `GET /collections/{collectionId}` answers `{ collection, tours, plans, highlights }`:
     the fields with `id`, `revision`, `createdAt` and `updatedAt`; its tours in
     the order of `tourIds`, with their figures and `images` (`id`, and where known
-    `lat`, `lon`, `takenAt`, `width`, `height`), without links or points; and
+    `lat`, `lon`, `takenAt`, `width`, `height`), without links or points; its
+    plans as `{ id, name, updatedAt, places, distanceKm?, durationSeconds?, outline }`, with at
+    most 400 points for the map; and
     `{ chosen, suggested, cover? }`, each picture with signed `url` and
-    `thumbUrl`. What names a deleted tour or photo is left out.
-  - `DELETE` answers 204. The tours stay.
+    `thumbUrl`. What names a deleted tour, plan or photo, or another
+    rider's, is left out.
+  - `DELETE` answers 204. The tours and plans stay.
   - Errors: `400 errors.collectionInvalid` (the body), `404 errors.collectionNotFound`,
     `409 errors.collectionLimit` (100 of them), `409 errors.collectionChanged`
     (changed since it was read), `410 errors.accountDeleted` (`POST` only) and
@@ -192,8 +198,10 @@ admin's load them through `loadAdmin`.
   - The answers of `POST` and `PUT` add `dayRoutes: [{ dayId, routeId }]`: which
     route each day with one is to have. The app compares these ids and never works
     them out. A trip cannot be saved as a collection, nor the reverse (400).
-  - A row of the list has `startDate?` and `dayCount`, and names the rides of all days
-    in `tourCount` and `tourIds`, as saved.
+  - A row of the list has `startDate?`, `dayCount`, `places` (its start, stops, hotels and the
+    titles of its days), `ridesByDay` (the ride ids of each day to ride, so not of rest days) and,
+    once every day has its route, `distanceKm`. It names the rides of all days in `tourCount` and
+    `tourIds`, as saved.
   - `GET /collections/{collectionId}` answers `{ collection, dayRoutes, routes }`,
     where `routes` are those stored already, without their points. A day names only
     rides that the caller still owns.

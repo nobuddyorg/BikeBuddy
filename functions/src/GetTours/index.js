@@ -9,7 +9,8 @@ const { pageRequest, pageBody } = require('../lib/paging');
 
 // The list projection: heatmapData stays out of list responses.
 const LIST_QUERY =
-  'SELECT c.id, c.name, c.description, c.distance, c.createdAt ' +
+  'SELECT c.id, c.name, c.description, c.distance, c.createdAt, c.elevationGain, ' +
+  'ARRAY_LENGTH(c.images) AS photoCount ' +
   'FROM c WHERE c.userId = @userId ORDER BY c.createdAt DESC';
 
 async function getTours(

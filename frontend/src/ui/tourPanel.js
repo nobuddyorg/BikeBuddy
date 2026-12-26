@@ -11,13 +11,7 @@ import { parseErrorMessage } from '../lib/upload.js';
 import { state } from './state.js';
 import { apiRequest } from './api.js';
 import { toast } from './toast.js';
-import {
-  redrawSelectedToursInPlace,
-  renderRoutes,
-  renderSelectedToursRoutes,
-  SINGLE_TOUR_PADDING_PX,
-} from './routes.js';
-import { routePointSets } from '../lib/routes.js';
+import { redrawSelectedToursInPlace, renderSelectedToursRoutes, showCardOnMap } from './routes.js';
 import { renderPins } from './pins.js';
 import { ensureDetail } from './tourData.js';
 import { resetImageSection, renderGallery } from './gallery.js';
@@ -25,6 +19,7 @@ import { announce, TOUR_CLOSED, TOURS_CHANGED } from './events.js';
 import { showTab } from './sidebarTabs.js';
 import {
   refreshMapSize,
+  isMapShown,
   isMobileLayout,
   moveMapIntoDetailPanel,
   restoreMapToAppLayout,
@@ -39,7 +34,6 @@ import {
   mapEmptyOverlay,
   mapLoadErrorOverlay,
   mapLoadingOverlay,
-  mobileMapButton,
   detailPanel,
   detailName,
   detailDate,
@@ -74,7 +68,7 @@ async function focusTourOnMap(tour) {
   hideElement(mapEmptyOverlay);
   hideElement(mapLoadErrorOverlay);
   hideElement(mapLoadingOverlay);
-  renderRoutes(routePointSets([tour]), SINGLE_TOUR_PADDING_PX);
+  showCardOnMap();
   renderPins();
   return true;
 }
@@ -116,7 +110,7 @@ export async function moveMapToLayout() {
   if (tour && !state.planning) {
     if (onPhone && !appLayout.classList.contains('map-expanded')) moveMapIntoDetailPanel();
     await focusTourOnMap(tour);
-  } else if (!onPhone) {
+  } else if (isMapShown()) {
     // The phone layout left the routes unloaded until its map opened.
     await renderSelectedToursRoutes();
   }
@@ -128,16 +122,16 @@ export function closeDetailPanel() {
   const focusWasInPanel = detailPanel.contains(document.activeElement);
   hideElement(detailPanel);
   releaseLayer(closeDetailPanel);
-  const wasMobile = isMobileLayout();
-  if (wasMobile) restoreMapToAppLayout();
+  if (isMobileLayout()) restoreMapToAppLayout();
   state.selectedTourId = null;
   announce(TOURS_CHANGED);
   syncUrl();
-  // Mobile's map is off-screen; it draws fresh when reopened.
-  if (!wasMobile) redrawSelectedToursInPlace();
-  announce(TOUR_CLOSED);
+  // Off-screen it draws fresh when its place is opened.
+  if (isMapShown()) redrawSelectedToursInPlace();
   refreshMapSize();
   if (focusWasInPanel) focusTourRow(closedTourId);
+  // Last: what the tour was opened from takes the focus to its own row.
+  announce(TOUR_CLOSED);
 }
 
 // What the form was filled with, and for which tour: closing it keeps unsaved edits until a save
@@ -262,8 +256,6 @@ function renderDetailPanel(tour) {
   resetImageSection();
   showElement(detailPanel);
   if (isMobileLayout()) moveMapIntoDetailPanel();
-  // Hidden, not just covered: it would stay focusable behind the full-screen panel.
-  hideElement(mobileMapButton);
   refreshMapSize();
 }
 

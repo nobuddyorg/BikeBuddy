@@ -10,7 +10,7 @@ import {
 } from '../fixtures/trip-journeys';
 import { FOUR_WEEKS, OVER, TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
 
-// The groups of trips, and the frame of an open one: address, Back, dates, Undo, saving, delete.
+// The cards of trips, and the frame of an open one: address, Back, dates, Undo, saving, delete.
 
 const ALL_TRIPS = accountWith(WEEKEND, TWELVE_DAYS, FOUR_WEEKS, OVER);
 const PHONE = { width: 390, height: 844 };
@@ -18,36 +18,25 @@ const PHONE = { width: 390, height: 844 };
 staticTest.describe('trips in the lists', () => {
   staticTest.use({ mockAccount: { ...account(), ...ALL_TRIPS, tours: account().tours } });
 
-  staticTest('are above the plans, those that are over above the rides', async ({ on, page }) => {
+  staticTest('are among the collections, those that are over too', async ({ on, page }) => {
     await page.goto('/');
-    const { collections, tabs, trips } = on(page);
-    await expect(trips.locators.past).toContainText(OVER.name);
-    // A trip is no collection.
+    await on(page).places.do.showCollections();
+    const { collections, trips } = on(page);
     await expect(collections.locators.rows).toHaveCount(1);
-
-    await tabs.do.showPlanned();
     await expect(trips.locators.rows).toHaveText([
-      new RegExp(`${WEEKEND.name}.*2\\s*–\\s*4 Jun 2090 · 3 days`),
+      new RegExp(`${WEEKEND.name}.*2\\s*–\\s*4 Jun 2090 3 days`),
+      new RegExp(`${FOUR_WEEKS.name}.*12 Jun\\s*–\\s*9 Jul 2090 28 days`),
       new RegExp(`${TWELVE_DAYS.name}.*12 days`),
-      new RegExp(`${FOUR_WEEKS.name}.*12 Jun\\s*–\\s*9 Jul 2090 · 28 days`),
+      new RegExp(OVER.name),
     ]);
-    await expect(trips.locators.buttons.add).toBeVisible();
   });
 
   staticTest('do not mix with a collection that is opened after one', async ({ on, page }) => {
     await openTrip(page, { on, trip: WEEKEND });
     await on(page).trip.do.close();
-    await on(page).tabs.do.showDone();
     await openAlps(page, on);
     await expect(on(page).trip()).toBeHidden();
   });
-});
-
-staticTest('without a trip there is no group', async ({ on, page }) => {
-  await page.goto('/');
-  await on(page).tabs.do.showPlanned();
-  await expect(on(page).trips()).toBeHidden();
-  await expect(on(page).trips.locators.past).toBeHidden();
 });
 
 staticTest.describe('an open trip', () => {
@@ -74,7 +63,7 @@ staticTest.describe('an open trip', () => {
     await page.goBack();
     await expect(trip()).toBeHidden();
     await expect(trips.row(WEEKEND.name)).toBeFocused();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/collections$/);
   });
 
   staticTest('selects a day in the list and in the address', async ({ on, page }) => {
@@ -186,8 +175,7 @@ staticTest.describe('a trip that does not load', () => {
     await page.goto(`/#/collection/${WEEKEND.id}`);
     await expect(on(page).trip.locators.days).toHaveCount(3);
     await on(page).trip.do.close();
-    await on(page).tabs.do.showPlanned();
-    await expect(on(page).trips.locators.loadError).toBeVisible();
+    await expect(on(page).collections.locators.loadError).toBeVisible();
   });
 });
 

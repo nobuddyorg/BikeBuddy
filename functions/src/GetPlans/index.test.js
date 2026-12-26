@@ -26,11 +26,17 @@ describe('GET /api/plans', () => {
     expect(await run()).toStrictEqual({
       status: 200,
       jsonBody: [
-        { id: 'p2', name: 'Spessart', updatedAt: '2026-02-01T00:00:00.000Z' },
+        {
+          id: 'p2',
+          name: 'Spessart',
+          updatedAt: '2026-02-01T00:00:00.000Z',
+          places: ['Frankfurt'],
+        },
         {
           id: 'p1',
           name: 'Odenwald',
           updatedAt: '2026-01-01T00:00:00.000Z',
+          places: ['Frankfurt'],
           distanceKm: 84.2,
           durationSeconds: 5400,
         },

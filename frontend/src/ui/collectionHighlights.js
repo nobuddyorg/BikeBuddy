@@ -7,7 +7,7 @@ import { openCollectionPhotos, photoActions } from './collectionPhotos.js';
 
 const t = i18n.t;
 
-// Two rows; with fewer stars, suggestions fill them up.
+// With fewer stars, suggestions fill the row up.
 const TILES = 6;
 
 /** @param {{ tours: object[] }} view @param {{ tourId: string, imageId: string }} photo */

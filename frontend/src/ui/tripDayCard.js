@@ -7,7 +7,7 @@ import * as dom from './tripDom.js';
 import { showItems } from './keyedList.js';
 import { createLineDisc } from './lineDisc.js';
 import { dayRides } from './dayRides.js';
-import { NO_COLOUR, riddenText } from './plannedVsRidden.js';
+import { isRidden, NO_COLOUR, riddenText } from './plannedVsRidden.js';
 import { bindDayDrag } from './tripDrag.js';
 import { dayDetails } from './tripDayDetails.js';
 import { createWeather, weatherOfDay } from './tripDayWeather.js';
@@ -170,7 +170,11 @@ export function dayCard(reading, { known, selection }) {
   const head = {
     dayId,
     isSelected,
-    disc: { number, colour: known.colours.get(dayId)?.colour ?? NO_COLOUR },
+    disc: {
+      number,
+      colour: known.colours.get(dayId)?.colour ?? NO_COLOUR,
+      isPlanned: kind !== 'rest' && !isRidden(day),
+    },
     text: {
       name: nameOf(reading, known),
       meta: metaOf(day, known),

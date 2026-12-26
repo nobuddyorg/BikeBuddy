@@ -121,8 +121,8 @@ const pairOf = ({ lat, lon }: Position): Point => [Number(lat.toFixed(5)), Numbe
 const hashOf = (parts: unknown[]) =>
   createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
-/** The days with a route, with the places it leads over. */
-function routedDays({ start, days, stays }: TripBody) {
+/** The days to ride, with the places the route leads over, none where the rider rests. */
+function daysToRide({ start, days, stays }: TripBody) {
   const stayOf = (stayId?: string) => stays.find(({ id }) => id === stayId);
   const arrival = ({ end }: TripDay): Position | undefined => {
     if (end.kind === 'start') return start;
@@ -132,7 +132,7 @@ function routedDays({ start, days, stays }: TripBody) {
       : { lat: end.lat, lon: end.lon };
   };
   const active = days.filter(({ skipped }) => !skipped);
-  return active.flatMap((day, index) => {
+  return active.flatMap((day, index): { day: TripDay; places: Position[] | undefined }[] => {
     const before = active[index - 1];
     const slept = before && stayOf(before.end.stayId);
     const isBackThere = before?.end.stayId === day.end.stayId;
@@ -140,13 +140,17 @@ function routedDays({ start, days, stays }: TripBody) {
     const from = before ? (morning ?? arrival(before)) : start;
     const to = arrival(day);
     if (day.lineId) return [{ day, places: [] }];
-    if (!from || !to) return [];
+    if (!from || !to) return [{ day, places: undefined }];
     const isRound = from.lat === to.lat && from.lon === to.lon;
     return isRound && day.stops.length === 0 ? [] : [{ day, places: [from, ...day.stops, to] }];
   });
 }
 
-type RoutedDay = ReturnType<typeof routedDays>[number];
+type RoutedDay = { day: TripDay; places: Position[] };
+
+/** Those of them whose ends are known. */
+const routedDays = (trip: TripBody) =>
+  daysToRide(trip).flatMap(({ day, places }): RoutedDay[] => (places ? [{ day, places }] : []));
 
 function fingerprintOf(
   { day, places }: RoutedDay,
@@ -250,8 +254,10 @@ const exact = ({ points }: SentLine) =>
     { isLine: true },
   );
 
-const summaryOf = (route: MockDayRoute) =>
-  Object.fromEntries(Object.entries(route).filter(([field]) => field !== 'points'));
+const summaryOf = ({ points, ...summary }: MockDayRoute) => {
+  void points;
+  return summary;
+};
 
 /** The routes that are stored: those of the trips it starts with are calculated already. */
 export function createRouteStore(trips: StoredTrip[]) {
@@ -301,15 +307,41 @@ export function createRouteStore(trips: StoredTrip[]) {
 
 const ridesOf = (days: TripDay[]) => days.flatMap(({ tourIds = [] }) => tourIds);
 
-export const tripSummary = ({ id, kind, name, startDate, days, updatedAt }: StoredTrip) => ({
-  id,
-  kind,
-  name,
-  ...(startDate && { startDate }),
-  dayCount: days.length,
-  tourCount: ridesOf(days).length,
-  tourIds: ridesOf(days),
-  updatedAt,
+const placesOf = ({ start, days, stays }: TripBody) => {
+  const names = [
+    start.name,
+    ...days.flatMap(({ title, stops, end }) => [title, ...stops.map(({ name }) => name), end.name]),
+    ...stays.flatMap(({ name, address }) => [name, address]),
+  ];
+  return [...new Set(names.filter(Boolean))];
+};
+
+function lengthOf(trip: TripBody, routes: { routeId: string; distanceKm: number }[]) {
+  const kilometres = dayRoutesOf(trip).map(
+    ({ routeId }) => routes.find((route) => route.routeId === routeId)?.distanceKm,
+  );
+  const known = kilometres.filter((km) => km !== undefined);
+  if (known.length === 0 || known.length < kilometres.length) return {};
+  const sum = known.reduce((total, km) => total + km, 0);
+  return { distanceKm: Math.round(sum * 10) / 10 };
+}
+
+/** A row of the list. @param routes the summaries of its routes that are there */
+export const tripSummary = (
+  trip: StoredTrip,
+  routes: { routeId: string; distanceKm: number }[],
+) => ({
+  id: trip.id,
+  kind: trip.kind,
+  name: trip.name,
+  ...(trip.startDate && { startDate: trip.startDate }),
+  dayCount: trip.days.length,
+  ridesByDay: daysToRide(trip).map(({ day }) => day.tourIds ?? []),
+  ...lengthOf(trip, routes),
+  places: placesOf(trip),
+  tourCount: ridesOf(trip.days).length,
+  tourIds: ridesOf(trip.days),
+  updatedAt: trip.updatedAt,
 });
 
 /** A day without the rides that are gone from the account. */

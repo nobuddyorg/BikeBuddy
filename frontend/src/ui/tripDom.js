@@ -2,12 +2,6 @@
 // what makes a trip and takes it out, collectionDom.js for what loads with the page.
 const byId = (id) => document.getElementById(id);
 
-export const tripGroup = byId('trip-group');
-export const showAllTripsButton = byId('btn-show-all-trips');
-export const tripsLoadError = byId('trips-load-error');
-export const retryTripsButton = byId('btn-retry-trips');
-export const pastTripGroup = byId('past-trip-group');
-export const showAllPastTripsButton = byId('btn-show-all-past-trips');
 export const tripPanel = byId('trip-panel');
 export const tripTitle = byId('trip-title');
 export const undoTripButton = byId('btn-undo-trip');
@@ -29,6 +23,7 @@ export const tripEarlierButton = byId('btn-trip-earlier');
 export const tripDateButton = byId('btn-trip-date');
 export const tripLaterButton = byId('btn-trip-later');
 export const tripFigures = byId('trip-figures');
+export const tripProgress = byId('trip-progress');
 export const tripDescription = byId('trip-description');
 export const tripStatus = byId('trip-status');
 export const tripOffline = byId('trip-offline');

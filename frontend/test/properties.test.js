@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { computeTourStats } from '../src/lib/stats.js';
 import { formatDuration, formatDistance } from '../src/lib/format.js';
 import { parseAppUrl, buildAppUrl } from '../src/lib/url.js';
-import { visibleTours, paginate } from '../src/lib/tours.js';
+import { inOrder, paginate } from '../src/lib/tours.js';
 
 const tour = fc.record({
   id: fc.uuid(),
@@ -84,8 +84,9 @@ describe('URL state (properties)', () => {
     fc.record({ tourId: id }),
     fc.record({ collectionId: fc.string({ minLength: 1 }), dayId: id }),
     fc.record({ collectionId: fc.string({ minLength: 1 }), today: fc.constant(true) }),
+    fc.record({ place: fc.constantFrom('tours', 'collections', 'map') }),
   );
-  const nothingOpened = { tourId: '', collectionId: '', dayId: '', today: false };
+  const nothingOpened = { tourId: '', collectionId: '', dayId: '', today: false, place: 'tours' };
   const filters = fc.record({
     sort: fc.constantFrom('', 'date-asc', 'name-asc', 'name-desc', 'length-desc', 'length-asc'),
     search: fc.option(fc.string({ minLength: 1 }), { nil: '' }),
@@ -118,10 +119,10 @@ describe('tour list (properties)', () => {
     'length-asc',
   );
 
-  it('sorting without a query is a permutation of the input', () => {
+  it('sorting is a permutation of the input', () => {
     fc.assert(
       fc.property(tours, sortKey, (list, sort) => {
-        const out = visibleTours({ tours: list, sort, search: '', locale: 'en-GB' });
+        const out = inOrder(list, { sort, locale: 'en-GB' });
         expect(out).toHaveLength(list.length);
         expect(new Set(out)).toEqual(new Set(list));
       }),

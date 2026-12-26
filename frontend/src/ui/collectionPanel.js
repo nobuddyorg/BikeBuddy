@@ -1,24 +1,38 @@
-// An open collection: its panel in the place of the list, its rides in their colours on the map.
-import { undoRemoval } from '../lib/collectionUndo.js';
-import { formatDistance } from '../lib/format.js';
+// An open collection: its panel in the place of the list, what it holds in its colours on the map.
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { TOUR_CLOSED, TOURS_CHANGED, TOURS_LOADED, whenAnnounced } from './events.js';
-import { hideElement, setVisible } from './dom.js';
+import {
+  PLAN_CLOSED,
+  PLANS_CHANGED,
+  TOUR_CLOSED,
+  TOURS_CHANGED,
+  TOURS_LOADED,
+  whenAnnounced,
+} from './events.js';
+import { hideElement, setVisible, showElement } from './dom.js';
 import * as dom from './collectionDom.js';
 import { selectLine } from './lineSelection.js';
 import { collapseMap } from './mapExpand.js';
-import { closeAllModals } from './modal.js';
+import { closeAllModals, currentOpenModal } from './modal.js';
 import { createPanelFrame } from './panelFrame.js';
+import { openCardId } from './routes.js';
+import { lazily } from './screens.js';
 import { selectTour } from './tourPanel.js';
-import { scheduleUndoable } from './undoableAction.js';
 import { writeAboutRide } from './collectionForms.js';
 import { clearHead, renderHead, renderName } from './collectionHead.js';
 import { renderHighlights } from './collectionHighlights.js';
-import { clearRides, drawRides, forgetFit, showRides } from './collectionMap.js';
+import { removeItems } from './collectionItemRemoval.js';
+import { clearItems, drawItems, forgetFit, showItems } from './collectionMap.js';
 import { renderCollectionMenu, setupCollectionMenu } from './collectionMenu.js';
-import { focusRide, focusRideAt, indexOfRide, markRide, renderRides } from './collectionRides.js';
-import { focusCollectionRow } from './collectionRows.js';
+import {
+  describeItem,
+  focusRide,
+  focusRideAt,
+  indexOfItem,
+  markItem,
+  renderRows,
+} from './collectionRides.js';
+import { focusCard } from './collectionsPage.js';
 import {
   changeCollection,
   dropCollection,
@@ -29,6 +43,7 @@ import {
 } from './collectionSaving.js';
 import { createSaveStatus } from './saveStatus.js';
 import { summaryOf } from './collectionSummaries.js';
+import { isPicturable, shareItems } from './collectionShare.js';
 import * as menu from './collectionTourMenu.js';
 import { toast } from './toast.js';
 
@@ -36,168 +51,195 @@ const t = i18n.t;
 
 const NOT_FOUND = 404;
 
+const loadItemChoice = lazily(() => import('./collectionChoice.js'));
+const loadRideChoice = lazily(() => import('./chooseRide.js'));
+const loadHighlightPicker = lazily(() => import('./highlightPicker.js'));
+
 const saveStatus = createSaveStatus(dom.collectionSaveStatus);
 
-let selectedRideId = '';
-// The ride whose own panel was opened last: closing that one leads back to its row.
-let openedRideId = '';
+let openPlan;
+let selectedId = '';
+// What was opened from its row last: closing that leads back to it.
+let openedId = '';
+// What was asked for since it was added or changed here: the answer has its line and its photos.
+let askedFor = '';
 
 const view = () => viewOf(heldCollection(shownId()));
 const isLoaded = () => shownId() !== '' && heldCollection(shownId()) !== undefined;
-const rideOf = (tourId) => view().rides.find(({ tour }) => tour.id === tourId);
+const itemOf = (itemId) => view().items.find(({ id }) => id === itemId);
 const change = (operation) => changeCollection(shownId(), operation);
 
 function say(text) {
   dom.collectionStatus.textContent = text;
 }
 
-/** Marks a ride in the list and on the map; '' lets go. */
-function selectRide(tourId) {
-  selectedRideId = tourId;
-  markRide(tourId);
-  selectLine(tourId);
-  if (!tourId) {
-    say('');
+/** Marks a row in the list and its line on the map; '' lets go. */
+function selectItem(itemId) {
+  selectedId = itemId;
+  markItem(itemId);
+  selectLine(itemId);
+  say(itemId ? describeItem(itemOf(itemId)) : '');
+}
+
+async function openItem(itemId) {
+  // The enlarged map hides the panel it opens in.
+  collapseMap();
+  selectItem(itemId);
+  openedId = itemId;
+  if (itemOf(itemId).tour) {
+    selectTour(itemId);
     return;
   }
-  const { number, tour } = rideOf(tourId);
-  const distance = formatDistance(tour.distance, i18n.intlLocale());
-  say(t('collection.tourSelected', { number, name: tour.name, distance }));
+  await openPlan(itemId);
+  // Beside the rail its card, which has taken the map by now.
+  if (state.planning) clearItems();
 }
 
-function openRide(tourId) {
-  // The enlarged map hides the panel the tour opens in.
-  collapseMap();
-  selectRide(tourId);
-  selectTour(tourId);
-}
-
-function moveRide({ from, to }) {
-  const { collection, rides } = view();
-  const tourIds = rides.map(({ tour }) => tour.id);
-  if (from === to || !tourIds[to]) return;
-  const { id: tourId, name } = rides[from].tour;
-  if (collection.order === 'date') change({ kind: 'sortByHand', tourIds });
-  change({ kind: 'moveRide', tourId, beforeId: tourIds.toSpliced(from, 1)[to] ?? '' });
-  markRide(selectedRideId);
-  if (menu.isTourMenuOpen(tourId)) menu.renderTourMenu({ index: to, count: tourIds.length });
-  else focusRide(tourId);
+function moveItem({ from, to }) {
+  const { collection, items } = view();
+  const itemIds = items.map(({ id }) => id);
+  if (from === to || !itemIds[to]) return;
+  const { id: itemId, name } = items[from];
+  if (collection.order === 'date') change({ kind: 'sortByHand', itemIds });
+  change({ kind: 'moveItem', itemId, beforeId: itemIds.toSpliced(from, 1)[to] ?? '' });
+  markItem(selectedId);
+  if (menu.isItemMenuOpen(itemId)) menu.renderPlace({ index: to, count: itemIds.length });
+  else focusRide(itemId);
   say(t('collection.moved', { name, number: to + 1 }));
 }
 
-const moveRideBy = (step) => (tourId) => {
-  const from = indexOfRide(tourId);
-  moveRide({ from, to: from + step });
+const moveItemBy = (step) => (itemId) => {
+  const from = indexOfItem(itemId);
+  moveItem({ from, to: from + step });
 };
 
-function removeRide(tourId) {
+function removeItem(itemId) {
   const collectionId = shownId();
-  const { collection: before } = view();
-  const index = indexOfRide(tourId);
-  if (tourId === selectedRideId) selectRide('');
-  change({ kind: 'removeRides', tourIds: [tourId] });
+  const index = indexOfItem(itemId);
+  if (itemId === selectedId) selectItem('');
+  removeItems({
+    collectionId,
+    itemIds: [itemId],
+    onUndone: () => shownId() === collectionId && focusRide(itemId),
+  });
   focusRideAt(index);
-  scheduleUndoable({
-    message: t('collection.removed', { name: before.name }),
-    commit: () => {},
-    revert: () => {
-      undoRemoval(before, [tourId]).forEach((operation) =>
-        changeCollection(collectionId, operation),
-      );
-      if (shownId() === collectionId) focusRide(tourId);
-    },
+}
+
+function openMenu({ itemId, anchor, opener }) {
+  const item = itemOf(itemId);
+  menu.openItemMenu({
+    item,
+    place: { index: indexOfItem(itemId), count: view().items.length },
+    canShare: isPicturable(item),
+    anchor,
+    opener,
   });
 }
 
-async function shareRides(rides, title) {
-  const { chosen, suggested } = view().highlights;
-  const tourIds = rides.map(({ tour }) => tour.id);
-  const { openShareDialog } = await import('./shareDialog.js');
-  await openShareDialog({
-    title,
-    rides,
-    photos: [...chosen, ...suggested].filter(({ tourId }) => tourIds.includes(tourId)),
-  });
-}
-
-const placeOf = (tourId) => ({ index: indexOfRide(tourId), count: view().rides.length });
-
-function openMenu({ tourId, anchor, opener }) {
-  menu.openTourMenu({ tour: rideOf(tourId).tour, place: placeOf(tourId), anchor, opener });
-}
-
-const buttonOf = (tourId, testId) =>
-  dom.collectionTourList.querySelector(`[data-testid="${testId}"][data-tour-id="${tourId}"]`);
+const buttonOf = (itemId, testId) =>
+  dom.collectionTourList.querySelector(`[data-testid="${testId}"][data-item-id="${itemId}"]`);
 
 function toggleMenuAt(button) {
-  const { tourId, testid } = button.dataset;
-  if (menu.isTourMenuOpen(tourId)) {
-    menu.closeTourMenu();
+  const { itemId, testid } = button.dataset;
+  if (menu.isItemMenuOpen(itemId)) {
+    menu.closeItemMenu();
     return;
   }
-  const opener = () => buttonOf(tourId, testid);
-  openMenu({ tourId, anchor: button.getBoundingClientRect(), opener });
+  const opener = () => buttonOf(itemId, testid);
+  openMenu({ itemId, anchor: button.getBoundingClientRect(), opener });
 }
 
 function pressRow({ target }) {
   const button = target.closest('button');
   if (!button) return;
-  const { tourId, testid } = button.dataset;
-  // Beside an open tour the list leads from one to the next.
-  if (state.selectedTourId && testid === 'collection-tour') {
-    if (tourId !== state.selectedTourId) openRide(tourId);
-  } else if (testid === 'collection-tour' && tourId !== selectedRideId) {
-    selectRide(tourId);
+  const { itemId, testid } = button.dataset;
+  // Beside an open card the list leads from one to the next.
+  if (openCardId() && testid === 'collection-tour') {
+    if (itemId !== openCardId()) openItem(itemId);
+  } else if (testid === 'collection-tour' && itemId !== selectedId) {
+    selectItem(itemId);
   } else {
     toggleMenuAt(button);
   }
 }
 
 const onMap = {
-  onSelect: selectRide,
-  onMenu: ({ id: tourId, x, y }) =>
+  onSelect: selectItem,
+  onMenu: ({ id: itemId, x, y }) =>
     openMenu({
-      tourId,
+      itemId,
       anchor: { top: y, right: x, bottom: y },
-      opener: () => buttonOf(tourId, 'collection-tour'),
+      opener: () => buttonOf(itemId, 'collection-tour'),
     }),
 };
 
-// Drawn anew after a tour that was opened, the map no longer knows which ride is selected.
-const shownOnMap = () => ({ rides: view().rides, selected: selectedRideId, ...onMap });
+// Drawn anew after a tour that was opened, the map no longer knows which row is selected.
+const shownOnMap = () => ({ items: view().items, selected: selectedId, ...onMap });
+
+/** A plan that was changed since has another line. */
+const isAnswered =
+  ({ tours, plans }) =>
+  ({ id, plan }) =>
+    tours.some((tour) => tour.id === id) ||
+    plans.some((one) => one.id === id && one.updatedAt >= plan.updatedAt);
+
+/** What was added or changed here comes with its line and its photos once it is saved. */
+async function askForAdded() {
+  const collectionId = shownId();
+  const held = heldCollection(collectionId);
+  const { queue, readAgain } = held;
+  const added = view()
+    .items.filter((item) => !isAnswered(held)(item))
+    .map(({ id, plan }) => id + (plan?.updatedAt ?? ''))
+    .join();
+  if (added === askedFor || queue.status().state !== 'saved') return;
+  askedFor = added;
+  if (!added) return;
+  await readAgain();
+  if (shownId() !== collectionId || !isLoaded()) return;
+  render();
+  showItems(shownOnMap());
+}
 
 function render() {
   if (!isLoaded()) return;
   const shown = view();
-  const { collection, rides } = shown;
-  if (selectedRideId && !rides.some(({ tour }) => tour.id === selectedRideId)) selectedRideId = '';
+  const { collection, items } = shown;
+  if (selectedId && !items.some(({ id }) => id === selectedId)) selectedId = '';
   renderHead(shown);
   renderCollectionMenu(collection);
-  setVisible(dom.collectionEmpty, rides.length === 0);
-  setVisible(dom.collectionContent, rides.length > 0);
+  setVisible(dom.collectionEmpty, items.length === 0);
+  setVisible(dom.collectionContent, items.length > 0);
+  showElement(dom.collectionActions);
+  setVisible(dom.shareCollectionButton, items.some(isPicturable));
   renderHighlights({ collectionId: shownId(), view: shown });
-  renderRides({ rides, texts: collection.texts, onMove: moveRide });
-  menu.closeTourMenuWithout(shown.tours.map(({ id }) => id));
-  drawRides(shownOnMap());
-  if (selectedRideId) markSelected();
+  renderRows({ items, texts: collection.texts, onMove: moveItem });
+  menu.closeItemMenuWithout(items.map(({ id }) => id));
+  drawItems(shownOnMap());
+  if (selectedId) markSelected();
   const { queue, mergeKey } = heldCollection(shownId());
   saveStatus.render({ ...queue.status(), mergeKey });
+  askForAdded();
 }
 
 // Rows drawn anew have lost the mark; the list stays where the rider scrolled it.
 function markSelected() {
-  if (dom.collectionTourList.querySelector('.selected')?.dataset.tourId === selectedRideId) return;
-  markRide(selectedRideId);
+  if (dom.collectionTourList.querySelector('.selected')?.dataset.itemId === selectedId) return;
+  markItem(selectedId);
 }
+
+const ofLoaded = [
+  dom.collectionContent,
+  dom.collectionEmpty,
+  dom.collectionHighlights,
+  dom.collectionActions,
+];
 
 function showLoading({ loading, failed }) {
   setVisible(dom.collectionLoading, loading);
   setVisible(dom.collectionLoadError, failed);
   setVisible(dom.collectionMenu, !loading && !failed);
-  if (loading || failed) {
-    hideElement(dom.collectionContent);
-    hideElement(dom.collectionEmpty);
-  }
+  if (loading || failed) ofLoaded.forEach(hideElement);
 }
 
 async function load() {
@@ -210,7 +252,7 @@ async function load() {
   if (answer || known) {
     showLoading({ loading: false, failed: false });
     render();
-    await showRides(shownOnMap());
+    await showItems(shownOnMap());
   } else if (status === NOT_FOUND) {
     toast(t('errors.collectionNotFound'), { type: 'error' });
     dropCollection(collectionId);
@@ -220,13 +262,14 @@ async function load() {
 }
 
 function resetPanel() {
-  menu.closeTourMenu();
+  menu.closeItemMenu();
   saveStatus.clear();
   clearHead();
   say('');
   forgetFit();
-  selectedRideId = '';
-  openedRideId = '';
+  selectedId = '';
+  openedId = '';
+  askedFor = '';
 }
 
 const frame = createPanelFrame({
@@ -235,23 +278,41 @@ const frame = createPanelFrame({
   onLeave(collectionId) {
     resetPanel();
     heldCollection(collectionId)?.queue.flush();
-    clearRides();
+    clearItems();
   },
-  focusRow: focusCollectionRow,
+  focusRow: focusCard,
 });
 const { shownId } = frame;
 
-/** Opens it over the list, with one Back step. @param {string} collectionId */
-export async function openCollectionPanel(collectionId) {
+/**
+ * Opens it over the list, with one Back step.
+ *
+ * @param {string} collectionId
+ * @param {{ openPlan: (planId: string) => Promise<void> }} planner
+ */
+export async function openCollectionPanel(collectionId, planner) {
+  ({ openPlan } = planner);
   resetPanel();
   // From a link, before or without the list.
-  renderName(summaryOf(collectionId)?.name ?? t('collection.heading'));
+  renderName(summaryOf(collectionId)?.name ?? t('nav.collections'));
   frame.show(collectionId);
   await load();
 }
 
+async function addItems() {
+  const { openItemChoice } = await loadItemChoice();
+  openItemChoice({
+    collectionId: shownId(),
+    onAdded() {
+      if (!isLoaded()) return;
+      forgetFit();
+      showItems(shownOnMap());
+    },
+  });
+}
+
 async function chooseHighlights() {
-  const { openHighlightPicker } = await import('./highlightPicker.js');
+  const { openHighlightPicker } = await loadHighlightPicker();
   openHighlightPicker({ collectionId: shownId() });
 }
 
@@ -265,43 +326,58 @@ whenCollectionChanges((collectionId) => {
   closeAllModals();
   frame.close();
 });
-whenAnnounced(TOURS_CHANGED, () => {
+
+function renderBesideCard() {
   if (!shownId()) return;
-  if (state.selectedTourId) {
-    openedRideId = state.selectedTourId;
-    clearRides();
+  if (openCardId()) {
+    openedId = openCardId();
+    clearItems();
   }
   render();
-});
+}
+whenAnnounced(TOURS_CHANGED, renderBesideCard);
+whenAnnounced(PLANS_CHANGED, renderBesideCard);
 whenAnnounced(TOURS_LOADED, () => {
-  if (isLoaded()) showRides(shownOnMap());
-});
-whenAnnounced(TOUR_CLOSED, () => {
-  if (!isLoaded() || state.openCollectionId !== shownId()) return;
-  // The camera went to the tour by itself, so that is no place the rider chose.
-  forgetFit();
-  render();
-  showRides(shownOnMap());
-  if (dom.collectionPanel.contains(document.activeElement)) return;
-  if (!focusRide(openedRideId)) dom.collectionTitle.focus();
+  if (isLoaded()) showItems(shownOnMap());
 });
 
-menu.setupTourMenu({
-  onOpen: openRide,
-  onWrite: (tourId) =>
-    writeAboutRide({ collection: view().collection, ride: rideOf(tourId), change }),
-  onShare: (tourId) => {
-    const ride = rideOf(tourId);
-    shareRides([ride], ride.tour.name);
+/** A card or the planner lay over it and has closed. */
+function takeBack() {
+  if (!isLoaded() || state.openCollectionId !== shownId() || openCardId()) return;
+  // The camera went elsewhere by itself, so that is no place the rider chose.
+  forgetFit();
+  clearItems();
+  render();
+  showItems(shownOnMap());
+  if (dom.collectionPanel.contains(document.activeElement) || currentOpenModal()) return;
+  if (!focusRide(openedId)) dom.collectionTitle.focus();
+}
+whenAnnounced(TOUR_CLOSED, takeBack);
+whenAnnounced(PLAN_CLOSED, takeBack);
+
+menu.setupItemMenu({
+  onOpen: openItem,
+  async onRidden(planId) {
+    const collectionId = shownId();
+    const { chooseRide } = await loadRideChoice();
+    chooseRide({ collectionId, planId });
   },
-  onEarlier: moveRideBy(-1),
-  onLater: moveRideBy(1),
-  onRemove: removeRide,
+  onWrite: (itemId) =>
+    writeAboutRide({ collection: view().collection, ride: itemOf(itemId), change }),
+  onShare: (itemId) => {
+    const item = itemOf(itemId);
+    shareItems({ items: [item], title: item.name, highlights: view().highlights });
+  },
+  onEarlier: moveItemBy(-1),
+  onLater: moveItemBy(1),
+  onRemove: removeItem,
 });
 setupCollectionMenu({ view, change, close: frame.close });
 dom.collectionTourList.addEventListener('click', pressRow);
 dom.closeCollectionButton.addEventListener('click', frame.close);
+dom.addItemsButton.addEventListener('click', addItems);
 dom.chooseHighlightsButton.addEventListener('click', chooseHighlights);
-dom.shareCollectionButton.addEventListener('click', () =>
-  shareRides(view().rides, view().collection.name),
-);
+dom.shareCollectionButton.addEventListener('click', () => {
+  const { items, collection, highlights } = view();
+  shareItems({ items: items.filter(isPicturable), title: collection.name, highlights });
+});

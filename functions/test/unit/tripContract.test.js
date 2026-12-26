@@ -4,6 +4,7 @@
 
 const path = require('node:path');
 const { collectionSaveSchema, newCollectionSchema } = require('../../src/lib/collection');
+const { toCollectionSummary } = require('../../src/lib/collectionResponse');
 const { MAX_ROUTE_POINTS } = require('../../src/lib/plannedRouteResponse');
 const { dayRoutesOf } = require('../../src/lib/routeFingerprint');
 const { readDays } = require('../../src/lib/trip');
@@ -36,6 +37,21 @@ const { a, b } = STOP_IDS;
 test('the trips themselves pass', () => {
   expect(problemsOf(TRIP_BODY)).toEqual([]);
   expect(problemsOf(fullTripBody())).toEqual([]);
+});
+
+test('the list names a trip as the app does while it is changed', async () => {
+  const { summaryOfTrip } = await rules('offlineTrip');
+  const [first, ...others] = TRIP_BODY.days;
+  const trip = tripDocument({ days: [{ ...first, title: 'Out', tourIds: [id(1)] }, ...others] });
+  const dayRoutes = dayRoutesOf(trip);
+  const routes = dayRoutes.map(({ routeId }) => ({ routeId, distanceKm: 100.1 }));
+  const listed = await toCollectionSummary(trip, { distanceKm: 5 * 100.1 });
+
+  expect(summaryOfTrip({ collection: trip, dayRoutes, routes })).toStrictEqual(listed);
+  // Compared as text there.
+  expect(Object.keys(summaryOfTrip({ collection: trip, dayRoutes, routes }))).toEqual(
+    Object.keys(listed),
+  );
 });
 
 test('a new trip and a copy pass', async () => {

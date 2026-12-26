@@ -1,5 +1,5 @@
 /* Planning takes the place of the tour list and an open tour, which wait behind it. */
-.app-layout.planning :is(.sidebar, .detail-panel, .mobile-map-fab, .map-top-controls),
+.app-layout.planning :is(.sidebar, .detail-panel, .map-top-controls),
 .app-layout.planning .map-empty-overlay {
   display: none;
 }
@@ -8,53 +8,38 @@
   cursor: crosshair;
 }
 
-/* Isolated, so the close button cannot rise above the phone's sticky map. */
 .planner-panel {
   position: relative;
-  isolation: isolate;
   width: var(--sidebar-width);
   flex-shrink: 0;
-  padding: 12px 16px 20px;
+  padding: 0 16px 20px;
   overflow-y: auto;
-  background: var(--color-surface);
+  background: var(--color-ground);
   border-right: 1px solid var(--color-border);
 }
 
-/* Level with the heading's row, and above the stops' crosses. */
-.planner-panel > .detail-close {
-  top: 12px;
-  right: 16px;
-}
-
-.planner-head {
+.planner-signed-out {
   display: flex;
-  /* At a larger text size the button goes below the heading. */
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  /* Clears .detail-close. */
-  padding-right: 44px;
+  margin-top: 8px;
+  font-size: 13px;
 }
 
-/* Words beside the cross, in its style: .btn alone has another font than the heading. */
+.planner-head {
+  margin-inline: -16px;
+}
+
+@media (max-width: 768px) {
+  .planner-head {
+    margin-inline: 0;
+  }
+}
+
 .planner-head .btn {
-  padding-inline: 8px;
-  font-family: inherit;
-}
-
-.planner-head .detail-title {
-  flex: 1;
-  margin: 0;
-  padding: 0;
-}
-
-/* The name of a saved plan, in full in its field and its tooltip. */
-.planner-head .detail-title:not([title='']) {
-  flex-basis: 7em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: none;
+  max-width: 45%;
 }
 
 /* The focus goes there to keep the keyboard closed; a finger needs no frame around a heading. */
@@ -204,6 +189,10 @@
 
 .planner-actions :is(.btn-full, .btn-danger-quiet) {
   flex-basis: 100%;
+}
+
+.planner-actions .btn-danger-quiet {
+  border-color: transparent;
 }
 
 /* What follows the ride stands apart from saving. */

@@ -3,7 +3,8 @@
 
 const { z } = require('zod');
 const { nameSchema, stopSchema, routeWishSchema, MAX_ROUTE_STOPS } = require('./validation');
-const { MAX_ROUTE_POINTS } = require('./plannedRouteResponse');
+const { MAX_OUTLINE_POINTS, MAX_ROUTE_POINTS } = require('./plannedRouteResponse');
+const { simplifyToTarget } = require('./simplify');
 const { PLAN_SCHEMA_VERSION } = require('./schemaVersion');
 
 const MAX_PLANS_PER_USER = 100;
@@ -79,12 +80,20 @@ const toPlanResponse = (document) => ({
   updatedAt: document.updatedAt,
 });
 
-// What the list and a save answer: neither payload grows with the route.
-const toPlanSummaryResponse = ({ id, name, updatedAt, route }) => ({
+// What the list and a save answer: neither payload grows with the route. Of the stops only what
+// the rider can search for.
+const toPlanSummaryResponse = ({ id, name, updatedAt, stops, route }) => ({
   id,
   name,
   updatedAt,
+  places: stops.flatMap((stop) => stop.name ?? []),
   ...(route && { distanceKm: route.distanceKm, durationSeconds: route.durationSeconds }),
+});
+
+/** A plan of a collection: a row of the list with enough points to draw its line. @param {any} plan */
+const toPlanOutlineResponse = ({ points = [], ...plan }) => ({
+  ...toPlanSummaryResponse(plan),
+  outline: simplifyToTarget(points, { targetCount: MAX_OUTLINE_POINTS }),
 });
 
 module.exports = {
@@ -96,4 +105,5 @@ module.exports = {
   changedPlanDocument,
   toPlanResponse,
   toPlanSummaryResponse,
+  toPlanOutlineResponse,
 };

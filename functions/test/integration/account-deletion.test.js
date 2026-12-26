@@ -17,7 +17,7 @@ async function seedAccount(user, jpeg) {
   const tourId = await user.api.createTour({ name: `Account deletion ${randomUUID()}` });
   await user.api.addPhoto({ tourId, jpeg });
   const plan = await user.api.createPlan();
-  const collection = await user.api.createCollection({ tourIds: [tourId] });
+  const collection = await user.api.createCollection({ tourIds: [tourId], planIds: [plan.id] });
   const trip = await user.api.createTrip();
   await user.api.createRoute(trip.id, { dayId: SAMPLE_TRIP.days[0].id });
   return { tourId, planId: plan.id, collectionId: collection.id, tripId: trip.id };

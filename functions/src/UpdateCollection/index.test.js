@@ -92,6 +92,27 @@ describe('PUT /api/collections/{collectionId}', () => {
     expect(written()).toEqual([]);
   });
 
+  it('refuses more tours of an app from before planned routes than these leave room for', async () => {
+    const uuids = (first) =>
+      Array.from({ length: 101 }, (_, index) =>
+        first.replace(/.{3}$/, String(index).padStart(3, '0')),
+      );
+    const planIds = uuids('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+    const { run, written } = setUp({ collection: collectionDocument({ planIds }) });
+    const saving = (tourIds) => {
+      const fromBefore = { ...CHANGED, tourIds, planIds: undefined, itemOrder: undefined };
+      return run({ readBody: async () => ({ ...SAVE, collection: fromBefore }) });
+    };
+    const tourIds = uuids('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+
+    expect(await saving(tourIds.slice(1))).toStrictEqual({
+      status: 400,
+      jsonBody: { error: 'errors.collectionInvalid' },
+    });
+    expect(written()).toEqual([]);
+    expect((await saving(tourIds.slice(2))).status).toBe(200);
+  });
+
   it('answers a save sent again with the current state, and writes nothing', async () => {
     const { run, written } = setUp();
     await run();

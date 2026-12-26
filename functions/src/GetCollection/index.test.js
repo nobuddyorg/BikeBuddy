@@ -6,6 +6,7 @@ const { createRateLimiter } = require('../lib/rateLimit');
 const {
   fakeCollectionsContainer,
   fakeCollectionRoutesContainer,
+  fakePlansContainer,
   fakeToursContainer,
 } = require('../../test/fakes/cosmosContainer');
 const { fakeImagesContainer } = require('../../test/fakes/blobContainer');
@@ -20,16 +21,23 @@ const {
   OTHER_TOUR_ID,
   IMAGE_ID,
   COLLECTION_ID,
+  PLAN_ID,
   collectionDocument,
 } = require('../../test/fixtures/collections');
+const { planDocument } = require('../../test/fixtures/plans');
 const { DAY_ROUTE, TRIP_BODY, TRIP_ID, tripDocument } = require('../../test/fixtures/trips');
 const { newDayRouteDocument } = require('../lib/dayRoute');
 const { dayRoutesOf } = require('../lib/routeFingerprint');
 
 const FOREIGN_TOUR_ID = '88888888-8888-4888-8888-888888888888';
+const FOREIGN_PLAN_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const DELETED_PLAN_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const OTHER_PLAN_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const DELETED_TOUR_ID = '99999999-9999-4999-8999-999999999999';
 const COLLECTION = collectionDocument({
   tourIds: [OTHER_TOUR_ID, FOREIGN_TOUR_ID, TOUR_ID, DELETED_TOUR_ID],
+  planIds: [OTHER_PLAN_ID, FOREIGN_PLAN_ID, PLAN_ID, DELETED_PLAN_ID],
+  itemOrder: [FOREIGN_PLAN_ID, PLAN_ID, TOUR_ID],
 });
 const FOREIGN_COLLECTION = collectionDocument({ id: FOREIGN_TOUR_ID, userId: 'u2' });
 const TOURS = [
@@ -46,6 +54,12 @@ const TOURS = [
   { id: FOREIGN_TOUR_ID, userId: 'u2', name: 'Not yours', images: [] },
   { id: 'unrelated', userId: 'u1', name: 'In no collection', images: [] },
 ];
+const PLANS = [
+  planDocument({ id: PLAN_ID }),
+  planDocument({ id: OTHER_PLAN_ID, name: 'Spessart' }),
+  planDocument({ id: FOREIGN_PLAN_ID, userId: 'u2', name: 'Not yours' }),
+  planDocument({ id: 'unrelated', name: 'In no collection' }),
+];
 const DAY_ROUTES = dayRoutesOf(TRIP_BODY);
 const STORED_ROUTE = newDayRouteDocument({
   userId: 'u1',
@@ -55,10 +69,16 @@ const STORED_ROUTE = newDayRouteDocument({
   createdAt: new Date(0),
 });
 
-function setUp({ authenticate = signedInAs('u1'), capacity = 10, trip = tripDocument() } = {}) {
-  const collections = fakeCollectionsContainer([COLLECTION, trip, FOREIGN_COLLECTION]);
+function setUp({
+  authenticate = signedInAs('u1'),
+  capacity = 10,
+  trip = tripDocument(),
+  collection = COLLECTION,
+} = {}) {
+  const collections = fakeCollectionsContainer([collection, trip, FOREIGN_COLLECTION]);
   const routes = fakeCollectionRoutesContainer([STORED_ROUTE]);
   const tours = fakeToursContainer(TOURS);
+  const plans = fakePlansContainer(PLANS);
   const images = fakeImagesContainer();
   const rateLimiter = createRateLimiter({ capacity, refillIntervalMs: 10_000 });
   const run = (collectionId = COLLECTION_ID) =>
@@ -69,12 +89,13 @@ function setUp({ authenticate = signedInAs('u1'), capacity = 10, trip = tripDocu
         collectionsContainer: () => collections,
         collectionRoutesContainer: () => routes,
         toursContainer: () => tours,
+        plansContainer: () => plans,
         imagesContainer: async () => images,
         rateLimiter,
         now: fixedClock,
       },
     );
-  return { collections, routes, tours, images, run };
+  return { collections, routes, tours, plans, images, run };
 }
 
 describe('GET /api/collections/{collectionId}', () => {
@@ -91,6 +112,30 @@ describe('GET /api/collections/{collectionId}', () => {
     });
     expect(jsonBody.tours.map(({ name }) => name)).toEqual(['Gavia', 'Stelvio']);
     expect(JSON.stringify(jsonBody)).not.toMatch(/Not yours|"userId"|recentSaveIds|heatmapData/);
+  });
+
+  it("answers its plans in its own order, without deleted and others' ones", async () => {
+    const { plans, run } = setUp();
+
+    const { jsonBody } = await run();
+
+    expect(jsonBody.collection).toMatchObject({
+      planIds: [OTHER_PLAN_ID, PLAN_ID],
+      itemOrder: [PLAN_ID, TOUR_ID],
+    });
+    expect(jsonBody.plans.map(({ name }) => name)).toEqual(['Spessart', 'Odenwald']);
+    expect(plans.calls).toHaveLength(1);
+    expect(plans.calls[0].options.partitionKey).toBe('u1');
+  });
+
+  it.each([
+    ['from before planned routes were held', undefined],
+    ['without any', []],
+  ])('asks for no plans of a collection %s', async (_title, planIds) => {
+    const { plans, run } = setUp({ collection: collectionDocument({ planIds }) });
+
+    expect((await run()).jsonBody).toMatchObject({ collection: { planIds: [] }, plans: [] });
+    expect(plans.calls).toEqual([]);
   });
 
   it("looks the tours up in the token user's partition only, without their points", async () => {

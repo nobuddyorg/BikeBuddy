@@ -2,6 +2,7 @@ import * as i18n from './i18n.js';
 import { formatCount, formatDate, formatDistance } from '../lib/format.js';
 import { tourListView } from '../lib/tours.js';
 import { state } from './state.js';
+import { offline } from './offlineState.js';
 import { listFollowsMap, mapBoundsPlain } from './map.js';
 import { selectTour, closeDetailPanel } from './tourPanel.js';
 import { deleteTourById } from './tourRemoval.js';
@@ -35,9 +36,9 @@ function openOrClose(tourId) {
 }
 
 function tourRow(tour) {
-  const { id, description } = tour;
+  const { id } = tour;
   return createListRow({
-    item: { id, name: tour.name || '', description, meta: rowMeta(tour) },
+    item: { id, name: tour.name || '', meta: rowMeta(tour) },
     status: {
       active: id === state.selectedTourId,
       selecting: isSelecting('done'),
@@ -57,7 +58,7 @@ function tourRow(tour) {
 
 export function renderTourList({ signedIn, loading, failed, hasTours }) {
   setVisible(tourCountBadge, !loading && !failed);
-  setVisible(toursFailedMark, failed);
+  setVisible(toursFailedMark, failed && !offline.since());
   if (!hasTours) {
     showRows(tourList, []);
     tourCountBadge.textContent = formatCount(
@@ -71,7 +72,7 @@ export function renderTourList({ signedIn, loading, failed, hasTours }) {
   const view = tourListView({
     tours: state.tours,
     sort: state.sort,
-    search: state.search,
+    leftOut: state.leftOut,
     locale: i18n.intlLocale(),
     page: state.page,
     inViewBounds: listFollowsMap() ? mapBoundsPlain() : undefined,

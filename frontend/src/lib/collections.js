@@ -1,12 +1,21 @@
 // @ts-check
 
-import { lineColour } from './lineColours.js';
+import {
+  MAX_COLLECTION_ITEMS,
+  inOrder,
+  itemIdsOf,
+  withIds,
+  withItems,
+  withPlanRidden,
+  withoutItems,
+} from './collectionItems.js';
 
 /** @typedef {{ tourId: string, imageId: string }} Photo */
 /** @typedef {{ tourId: string, title: string, text: string, quote: string }} RideText */
 /**
  * @typedef {{
  *   kind: string, name: string, description: string, order: 'date' | 'own', tourIds: string[],
+ *   planIds: string[], itemOrder?: string[],
  *   highlights: Photo[], dismissedImages: string[], cover?: Photo, texts: RideText[],
  * }} Collection
  */
@@ -18,20 +27,20 @@ import { lineColour } from './lineColours.js';
  */
 /** @typedef {{ kind: string } & Record<string, any>} Operation one of OPERATIONS with its values */
 
-/** The API refuses more of each. */
-export const MAX_COLLECTION_TOURS = 200;
+/** The API refuses more. */
 export const MAX_HIGHLIGHTS = 60;
 // The oldest fall off, and may be suggested again.
 const MAX_DISMISSED_IMAGES = 500;
 
-/** @param {{ id: string, name: string, tourIds: string[] }} start */
-export const newCollection = ({ id, name, tourIds }) => ({
+/** @param {{ id: string, name: string, tourIds?: string[], planIds?: string[] }} start */
+export const newCollection = ({ id, name, tourIds = [], planIds = [] }) => ({
   id,
   kind: 'collection',
   name,
   description: '',
   order: /** @type {const} */ ('date'),
   tourIds,
+  planIds,
   highlights: [],
   dismissedImages: [],
   texts: [],
@@ -44,6 +53,8 @@ export const collectionBody = ({
   description,
   order,
   tourIds,
+  planIds,
+  itemOrder,
   highlights,
   dismissedImages,
   cover,
@@ -54,27 +65,14 @@ export const collectionBody = ({
   description,
   order,
   tourIds,
+  // Always named, as a page from before planned routes were held does not.
+  planIds,
+  ...(itemOrder && { itemOrder }),
   highlights,
   dismissedImages,
   ...(cover && { cover }),
   texts,
 });
-
-/**
- * The rides of a collection in its order, each with its number and its line; a deleted tour is left
- * out, and leaves no gap.
- *
- * @template {Tour} T
- * @param {{ collection: Collection, tours: T[] }} held
- */
-export function collectionRides({ collection, tours }) {
-  const toursById = new Map(tours.map((tour) => [tour.id, tour]));
-  const rides = collection.tourIds.flatMap((tourId) => toursById.get(tourId) ?? []);
-  if (collection.order === 'date') {
-    rides.sort((one, other) => one.createdAt.localeCompare(other.createdAt));
-  }
-  return rides.map((tour, index) => ({ tour, number: index + 1, ...lineColour(index) }));
-}
 
 /** @param {number} one @param {number} other */
 const add = (one, other) => one + other;
@@ -114,9 +112,6 @@ function withoutCover({ cover, ...collection }, isDropped) {
   return cover && !isDropped(cover) ? { ...collection, cover } : collection;
 }
 
-/** @param {string[]} ids @param {string[]} added */
-const withIds = (ids, added) => [...new Set([...ids, ...added])];
-
 /** @typedef {(collection: Collection, operation: Operation) => boolean} Condition */
 /** @typedef {(collection: Collection, operation: Operation) => Collection} Change */
 
@@ -141,50 +136,61 @@ const OPERATIONS = {
     change: (collection, { description }) => ({ ...collection, description }),
   },
 
-  sortByDate: { isPossible: always, change: (collection) => ({ ...collection, order: 'date' }) },
+  sortByDate: {
+    isPossible: always,
+    change: (collection) => ({ ...collection, order: 'date' }),
+  },
 
-  /** `{ tourIds }`: the order on screen; a ride another device added since goes last */
+  /** `{ itemIds }`: the order on screen, of rides and planned routes; what another device added since goes last */
   sortByHand: {
     isPossible: always,
-    change: (collection, { tourIds }) => {
-      const held = tourIds.filter((/** @type {string} */ id) => collection.tourIds.includes(id));
-      return { ...collection, order: 'own', tourIds: withIds(held, collection.tourIds) };
-    },
-  },
-
-  /** `{ tourId, beforeId }`: goes before that ride, or last with ''; only seen in the rider's own order */
-  moveRide: {
-    isPossible: ({ tourIds }, { tourId, beforeId }) =>
-      ['', ...tourIds].includes(beforeId) && tourIds.includes(tourId) && tourId !== beforeId,
-    change: (collection, { tourId, beforeId }) => {
-      const others = collection.tourIds.filter((id) => id !== tourId);
-      const index = beforeId === '' ? others.length : others.indexOf(beforeId);
-      return { ...collection, tourIds: others.toSpliced(index, 0, tourId) };
-    },
-  },
-
-  /** `{ tourIds }`: all of them, or none if they are too many */
-  addRides: {
-    isPossible: (collection, { tourIds }) =>
-      withIds(collection.tourIds, tourIds).length <= MAX_COLLECTION_TOURS,
-    change: (collection, { tourIds }) => ({
-      ...collection,
-      tourIds: withIds(collection.tourIds, tourIds),
+    change: (collection, { itemIds }) => ({
+      ...inOrder(collection, itemIdsOf({ ...collection, itemOrder: itemIds })),
+      order: 'own',
     }),
   },
 
-  /** `{ tourIds }`, with all that was chosen or written about them */
-  removeRides: {
+  /** `{ itemId, beforeId }`: goes before that one, or last with ''; only seen in the rider's own order */
+  moveItem: {
+    isPossible: (collection, { itemId, beforeId }) => {
+      const ids = itemIdsOf(collection);
+      return ['', ...ids].includes(beforeId) && ids.includes(itemId) && itemId !== beforeId;
+    },
+    change: (collection, { itemId, beforeId }) => {
+      const others = itemIdsOf(collection).filter((id) => id !== itemId);
+      const index = beforeId === '' ? others.length : others.indexOf(beforeId);
+      return inOrder(collection, others.toSpliced(index, 0, itemId));
+    },
+  },
+
+  /** `{ tourIds, planIds }`, one of them or both: all of them, or none if they are too many */
+  add: {
+    isPossible: (collection, { tourIds, planIds }) =>
+      itemIdsOf(withItems(collection, { tourIds, planIds })).length <= MAX_COLLECTION_ITEMS,
+    change: (collection, { tourIds, planIds }) => withItems(collection, { tourIds, planIds }),
+  },
+
+  /** `{ itemIds }`: rides, with all that was chosen or written about them, and planned routes */
+  remove: {
     isPossible: always,
-    change: (collection, { tourIds }) => {
-      const isRemoved = (/** @type {{ tourId: string }} */ { tourId }) => tourIds.includes(tourId);
+    change: (collection, { itemIds }) => {
+      const isRemoved = (/** @type {{ tourId: string }} */ { tourId }) => itemIds.includes(tourId);
       return {
-        ...withoutCover(collection, isRemoved),
-        tourIds: collection.tourIds.filter((tourId) => !isRemoved({ tourId })),
+        ...withoutItems(withoutCover(collection, isRemoved), itemIds),
         highlights: collection.highlights.filter((photo) => !isRemoved(photo)),
         texts: collection.texts.filter((text) => !isRemoved(text)),
       };
     },
+  },
+
+  /** `{ planId, tourId }`: the ride takes the place of the planned route it was */
+  ridePlan: {
+    isPossible: ({ planIds, tourIds }, { planId, tourId }) =>
+      planIds.includes(planId) || tourIds.includes(tourId),
+    change: (collection, { planId, tourId }) =>
+      collection.planIds.includes(planId)
+        ? withPlanRidden(collection, { planId, tourId })
+        : collection,
   },
 
   /** `{ tourId, imageId }`: among the highlights, also one that was not wanted before */

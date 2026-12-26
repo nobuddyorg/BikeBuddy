@@ -1,5 +1,7 @@
 // @ts-check
 
+import { itemIdsOf } from './collectionItems.js';
+
 /** @typedef {import('./collections.js').Collection} Collection */
 /** @typedef {import('./collections.js').Operation} Operation */
 /** @typedef {import('./collections.js').Photo} Photo */
@@ -15,30 +17,55 @@ function photosAgain({ highlights, cover }, isLost) {
   return [...highlights.filter(isLost).map((photo) => ({ kind: 'star', ...photo })), ...covers];
 }
 
+/** From the last one on, so the one each goes before is there by then. @param {Collection} before @param {string[]} ids @returns {Operation[]} */
+function placesAgain(before, ids) {
+  const order = itemIdsOf(before);
+  return order
+    .filter((id) => ids.includes(id))
+    .toReversed()
+    .map((itemId) => ({
+      kind: 'moveItem',
+      itemId,
+      beforeId: order[order.indexOf(itemId) + 1] ?? '',
+    }));
+}
+
 /**
- * What brings rides back to their places, with their photos and texts.
+ * What brings rides and planned routes back to their places, with the photos and texts of the rides.
  *
  * @param {Collection} before the collection as it was
- * @param {string[]} tourIds the rides that were taken out
+ * @param {string[]} itemIds what was taken out
  * @returns {Operation[]}
  */
-export function undoRemoval(before, tourIds) {
-  const isRemoved = (/** @type {{ tourId: string }} */ { tourId }) => tourIds.includes(tourId);
-  const removed = before.tourIds.filter((tourId) => isRemoved({ tourId }));
-  // From the last one on, so the ride each goes before is there by then.
-  const places = removed.toReversed().map((tourId) => ({
-    kind: 'moveRide',
-    tourId,
-    beforeId: before.tourIds[before.tourIds.indexOf(tourId) + 1] ?? '',
-  }));
+export function undoRemoval(before, itemIds) {
+  const isRemoved = (/** @type {{ tourId: string }} */ { tourId }) => itemIds.includes(tourId);
   const texts = before.texts
     .filter(isRemoved)
     .map(({ tourId, ...text }) => ({ kind: 'write', tourId, texts: text }));
+  const [tourIds, planIds] = [before.tourIds, before.planIds].map((ids) =>
+    ids.filter((id) => itemIds.includes(id)),
+  );
   return [
-    { kind: 'addRides', tourIds: removed },
-    ...places,
+    { kind: 'add', tourIds, planIds },
+    ...placesAgain(before, itemIds),
     ...texts,
     ...photosAgain(before, isRemoved),
+  ];
+}
+
+/**
+ * What puts a planned route back that a ride took the place of.
+ *
+ * @param {Collection} before the collection as it was
+ * @param {{ planId: string, tourId: string }} pair
+ * @returns {Operation[]}
+ */
+export function undoRiddenPlan(before, { planId, tourId }) {
+  const wasHeld = before.tourIds.includes(tourId);
+  return [
+    ...(wasHeld ? [] : [{ kind: 'remove', itemIds: [tourId] }]),
+    { kind: 'add', planIds: [planId] },
+    ...placesAgain(before, [planId, tourId]),
   ];
 }
 

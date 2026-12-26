@@ -7,6 +7,7 @@ const {
   changedPlanDocument,
   toPlanResponse,
   toPlanSummaryResponse,
+  toPlanOutlineResponse,
 } = require('./plan');
 const { MAX_ROUTE_POINTS } = require('./plannedRouteResponse');
 const {
@@ -197,6 +198,7 @@ describe('the plan responses', () => {
       id,
       name: 'Odenwald',
       updatedAt,
+      places: ['Frankfurt'],
     });
   });
 
@@ -205,8 +207,26 @@ describe('the plan responses', () => {
       id,
       name: 'Odenwald',
       updatedAt,
+      places: ['Frankfurt'],
       distanceKm: 84.2,
       durationSeconds: 5400,
+    });
+  });
+
+  it('add the line to it, in no more points than a whole collection can be drawn with', () => {
+    const points = Array.from({ length: 401 }, (_, index) => [50 + index / 1000, 8 + (index % 2)]);
+
+    expect(toPlanOutlineResponse(stored)).toStrictEqual({
+      ...toPlanSummaryResponse(stored),
+      outline: PLAN_POINTS,
+    });
+    expect(toPlanOutlineResponse({ ...stored, points }).outline).toHaveLength(400);
+  });
+
+  it('have no line where no route was found', () => {
+    expect(toPlanOutlineResponse(storedWithoutRoute)).toStrictEqual({
+      ...toPlanSummaryResponse(storedWithoutRoute),
+      outline: [],
     });
   });
 });

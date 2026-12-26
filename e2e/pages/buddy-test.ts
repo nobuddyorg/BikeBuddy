@@ -5,6 +5,8 @@ import { initMainPage } from './main-page';
 import { initTourList } from './tour-list';
 import { initDetailPanel } from './detail-panel';
 import { initMapView } from './map-view';
+import { initPlaces } from './places';
+import { initPlanCard } from './plan-card';
 import { initPlanList } from './plan-list';
 import { initCollectionList } from './collection-list';
 import { initCollectionPanel } from './collection-panel';
@@ -24,6 +26,7 @@ import { initStayDialog } from './stay-dialog';
 import { initTripImport } from './trip-import';
 import { initTripExport } from './trip-export';
 import { initLineChooser } from './line-chooser';
+import { initSearchScreen } from './search-screen';
 import { initShareDialog } from './share-dialog';
 import { initSidebarTabs } from './sidebar-tabs';
 import { initRoadNote } from './road-note';
@@ -38,6 +41,7 @@ import { initLightbox } from './lightbox';
 import { initPrivacyPage } from './privacy-page';
 import { initAdminPage } from './admin-page';
 import { initRefusalModal } from './refusal-modal';
+import { initRiddenDialogs } from './ridden-dialogs';
 
 // A transparent 1x1 PNG: map tiles never leave the machine.
 const BLANK_TILE = Buffer.from(
@@ -71,8 +75,17 @@ function createPageTree(page: Page) {
     get tabs() {
       return initSidebarTabs(page);
     },
+    get places() {
+      return initPlaces(page);
+    },
+    get search() {
+      return initSearchScreen(page);
+    },
     get plans() {
       return initPlanList(page);
+    },
+    get planCard() {
+      return initPlanCard(page);
     },
     get collections() {
       return initCollectionList(page);
@@ -164,6 +177,9 @@ function createPageTree(page: Page) {
         },
         get refusal() {
           return initRefusalModal(page);
+        },
+        get ridden() {
+          return initRiddenDialogs(page);
         },
         get lightbox() {
           return initLightbox(page);

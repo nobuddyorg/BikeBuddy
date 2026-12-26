@@ -25,8 +25,11 @@ staticTest.use({ mockAccount: account() });
 
 staticTest('need nothing but a keyboard', async ({ on, page, collectionApi }) => {
   await page.goto('/');
-  const { collection, collections, modal } = on(page);
+  const { collection, collections, modal, places } = on(page);
   const { tours, tourMenu, title } = collection.locators;
+  // A key press waits for nothing.
+  await expect(places.locators.buttons.collections).toBeVisible();
+  await places.locators.buttons.collections.press('Enter');
   await collections.row(ALPS.name).press('Enter');
   await expect(title).toBeFocused();
   await expect(tours).toHaveCount(3);
@@ -60,14 +63,15 @@ staticTest('need nothing but a keyboard', async ({ on, page, collectionApi }) =>
 
 /** Shows each state of the collections in turn, and calls `check` in it. */
 async function visitStates(page: Page, on: On, check: (state: string) => Promise<void>) {
-  const { collection, collections, detail, list, modal } = on(page);
+  const { collection, collections, detail, list, modal, places } = on(page);
   const { buttons, tourMenu, tours } = collection.locators;
   const dialogs = modal.collection;
   await page.goto('/');
+  await places.do.showCollections();
   await expect(collections.row(ALPS.name)).toBeVisible();
-  await check('the list');
+  await check('the cards');
 
-  await collections.locators.buttons.add.click();
+  await places.do.start('collection');
   await check('a new collection');
   await dialogs.picker.locators.close.click();
 
@@ -86,6 +90,9 @@ async function visitStates(page: Page, on: On, check: (state: string) => Promise
   await buttons.edit.click();
   await check('name and description');
   await dialogs.edit.locators.close.click();
+  await buttons.add.click();
+  await check('adding tours');
+  await dialogs.items.locators.close.click();
   await buttons.chooseHighlights.click();
   await check('choosing highlights');
   await dialogs.highlights.locators.close.click();
@@ -93,6 +100,7 @@ async function visitStates(page: Page, on: On, check: (state: string) => Promise
   await check('a photo');
   await modal.lightbox.do.close();
   await collection.do.close();
+  await places.do.showTours();
 
   await list.row(RHINE.name).do.click();
   await expect(collections.locators.ofTour).toBeVisible();
@@ -113,7 +121,7 @@ for (const { name, viewport, colorScheme } of [
     staticTest('has no accessibility violation in any state', async ({ on, page }) => {
       staticTest.slow();
       await visitStates(page, on, (state) => on(page).a11y.check(state));
-      await expect(on(page).collections()).toBeVisible();
+      await expect(on(page).list()).toBeVisible();
     });
   });
 }
@@ -123,7 +131,7 @@ staticTest.describe('states that go wrong', () => {
 
   staticTest('have no accessibility violation', async ({ on, page }) => {
     const refuse = '**/api/v1/collections/*';
-    const { a11y, collection, collections } = on(page);
+    const { a11y, collection, collections, places } = on(page);
     await openAlps(page, on);
     await refuseSaves(page, { status: 500, error: 'errors.unexpected' });
     await collection.locators.stars.first().click();
@@ -135,7 +143,7 @@ staticTest.describe('states that go wrong', () => {
       json(route, { status: 500, body: { error: 'errors.unexpected' } }),
     );
     await page.goto('/');
-    await collections.row(ALPS.name).click();
+    await collections.do.open(ALPS.name);
     await expect(collection.locators.loadError).toBeVisible();
     await a11y.check('not loaded');
 
@@ -143,6 +151,7 @@ staticTest.describe('states that go wrong', () => {
       json(route, { status: 500, body: { error: 'errors.unexpected' } }),
     );
     await page.goto('/');
+    await places.do.showCollections();
     await expect(collections.locators.loadError).toBeVisible();
     await a11y.check('no list');
   });
@@ -171,12 +180,14 @@ for (const language of ['en', 'de', 'fr']) {
     });
 
     staticTest('has room for every control, a thumb wide', async ({ on, page }) => {
-      const { collection, collections, modal } = on(page);
+      const { collection, collections, modal, places } = on(page);
       const roots = [
+        places(),
         collections(),
         collection(),
         collection.locators.tourMenu.root,
         modal.collection.picker(),
+        modal.collection.items(),
         modal.collection.edit(),
         modal.collection.text(),
         modal.collection.highlights(),

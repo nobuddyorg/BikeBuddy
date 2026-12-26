@@ -1,11 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  fuzzyMatchIndices,
-  matchScore,
-  substringMatch,
-  descriptionExcerpt,
-  visibleTours,
+  inOrder,
   toursInView,
   paginate,
   withUpdatedDate,
@@ -23,8 +19,8 @@ import {
   PAGE_SIZE,
 } from '../src/lib/tours.js';
 
-const visibleIds = ({ tours, sort, search }) =>
-  visibleTours({ tours, sort, search, locale: 'en-GB' }).map((tour) => tour.id);
+const visibleIds = ({ tours, sort }) =>
+  inOrder(tours, { sort, locale: 'en-GB' }).map((tour) => tour.id);
 
 const tours = [
   {
@@ -47,293 +43,35 @@ const tours = [
   },
 ];
 
-describe('fuzzyMatchIndices', () => {
-  it('returns the matched character positions for an in-order subsequence', () => {
-    expect(fuzzyMatchIndices('alp', 'Alps Tour')).toEqual({
-      matched: true,
-      indices: [0, 1, 2],
-    });
-    // A..T..(ou)R
-    expect(fuzzyMatchIndices('atr', 'Alps Tour')).toEqual({
-      matched: true,
-      indices: [0, 5, 8],
-    });
-  });
-
-  it('reports no match, and nothing to highlight, when the query does not fully match', () => {
-    const miss = { matched: false, indices: [] };
-    expect(fuzzyMatchIndices('xyz', 'Alps Tour')).toEqual(miss);
-    expect(fuzzyMatchIndices('rua', 'Alps Tour')).toEqual(miss);
-    // A partial match (the "tour" of "tours") still highlights nothing.
-    expect(fuzzyMatchIndices('tours', 'Alps Tour')).toEqual(miss);
-  });
-
-  it('matches an empty or whitespace query with no indices', () => {
-    expect(fuzzyMatchIndices('', 'Alps Tour')).toEqual({
-      matched: true,
-      indices: [],
-    });
-    expect(fuzzyMatchIndices('   ', 'Alps Tour')).toEqual({
-      matched: true,
-      indices: [],
-    });
-  });
-
-  it('matches case-insensitively but indexes into the original text', () => {
-    expect(fuzzyMatchIndices('ALP', 'Alps Tour').indices).toEqual([0, 1, 2]);
-  });
-
-  it('looks for the space of a query too', () => {
-    expect(fuzzyMatchIndices('b r', 'Beach Ride').indices).toEqual([0, 5, 6]);
-    expect(fuzzyMatchIndices('b r', 'Bear').matched).toBe(false);
-  });
-
-  it('treats a missing text as empty', () => {
-    expect(fuzzyMatchIndices('a', undefined).matched).toBe(false);
-  });
-});
-
-describe('matchScore', () => {
-  const score = (query, text) => matchScore(query, text).score;
-
-  it('scores an exact match highest, then prefix, then word-boundary, then a plain substring', () => {
-    expect(score('beach ride', 'Beach Ride')).toBeGreaterThan(score('beach', 'Beach Ride'));
-    expect(score('beach', 'Beach Ride')).toBeGreaterThan(score('ride', 'Beach Ride'));
-    expect(score('ride', 'Beach Ride')).toBeGreaterThan(score('each', 'Beach Ride'));
-  });
-
-  it('counts a hyphen as a word boundary', () => {
-    expect(score('loop', 'Lake-loop')).toBe(score('loop', 'Lake loop'));
-    expect(score('loop', 'Lake-loop')).toBeGreaterThan(score('oop', 'Lake-loop'));
-  });
-
-  it('scores a contiguous substring above a scattered subsequence for a related query', () => {
-    expect(score('ride', 'Beach Ride')).toBeGreaterThan(score('rde', 'Beach Ride'));
-  });
-
-  it('scores a tighter scattered match above a sprawling one', () => {
-    expect(score('ab', 'a1b')).toBeGreaterThan(score('ab', 'a123b'));
-  });
-
-  it('never scores a scattered match below 1', () => {
-    expect(score('ab', `a${'x'.repeat(500)}b`)).toBe(1);
-  });
-
-  it('reports no match when the query does not match at all', () => {
-    expect(matchScore('xyz', 'Beach Ride').matched).toBe(false);
-  });
-
-  it('ignores the case and padding of the query', () => {
-    expect(matchScore('  BEACH ', 'Beach Ride')).toEqual(matchScore('beach', 'Beach Ride'));
-  });
-
-  it('scores a scatter by its spread, not by where it starts', () => {
-    expect(score('ab', 'xxa1b')).toBe(score('ab', 'a1b'));
-  });
-
-  it('treats an empty query as a neutral match', () => {
-    expect(matchScore('', 'Beach Ride')).toEqual({
-      matched: true,
-      score: 0,
-      indices: [],
-    });
-  });
-
-  it('marks the contiguous run the ranking used, not an earlier scatter (#774)', () => {
-    expect(matchScore('see', 'Starnberger See Umrundung').indices).toEqual([12, 13, 14]);
-    expect(matchScore('see', 'Kesselberg & Walchensee').indices).toEqual([20, 21, 22]);
-  });
-
-  it('marks the scattered letters only when no contiguous run exists', () => {
-    expect(matchScore('rde', 'Beach Ride').indices).toEqual([6, 8, 9]);
-    expect(matchScore('xyz', 'Beach Ride')).toEqual({
-      matched: false,
-      score: 0,
-      indices: [],
-    });
-  });
-});
-
-describe('matchScore on names as riders and satnavs write them', () => {
-  const marked = (query, text) =>
-    matchScore(query, text)
-      .indices.map((index) => text[index])
-      .join('');
-
-  it('finds a name whatever its accents, and marks the original letters', () => {
-    expect(marked('rhon', 'Rhön Hochstraße')).toBe('Rhön');
-    expect(marked('RHÖN', 'Tour Rhon')).toBe('Rhon');
-    expect(marked('pfalz', 'Große Pfälzer Runde')).toBe('Pfälz');
-    expect(marked('col de la gineste', 'Çol de là Ginesté')).toBe('Çol de là Ginesté');
-  });
-
-  it('keeps the positions behind a letter whose lower case is longer', () => {
-    expect(marked('tour', 'İİ Tour')).toBe('Tour');
-  });
-
-  it('takes underscores and hyphens for spaces, on either side', () => {
-    expect(marked('track 0931', '2026-05-03_track_0931')).toBe('track_0931');
-    expect(marked('05-03_track', '2026 05 03 track')).toBe('05 03 track');
-    expect(matchScore('track', '2026_track').score).toBe(matchScore('track', '2026 track').score);
-  });
-
-  it('finds the words in any order and marks each, below a run and above a scatter', () => {
-    const { score } = matchScore('wispertal rheingau', 'Rheingau und Wispertal');
-    expect(marked('wispertal  rheingau', 'Rheingau und Wispertal')).toBe('WispertalRheingau');
-    expect(score).toBeLessThan(matchScore('hein', 'Rheingau und Wispertal').score);
-    expect(score).toBeGreaterThan(matchScore('rhgau', 'Rheingau und Wispertal').score);
-  });
-
-  it('is a miss when one word is nowhere, and marks the others', () => {
-    expect(matchScore('wispertal taunus', 'Rheingau und Wispertal')).toEqual({
-      matched: false,
-      score: 0,
-      indices: [13, 14, 15, 16, 17, 18, 19, 20, 21],
-    });
-  });
-
-  it('takes a query of separators alone for an empty one', () => {
-    expect(matchScore(' -_', 'Beach Ride')).toEqual({ matched: true, score: 0, indices: [] });
-  });
-});
-
-describe('substringMatch', () => {
-  it('finds the words in any order, whatever their accents', () => {
-    expect(substringMatch('brücke cafe', 'Café an der Brucke').indices).toEqual([
-      12, 13, 14, 15, 16, 17, 0, 1, 2, 3,
+describe('inOrder', () => {
+  it('goes by what the caller says of an item', () => {
+    const trips = [{ km: 3 }, { km: 7 }, { km: 5 }];
+    const keysOf = ({ km }) => ({ distance: km });
+    expect(inOrder(trips, { sort: 'length-desc', locale: 'en-GB', keysOf })).toEqual([
+      { km: 7 },
+      { km: 5 },
+      { km: 3 },
     ]);
   });
 
-  it('matches and marks a contiguous run, ignoring case and padding', () => {
-    expect(substringMatch(' LAKE ', 'Coffee at the lake')).toEqual({
-      matched: true,
-      score: matchScore('lake', 'Coffee at the lake').score,
-      indices: [14, 15, 16, 17],
-    });
-  });
-
-  it('never matches a scattered subsequence', () => {
-    expect(substringMatch('tegernsee über', 'Tour entlang der grünen Seen über Berge')).toEqual({
-      matched: false,
-      score: 0,
-      indices: [],
-    });
-  });
-
-  it('treats an empty query as a neutral match', () => {
-    expect(substringMatch('  ', 'anything')).toEqual({
-      matched: true,
-      score: 0,
-      indices: [],
-    });
-  });
-});
-
-describe('descriptionExcerpt', () => {
-  const long = `${'a'.repeat(40)} coffee stop ${'b'.repeat(40)}`;
-
-  it('cuts the text around the hit, with ellipses on cut sides, and marks the hit', () => {
-    const excerpt = descriptionExcerpt('COFFEE', long);
-    expect(excerpt.text).toBe(`…${'a'.repeat(29)} coffee stop ${'b'.repeat(24)}…`);
-    expect(excerpt.indices.map((index) => excerpt.text[index]).join('')).toBe('coffee');
-  });
-
-  it('ignores the padding of the query', () => {
-    expect(descriptionExcerpt('  lake ', 'At the lake').indices).toEqual([7, 8, 9, 10]);
-  });
-
-  it('keeps a short description whole, without ellipses', () => {
-    expect(descriptionExcerpt('lake', 'At the lake')).toEqual({
-      text: 'At the lake',
-      indices: [7, 8, 9, 10],
-    });
-  });
-
-  it('keeps exactly the context on each side, and no ellipsis where nothing was cut', () => {
-    const text = `${'x'.repeat(30)}hit${'y'.repeat(30)}`;
-    expect(descriptionExcerpt('hit', text)).toEqual({
-      text,
-      indices: [30, 31, 32],
-    });
-  });
-
-  it('starts at the first of the words found and marks those the cut leaves', () => {
-    const excerpt = descriptionExcerpt('stop cafe', `Café stop ${'x'.repeat(40)} stop`);
-    expect(excerpt.text).toBe(`Café stop ${'x'.repeat(24)}…`);
-    expect(excerpt.indices).toEqual([0, 1, 2, 3, 5, 6, 7, 8]);
-    expect(descriptionExcerpt('cafe late', `Café ${'x'.repeat(40)} late`).indices).toEqual([
-      0, 1, 2, 3,
-    ]);
-  });
-
-  it('marks nothing at the first letter behind the cut', () => {
-    const text = `ab${'x'.repeat(30)}cd`;
-    expect(descriptionExcerpt('cd ab', text).indices).toEqual([0, 1]);
-    expect(descriptionExcerpt('xc ab', text).indices).toEqual([0, 1, 31]);
-  });
-
-  it('is empty for a miss, an empty query or no description', () => {
-    const empty = { text: '', indices: [] };
-    expect(descriptionExcerpt('zzz', 'At the lake')).toEqual(empty);
-    expect(descriptionExcerpt('  ', 'At the lake')).toEqual(empty);
-    expect(descriptionExcerpt('here', undefined)).toEqual(empty);
-  });
-});
-
-describe('visibleTours', () => {
   it('sorts by newest first by default (unknown sort falls back)', () => {
-    const ids = visibleIds({ tours, sort: 'bogus', search: '' });
+    const ids = visibleIds({ tours, sort: 'bogus' });
     expect(ids).toEqual(['b', 'c', 'a']);
   });
 
   it('sorts by name and by distance', () => {
-    expect(visibleIds({ tours, sort: 'name-asc', search: '' })).toEqual(['a', 'b', 'c']);
-    expect(visibleIds({ tours, sort: 'length-desc', search: '' })).toEqual(['a', 'c', 'b']);
-    expect(visibleIds({ tours, sort: 'length-asc', search: '' })).toEqual(['b', 'c', 'a']);
+    expect(visibleIds({ tours, sort: 'name-asc' })).toEqual(['a', 'b', 'c']);
+    expect(visibleIds({ tours, sort: 'length-desc' })).toEqual(['a', 'c', 'b']);
+    expect(visibleIds({ tours, sort: 'length-asc' })).toEqual(['b', 'c', 'a']);
   });
 
   it('sorts oldest first', () => {
-    expect(visibleIds({ tours, sort: 'date-asc', search: '' })).toEqual(['a', 'c', 'b']);
-  });
-
-  it('filters by the fuzzy search before sorting', () => {
-    expect(visibleIds({ tours, sort: 'name-asc', search: 'beach' })).toEqual(['b']);
-  });
-
-  it('ranks a contiguous name match above a scattered one', () => {
-    const named = [
-      { id: 'p', name: 'Beach Ride', createdAt: '2026-01-01T00:00:00Z' },
-      { id: 'q', name: 'Roadside Deer', createdAt: '2026-01-02T00:00:00Z' },
-    ];
-    expect(visibleIds({ tours: named, sort: 'date-desc', search: 'ride' })).toEqual(['p', 'q']);
-  });
-
-  it('searches the description too, but ranks it below any name match', () => {
-    const withDesc = [
-      ...tours,
-      {
-        id: 'd',
-        name: 'Forest Loop',
-        createdAt: '2026-04-01T00:00:00Z',
-        description: 'A ride along the beach',
-      },
-    ];
-    expect(visibleIds({ tours: withDesc, sort: 'date-desc', search: 'beach' })).toEqual(['b', 'd']);
-  });
-
-  it('finds a tour by one word of its name and one of its description', () => {
-    const named = [
-      { id: 'both', name: 'Rheingau', description: 'Pause at the lake' },
-      { id: 'one', name: 'Rheingau', description: 'Home by night' },
-    ];
-    expect(visibleIds({ tours: named, sort: 'date-desc', search: 'lake rheingau' })).toEqual([
-      'both',
-    ]);
+    expect(visibleIds({ tours, sort: 'date-asc' })).toEqual(['a', 'c', 'b']);
   });
 
   it('does not mutate the input array', () => {
     const copy = [...tours];
-    visibleTours({ tours, sort: 'name-desc', search: '', locale: 'en-GB' });
+    inOrder(tours, { sort: 'name-desc', locale: 'en-GB' });
     expect(tours).toEqual(copy);
   });
 
@@ -350,7 +88,7 @@ describe('visibleTours', () => {
       [full, bare],
       [bare, full],
     ]) {
-      const order = (sort) => visibleIds({ tours: sparse, sort, search: undefined });
+      const order = (sort) => visibleIds({ tours: sparse, sort });
       expect(order('name-asc')).toEqual(['bare', 'full']);
       expect(order('name-desc')).toEqual(['full', 'bare']);
       expect(order('date-asc')).toEqual(['bare', 'full']);
@@ -370,73 +108,9 @@ describe('visibleTours', () => {
       [unnamed, alps, zeta],
       [zeta, alps, unnamed],
     ]) {
-      expect(visibleIds({ tours, sort: 'name-asc', search: '' })).toEqual([
-        'unnamed',
-        'alps',
-        'zeta',
-      ]);
-      expect(visibleIds({ tours, sort: 'name-desc', search: '' })).toEqual([
-        'zeta',
-        'alps',
-        'unnamed',
-      ]);
+      expect(visibleIds({ tours, sort: 'name-asc' })).toEqual(['unnamed', 'alps', 'zeta']);
+      expect(visibleIds({ tours, sort: 'name-desc' })).toEqual(['zeta', 'alps', 'unnamed']);
     }
-  });
-
-  it('ranks every scatter wider than the ceiling alike, so the sort decides', () => {
-    const widest = { id: 'widest', name: `a${'z'.repeat(398)}b` };
-    const nearlyAsWide = { id: 'nearly', name: `a${'z'.repeat(397)}b` };
-    const tours = [nearlyAsWide, widest];
-    expect(visibleIds({ tours, sort: 'name-desc', search: 'ab' })).toEqual(['widest', 'nearly']);
-    expect(visibleIds({ tours, sort: 'name-asc', search: 'ab' })).toEqual(['nearly', 'widest']);
-  });
-
-  it('never matches a tour with neither a name nor a description', () => {
-    expect(
-      visibleIds({
-        tours: [{ id: 'blank' }],
-        sort: 'date-desc',
-        search: 'here',
-      }),
-    ).toEqual([]);
-  });
-
-  it('never lists a tour for letters scattered across its description (#774)', () => {
-    const described = [
-      {
-        id: 'd',
-        name: 'Isar Radweg',
-        createdAt: '2026-01-01T00:00:00Z',
-        description: 'Tour entlang der grünen Seen über Berge',
-      },
-    ];
-    expect(
-      visibleIds({
-        tours: described,
-        sort: 'date-desc',
-        search: 'tegernsee über',
-      }),
-    ).toEqual([]);
-  });
-
-  it('searches a tour without a name by its description only', () => {
-    const unnamed = [
-      {
-        id: 'u',
-        description: 'coastal ride',
-        createdAt: '2026-01-01T00:00:00Z',
-      },
-    ];
-    expect(visibleIds({ tours: unnamed, sort: 'date-desc', search: 'coast' })).toEqual(['u']);
-  });
-
-  it('breaks a relevance tie with the chosen sort', () => {
-    const twins = [
-      { id: 'old', name: 'Loop', createdAt: '2026-01-01T00:00:00Z' },
-      { id: 'new', name: 'Loop', createdAt: '2026-02-01T00:00:00Z' },
-    ];
-    expect(visibleIds({ tours: twins, sort: 'date-desc', search: 'loop' })).toEqual(['new', 'old']);
-    expect(visibleIds({ tours: twins, sort: 'date-asc', search: 'loop' })).toEqual(['old', 'new']);
   });
 
   it('orders names by the given locale', () => {
@@ -444,26 +118,14 @@ describe('visibleTours', () => {
       { id: 'z', name: 'Zebra' },
       { id: 'a', name: 'Äpple' },
     ];
-    expect(
-      visibleTours({
-        tours: named,
-        sort: 'name-asc',
-        search: '',
-        locale: 'de-DE',
-      }).map((tour) => tour.id),
-    ).toEqual(['a', 'z']);
-    expect(
-      visibleTours({
-        tours: named,
-        sort: 'name-asc',
-        search: '',
-        locale: 'sv-SE',
-      }).map((tour) => tour.id),
-    ).toEqual(['z', 'a']);
-  });
-
-  it('falls back to the chosen sort when the query is cleared', () => {
-    expect(visibleIds({ tours, sort: 'name-asc', search: '' })).toEqual(['a', 'b', 'c']);
+    expect(inOrder(named, { sort: 'name-asc', locale: 'de-DE' }).map((tour) => tour.id)).toEqual([
+      'a',
+      'z',
+    ]);
+    expect(inOrder(named, { sort: 'name-asc', locale: 'sv-SE' }).map((tour) => tour.id)).toEqual([
+      'z',
+      'a',
+    ]);
   });
 });
 
@@ -748,7 +410,7 @@ describe('SORT_OPTIONS', () => {
     expect(new Set(keys).size).toBe(keys.length);
     expect(DEFAULT_SORT).toBe('date-desc');
     for (const key of keys) {
-      expect(visibleIds({ tours, sort: key, search: '' })).toHaveLength(tours.length);
+      expect(visibleIds({ tours, sort: key })).toHaveLength(tours.length);
     }
   });
 });
@@ -764,7 +426,7 @@ describe('tourListView', () => {
     tourListView({
       tours: many,
       sort: 'date-asc',
-      search: '',
+      leftOut: new Set(),
       locale: 'en-GB',
       page: 1,
       ...overrides,
@@ -788,14 +450,14 @@ describe('tourListView', () => {
     expect(view({ page: 9 }).page).toBe(2);
   });
 
-  it('counts a search as a filter', () => {
-    const result = view({ search: 'Tour 12' });
+  it('leaves out what a search does, and counts that as a filter', () => {
+    const result = view({ leftOut: new Set(['t0', 't2']) });
+    expect(result.items.slice(0, 2).map((tour) => tour.id)).toEqual(['t1', 't3']);
     expect(result).toMatchObject({
-      visibleCount: 1,
+      visibleCount: many.length - 2,
       totalCount: many.length,
       filtered: true,
     });
-    expect(view({ search: '   ' }).filtered).toBe(false);
   });
 
   it('scopes to the map bounds when given, and counts that as a filter', () => {

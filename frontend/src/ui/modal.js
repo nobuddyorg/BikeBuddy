@@ -1,5 +1,5 @@
 import { initialFocusIndex } from '../lib/layout.js';
-import { showElement, hideElement } from './dom.js';
+import { appLayout, showElement, hideElement } from './dom.js';
 import { pushLayer, releaseLayer } from './router.js';
 
 const FOCUSABLE =
@@ -9,11 +9,17 @@ const FOCUSABLE =
 // to its own opener and takes back its own history entry.
 const openModals = [];
 
+// Also for a screen reader that ignores aria-modal.
+const shieldPage = () => {
+  appLayout.inert = openModals.length > 0;
+};
+
 // onHistoryClose runs when Back or the end of the session closes this modal, for callers with their own close cleanup.
 export function openModal(modal, onHistoryClose = () => closeModal(modal)) {
   if (openModals.some((entry) => entry.modal === modal)) return;
   openModals.push({ modal, returnFocus: document.activeElement ?? document.body, onHistoryClose });
   document.body.classList.add('modal-open');
+  shieldPage();
   showElement(modal);
   const focusables = modal.querySelectorAll(FOCUSABLE);
   (focusables[initialFocusIndex(focusables.length)] || modal).focus();
@@ -25,6 +31,8 @@ export function closeModal(modal) {
   const index = openModals.findIndex((entry) => entry.modal === modal);
   if (index === -1) return;
   const [entry] = openModals.splice(index, 1);
+  // First, as what is to get the focus back lies there.
+  shieldPage();
   if (openModals.length === 0) document.body.classList.remove('modal-open');
   entry.returnFocus.focus();
   releaseLayer(entry.onHistoryClose);
@@ -95,5 +103,34 @@ export function wireDropzone({ zone, input, onFiles }) {
     event.preventDefault();
     zone.classList.remove('dragover');
     onFiles(Array.from(event.dataTransfer.files));
+  });
+}
+
+/** Files dropped anywhere on the page but on a field of their own; without this the browser leaves the page for them. */
+export function wirePageDrop({ takesFiles, onFiles }) {
+  const { classList } = document.body;
+  // A picture dragged from the page itself counts as a file too.
+  let isFromPage = false;
+  const holdsFiles = ({ defaultPrevented, dataTransfer }) =>
+    !defaultPrevented && !isFromPage && dataTransfer.types.includes('Files');
+  document.addEventListener('dragstart', () => {
+    isFromPage = true;
+  });
+  document.addEventListener('dragend', () => {
+    isFromPage = false;
+  });
+  document.addEventListener('dragover', (event) => {
+    const isForPage = holdsFiles(event);
+    if (isForPage) event.preventDefault();
+    classList.toggle('dropping-files', isForPage && takesFiles());
+  });
+  document.addEventListener('dragleave', ({ relatedTarget }) => {
+    if (!relatedTarget) classList.remove('dropping-files');
+  });
+  document.addEventListener('drop', (event) => {
+    classList.remove('dropping-files');
+    if (!holdsFiles(event)) return;
+    event.preventDefault();
+    if (takesFiles()) onFiles([...event.dataTransfer.files]);
   });
 }

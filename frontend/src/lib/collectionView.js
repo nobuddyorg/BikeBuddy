@@ -35,6 +35,19 @@ export function toursOnScreen({ answered, listed, unlistedIds }) {
 }
 
 /**
+ * The planned routes a collection may hold, as the list has them now; one the list has not is deleted.
+ *
+ * @template {{ id: string }} P
+ * @param {{ answered: P[], listed: P[], isListed: boolean }} known `answered` have the outline of their
+ *   route; `isListed` is false until the list is there
+ * @returns {P[]}
+ */
+export function plansOnScreen({ answered, listed, isListed }) {
+  if (!isListed) return answered;
+  return listed.map((plan) => ({ ...answered.find(({ id }) => id === plan.id), ...plan }));
+}
+
+/**
  * The highlights with every change since the answer: a photo that lost its star is suggested first.
  *
  * @param {{ answered: Highlights, collection: Collection, tours: RideTour[],

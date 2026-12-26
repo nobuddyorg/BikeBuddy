@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { openModal, closeModal, wireModalClose } from './modal.js';
 import {
   confirmModal,
@@ -35,10 +36,17 @@ function namedMessage(message, names) {
   return [message, '', ...lines].join('\n');
 }
 
-export function confirmDialog({ title, message, names = [], confirmLabel }) {
+export function confirmDialog({
+  title,
+  message,
+  names = [],
+  confirmLabel,
+  cancelLabel = t('common.cancel'),
+}) {
   confirmTitle.textContent = title;
   confirmMessage.textContent = namedMessage(message, names);
   confirmOkButton.textContent = confirmLabel;
+  confirmCancelButton.textContent = cancelLabel;
   openModal(confirmModal, cancelConfirm);
   return new Promise((resolve) => {
     resolvePending = resolve;

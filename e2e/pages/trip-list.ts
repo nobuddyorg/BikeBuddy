@@ -1,43 +1,35 @@
 import { Locator, Page } from '@playwright/test';
+import { initPlaces } from './places';
 
 interface TripList {
-  /** Points to self (the group of trips on top of the planned tab). */
+  /** Points to self (the cards of the page of collections, which has the trips too). */
   (): Locator;
-  /** The row of the trip with this name in either tab, a button that opens it. */
+  /** The card of the trip with this name, a button that opens it. */
   row(name: string): Locator;
+  do: {
+    /** Taps the trip's card on the page of collections, whatever comes of it. */
+    open(name: string): Promise<void>;
+  };
   /** Raw locators. */
   locators: {
     rows: Locator;
-    /** The group on top of the ridden tab, of trips that are over. */
-    past: Locator;
-    loadError: Locator;
-    buttons: {
-      /** "New trip" beside "Plan a route". */
-      add: Locator;
-      /** Makes a trip of the selected plans. */
-      fromSelected: Locator;
-      showAll: Locator;
-      retry: Locator;
-    };
+    /** Makes a trip of the selected plans. */
+    fromSelected: Locator;
   };
 }
 
 export function initTripList(page: Page): TripList {
-  const root = page.locator('#trip-group');
-  const past = page.locator('#past-trip-group');
-  const rows = root.getByTestId('collection-row');
+  const root = page.locator('#collection-cards');
   const locators = {
-    rows,
-    past,
-    loadError: page.locator('#trips-load-error'),
-    buttons: {
-      add: page.locator('#btn-new-trip'),
-      fromSelected: page.locator('#btn-trip-from-selected'),
-      showAll: page.locator('#btn-show-all-trips'),
-      retry: page.locator('#btn-retry-trips'),
+    rows: root.getByTestId('trip-card'),
+    fromSelected: page.locator('#btn-trip-from-selected'),
+  };
+  const row = (name: string) => locators.rows.filter({ hasText: name });
+  const interactions = {
+    open: async (name: string) => {
+      await initPlaces(page).do.showCollections();
+      await row(name).click();
     },
   };
-  const row = (name: string) =>
-    rows.or(past.getByTestId('collection-row')).filter({ hasText: name });
-  return Object.assign(() => root, { row, locators });
+  return Object.assign(() => root, { row, locators, do: interactions });
 }

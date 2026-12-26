@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { initPlaces } from './places';
 
 export type TextFile = { name: string; mimeType: string; buffer: Buffer };
 
@@ -140,7 +141,7 @@ export function initTripImport(page: Page): TripImport {
     locators,
     do: {
       open: async () => {
-        await page.locator('#btn-new-trip').click();
+        await initPlaces(page).do.start('trip');
         await root.waitFor();
       },
       pickPlace: async (name: string) => {

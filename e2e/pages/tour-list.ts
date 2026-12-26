@@ -30,9 +30,10 @@ interface TourList {
     count: Locator;
     empty: Locator;
     loadError: Locator;
+    /** Says, without a network, that only the saved trip opens. */
+    offline: Locator;
     search: Locator;
-    sort: Locator;
-    /** Says how many match a search or are selected, for a screen reader alone. */
+    /** Says how many are selected or which page is shown, for a screen reader alone. */
     status: Locator;
     filterInView: {
       toggle: Locator;
@@ -54,7 +55,6 @@ interface TourList {
       deleteSelected: Locator;
       cancelSelect: Locator;
       showAll: Locator;
-      /** The phone's sort menu, opened by an icon. */
       sortMenu: Locator;
       sortOptions: Locator;
     };
@@ -72,8 +72,8 @@ export function initTourList(page: Page): TourList {
     count: page.locator('#tour-count'),
     empty: page.locator('#no-tours'),
     loadError: page.locator('#tour-load-error'),
-    search: page.locator('#tour-search'),
-    sort: page.locator('#tour-sort'),
+    offline: page.locator('#tours-offline'),
+    search: page.locator('#search-input'),
     status: page.locator('#list-status'),
     filterInView: {
       toggle: page.locator('#filter-in-view-toggle'),
@@ -103,7 +103,8 @@ export function initTourList(page: Page): TourList {
     retryLoad: async () => locators.buttons.retry.click(),
     search: async (query: string) => locators.search.fill(query),
     sortBy: async (option: string) => {
-      await locators.sort.selectOption(option);
+      await locators.buttons.sortMenu.click();
+      await page.locator(`#sort-menu-list [data-value="${option}"]`).click();
     },
     showOnlyToursInView: async () => locators.filterInView.toggleInput.check(),
     showToursOutOfView: async () => locators.filterInView.toggleInput.uncheck(),

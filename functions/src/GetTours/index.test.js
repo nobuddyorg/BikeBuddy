@@ -16,7 +16,13 @@ const tour = (overrides) => ({
   ...overrides,
 });
 const OLDER = tour({ id: 't1', name: 'Older', createdAt: '2026-01-01T00:00:00.000Z' });
-const NEWER = tour({ id: 't2', name: 'Newer', createdAt: '2026-02-01T00:00:00.000Z' });
+const NEWER = tour({
+  id: 't2',
+  name: 'Newer',
+  createdAt: '2026-02-01T00:00:00.000Z',
+  elevationGain: 850,
+  images: [{ id: 'i1' }, { id: 'i2' }],
+});
 const OTHER_USERS = tour({ id: 't9', userId: 'u2', name: 'Not yours', createdAt: '2026-03-01' });
 
 function setUp(authenticate = signedInAs('u1')) {
@@ -36,8 +42,24 @@ describe('GET /api/v1/tours', () => {
 
     expect(response.status).toBe(200);
     expect(response.jsonBody).toStrictEqual([
-      { id: 't2', name: 'Newer', description: '', distance: 10, createdAt: NEWER.createdAt },
-      { id: 't1', name: 'Older', description: '', distance: 10, createdAt: OLDER.createdAt },
+      {
+        id: 't2',
+        name: 'Newer',
+        description: '',
+        distance: 10,
+        createdAt: NEWER.createdAt,
+        elevationGain: 850,
+        photoCount: 2,
+      },
+      {
+        id: 't1',
+        name: 'Older',
+        description: '',
+        distance: 10,
+        createdAt: OLDER.createdAt,
+        elevationGain: null,
+        photoCount: 0,
+      },
     ]);
   });
 
@@ -114,6 +136,8 @@ describe('GET /api/v1/tours', () => {
         description: '',
         distance: 10,
         createdAt: THIRD.createdAt,
+        elevationGain: null,
+        photoCount: 0,
       });
 
       const last = await paged(tours, {

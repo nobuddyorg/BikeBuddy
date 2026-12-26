@@ -393,9 +393,27 @@ which the number of tours per rider bounds.
 
 ## Frontend behaviour
 
+- **Three places, and what lies on them.** `ui/places.js` alone knows which place is open:
+  tours, collections or, on a phone, the map. `#app-layout[data-place]` and the bar's
+  `aria-current` follow it, and Back leads from the others to the tours. A tour, a plan, a
+  collection, a trip or the search is no place: it opens through `ui/router.js`
+  (`pushLayer`) on top of one, and closing it leads back there. The bar of a phone shows only
+  while nothing lies on top, so a screen never names the bar. You is not a place
+  either: it stays the dialog it was, which fills the screen of a phone.
+- **One head for whatever takes the list's place** (`.panel-head`): the way back, the name and
+  what else there is to do, for a collection, a trip, a new one and the planner. On a phone it
+  stays above the map, so the way back is in sight however far the page has scrolled.
+- **A bar and a rail, one `nav`.** The same buttons in the same order at both widths; CSS alone
+  moves them. No header row, so a phone keeps 56 px more for the list, and a laptop too.
 - One Leaflet map: on mobile it moves into the detail panel instead of a second
   instance being created. Closing the panel keeps the map where it is; only
-  "Show all" refits. Photo pin markers persist across renders to avoid flicker.
+  "Show all" refits. From 1,100 px on the panel is a card on the map, and a fit
+  leaves out what it covers (`coveredByCard` in `ui/map.js`); below that it takes the list's place.
+  The other lines stay at a quarter of their strength and can still be clicked; on a phone
+  the tour has the map to itself. A saved plan has such a card too (`ui/planCard.js`), from
+  769 px on: looking at one does not load the planner over the list. It has no address of its own,
+  and closing it fits all tours again, as the list of plans has no "Show all".
+  Photo pin markers persist across renders to avoid flicker.
 - Ticking tours in select mode fits the map to them, except while the in-view
   filter is on: its list follows the map, so a refit would change the list the
   rider is ticking in. For the same reason closing the planner then brings back
@@ -429,11 +447,20 @@ which the number of tours per rider bounds.
   the line itself never moves it. With 200 such lines of 500 points a zoom step
   takes about twice as long as on the map of all tours, which draws no edges.
 - "Reduce motion" makes the map jump to a tour or a line instead of flying there.
-- Search folds each character to one other (accents to the base letter, `_` and
-  `-` to a space), so a highlight needs no map of positions. That leaves out ß
-  and ae/oe/ue, which change the length. A query matches as one run or by all of
-  its words, over name and description together; letters scattered over a name
-  rank last.
+- Search (`lib/search.js`) runs in the browser over the lists that are loaded. It
+  folds each text once per change of the lists, in two spellings: "ö" as "oe" and
+  as "o", "ß" as "ss" and as "s"; what is marked is traced back letter by letter, for the
+  rows shown only. Each word has to be in the name, a place, the description or
+  the date, where all that is said of a date has to fit one day. A hit in the name
+  comes before one in a place, that before a date, and the description last.
+  Letters scattered over a name count only if nothing else is found. Of each group
+  30 rows are drawn, the rest on demand. Over 3,000 rides a letter typed costs
+  about 0.1 s on a browser slowed down fourfold.
+- On a phone the search is a screen of its own, which closing empties. Beside the
+  rail its results take the place of the lists; a tab leaves it for the whole
+  list, and **Select** shows the lists again with what the search has left, so that all of
+  it can be deleted or collected. A filter finds no collections, as none of the four says
+  anything of one.
 - A render keeps the lines of the tracks it drew before and only adds or
   removes the rest: each track's segments are kept per points array, which a
   refetch replaces. The in-view list drops a tour wholly outside the view by
@@ -667,12 +694,12 @@ downloads as GPX and can be saved as a plan.
   the figures without them. A plan saved while no route was found has neither.
   A save replaces the whole document, so a route calculated for the old stops
   cannot survive one without a route.
-- **Two tabs in the sidebar, planned and done**, by the WAI-ARIA tabs pattern; an
+- **Two tabs in the place of the tours, planned and done**, by the WAI-ARIA tabs pattern; an
   arrow key shows its tab at once, since both lists are already loaded. Done is
   the default, and the tab is view state only: neither in the URL nor stored.
   Search, sort and selection sit above the tabs, as both lists have them
-  (`ui/listRow.js` builds the rows of both), and each tab's number shows how many
-  of its rows a search leaves. A selection belongs to the tab it was made in and
+  (`ui/listRow.js` builds the rows of both), and each tab's number shows, while
+  rows are selected, how many of them a search leaves. A selection belongs to the tab it was made in and
   ends with it. The in-view filter shows with the done tab alone, as plans are not
   on the map. A failed load marks the tab of its list, as riders on the other one
   would not see it, and hides the number, as 0 would read as no rides at all. The
@@ -725,13 +752,42 @@ downloads as GPX and can be saved as a plan.
 
 ### Collections
 
-- **Ids only** (`lib/collection.js`). A collection names tours and photos and
+- **Ids only** (`lib/collection.js`). A collection names tours, plans and photos and
   copies nothing of them, so a renamed tour or a new photo shows at once. A
   deleted one is left out when the collection is read, and the next save, which
   sends back what was read, forgets it. Deleting a tour therefore writes to no
   collection. Until that save the list's `tourCount` and `tourIds` still name it:
   checking would mean reading all of the rider's tours for the list. The app leaves
   out what it does not know.
+- **Plans beside the tours** (`planIds`, `itemOrder`; version 4). The ids of plans stand in a list of
+  their own, as tours and plans live in two containers.
+  `itemOrder` holds both for the order of the rider's own and is read with it alone; an id it lacks goes
+  last, so a stored collection needs no backfill: without the fields it holds tours only, in the
+  order of `tourIds`. Both kinds share the limit of 200. An app from before the fields does not send them, and
+  its save leaves the stored ones alone. Plans are looked up in the caller's partition only, so another rider's id
+  finds nothing and says nothing. Neither field is indexed, as no query asks for them.
+- **State is worked out, never stored** (`frontend/src/lib/ridden.js`). Whether a collection is
+  planned, partly ridden or ridden follows from what it holds and which of it is a ride. Stored, it would
+  have to change with every upload and delete, in documents that name the tour and that the API would
+  have to find first. The list of tours and the list of plans are on the page anyway. A trip counts its days
+  with a route, a rest day never; an empty collection has no state. While one of the lists is missing, what a
+  collection names counts as still there, and its card gives no length.
+- **Trips and collections share a page** (`ui/collectionsPage.js`). To a rider both are "the Alps
+  this summer": things to look forward to, and then to look back on. In two groups above two lists they
+  pushed the tours down and hid one behind the other's tab. A trip is a collection with days, so nothing
+  nests: neither goes into the other.
+- **A ride takes the place of a plan** (`frontend/src/lib/collectionItems.js`) in one operation that names
+  both ids, never a position, so it survives a conflict and Undo is one step. It asks first:
+  a ride can start where a plan starts and be another. The plan itself stays saved, as it can be ridden again.
+  Only a ride uploaded for its plan, or marked as ridden, is not asked about: the plan is deleted then, so
+  the ride takes its place first, and if that cannot be saved the plan stays.
+- **What fits a plan is measured on the plan** (`matchPlans` in `frontend/src/lib/tourMatching.js`): the
+  ride follows at least 60 % of its line. For the days of a trip the shorter line counts, as the date
+  narrows them down; without a date a ride to the baker's would fit every tour that begins with that road.
+  The same two ends count only where they lie more than 20 km apart, or every round from home would fit.
+- **One question after an upload**, however many rides there were, with a tick for each. A refused pair is
+  remembered on the device and not asked again; closing the dialog refuses nothing. The rider can still
+  choose any ride by hand (`ui/chooseRide.js`), with those that fit first.
 - **The list names the tours** (`tourIds`), because the panel of a tour says which
   collections it is in, and the dialog that adds tours ticks where they already are.
   With 100 collections of 200 tours each, the most there can be, the answer is about
@@ -757,25 +813,23 @@ downloads as GPX and can be saved as a plan.
 - **Changes are operations in the browser** (`frontend/src/lib/collections.js`,
   `saveQueue.js`). Each names what it is about, never a position, so after a conflict
   it is applied again to what the other device saved, and what no longer fits is
-  given up and said so. What is not saved stays in the tab (`bb-unsaved-collections`
+  given up and said so. What is not saved stays in the tab (`bb-changed-collections`
   in `sessionStorage`, per rider), as an unsaved plan does.
 - **Its screens load on first opening** (`import()` in `collectionList.js`), and their
   stylesheets with them, like that of the picture to share: `index.html` links these
   as `disabled`, which keeps their place in the cascade, and `ui/styles.js` enables
-  them. Only the read of the list is part of the page; what draws the group and a
-  tour's "In: …" loads with the first collection. All of it at once took the signed-in
+  them. Only the read of the list is part of the page; what draws the cards loads when
+  the place of the collections is opened, and a tour's "In: …" with the first tour that has one. All of it at once took the signed-in
   page past Lighthouse's 5 seconds for the largest paint; every module and stylesheet
   before that paint counts.
-- **The tours wait for the group above them**, one second at most
-  (`whenCollectionsShown`). Shown first, they jumped down by some 270 px when the
-  collections arrived, and a tap meant for one of them opened something else. Both
-  lists are read at the same time, so an account without a collection waits for no
-  more than the slower answer.
 - **Numbers on the map give way.** Of two that would half cover each other only one is
   drawn, or 40 tours from one home are a heap on a phone. The other comes back with
   more zoom, and always for the selected tour.
 - **A budget of its own for saves** (300, then one every 12 seconds): saving by
   itself would use up the 100 uploads an hour a rider needs for rides and photos.
+- **The length of a trip costs the list one more query**: the routes of its days lie in a container of their
+  own, and the card says how far a trip is. One query for the routes of all trips, for their length only;
+  an account without a trip pays nothing.
 - **Reading them shares the map's budget** (60, then one a minute). Cosmos
   bills a query by the documents it loads, not by the few fields the list answers,
   and a rider's 100 collections can hold tens of megabytes of texts.
@@ -1143,8 +1197,7 @@ A trip that runs, or starts within a week, opens on the road where there is no n
 
 It is a page of its own, so it opens without signing in and the Entra sign-up
 page can link it. It uses the app's i18n, so every sentence is in all seven
-locales. The header links it (on screens wider than 480 px), as do the help,
-the sign-in prompt and the profile. The controller's name and email address
+locales. The help, the sign-in screen and the profile link it. The controller's name and email address
 are not translated: they sit in the page itself and match nobuddy.org's About
 page, which also gives the postal address. That page is also BikeBuddy's legal notice, as
 both are served from nobuddy.org: help, sign-in prompt and profile link it. A change

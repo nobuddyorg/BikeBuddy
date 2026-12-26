@@ -147,9 +147,9 @@ staticTest('selected plans become a trip', async ({ on, page }) => {
   await page.goto('/');
   await on(page).tabs.do.showPlanned();
   await on(page).list.do.enterSelectMode();
-  await expect(on(page).trips.locators.buttons.fromSelected).toBeDisabled();
+  await expect(on(page).trips.locators.fromSelected).toBeDisabled();
   await on(page).plans.row(LAKE.name).click();
-  await on(page).trips.locators.buttons.fromSelected.click();
+  await on(page).trips.locators.fromSelected.click();
   await on(page).tripImport.plans.locators.create.click();
 
   await expect(on(page).trip.locators.days).toHaveCount(1);
@@ -182,7 +182,7 @@ staticTest('the start can be searched for and changed', async ({ on, page }) => 
   await expect(locators.question).toHaveText(english['trip.whereStart']);
   await expect(locators.pins).toHaveCount(0);
   await locators.buttons.close.click();
-  await expect(on(page).trips.locators.buttons.add).toBeFocused();
+  await expect(on(page).places.locators.buttons.add).toBeFocused();
 });
 
 staticTest.describe('at the rider’s place', () => {

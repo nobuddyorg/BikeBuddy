@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { dayDates } from '../src/lib/tripDays.js';
-import { isInReach, matchTours, nearestInTime, rideDate } from '../src/lib/tourMatching.js';
+import {
+  isInReach,
+  matchPlans,
+  matchTours,
+  nearestInTime,
+  rideDate,
+  ridesOfPlan,
+} from '../src/lib/tourMatching.js';
+import { distanceKm } from '../src/lib/earthDistance.js';
 import { DAY_IDS, TRIP_BODY, TRIP_DAYS } from './trips.js';
 
 const { d1, d2, d3, d4, d5, d6 } = DAY_IDS;
@@ -366,5 +374,99 @@ describe('rides to choose from', () => {
       createdAt.slice(0, 10),
     );
     expect(nearest).toEqual(['2027-06-04', '2027-06-06', '2027-06-01', '2027-05-01', '2028-06-04']);
+  });
+});
+
+describe('a ride and the planned routes of a collection', () => {
+  const plan = (id, changes = {}) => ({ id, outline: LINES.get(d2), ...changes });
+  const pairsOf = (plans, tours) =>
+    matchPlans(plans, tours).map(({ planId, tourId }) => `${tourId} is ${planId}`);
+
+  it('belong together on the same roads, whatever the date', () => {
+    expect(matchPlans([plan('p')], [ride({ on: d2, date: '' })])).toEqual([
+      { planId: 'p', tourId: 'ride' },
+    ]);
+    const elsewhere = northOf(LINES.get(d2), 60);
+    expect(pairsOf([plan('p')], [ride({ on: d2, along: elsewhere })])).toEqual([]);
+  });
+
+  const WHOLE = [LINES.get(d2)[0], LINES.get(d2).at(-1)];
+  const HOME = WHOLE[0];
+  /** From home to a place so many kilometres north and east of it, and back a few kilometres beside the way there. */
+  const loopTo = (north, east) => [
+    HOME,
+    [HOME[0] + north * KM_NORTH, HOME[1] + east * KM_EAST],
+    [HOME[0] + (north + 5) * KM_NORTH, HOME[1] + (east + 5) * KM_EAST],
+    HOME,
+  ];
+
+  it('are the route it follows the longest', () => {
+    const plans = [
+      plan('half', { outline: pieceOf(WHOLE, [0, 0.5]) }),
+      plan('whole', { outline: WHOLE }),
+      plan('part', { outline: pieceOf(WHOLE, [0, 0.7]) }),
+    ];
+    expect(pairsOf(plans, [ride({ along: WHOLE })])).toEqual(['ride is whole']);
+    // Its ends are far from those of the ride: the road alone says so.
+    expect(pairsOf(plans.slice(0, 1), [ride({ along: WHOLE })])).toEqual(['ride is half']);
+  });
+
+  it('need most of the route to be ridden, not a piece of it', () => {
+    const along = (share) => [ride({ along: pieceOf(WHOLE, [0, share]) })];
+    const plans = [plan('whole', { outline: WHOLE })];
+    expect(pairsOf(plans, along(0.65))).toEqual(['ride is whole']);
+    expect(pairsOf(plans, along(0.55))).toEqual([]);
+    // The 60th of its hundred steps lies at 59.5 %, and as near as 1 km counts.
+    const kmOfWhole = distanceKm(...WHOLE.map(([lat, lon]) => ({ lat, lon })));
+    expect(pairsOf(plans, along(0.595 - 0.9 / kmOfWhole))).toEqual(['ride is whole']);
+    expect(pairsOf(plans, along(0.595 - 1.1 / kmOfWhole))).toEqual([]);
+  });
+
+  it('may be another road to the same place, but no other round trip from home', () => {
+    const detour = [WHOLE[0], [WHOLE[0][0] + 1, WHOLE[0][1]], WHOLE[1]];
+    expect(pairsOf([plan('p', { outline: WHOLE })], [ride({ along: detour })])).toEqual([
+      'ride is p',
+    ]);
+    const [north, east] = [loopTo(40, 0), loopTo(0, 40)];
+    expect(pairsOf([plan('north', { outline: north })], [ride({ along: east })])).toEqual([]);
+    expect(pairsOf([plan('north', { outline: north })], [ride({ along: north })])).toEqual([
+      'ride is north',
+    ]);
+  });
+
+  it('lead away once a ride that comes back cannot reach both ends', () => {
+    const wayOf = (km) => [HOME, [HOME[0] + km * KM_NORTH, HOME[1]]];
+    // Beside it all the way, and within 10 km of both ends.
+    const beside5 = (km) => ride({ along: beside(wayOf(km), 5) });
+    const matches = (km) => pairsOf([plan('p', { outline: wayOf(km) })], [beside5(km)]);
+    expect(matches(20.1)).toEqual(['ride is p']);
+    expect(matches(19.9)).toEqual([]);
+  });
+
+  it('are one ride for a route, the one that follows it the longest', () => {
+    const rides = [
+      ride({ along: pieceOf(WHOLE, [0, 0.7]), id: 'most' }),
+      ride({ along: WHOLE, id: 'all' }),
+      ride({ along: loopTo(-40, 0), id: 'other' }),
+    ];
+    const plans = [
+      plan('part', { outline: pieceOf(WHOLE, [0, 0.4]) }),
+      plan('whole', { outline: WHOLE }),
+      plan('loop', { outline: loopTo(-40, 0) }),
+    ];
+    // Neither is asked about the part of it as well.
+    expect(pairsOf(plans, rides).toSorted()).toEqual(['all is whole', 'other is loop']);
+    expect(ridesOfPlan(plans[1], rides)).toEqual(['all', 'most']);
+    expect(ridesOfPlan(plans[2], rides.slice(0, 2))).toEqual([]);
+  });
+
+  it('are none without a line on either side', () => {
+    expect(
+      pairsOf([plan('p', { outline: undefined }), plan('q', { outline: [] })], [ride({ on: d2 })]),
+    ).toEqual([]);
+    expect(pairsOf([plan('p')], [ride({ parts: [] }), ride({ parts: [[]] })])).toEqual([]);
+    expect(pairsOf([plan('p')], [ride({ parts: [] }), ride({ on: d2, id: 'second' })])).toEqual([
+      'second is p',
+    ]);
   });
 });

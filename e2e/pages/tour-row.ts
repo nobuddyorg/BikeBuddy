@@ -36,10 +36,6 @@ export interface TourRow {
     /** Shown in select mode; only drawn, as the row itself is the checkbox. */
     checkbox: Locator;
     name: Locator;
-    /** The letters of the name the search highlights. */
-    nameMarks: Locator;
-    /** The description around a search hit, shown when only the description matched. */
-    excerpt: Locator;
   };
 }
 
@@ -57,8 +53,6 @@ export function initTourRow(page: Page, { list, name }: { list: Locator; name: s
     content: root.getByTestId('tour-item-content'),
     checkbox: root.locator('input[type="checkbox"]'),
     name: root.getByTestId('tour-item-name'),
-    nameMarks: root.getByTestId('tour-item-name').locator('mark'),
-    excerpt: root.getByTestId('tour-item-excerpt'),
   };
   const swipe = async (dx: number) => {
     const start = await centreOf(locators.content);

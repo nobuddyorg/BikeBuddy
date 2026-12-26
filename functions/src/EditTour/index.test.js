@@ -44,6 +44,8 @@ describe('PATCH /api/tours/{tourId}', () => {
       description: 'new desc',
       distance: 120,
       createdAt: TOUR.createdAt,
+      elevationGain: null,
+      photoCount: TOUR.images.length,
     });
     expect(tours.stored(TOUR_ID, 'u1')).toMatchObject({ name: 'New', description: 'new desc' });
   });

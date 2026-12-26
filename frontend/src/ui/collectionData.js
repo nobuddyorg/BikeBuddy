@@ -35,6 +35,7 @@ async function readList() {
   // Signed out meanwhile: the next person at this browser sees none of them.
   if (!state.user) return;
   state.collectionsLoadFailed = answer === undefined;
+  state.collectionsLoaded ||= answer !== undefined;
   if (answer) {
     // One deleted within the Undo window is gone for the rider, whatever the server still says.
     const pending = pendingKeys();
@@ -117,6 +118,7 @@ export function forgetCollections() {
   documents?.stopSaving();
   state.collections = [];
   state.trips = [];
+  state.collectionsLoaded = false;
   state.collectionsLoadFailed = false;
   state.openCollectionId = '';
   state.openDayId = '';

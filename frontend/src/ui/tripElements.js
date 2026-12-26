@@ -29,7 +29,7 @@ export function createTextAction({ action, ids, label }) {
 
 /** @param {{ action: string, ids: Ids, label: string, icon: string }} button */
 export function createIconAction({ action, ids, label, icon }) {
-  const className = 'btn btn-ghost collection-icon-btn';
+  const className = 'btn btn-ghost icon-btn';
   const button = createActionButton({ action, ids, className });
   button.setAttribute('aria-label', label);
   button.title = label;

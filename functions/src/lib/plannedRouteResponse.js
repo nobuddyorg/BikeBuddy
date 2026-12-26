@@ -75,6 +75,7 @@ function toDayRoute({ points, checkpoints, heights }, facts) {
 }
 
 module.exports = {
+  MAX_OUTLINE_POINTS,
   MAX_ROUTE_POINTS,
   roundPoint,
   roundToTenth,

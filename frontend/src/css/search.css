@@ -1,0 +1,196 @@
+/* What the search finds. Its field and its filters are in base.css, as they are there from the start. */
+
+/* The results take the place of the lists. */
+.place-page.searching > .search {
+  flex: 1;
+  min-height: 0;
+}
+
+.place-page.searching > :not(.top-row, .search) {
+  display: none;
+}
+
+.search-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.search h3 {
+  padding: 14px 16px 4px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.search ul {
+  list-style: none;
+}
+
+/* Hundreds of them are drawn only once they come into view. */
+.search-body li {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 60px;
+}
+
+.search-row {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .search-row:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+.search-row[aria-current='true'] {
+  padding-left: 13px;
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-surface-2);
+}
+
+.search-row[aria-busy='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.search-row-name,
+.search-row-excerpt,
+.search-row-meta {
+  display: block;
+}
+
+.search-row-name {
+  font-weight: 600;
+}
+
+.search-row-excerpt,
+.search-row-meta {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.search-row mark {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-primary) 30%, var(--color-surface));
+  color: var(--color-text);
+}
+
+.search-more {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-primary-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-all {
+  min-height: 44px;
+  margin: 0 16px 12px;
+}
+
+:is(.search-row, .search-more):focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+
+@media (min-width: 769px) {
+  /* Below the field, over the list, which stays where it is. */
+  .last-searches {
+    position: absolute;
+    top: 100%;
+    right: 16px;
+    left: 16px;
+    z-index: 3; /* above the selection bar */
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-surface);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  .last-searches li:last-child .search-row {
+    border-bottom: none;
+  }
+}
+
+@media (min-width: 769px) and (max-height: 500px) {
+  /* A phone held sideways: the column scrolls as a whole. */
+  .place-page.searching,
+  .place-page.searching > .search,
+  .search-body {
+    flex: none;
+    min-height: auto;
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Opened from the collections too, whose page it then lies over. */
+  .search-open > #tours-page {
+    display: flex !important;
+  }
+
+  .search-open > #collections-page,
+  .search-open > #tours-page > :not(.search) {
+    display: none;
+  }
+
+  .search-open .search {
+    display: flex !important;
+  }
+
+  .search-form {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 8px 0 0 4px;
+    background: var(--color-ground);
+  }
+
+  .tour-search-wrap {
+    margin-right: 16px;
+  }
+
+  .tour-search-wrap .tour-search {
+    padding-left: 16px;
+  }
+
+  .tour-search-icon {
+    display: none;
+  }
+
+  /* One line, to be swiped through. */
+  .search-filters {
+    flex: 1 0 calc(100% + 4px);
+    flex-wrap: nowrap;
+    margin-left: -4px;
+    padding: 2px 16px 12px;
+    overflow-x: auto;
+    scroll-padding-inline: 16px;
+  }
+
+  .search-body {
+    flex: none;
+    border-top: none;
+    overflow: visible;
+  }
+}

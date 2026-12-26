@@ -39,6 +39,69 @@
   accent-color: var(--color-primary-strong);
 }
 
+.collection-choice-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* As high whatever is in the list, so that nothing moves with the tab or the search. */
+.collection-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: min(640px, calc(100dvh - 32px));
+}
+
+.collection-items .collection-picker-count {
+  margin: -8px 0 0;
+}
+
+.collection-items .sidebar-tabs {
+  align-self: center;
+}
+
+.collection-items .tour-search {
+  flex: none;
+  min-height: 44px;
+}
+
+.items-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.collection-picker-list.items-list {
+  max-height: none;
+  margin: 0;
+  overflow: visible;
+}
+
+/* Hundreds of rides: only those in sight are laid out. */
+.items-list li {
+  content-visibility: auto;
+  contain-intrinsic-height: auto 60px;
+}
+
+.item-choice-text {
+  min-width: 0;
+}
+
+.item-choice-name {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.item-choice-meta {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
 .collection-choice:has(:focus-visible) {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
@@ -84,6 +147,7 @@
 }
 
 .highlight-tours .collection-highlight-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   /* Room for the outline of a focused photo at the edge. */
   padding: 0 4px 4px;
 }
@@ -151,13 +215,26 @@ body:has(.lightbox:not(.hidden) > .lightbox-memory:not(.hidden)) .toasts {
 /* The photos of a collection, in its panel and in the dialog */
 .collection-highlight-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   list-style: none;
 }
 
+/* One row that scrolls sideways, however many are chosen; the padding is room for an outline. */
+.collection-panel .collection-highlight-list {
+  grid-auto-flow: column;
+  justify-content: start;
+  margin: -3px;
+  padding: 3px;
+  overflow-x: auto;
+}
+
 .collection-highlight {
   position: relative;
+}
+
+/* Wide enough that its star leaves the middle to the photo. */
+.collection-panel .collection-highlight {
+  width: 104px;
 }
 
 .collection-photo {

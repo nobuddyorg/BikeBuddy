@@ -7,7 +7,7 @@ type LineEnd = 'north' | 'south';
 type Offset = { right: number; below: number };
 
 interface MapView {
-  /** Points to self (the Leaflet map; carries data-tiles, data-zoom and data-route-lines). */
+  /** Points to self (the Leaflet map; carries data-tiles, data-zoom, data-route-lines and data-pale-lines). */
   (): Locator;
   /** High-level interactions. */
   do: {

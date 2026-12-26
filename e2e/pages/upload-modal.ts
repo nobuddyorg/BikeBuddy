@@ -43,6 +43,17 @@ interface UploadModal {
   };
 }
 
+/** Lets go of a GPX file of this name over an element. */
+export async function dropGpxOn(target: Locator, name: string) {
+  const dataTransfer = await target.evaluateHandle((_element, fileName) => {
+    const dropped = new DataTransfer();
+    dropped.items.add(new File(['<gpx></gpx>'], fileName));
+    return dropped;
+  }, name);
+  await target.dispatchEvent('dragover', { dataTransfer });
+  await target.dispatchEvent('drop', { dataTransfer });
+}
+
 export function initUploadModal(page: Page): UploadModal {
   const root = page.locator('#upload-modal');
   const locators = {
@@ -67,14 +78,7 @@ export function initUploadModal(page: Page): UploadModal {
     setDescription: async (description: string) => locators.description.fill(description),
     pickFile: async (file: FileInput) => locators.file.setInputFiles(file),
     pickFiles: async (files: Exclude<FileInput, string>[]) => locators.file.setInputFiles(files),
-    dropGpx: async (name: string) => {
-      const dataTransfer = await page.evaluateHandle((fileName) => {
-        const dropped = new DataTransfer();
-        dropped.items.add(new File(['<gpx></gpx>'], fileName));
-        return dropped;
-      }, name);
-      await locators.dropzone.dispatchEvent('drop', { dataTransfer });
-    },
+    dropGpx: async (name: string) => dropGpxOn(locators.dropzone, name),
     submit: async () => locators.buttons.submit.click(),
     close: async () => locators.buttons.close.click(),
   };

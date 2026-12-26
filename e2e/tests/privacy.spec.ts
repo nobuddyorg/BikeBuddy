@@ -9,13 +9,9 @@ async function openedNotice(page: Page, link: Locator): Promise<Page> {
   return notice;
 }
 
-staticTest('the header, help and profile link the privacy notice', async ({ on, page }) => {
+staticTest('help and the profile link the privacy notice', async ({ on, page }) => {
   await page.goto('/');
   await expect(on(page).main.locators.userMenu).toBeVisible();
-
-  const fromHeader = await openedNotice(page, on(page).main.locators.privacyLinks.header);
-  await expect(on(fromHeader).privacy.locators.title).toHaveText('Privacy notice');
-  await fromHeader.close();
 
   await on(page).main.do.openHelp();
   const fromHelp = await openedNotice(page, on(page).modal.help.locators.privacyLink);
@@ -90,18 +86,5 @@ staticTest.describe('in German', () => {
     await expect(page).toHaveTitle('Datenschutzhinweis · BikeBuddy');
     await on(page).privacy.locators.back.click();
     await expect(on(page).main.locators.userMenu).toBeVisible();
-  });
-});
-
-staticTest.describe('on a phone', () => {
-  staticTest.use({ viewport: { width: 360, height: 740 } });
-
-  staticTest('the header leaves the link to help, sign-in and profile', async ({ on, page }) => {
-    await page.goto('/');
-    await expect(on(page).main.locators.userMenu).toBeVisible();
-
-    await expect(on(page).main.locators.privacyLinks.header).toBeHidden();
-    await on(page).main.do.openHelp();
-    await expect(on(page).modal.help.locators.privacyLink).toBeVisible();
   });
 });

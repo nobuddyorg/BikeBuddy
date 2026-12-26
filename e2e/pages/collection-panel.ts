@@ -33,7 +33,8 @@ interface CollectionPanel {
     dates: Locator;
     figures: Locator;
     description: Locator;
-    cover: Locator;
+    /** How far it is ridden, as a bar and in words. */
+    progress: Locator;
     /** What saving has to say. */
     saveStatus: Locator;
     /** What a screen reader hears of a selection or a change. */
@@ -49,6 +50,8 @@ interface CollectionPanel {
     /** What is written about the tours, one block for each that has something. */
     written: Locator;
     buttons: {
+      /** "Add tours", planned ones too. */
+      add: Locator;
       share: Locator;
       menu: Locator;
       edit: Locator;
@@ -62,6 +65,8 @@ interface CollectionPanel {
     tourMenu: {
       root: Locator;
       open: Locator;
+      /** Only of a planned route. */
+      ridden: Locator;
       write: Locator;
       share: Locator;
       moveEarlier: Locator;
@@ -79,7 +84,7 @@ export function initCollectionPanel(page: Page): CollectionPanel {
     dates: page.locator('#collection-dates'),
     figures: page.locator('#collection-figures'),
     description: page.locator('#collection-description'),
-    cover: page.locator('#collection-cover'),
+    progress: page.locator('#collection-progress'),
     saveStatus: page.locator('#collection-save-status'),
     status: page.locator('#collection-status'),
     loadError: page.locator('#collection-load-error'),
@@ -91,6 +96,7 @@ export function initCollectionPanel(page: Page): CollectionPanel {
     grips: root.getByTestId('collection-tour-grip'),
     written: root.getByTestId('collection-tour-written'),
     buttons: {
+      add: page.locator('#btn-add-items'),
       share: page.locator('#btn-share-collection'),
       menu: page.locator('#btn-collection-menu'),
       edit: page.locator('#btn-edit-collection'),
@@ -103,6 +109,7 @@ export function initCollectionPanel(page: Page): CollectionPanel {
     tourMenu: {
       root: page.locator('#collection-tour-menu'),
       open: page.locator('#btn-collection-tour-open'),
+      ridden: page.locator('#btn-collection-tour-ridden'),
       write: page.locator('#btn-collection-tour-write'),
       share: page.locator('#btn-collection-tour-share'),
       moveEarlier: page.locator('#btn-collection-tour-earlier'),

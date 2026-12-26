@@ -2,8 +2,8 @@ import { debounce } from '../lib/debounce.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
-import { TOURS_LOADED, whenAnnounced } from './events.js';
-import { map, isMobileLayout, refreshMapSize, showsInitialView } from './map.js';
+import { announce, PLAN_CLOSED, TOURS_LOADED, whenAnnounced } from './events.js';
+import { map, isMapShown, refreshMapSize, showsInitialView } from './map.js';
 import {
   clearRouteLayer,
   fitAllTours,
@@ -13,6 +13,7 @@ import {
 } from './routes.js';
 import { clearPins } from './pins.js';
 import { selectTour } from './tourPanel.js';
+import { focusNew } from './places.js';
 import { pushLayer, releaseLayer, whenHistorySettled } from './router.js';
 import { currentOpenModal, openModalCount } from './modal.js';
 import { followRider } from './screens.js';
@@ -68,6 +69,8 @@ let awaitingAnswer = false;
 let calculating = false;
 // The saved plan being fetched: the latest one tapped wins, until the rider goes on to something else.
 let openingPlanId = '';
+/** The page behind it, on a phone. */
+let pageScrolledTo = 0;
 let showToursAgain = renderSelectedToursRoutes;
 
 const draft = () => ({ stops: currentStops(), route, ...plannerSettings() });
@@ -148,6 +151,7 @@ export function openPlanner() {
   if (state.planning) return;
   openingPlanId = '';
   showToursAgain = toursAfterPlanning();
+  pageScrolledTo = window.scrollY;
   state.planning = true;
   clearRouteLayer();
   clearPins();
@@ -161,6 +165,8 @@ export function openPlanner() {
   // Brought back late, it may find a dialog open already.
   pushLayer(closePlanner, { below: openModalCount() });
   if (!currentOpenModal()) dom.plannerTitle.focus();
+  dom.plannerPanel.scrollTop = 0;
+  window.scrollTo(0, 0);
   showOwnRegion();
 }
 
@@ -252,6 +258,7 @@ function stopPlanning() {
   clearSearch();
   dom.hideElement(dom.plannerPanel);
   dom.appLayout.classList.remove('planning');
+  window.scrollTo(0, pageScrolledTo);
   refreshMapSize();
   releaseLayer(closePlanner);
 }
@@ -261,7 +268,7 @@ function stopPlanning() {
 function keepOnlyUnsaved() {
   if (!state.planning) {
     if (!state.user || currentStops().length === 0 || (isSaved() && !isUnsaved())) dropPlan();
-    dom.planRouteButton.textContent = t(
+    dom.planRouteLabel.textContent = t(
       currentStops().length > 0 ? 'planner.resume' : 'planner.open',
     );
   }
@@ -287,9 +294,11 @@ function closePlanner() {
     return;
   }
   if (planId) focusPlanRow(planId);
-  else dom.planRouteButton.focus();
+  else focusNew();
   // The phone's map is off-screen again and loads its routes when it opens (#580).
-  if (!isMobileLayout()) showToursAgain();
+  if (isMapShown()) showToursAgain();
+  // Last, as TOUR_CLOSED.
+  announce(PLAN_CLOSED);
 }
 
 // Escape empties the search first, then lets go of the selected stop.

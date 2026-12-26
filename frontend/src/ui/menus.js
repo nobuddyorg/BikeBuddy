@@ -1,5 +1,4 @@
 import { SUPPORTED_LOCALES, filterLocales } from '../lib/i18n.js';
-import { SORT_OPTIONS } from '../lib/tours.js';
 import { centeredLeft, menuTop } from '../lib/layout.js';
 import {
   DEFAULT_LINE_STYLE,
@@ -19,10 +18,6 @@ import { loadProfile } from './profileEntry.js';
 import { wirePopover } from './popover.js';
 import {
   setVisible,
-  tourSortSelect,
-  sortMenu,
-  sortMenuButton,
-  sortMenuList,
   lineStyleControl,
   lineStyleButton,
   lineStyleMenu,
@@ -155,51 +150,6 @@ export function setupSignedOutLanguage() {
   signedOutLanguageSelect.addEventListener('change', () =>
     i18n.setLanguage(signedOutLanguageSelect.value),
   );
-}
-
-// applyI18n translates these labels like the static markup.
-export function populateSortSelect() {
-  for (const { key, labelKey } of SORT_OPTIONS) {
-    const option = document.createElement('option');
-    option.value = key;
-    option.dataset.i18n = labelKey;
-    tourSortSelect.appendChild(option);
-  }
-}
-
-// Fixed position escapes the sidebar's clipping, so it is placed from the button's rect.
-function positionSortMenu() {
-  sortMenuList.querySelectorAll('.sort-menu-option').forEach((option) => {
-    option.setAttribute('aria-current', String(option.dataset.value === state.sort));
-  });
-  const rect = sortMenuButton.getBoundingClientRect();
-  sortMenuList.style.top = `${topBelow(sortMenuButton, sortMenuList)}px`;
-  sortMenuList.style.right = `${window.innerWidth - rect.right}px`;
-}
-
-// The mobile menu drives the <select>, so the sorting logic stays in one place.
-export function setupSortMenu() {
-  const { close } = wirePopover({
-    trigger: sortMenuButton,
-    panel: sortMenuList,
-    container: sortMenu,
-    onOpen: positionSortMenu,
-  });
-  for (const { key, labelKey } of SORT_OPTIONS) {
-    const item = document.createElement('li');
-    const option = document.createElement('button');
-    option.type = 'button';
-    option.className = 'sort-menu-option';
-    option.dataset.value = key;
-    option.textContent = t(labelKey);
-    option.addEventListener('click', () => {
-      tourSortSelect.value = key;
-      tourSortSelect.dispatchEvent(new Event('change'));
-      close();
-    });
-    item.appendChild(option);
-    sortMenuList.appendChild(item);
-  }
 }
 
 function showLineStyle() {

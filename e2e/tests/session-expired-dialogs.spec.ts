@@ -54,7 +54,7 @@ staticTest(
 
     // The button is where the keyboard goes on from the closed dialogs.
     await page.keyboard.press('Tab');
-    await expect(on(page).main.locators.buttons.promptLogin).toBeFocused();
+    await expect(on(page).main.locators.buttons.login).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(on(page).main.locators.userMenu).toBeVisible();
     await on(page).main.do.openProfile();

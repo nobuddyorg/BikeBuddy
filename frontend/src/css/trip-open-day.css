@@ -57,7 +57,6 @@
 .trip-stop {
   display: flex;
   align-items: center;
-  background: var(--color-surface);
   font-size: 14px;
 }
 
@@ -71,7 +70,7 @@
 }
 
 .trip-stop.selected {
-  background: var(--color-surface-2);
+  background: var(--color-chosen-row);
   box-shadow: inset 3px 0 0 var(--line-colour);
 }
 

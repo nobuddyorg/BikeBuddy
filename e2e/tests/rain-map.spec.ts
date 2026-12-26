@@ -441,7 +441,8 @@ weatherTest.describe('another day', () => {
     await openTrip(page, { on, trip: WEEKEND });
     await on(page).today.do.showPlan();
     await on(page).trip.dayHead(1).click();
-    await on(page).map.do.settle();
+    // The map comes to no rest, as its movement goes by the clock that stands still.
+    await expect(on(page).tripDay(1).locators.head).toHaveAttribute('aria-expanded', 'true');
     await expect(on(page).rainMap.locators.button).toBeHidden();
     await on(page).trip.dayHead(2).click();
     await expect(on(page).rainMap.locators.button).toBeVisible();

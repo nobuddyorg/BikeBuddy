@@ -1,12 +1,14 @@
 import { formatCount, formatDate, formatDistance, formatDuration } from '../lib/format.js';
-import { visiblePlans } from '../lib/plans.js';
+import { plansInOrder } from '../lib/plans.js';
 import { plansViewState } from '../lib/sidebarView.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
+import { offline } from './offlineState.js';
 import { loadPlans } from './planData.js';
 import { removePlans } from './planRemoval.js';
-import { detachPlan, openPlan } from './plannerEntry.js';
+import { showPlan } from './planCardEntry.js';
+import { detachPlan } from './plannerEntry.js';
 import { confirmDialog } from './confirm.js';
 import { clearSelection, enterSelectMode, isSelecting, togglePlanSelection } from './selectMode.js';
 import { createListRow, createNoMatchRow, showRows } from './listRow.js';
@@ -28,7 +30,7 @@ function rowMeta({ distanceKm, durationSeconds, updatedAt }) {
 async function openFromRow(row, planId) {
   row.setAttribute('aria-busy', 'true');
   try {
-    await openPlan(planId);
+    await showPlan(planId);
   } finally {
     row.removeAttribute('aria-busy');
   }
@@ -67,7 +69,11 @@ function planRow(plan) {
   const { id, name } = plan;
   return createListRow({
     item: { id, name, meta: rowMeta(plan) },
-    status: { selecting: isSelecting('planned'), checked: state.selectedPlanIds.has(id) },
+    status: {
+      active: id === state.openPlan.id,
+      selecting: isSelecting('planned'),
+      checked: state.selectedPlanIds.has(id),
+    },
     actions: {
       onOpen: (row) => openFromRow(row, id),
       onToggle: () => togglePlanSelection(id),
@@ -81,12 +87,13 @@ function planRow(plan) {
 }
 
 function renderPlanRows() {
-  const { plans, search, sort } = state;
+  const { plans, leftOut, sort } = state;
   const locale = i18n.intlLocale();
-  const visible = visiblePlans({ plans, search, sort, locale });
-  dom.planCountBadge.textContent = search.trim()
-    ? t('sidebar.filteredCount', { count: visible.length, total: plans.length })
-    : formatCount(plans.length, locale);
+  const visible = plansInOrder(plans, { sort, locale }).filter(({ id }) => !leftOut.has(id));
+  dom.planCountBadge.textContent =
+    leftOut.size > 0
+      ? t('sidebar.filteredCount', { count: visible.length, total: plans.length })
+      : formatCount(plans.length, locale);
   const nothingMatches = plans.length > 0 && visible.length === 0;
   showRows(dom.planList, nothingMatches ? [createNoMatchRow()] : visible.map(planRow));
 }
@@ -99,8 +106,9 @@ export function renderPlans() {
     planCount: plans.length,
   });
   dom.setVisible(dom.plansLoading, loading);
-  dom.setVisible(dom.plansLoadError, failed);
-  dom.setVisible(dom.plansFailedMark, failed);
+  // Without a network the list column says it once for both lists (sidebar.js).
+  dom.setVisible(dom.plansLoadError, failed && !offline.since());
+  dom.setVisible(dom.plansFailedMark, failed && !offline.since());
   dom.setVisible(dom.noPlansState, empty);
   dom.setVisible(dom.planCountBadge, countKnown);
   renderPlanRows();

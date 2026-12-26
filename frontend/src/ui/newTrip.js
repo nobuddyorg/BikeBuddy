@@ -5,11 +5,11 @@ import { tripFromFile } from '../lib/tripFile.js';
 import { daysFromRides } from '../lib/tripRides.js';
 import * as i18n from './i18n.js';
 import { setVisible } from './dom.js';
-import { newTripButton } from './collectionDom.js';
 import { onceAtATime, showProblem } from './dialogTalk.js';
 import * as dom from './newTripDom.js';
 import { mapTaps } from './newTripMap.js';
 import { createPanelFrame } from './panelFrame.js';
+import { focusNew } from './places.js';
 import { createPlaceField } from './placeField.js';
 import { createPlaceNames } from './placeNames.js';
 import { lazily, openOnTap } from './screens.js';
@@ -42,7 +42,7 @@ const frame = createPanelFrame({
     taps.stop();
     forgetAnswers();
   },
-  focusRow: () => newTripButton.focus(),
+  focusRow: focusNew,
 });
 
 function question() {

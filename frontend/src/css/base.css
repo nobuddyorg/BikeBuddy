@@ -22,8 +22,13 @@
   --color-surface: #ffffff;
   --color-surface-2: #f1f5f9;
   --color-border: #e2e8f0;
+  /* The edge of a button, which has to stand out from its own fill. */
+  --color-control: #cbd5e1;
+  /* What the lists and what is open beside or over them lie on. */
+  --color-ground: #ffffff;
+  --color-chosen: #f6dcc8;
+  --color-chosen-row: #e8edf4;
   --color-primary: #d97a36;
-  --color-primary-hover: #cd6c27;
   /* White on --color-primary is ~3:1, below AA; filled buttons with text use this. */
   --color-primary-strong: #ad5b21;
   --color-primary-strong-hover: #904c1b;
@@ -38,10 +43,11 @@
   --color-danger-strong-hover: #991b1b;
   /* Orange text on a surface (wordmark, search highlight): --color-primary is ~3:1 there. */
   --color-primary-text: #964f1c;
-  --navbar-height: 56px;
-  --detail-width: 320px;
-  /* Wider than --detail-width: at 320px the German selection bar wraps onto two rows. */
-  --sidebar-width: 380px;
+  --detail-width: 352px;
+  /* Narrower, the German selection bar wraps onto two rows. */
+  --sidebar-width: 372px;
+  /* On top of what takes the list's place, on a phone above its map. */
+  --panel-head-height: 60px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -49,30 +55,24 @@
     --color-bg: #0f1117;
     --color-surface: #1a1d27;
     --color-surface-2: #22263a;
-    --color-border: #2e3250;
+    --color-border: #2a2f45;
+    --color-control: #3a4060;
+    --color-ground: #0f1117;
+    --color-chosen: #5a3416;
+    --color-chosen-row: #2b3046;
     --color-text: #e2e8f0;
-    --color-text-muted: #8892a4;
+    --color-text-muted: #98a2b3;
     /* The light shade is too dark on the dark surface; this clears 6:1. */
     --color-primary-text: #e0954f;
     /* The light value is too dark on the dark surface; this clears 6:1. */
     --color-danger-text: #f87171;
   }
+}
 
-  /* Leaflet's stylesheet hardcodes white zoom buttons, whatever the theme. */
-  .leaflet-bar a {
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    border-bottom-color: var(--color-border);
-  }
-
-  .leaflet-bar a:hover,
-  .leaflet-bar a:focus {
-    background-color: var(--color-surface-2);
-  }
-
-  .leaflet-bar a.leaflet-disabled {
-    background-color: var(--color-surface);
-    color: var(--color-text-muted);
+@media (max-width: 768px) {
+  :root {
+    /* On a short phone tall enough for a route above the rain map's controls. */
+    --panel-map-height: clamp(38vh, 310px, 45vh);
   }
 }
 
@@ -88,8 +88,6 @@ body {
 
 /* Panes scroll, the page doesn't. */
 body {
-  /* Keeps .app-layout's margin inside: collapsed through body, it makes the page too tall. */
-  display: flow-root;
   overflow: hidden;
 }
 
@@ -98,41 +96,7 @@ body.modal-open {
   overflow: hidden;
 }
 
-.navbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--navbar-height);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 20px;
-  z-index: 1100; /* above Leaflet's controls (z-index 1000) */
-}
-
-.navbar-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
-}
-
-.navbar-logo {
-  width: 34px;
-  height: 34px;
-  display: block;
-  object-fit: contain;
-}
-
-.navbar-title {
+.wordmark {
   font-family:
     'Archivo',
     -apple-system,
@@ -146,32 +110,26 @@ body.modal-open {
   padding-bottom: 2px;
 }
 
-.navbar-title-ruled {
+.wordmark-ruled {
   color: var(--color-text);
   border-bottom: 2px solid currentColor;
   padding-bottom: 1px;
 }
 
-.navbar-title-accent {
+.wordmark-accent {
   color: var(--color-primary-text);
-}
-
-.navbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .app-layout {
   display: flex;
-  height: calc(100vh - var(--navbar-height));
-  margin-top: var(--navbar-height);
+  position: relative;
+  height: 100vh;
 }
 
 .sidebar {
   width: var(--sidebar-width);
   flex-shrink: 0;
-  background: var(--color-surface);
+  background: var(--color-ground);
   border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
@@ -188,23 +146,35 @@ body.modal-open {
 }
 
 .auth-prompt {
-  padding: 24px 16px;
+  padding: 24px 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  overflow-y: auto;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 14px;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-brand .wordmark {
+  font-size: 26px;
 }
 
 .auth-pitch-title {
   color: var(--color-text);
-  font-size: 18px;
+  font-size: 20px;
+  line-height: 1.3;
   font-weight: 700;
 }
 
 .auth-pitch-lead {
   color: var(--color-text);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .auth-pitch-points {
@@ -226,34 +196,24 @@ body.modal-open {
 
 .auth-language select {
   background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  padding: 6px 8px;
+  border: 1px solid var(--color-control);
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
   color: var(--color-text);
   font: inherit;
 }
 
-.tour-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.tour-search,
-.tour-sort {
+.tour-search {
   background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  padding: 7px 10px;
+  border: 1px solid var(--color-control);
+  border-radius: 22px;
+  padding: 7px 16px;
   color: var(--color-text);
   font: inherit;
 }
 
-.tour-search:focus-visible,
-.tour-sort:focus-visible {
+.tour-search:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: -1px;
 }
@@ -263,22 +223,118 @@ body.modal-open {
   opacity: 1;
 }
 
+/* The search above the lists: here, as it is there from the start; what it finds is in search.css. */
+.search {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.search-form {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 10px 4px;
+  padding: 0 16px 12px;
+}
+
 .tour-search-wrap {
   position: relative;
   display: flex;
-  flex: 1 0 100%;
-  height: 36px;
+  flex: 1;
+  height: 40px;
 }
 
 .tour-search-wrap .tour-search {
   width: 100%;
-  padding-right: 30px;
+  padding-right: 40px;
+  padding-left: 40px;
+  border-radius: 20px;
+  text-overflow: ellipsis;
 }
 
-/* No clear button beside it yet. */
-.tour-search-wrap .tour-search:placeholder-shown {
-  padding-right: 10px;
-  text-overflow: ellipsis;
+.tour-search-icon {
+  position: absolute;
+  top: 11px;
+  left: 13px;
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+/* Two rows of them at most. */
+.search-filters {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-filter {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 32px;
+  padding: 2px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The whole of it is the box to tick. */
+.search-filter input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.search-filter:has(:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-chosen);
+}
+
+/* Not marked by colour alone; it takes its place from the padding, so that nothing moves. */
+.search-filter:has(:checked)::before {
+  content: '✓';
+  width: 14px;
+  margin-left: -7px;
+}
+
+.search-filter:has(:checked) span {
+  margin-right: -7px;
+}
+
+.search-filter:has(:focus-visible) {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .tour-search-wrap {
+    height: 44px;
+  }
+
+  .tour-search-wrap .tour-search {
+    border-radius: 22px;
+  }
+
+  .tour-search-icon {
+    top: 13px;
+  }
+
+  .search-filter {
+    min-height: 44px;
+    padding-inline: 14px;
+    border-radius: 22px;
+  }
 }
 
 /* Hide the native WebKit clear ✕ so it doesn't sit next to ours. */
@@ -291,7 +347,7 @@ body.modal-open {
   top: 0;
   right: 0;
   bottom: 0;
-  width: 30px;
+  width: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -300,6 +356,11 @@ body.modal-open {
   padding: 0;
   color: var(--color-text-muted);
   cursor: pointer;
+}
+
+/* Nothing to clear. */
+.tour-search:placeholder-shown + .tour-search-clear {
+  display: none;
 }
 
 .tour-search-clear:hover {
@@ -311,78 +372,20 @@ body.modal-open {
   height: 16px;
 }
 
-.tour-sort {
-  flex: 1;
-  height: 36px;
-  padding-left: 6px;
-  min-width: 0;
-  cursor: pointer;
-}
-
-/* Mobile only: a native <select> has no compact icon-only state. */
 .sort-menu {
   position: relative;
-  display: none;
 }
 
-/* With their parent, these and the two below win over the padding of .btn, which comes later. */
-.tour-controls .sort-menu-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-}
-
-/* An SVG, not the ⇅ glyph: it renders at this size whatever the platform's font metrics. */
-.sort-menu-btn svg {
-  width: 24px;
-  height: 24px;
-}
-
-#filter-in-view-toggle:has(input:checked) {
+:is(#filter-in-view-toggle, #pin-toggle):has(input:checked) {
   border-color: var(--color-primary);
 }
 
-.tour-controls .tour-stats-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-}
-
-.tour-controls .tour-select-btn {
-  flex: none;
-  height: 36px;
-  /* Its text ends where the search field does. */
-  margin-right: -8px;
-  padding-inline: 8px;
-}
-
-/* The phone's: there it is the icon alone. */
-.tour-select-btn svg {
-  display: none;
-}
-
-.tour-controls .btn.tour-select-btn[aria-pressed='true'] {
-  color: var(--color-primary-text);
-}
-
-.tour-stats-btn svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
+/* Fixed, placed from the button's rect (ui/sortMenu.js), since the list column clips. */
 .sort-menu-list {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  width: 200px;
+  position: fixed;
+  width: 220px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   padding: 6px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -396,6 +399,7 @@ body.modal-open {
 .sort-menu-option {
   display: block;
   width: 100%;
+  min-height: 44px;
   padding: 8px 10px;
   background: transparent;
   border: 0;
@@ -468,13 +472,11 @@ body.privacy-page.i18n-loading .privacy {
 /* Its links in the app, and the planner's to OpenStreetMap. */
 .auth-privacy a,
 .planner-hint a,
-.help-privacy a,
-.profile-legal a {
+.help-privacy a {
   color: var(--color-primary-text);
 }
 
-.help-privacy,
-.profile-legal {
+.help-privacy {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
@@ -482,10 +484,4 @@ body.privacy-page.i18n-loading .privacy {
 
 .auth-privacy a + a {
   margin-left: 8px;
-}
-
-.profile-legal {
-  justify-content: center;
-  margin-top: 16px;
-  font-size: 13px;
 }

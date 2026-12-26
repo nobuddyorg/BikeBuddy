@@ -1,6 +1,6 @@
 import * as i18n from './ui/i18n.js';
 import { state } from './ui/state.js';
-import { map, whenLayoutChanges } from './ui/map.js';
+import { isMapShown, isMobileLayout, map, whenLayoutChanges } from './ui/map.js';
 import { collapseMap, isPhoneMapOpen, setupMapExpand } from './ui/mapExpand.js';
 import * as dom from './ui/dom.js';
 import { signIn, signOut } from './ui/auth.js';
@@ -30,7 +30,9 @@ import { renderSidebar, renderListControls, loadTours } from './ui/sidebar.js';
 import {
   whenAnnounced,
   TOURS_CHANGED,
+  PLACE_CHANGED,
   PLANS_CHANGED,
+  COLLECTIONS_CHANGED,
   PHOTO_LOCATIONS_CHANGED,
   GALLERY_CHANGED,
 } from './ui/events.js';
@@ -41,17 +43,13 @@ import { setupListControls } from './ui/listControls.js';
 import { setupSidebarTabs } from './ui/sidebarTabs.js';
 import { setupCollections } from './ui/collectionList.js';
 import { shareTourButton } from './ui/collectionDom.js';
+import { setupPlaces } from './ui/places.js';
+import { loadPlanCard, showPlan } from './ui/planCardEntry.js';
 import { escapePlanner, loadPlanner, setupPlannerEntry } from './ui/plannerEntry.js';
 import { loadProfile } from './ui/profileEntry.js';
 import { lazily, openOnTap } from './ui/screens.js';
 import { debounce } from './lib/debounce.js';
-import {
-  populateSortSelect,
-  setupLanguageSwitcher,
-  setupSignedOutLanguage,
-  setupSortMenu,
-  setupLineStyleMenu,
-} from './ui/menus.js';
+import { setupLanguageSwitcher, setupSignedOutLanguage, setupLineStyleMenu } from './ui/menus.js';
 import {
   openModal,
   closeModal,
@@ -60,6 +58,7 @@ import {
   wireModalClose,
   currentOpenModal,
   wireDropzone,
+  wirePageDrop,
 } from './ui/modal.js';
 import { toast } from './ui/toast.js';
 import { readInitialUrl, initHistory } from './ui/router.js';
@@ -73,9 +72,12 @@ const PRELOAD_DELAY_MS = 1000;
 function subscribeRenderers() {
   whenAnnounced(TOURS_CHANGED, renderSidebar);
   whenAnnounced(PLANS_CHANGED, () => {
-    renderPlans();
+    // First, as a search may leave some of the plans out.
     renderListControls();
+    renderPlans();
   });
+  // The search goes through them too.
+  whenAnnounced(COLLECTIONS_CHANGED, renderListControls);
   whenAnnounced(PHOTO_LOCATIONS_CHANGED, renderPins);
   whenAnnounced(GALLERY_CHANGED, () => {
     const tour = state.tours.find((candidate) => candidate.id === state.selectedTourId);
@@ -86,10 +88,7 @@ function subscribeRenderers() {
 // Before anything renders, so the controls show the URL's state rather than HTML defaults.
 function restoreControlsFromUrl() {
   readInitialUrl();
-  populateSortSelect();
-  dom.tourSearchInput.value = state.search;
-  dom.setVisible(dom.tourSearchClearButton, state.search.length > 0);
-  dom.tourSortSelect.value = state.sort;
+  dom.searchInput.value = state.search;
   // The browser restores checkboxes on reload while state starts fresh.
   dom.inViewCheckbox.checked = state.filterInView;
   dom.pinToggleCheckbox.checked = state.showPins;
@@ -110,17 +109,25 @@ function wireMapEvents() {
     selectTour(tourId);
   });
   whenLayoutChanges(moveMapToLayout);
+  // Off-screen until now, it had no size to fit the routes into.
+  whenAnnounced(PLACE_CHANGED, () => {
+    if (isMobileLayout() && isMapShown()) renderSelectedToursRoutes();
+  });
 }
 
 function wireAccount() {
-  dom.signInButton.addEventListener('click', signIn);
-  dom.sidebarSignInButton.addEventListener('click', signIn);
+  dom.signInButtons.forEach((button) => button.addEventListener('click', signIn));
   dom.signOutButton.addEventListener('click', signOut);
   dom.profileButton.addEventListener('click', () =>
     openOnTap({ name: 'profile', load: loadProfile, open: ({ openProfile }) => openProfile() }),
   );
 }
 
+const loadSearch = lazily(async () => {
+  const { loadStyles } = await import('./ui/styles.js');
+  await loadStyles('search');
+  return import('./ui/searchScreen.js');
+});
 const loadStats = lazily(() => import('./ui/statsModal.js'));
 const loadUpload = lazily(() => import('./ui/uploadModal.js'));
 
@@ -130,8 +137,26 @@ function wireStats() {
   );
 }
 
+function wireSearch() {
+  for (const button of dom.searchButtons) {
+    const open = ({ openSearch }) => openSearch(button);
+    button.addEventListener('click', () => openOnTap({ name: 'search', load: loadSearch, open }));
+  }
+  // Beside the rail it is there already; what was typed or ticked before it has loaded counts.
+  dom.searchScreen.addEventListener('focusin', loadSearch);
+  dom.searchScreen.addEventListener('input', loadSearch);
+  dom.searchScreen.addEventListener('submit', (event) => event.preventDefault());
+}
+
 const openUpload = () =>
   openOnTap({ name: 'upload', load: loadUpload, open: (screen) => screen.openUpload() });
+
+async function takeDroppedFiles(files) {
+  const takeFiles = ({ openUploadWith }) => openUploadWith(files);
+  // Beside the field of the open dialog they count as dropped on it.
+  if (currentOpenModal() === dom.uploadModal) takeFiles(await loadUpload());
+  else await openOnTap({ name: 'upload', load: loadUpload, open: takeFiles });
+}
 
 function wireTourActions() {
   dom.closeDetailButton.addEventListener('click', closeDetailPanel);
@@ -144,6 +169,7 @@ function wireTourActions() {
   });
   dom.uploadButton.addEventListener('click', openUpload);
   dom.sidebarUploadButton.addEventListener('click', openUpload);
+  wirePageDrop({ takesFiles: () => Boolean(state.user), onFiles: takeDroppedFiles });
   dom.editForm.addEventListener('submit', submitEdit);
   dom.showAllButton.addEventListener('click', async () => {
     closeDetailPanel();
@@ -153,7 +179,7 @@ function wireTourActions() {
   dom.retryMapButton.addEventListener('click', async () => {
     await loadTours();
     // The phone layout leaves the routes to its open map.
-    if (isPhoneMapOpen()) await renderSelectedToursRoutes();
+    if (isMobileLayout() && isMapShown()) await renderSelectedToursRoutes();
   });
   dom.pinToggleCheckbox.addEventListener('change', () => {
     state.showPins = dom.pinToggleCheckbox.checked;
@@ -163,8 +189,12 @@ function wireTourActions() {
 }
 
 function wireModals() {
-  dom.helpButton.addEventListener('click', () => openModal(dom.helpModal));
-  dom.brandReloadButton.addEventListener('click', () => window.location.reload());
+  for (const button of dom.helpButtons) {
+    button.addEventListener('click', () => openModal(dom.helpModal));
+  }
+  for (const button of dom.reloadButtons) {
+    button.addEventListener('click', () => window.location.reload());
+  }
   wireModalClose({
     modal: dom.helpModal,
     closeButton: dom.closeHelpButton,
@@ -181,6 +211,18 @@ function wireModals() {
   dom.lightboxPreviousButton.addEventListener('click', showPreviousPhoto);
   dom.lightboxNextButton.addEventListener('click', showNextPhoto);
   dom.lightboxRetryButton.addEventListener('click', retryLightboxImage);
+}
+
+function wireNewMenu() {
+  const close = () => closeModal(dom.newMenu);
+  dom.newButton.addEventListener('click', () => openModal(dom.newMenu));
+  wireModalClose({ modal: dom.newMenu, closeButton: dom.closeNewMenuButton, onClose: close });
+  // Before the item's own listener, which opens a screen only where no dialog is open.
+  dom.newMenu.addEventListener(
+    'click',
+    ({ target }) => target.closest('.new-menu-item') && close(),
+    { capture: true },
+  );
 }
 
 function handleEscape(openModalElement) {
@@ -204,9 +246,12 @@ subscribeRenderers();
 restoreControlsFromUrl();
 wireMapEvents();
 wireAccount();
+wireSearch();
 wireStats();
 wireTourActions();
 setupMapExpand();
+setupPlaces();
+wireNewMenu();
 wireModals();
 document.addEventListener('keydown', handleModalKey);
 
@@ -219,7 +264,8 @@ window.addEventListener('unhandledrejection', (event) => reportUnexpectedError(e
 
 // Ahead of their first use, so that a tap opens them at once.
 async function preloadScreens() {
-  const loads = [loadPlanner, loadUpload, loadProfile, loadStats].map((load) => load());
+  const screens = [loadPlanner, loadPlanCard, loadUpload, loadProfile, loadStats, loadSearch];
+  const loads = screens.map((load) => load());
   for (const { reason } of await Promise.allSettled(loads)) {
     // A tap tries again, and says so if that fails too.
     if (reason) console.warn(reason);
@@ -246,13 +292,14 @@ async function start() {
   }
   setupLanguageSwitcher();
   setupSignedOutLanguage();
-  setupSortMenu();
   setupLineStyleMenu();
   setupPlannerEntry();
   setupPlanList();
   setupListControls();
   setupSidebarTabs();
-  setupCollections();
+  setupCollections({ openPlan: showPlan });
+  // From the address, together with the lists it goes through.
+  if (state.search) loadSearch();
   await initAuth();
   if (isForSharedFile) await receiveSharedFile();
   else forgetSharedFile();
