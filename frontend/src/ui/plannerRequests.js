@@ -43,7 +43,7 @@ export async function requestRoute(wish) {
   return answer;
 }
 
-/** @param {{ text: string, near: object } | { at: object }} lookup a search, or a position to name */
+/** @param {{ text: string, near: object } | { at: object, stays?: true }} lookup a search, or a position to name or to find hotels near */
 export const lookUpPlaces = (lookup) =>
   send('/api/v1/places/lookup', {
     method: 'POST',
