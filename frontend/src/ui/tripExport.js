@@ -33,8 +33,17 @@ const BETWEEN_FILES_MS = 400;
 const dayLabel = (number) => t('trip.day', { number });
 const isOpen = () => !isHidden(dom.tripExportModal);
 
+// Both stand at the end of the dialog, which on a phone is below the screen.
+const bringIntoView = (element) => element.scrollIntoView({ block: 'nearest' });
+
 function say(text) {
   dom.tripExportStatus.textContent = text;
+  if (text) bringIntoView(dom.tripExportStatus);
+}
+
+function showRefusal(problem) {
+  showProblem(dom.tripExportError, problem);
+  if (problem) bringIntoView(dom.tripExportError);
 }
 
 const routesFor = (days, isEnough) =>
@@ -69,7 +78,7 @@ async function exportCalendar() {
   });
   say('');
   if ('refused' in made) {
-    showProblem(dom.tripExportError, tripWords().refusal(made.refused));
+    showRefusal(tripWords().refusal(made.refused));
     return;
   }
   const { calendar, entries, calendarSequence } = made;
@@ -91,7 +100,7 @@ async function exportGpx(filesOf) {
     ...tripToGpx(trip(), { dayIds, routes: found, dayLabel }),
   }));
   say(missingText(files.flatMap(({ missingDayIds }) => missingDayIds)));
-  showProblem(dom.tripExportError, problem);
+  showRefusal(problem);
   for (const [index, file] of files.filter(({ gpx }) => gpx !== '').entries()) {
     if (index > 0) await pause(BETWEEN_FILES_MS);
     saveGpx(file);
@@ -118,7 +127,7 @@ async function exportFile() {
   const hidesHome = dom.tripFileHideHome.checked;
   const homes = hidesHome ? await readHomes() : [];
   if (!homes) {
-    showProblem(dom.tripExportError, t('share.homeUnknown'));
+    showRefusal(t('share.homeUnknown'));
     return;
   }
   const lined = trip().days.filter(({ lineId }) => lineId);
@@ -136,7 +145,7 @@ async function exportFile() {
   // Without its line it would be another day, and nobody would know.
   if (missingDayIds.length > 0) {
     say(missingText(missingDayIds));
-    showProblem(dom.tripExportError, problem || t('errors.unexpected'));
+    showRefusal(problem || t('errors.unexpected'));
     return;
   }
   say(hiddenCount > 0 ? t('trip.hiddenCount', { count: hiddenCount }) : '');
@@ -158,7 +167,7 @@ function close() {
 /** Calendar, GPX, paper and trip file. */
 export function openExportDialog() {
   say('');
-  showProblem(dom.tripExportError, '');
+  showRefusal('');
   openModal(dom.tripExportModal, close);
 }
 
@@ -166,7 +175,7 @@ function wire(button, action) {
   const run = onceAtATime(button, action);
   button.addEventListener('click', () => {
     say('');
-    showProblem(dom.tripExportError, '');
+    showRefusal('');
     run();
   });
 }

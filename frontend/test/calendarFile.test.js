@@ -210,11 +210,13 @@ describe('tripToCalendar', () => {
       when: ['DTSTART;VALUE=DATE:20270604', 'DTEND;VALUE=DATE:20270606'],
       mark: expect.any(Number),
     });
+    // An update of the app must not take all entries for changed ones.
+    expect(entries[2].mark).toBe(3_438_532_493);
     const marks = (title) => {
       const [first] = smallTrip().days;
       return tripToCalendar(smallTrip({ days: [{ ...first, title }] }), plan()).entries[0].mark;
     };
-    expect(new Set(['ab', 'ba', 'a', '🏍️', '🏕️'].map(marks)).size).toBe(5);
+    expect(new Set(['ac', 'ca', 'a', '🏍️', '🏕️'].map(marks)).size).toBe(5);
     expect(marks('x'.repeat(500))).toBe(marks('x'.repeat(500)));
     expect(Number.isSafeInteger(marks('x'.repeat(500)))).toBe(true);
     expect(marks('x'.repeat(500))).toBeGreaterThanOrEqual(0);

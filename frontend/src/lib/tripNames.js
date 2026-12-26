@@ -30,7 +30,7 @@ export const startPlaces = (trip) =>
     readDays(trip).map(({ day, from }, index, days) => [
       day.id,
       // Where one woke up elsewhere has a name of its own.
-      from.name === undefined && index > 0 ? endPlace(trip, days[index - 1].day.end) : from,
+      from.name === undefined ? endPlace(trip, days[index - 1].day.end) : from,
     ]),
   );
 

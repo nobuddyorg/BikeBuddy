@@ -47,11 +47,10 @@ describe('planFromDay', () => {
   it('starts where the night before was, or where one woke up', () => {
     const ordinary = { ...RIDE_HOME };
     delete ordinary.lineId;
-    expect(planOf([RIDE_OUT, ordinary]).stops[0]).toEqual({
-      name: 'Bakery',
-      lat: 48.08,
-      lon: 7.36,
-    });
+    expect(planOf([RIDE_OUT, ordinary]).stops).toEqual([
+      { name: 'Bakery', lat: 48.08, lon: 7.36 },
+      TRIER,
+    ]);
     const stays = smallTrip().stays.map((stay) => without(stay, ['wakeUpAt']));
     const trip = smallTrip({ stays, days: [RIDE_OUT, ordinary] });
     const { stops } = planFromDay(trip, { dayId: ordinary.id, name: 'A', route: ROUTE });

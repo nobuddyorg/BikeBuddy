@@ -46,7 +46,7 @@ const textProperty = (name, text) =>
 
 /** Differs, as good as always, where the lines do. @param {string[]} lines */
 const markOf = (lines) =>
-  [...lines.join('\n')].reduce(
+  [...lines.join()].reduce(
     (mark, character) => (Math.imul(mark, 31) + Number(character.codePointAt(0))) >>> 0,
     0,
   );

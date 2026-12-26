@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { Download, Locator, Page } from '@playwright/test';
 
-export interface SavedFile {
+interface SavedFile {
   name: string;
   text: string;
 }
