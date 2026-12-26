@@ -54,7 +54,10 @@ async function updateCollection(
   if (throttled) return throttled;
 
   const save = collectionSaveSchema.safeParse(await readJsonBody(request));
-  if (!save.success) return error(400, ERROR_KEYS.collectionInvalid);
+  // A trip saved as a collection, or the reverse, would lose all the other one holds.
+  if (!save.success || save.data.collection.kind !== stored.kind) {
+    return error(400, ERROR_KEYS.collectionInvalid);
+  }
   const { saveId, revision, collection } = save.data;
   if (holdsSave(stored, saveId)) return savedResponse(stored);
   if (revision !== stored.revision) return error(409, ERROR_KEYS.collectionChanged);

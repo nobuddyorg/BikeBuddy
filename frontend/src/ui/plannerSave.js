@@ -20,8 +20,8 @@ import { removePlans } from './planRemoval.js';
 import { addPlan, changePlan, CONFLICT } from './planStoring.js';
 import { adoptName, currentName, followStops, renderSuggestion, showName } from './plannerName.js';
 import { deletePlan } from './plannerRequests.js';
-import { loadUpload } from './screens.js';
-import { uploadGpx } from './uploadModal.js';
+import { openUploadForPlan, uploadGpx } from './uploadModal.js';
+import { lazily } from './screens.js';
 import { loadTours } from './sidebar.js';
 import { showTab } from './sidebarTabs.js';
 import { selectNewTour } from './tourPanel.js';
@@ -30,6 +30,8 @@ const t = i18n.t;
 
 // Changed or deleted on another device: what is on screen is now a plan of its own.
 const DETACHING_STATUSES = [404, CONFLICT];
+
+const loadPlanAsDay = lazily(() => import('./planAsDay.js'));
 
 // The planner's side: setupPlannerSave sets it.
 let planner;
@@ -269,9 +271,8 @@ async function finishRiddenPlan(ridden) {
 
 const riddenPlan = () => ({ ...currentPlan(), id: saved.id, updatedAt: saved.updatedAt });
 
-async function uploadRide() {
+function uploadRide() {
   const plan = riddenPlan();
-  const { openUploadForPlan } = await loadUpload();
   openUploadForPlan({
     planId: plan.id,
     name: plan.name,
@@ -320,12 +321,17 @@ async function askToMarkDone() {
   if (confirmed && isSaved()) await markDone();
 }
 
+async function usePlan() {
+  const { offerPlanAsDay } = await loadPlanAsDay();
+  await offerPlanAsDay({ plan: currentPlan(), closePlanner: planner.close });
+}
+
 const downloadGpx = () => saveFile(gpxFile(currentPlan()));
 
 /**
  * @param {{ draft: () => object, isCalculating: () => boolean, onSaved: () => void,
- *   leavePlan: () => void }} plannerSide `draft` is the plan on screen without its name; `leavePlan`
- *   drops it and closes the planner
+ *   leavePlan: () => void, close: () => void }} plannerSide `draft` is the plan on screen without its
+ *   name; `leavePlan` drops it and closes the planner
  */
 export function setupPlannerSave(plannerSide) {
   planner = plannerSide;
@@ -335,5 +341,6 @@ export function setupPlannerSave(plannerSide) {
   dom.plannerDownloadButton.addEventListener('click', downloadGpx);
   dom.plannerUploadRideButton.addEventListener('click', whenIdle(uploadRide));
   dom.plannerMarkDoneButton.addEventListener('click', whenIdle(askToMarkDone));
+  dom.planAsDayButton.addEventListener('click', whenIdle(usePlan));
   dom.deletePlanButton.addEventListener('click', whenIdle(removeShownPlan));
 }

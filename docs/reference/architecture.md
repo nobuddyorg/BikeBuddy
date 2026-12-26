@@ -53,16 +53,18 @@ of its own that starts with `admin`.
 | `POST /tours/{tourId}/images`             | UploadImage — resize, read EXIF, measure, store                               |
 | `DELETE /tours/{tourId}/images/{imageId}` | DeleteImage                                                                   |
 | `POST /routes/plan`                       | PlanRoute — a motorbike route through 2–10 stops; stores nothing              |
+| `POST /routes/alternatives`               | FindAlternatives — up to three roads between two places; stores nothing       |
 | `GET /plans`                              | GetPlans — the caller's saved plans, last changed first (no stops or points)  |
 | `GET /plans/{planId}`                     | GetPlan — one plan with its stops, settings and route                         |
 | `POST /plans`                             | CreatePlan — save a plan                                                      |
 | `PUT /plans/{planId}`                     | UpdatePlan — replace a plan, unless it changed since it was opened            |
 | `DELETE /plans/{planId}`                  | DeletePlan                                                                    |
-| `GET /collections`                        | GetCollections — the caller's collections, last changed first                 |
-| `GET /collections/{collectionId}`         | GetCollection — one collection with its tours, highlights and suggestions     |
-| `POST /collections`                       | CreateCollection — store a new collection                                     |
+| `GET /collections`                        | GetCollections — the caller's collections and trips, last changed first       |
+| `GET /collections/{collectionId}`         | GetCollection — one collection with its tours, or a trip with its routes      |
+| `POST /collections`                       | CreateCollection — store a new collection or trip                             |
 | `PUT /collections/{collectionId}`         | UpdateCollection — replace a collection, unless it changed meanwhile          |
-| `DELETE /collections/{collectionId}`      | DeleteCollection — the collection, none of its tours                          |
+| `DELETE /collections/{collectionId}`      | DeleteCollection — the collection, none of its tours; a trip with its routes  |
+| `POST /collections/{collectionId}/routes` | CalculateDayRoute — the route of a trip's day, calculated and stored once     |
 | `POST /places/lookup`                     | LookUpPlaces — places for a search text, or the name of a position            |
 | `GET /admin/riders`                       | GetRiders — the limits, and each rider's name and used space; admin only      |
 | `PATCH /admin/limits`                     | UpdateLimits — number of riders, space, pause; admin only                     |
@@ -73,7 +75,8 @@ tour-scoped ones load the tour through `loadOwnedTour`, the plan-scoped ones the
 plan through `loadOwnedPlan`, the collection-scoped ones the collection through
 `loadOwnedCollection`, in the caller's partition. The routes that create
 something or ask another service (`GET`/`PATCH /me`, `POST /tours`,
-`POST /plans`, `POST /collections`, `POST /routes/plan`, `POST /places/lookup`) load the caller
+`POST /plans`, `POST /collections`, `POST /collections/{collectionId}/routes`,
+`POST /routes/plan`, `POST /routes/alternatives`, `POST /places/lookup`) load the caller
 through `loadRider`, which lets riders in and new ones only while there is a
 place; the admin's load them through `loadAdmin`.
 
@@ -121,6 +124,11 @@ place; the admin's load them through `loadAdmin`.
   route connects the stops), `429 errors.routeRateLimited` with `Retry-After`,
   and `503 errors.routingUnavailable` with `Retry-After: 30`. See
   design-decisions.md, "Route planner".
+- **Roads between two places** (`POST /routes/alternatives`): the JSON body is
+  `{ from: { lat, lon }, to: { lat, lon }, motorways }`, where `motorways` says
+  whether to prefer or to avoid them. The answer is
+  `{ alternatives: [{ points, distanceKm, durationSeconds }] }`, one to three, the
+  server's best first. Limits and errors are those of `POST /routes/plan`.
 - **Saved plans** (`/plans`): the body of `POST` and `PUT` is
   `{ name, stops: [{ lat, lon, name? }], motorwayKm, curvy, roundTrip, route? }`,
   with the limits of `POST /routes/plan`, names of 1 to 200 characters, and as
@@ -166,13 +174,52 @@ place; the admin's load them through `loadAdmin`.
     (changed since it was read), `410 errors.accountDeleted` (`POST` only) and
     `429 errors.collectionRateLimited` with `Retry-After`. See
     design-decisions.md, "Collections".
+- **Trips** (`/collections` with `kind: 'trip'`): days of riding. Every field of
+  the body, with its limits, is in `functions/src/lib/tripSchema.js`: `name`,
+  `description`, `startDate?`, `start`, `defaults`, `days` (1 to 42, at most 28 of
+  them with a route) with their stops (at most 8) and their `end`, `stays`,
+  `ideas` and `calendarSequence`. Dates are calendar days and times are minutes
+  of the day, both as on the spot, never in UTC. The routes above hold for
+  trips as for collections, except:
+  - The answers of `POST` and `PUT` add `dayRoutes: [{ dayId, routeId }]`: which
+    route each day with one is to have. The app compares these ids and never works
+    them out. A trip cannot be saved as a collection, nor the reverse (400).
+  - A row of the list has `startDate?` and `dayCount`, and no tours.
+  - `GET /collections/{collectionId}` answers `{ collection, dayRoutes, routes }`,
+    where `routes` are those stored already, without their points.
+  - `POST /collections/{collectionId}/routes` takes `{ dayId }`, or
+    `{ lineId, points, heights }` for a line of the rider's own (2 to 5,000 points,
+    and a height for each or none). It answers
+    `{ routeId, distanceKm, durationSeconds, checkpoints, profile, outline, points }`
+    and where known `motorwayKm`, `withinMotorwayLimit`, `hasToll`, `hasFerry`,
+    `hasTimeRestrictions`, `climbMetres`, `highestMetres` and `curviness`; `isLine`
+    marks a line, of which only the length, the heights and an estimated time are
+    known. `checkpoints` has one `{ pointIndex, km, seconds }` for the start, each
+    stop and the end; `profile` is at most 200 `[km, metres]`, `outline` at most 400
+    points for the overview.
+  - Its errors, beside those of `POST /routes/plan` for a day that has to be
+    calculated: `400 errors.collectionInvalid` (the body), `400 errors.dayIncomplete`
+    (rest day, or an end not known yet), `400 errors.dayLineMissing` (send the line
+    first), `404 errors.dayNotFound`, `404 errors.collectionNotFound` (also for a
+    collection, or a trip deleted meanwhile), `409 errors.collectionRouteLimit` (300
+    routes, all in use) and `429 errors.collectionRateLimited`. See
+    design-decisions.md, "Trips".
+  - The rules for changing, importing and exporting a trip are pure modules in
+    `frontend/src/lib/` (`trip*.js`, `day*.js`, `booking*.js`, `itinerary*.js`,
+    `calendarFile.js`); the screens are `frontend/src/ui/trip*.js`, `stay*.js` and
+    `moveNight.js`. They load when a trip is opened or made (`ui/tripScreens.js`), so a
+    visit without one loads a single module more than before.
 - **Place lookup** (`POST /places/lookup`): the JSON body is
   `{ text, near?: { lat, lon }, language }` for a search, with 2 to 200
-  characters of text and `near` preferring the area around it, or
-  `{ at: { lat, lon }, language }` for the name of a position. The answer is
-  `{ places: [{ name, detail, kind?, lat, lon }] }`, at most five for a text and
-  one for a position. `kind` is `castle`, `mountain`, `pass` or `viewpoint`, only
-  for a text and only where one of them fits. Errors: `400 errors.placeInvalid`,
+  characters of text and `near` preferring the area around it,
+  `{ at: { lat, lon }, language }` for the name of a position, or
+  `{ stays: true, at: { lat, lon }, language }` for hotels within about 10 km of it.
+  The answer is `{ places: [{ name, detail, kind?, lat, lon }] }`, at most five for a
+  text, one for a position and twelve hotels, the nearest first. A hotel can have
+  `phone`, `website`, `checkInFromMinute`, `checkInUntilMinute` and
+  `checkOutUntilMinute`, each only as a trip can store it. `kind` is `castle`,
+  `mountain`, `pass` or `viewpoint`, only for a text and only where one of them
+  fits. Errors: `400 errors.placeInvalid`,
   `429 errors.placeRateLimited` with `Retry-After`, and
   `503 errors.placesUnavailable` with `Retry-After: 30`, also where the search
   is switched off. See design-decisions.md, "Place search".
@@ -207,7 +254,12 @@ place; the admin's load them through `loadAdmin`.
   (#615). It is excluded from the tour list and from Cosmos indexing;
   `GetTour` reads it with one point read and `GetMapData` returns it by design,
   within a point budget. A plan's points stay in the plan's document, but out of
-  the plan list and the index.
+  the plan list and the index. The route of a trip's day is an item of its own in
+  `collectionRoutes`, and its points come only with the day that is opened.
+- A rider can keep 300 day routes; when they are used up, those that no trip names
+  any more, and that are older than an hour, go first, which counts as a read of the
+  map. Calculating one counts as a route plan, a stored one only as a request, a
+  rider's own line as a save.
 - Responses are projected, never the raw stored document: Cosmos system
   properties (`_rid`, `_self`, `_etag`, `_ts`) and `userId` stay server-side.
   `ExportData` returns every field of the caller's documents except those

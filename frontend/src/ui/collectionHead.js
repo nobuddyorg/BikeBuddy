@@ -1,31 +1,15 @@
 // What an open collection says of itself: its cover, name, dates, sums and description.
 import { collectionTotals } from '../lib/collections.js';
-import { figureRuns } from '../lib/collectionView.js';
 import { formatDateRange, formatDistance, formatDuration, formatElevation } from '../lib/format.js';
 import * as i18n from './i18n.js';
-import { createTextSpan, hideElement, setVisible, showElement } from './dom.js';
+import { hideElement, setVisible, showElement } from './dom.js';
 import * as dom from './collectionDom.js';
 import { stripes } from './collectionThumb.js';
+import { createFigure } from './figureList.js';
 
 const t = i18n.t;
 
 const isKnown = (value) => value !== undefined;
-
-/** A figure whose text does not say what it is has a name for a screen reader. */
-function createFigure({ text, name }) {
-  const figure = document.createElement('li');
-  if (name) figure.append(createTextSpan('visually-hidden', `${name}: `));
-  for (const run of figureRuns(text)) {
-    if (!run.isNumber) {
-      figure.append(run.text);
-      continue;
-    }
-    const number = document.createElement('strong');
-    number.textContent = run.text;
-    figure.append(number);
-  }
-  return figure;
-}
 
 function figuresOf({ count, distance, elevationGain, movingSeconds, maxElevation }) {
   const locale = i18n.intlLocale();

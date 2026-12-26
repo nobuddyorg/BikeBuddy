@@ -5,7 +5,14 @@ export const TOURS_CHANGED = 'tours-changed';
 // The list has been read, and with it the map's data where the layout shows a map.
 export const TOURS_LOADED = 'tours-loaded';
 export const PLANS_CHANGED = 'plans-changed';
+// The list of collections or that of trips.
 export const COLLECTIONS_CHANGED = 'collections-changed';
+// The open trip, its routes or what saving it has to say (tripStore.js).
+export const TRIP_CHANGED = 'trip-changed';
+// The one in `state.openCollectionId` is to be shown, as it was just made or changed.
+export const TRIP_WANTED = 'trip-wanted';
+// What is selected in the open trip (tripSelection.js).
+export const TRIP_SELECTED = 'trip-selected';
 // The panel of a tour has closed: what lay under it has the map again.
 export const TOUR_CLOSED = 'tour-closed';
 // Before the answer: an older search must not hide the new plan, a newer one stays.

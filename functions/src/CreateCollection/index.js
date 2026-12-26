@@ -15,12 +15,21 @@ const {
 const { toSavedCollectionResponse } = require('../lib/collectionResponse');
 const { ERROR_KEYS, error } = require('../lib/http');
 
-const OWN_IDS_QUERY = 'SELECT c.id FROM c WHERE c.userId = @userId';
+// A count is read from the index; for their ids, Cosmos would load a hundred whole trips.
+const COUNT_QUERY = 'SELECT VALUE COUNT(1) FROM c WHERE c.userId = @userId';
 
-// Saves at the same moment each count before the others, so a burst can pass the limit by a few.
-async function isOverLimit(container, { collectionId, userId }) {
-  const stored = await db.queryUserItems(container, { userId, query: OWN_IDS_QUERY });
-  return stored.length >= MAX_COLLECTIONS_PER_USER && !stored.some(({ id }) => id === collectionId);
+/**
+ * Counted once it is stored: requests at the same moment would each find room before the others
+ * store. One too many goes again. Whether it did.
+ */
+async function isTakenBack(container, { stored, document }) {
+  const { id, userId } = document;
+  // An earlier request's, which is answered and stays.
+  if (stored.createdAt !== document.createdAt) return false;
+  const [count] = await db.queryUserItems(container, { userId, query: COUNT_QUERY });
+  if (count <= MAX_COLLECTIONS_PER_USER) return false;
+  await db.deleteItemIfExists(container, { id, partitionKey: userId });
+  return true;
 }
 
 // An id counts within the caller's partition only: another rider's of that id is never met.
@@ -31,6 +40,9 @@ async function storeNewCollection(container, document) {
   });
   // Stored by an earlier request and deleted just now: sent again, it must not come back.
   if (!stored) return error(404, ERROR_KEYS.collectionNotFound);
+  if (await isTakenBack(container, { stored, document })) {
+    return error(409, ERROR_KEYS.collectionLimit);
+  }
   return {
     status: 201,
     headers: { Location: `/api/v1/collections/${document.id}` },
@@ -69,9 +81,6 @@ async function createCollection(
   const creation = newCollectionSchema.safeParse(await readJsonBody(request));
   if (!creation.success) return error(400, ERROR_KEYS.collectionInvalid);
   const { id: collectionId, ...collection } = creation.data;
-  if (await isOverLimit(collectionsContainer(), { collectionId, userId })) {
-    return error(409, ERROR_KEYS.collectionLimit);
-  }
   return storeNewCollection(
     collectionsContainer(),
     newCollectionDocument({ collectionId, userId, collection, createdAt: now() }),

@@ -3,9 +3,9 @@
 
 const {
   routeOf,
-  stretchesOf,
   spendAllowance,
   spendAllowanceAtEnd,
+  joinWithinLeg,
   joinRoutes,
   durationOf,
   chooseRoute,
@@ -20,18 +20,21 @@ const JUNCTION_MARGIN_KM = 2;
 /**
  * @typedef {import('./motorwayAllowance').Leg} Leg
  * @typedef {import('./motorwayAllowance').Route} Route
- * @typedef {import('./motorwayAllowance').Stretch} Stretch
  * @typedef {{ lat: number, lon: number, heading?: number }} Stop
- * @typedef {(request: { stops: Stop[], motorways: boolean, alternatives: boolean }) => Promise<Leg[][]>} FindRoutes
- *   the best route first; at least one
+ * @typedef {{ stops: Stop[], motorways: boolean, alternatives: boolean, avoid?: Stop[],
+ *   heights?: boolean }} RouteRequest no route leads over a position to `avoid`
+ * @typedef {(request: RouteRequest) => Promise<Leg[][]>} FindRoutes the best route first; at least one
+ * @typedef {'start' | 'end' | 'both'} MotorwayAt where the allowance is spent; at both ends in full
+ * @typedef {Route & { withinMotorwayLimit: boolean }} PlannedRoute over the limit only where no route
+ *   avoids motorways
  */
 
 /**
- * Where a direction spends its motorway allowance, as a request for the rest of the ride and how to
- * put both parts together. Only for a route that exceeds the allowance.
+ * Where a ride spends its motorway allowance, as a request for the rest of it and how to put the
+ * parts together. Only for a route that exceeds the allowance.
  *
  * @typedef {(quickest: Leg[], request: { stops: Stop[], allowanceKm: number }) =>
- *   { stops: Stop[], complete: (rest: Stretch[]) => Stretch[] }} Cut
+ *   { stops: Stop[], complete: (rest: Leg[]) => Leg[] }} Cut
  */
 
 /** @type {Cut} the way out leaves the city by motorway */
@@ -39,85 +42,118 @@ function cutWayOut(quickest, { stops, allowanceKm }) {
   const cut = spendAllowance(quickest, allowanceKm);
   return {
     stops: [cut.stop, ...stops.slice(cut.nextStop)],
-    complete: (rest) => [...cut.ridden, ...rest],
+    complete: (rest) => joinWithinLeg(cut.ridden, rest),
   };
 }
 
 /** @type {Cut} the way home enters it by motorway */
 function cutWayHome(quickest, { stops, allowanceKm }) {
   const cut = spendAllowanceAtEnd(quickest, allowanceKm);
-  return { stops: [stops[0], cut.stop], complete: (rest) => [...rest, ...cut.ridden] };
+  return {
+    stops: [...stops.slice(0, cut.previousStop + 1), cut.stop],
+    complete: (rest) => joinWithinLeg(rest, cut.ridden),
+  };
 }
+
+/** @type {Cut} */
+function cutBothWays(quickest, { stops, allowanceKm }) {
+  const out = spendAllowance(quickest, allowanceKm);
+  const home = spendAllowanceAtEnd(quickest, allowanceKm);
+  return {
+    stops: [out.stop, ...stops.slice(out.nextStop, home.previousStop + 1), home.stop],
+    complete: (rest) => joinWithinLeg(joinWithinLeg(out.ridden, rest), home.ridden),
+  };
+}
+
+/** @type {Record<MotorwayAt, { cutAt: Cut, ends: number }>} */
+const MOTORWAY_ENDS = {
+  start: { cutAt: cutWayOut, ends: 1 },
+  end: { cutAt: cutWayHome, ends: 1 },
+  both: { cutAt: cutBothWays, ends: 2 },
+};
 
 /**
  * The routing server knows only "prefer" or "avoid" motorways. So one part of the ride follows the
  * route that prefers them until the allowance is used up, and the rest avoids them. The rest still
  * has to reach the nearest junction: when this overshoots, the change moves to another junction.
  *
- * @param {{ stops: Stop[], motorwayKm: number, costOf: (route: Route) => number, cutAt: Cut }} wish `costOf`
- *   compares alternatives
+ * @param {{ stops: Stop[], motorwayKm: number, motorwayAt: MotorwayAt,
+ *   costOf: (route: Route) => number }} wish `costOf` compares alternatives
  * @param {{ findRoutes: FindRoutes }} collaborators
- * @returns {Promise<Route>} `motorwayKm` exceeds the wish only where no route avoids motorways
+ * @returns {Promise<PlannedRoute>}
  */
-async function planOneWay({ stops, motorwayKm: allowanceKm, costOf, cutAt }, { findRoutes }) {
+async function planOneWay({ stops, motorwayKm, motorwayAt, costOf }, { findRoutes }) {
+  const { cutAt, ends } = MOTORWAY_ENDS[motorwayAt];
+  const limitKm = motorwayKm * ends;
   const alternatives = costOf !== durationOf;
-  const choose = (
-    /** @type {Leg[][]} */ routes,
-    complete = (/** @type {Stretch[]} */ all) => all,
-  ) =>
-    chooseRoute(
-      routes.map((legs) => routeOf(complete(stretchesOf(legs)))),
-      { allowanceKm, costOf },
-    );
+  const choose = (/** @type {Leg[][]} */ routes) => {
+    const route = chooseRoute(routes.map(routeOf), { allowanceKm: limitKm, costOf });
+    return { ...route, withinMotorwayLimit: route.motorwayKm <= limitKm };
+  };
   const avoidMotorways = async () =>
     choose(await findRoutes({ stops, motorways: false, alternatives }));
-  if (allowanceKm === 0) return avoidMotorways();
+  if (motorwayKm === 0) return avoidMotorways();
 
   const quick = await findRoutes({ stops, motorways: true, alternatives });
-  if (routeOf(stretchesOf(quick[0])).motorwayKm <= allowanceKm) return choose(quick);
+  if (routeOf(quick[0]).motorwayKm <= limitKm) return choose(quick);
   // The rest of the ride still has to reach a junction, so the first cut leaves room for that.
-  let cutKm = allowanceKm - JUNCTION_MARGIN_KM;
+  let cutKm = motorwayKm - JUNCTION_MARGIN_KM;
   for (let attempt = 0; attempt < MAX_CUTS && cutKm > 0; attempt++) {
     const cut = cutAt(quick[0], { stops, allowanceKm: cutKm });
     const rests = await findRoutes({ stops: cut.stops, motorways: false, alternatives });
-    const route = choose(rests, cut.complete);
-    if (route.motorwayKm <= allowanceKm) return route;
-    cutKm -= route.motorwayKm - allowanceKm + JUNCTION_MARGIN_KM * (attempt + 1);
+    const route = choose(rests.map(cut.complete));
+    if (route.withinMotorwayLimit) return route;
+    cutKm -= route.motorwayKm - limitKm + JUNCTION_MARGIN_KM * (attempt + 1);
   }
   return avoidMotorways();
 }
 
-/** @param {Route} route */
-const straightness = (route) => -curviness(route.points);
+/** @param {boolean} curvy whether the rider prefers bends to a quick ride */
+const costOfWay = (curvy) =>
+  curvy ? (/** @type {Route} */ route) => -curviness(route.points) : durationOf;
 
 /**
- * A round trip has a way out and a way home, each with the whole motorway allowance. The way home
- * takes other roads where it can, which matters more to a rider than its curves.
+ * There and back, each way with its own motorway allowance. The way home takes other roads where it
+ * can, which matters more to a rider than its curves.
  *
- * @param {{ stops: Stop[], motorwayKm: number, curvy: boolean, roundTrip: boolean }} wish
+ * @param {{ stops: Stop[], motorwayOutKm: number, motorwayHomeKm: number, curvy: boolean }} wish
  * @param {{ findRoutes: FindRoutes }} collaborators
- * @returns {Promise<Route & { withinMotorwayLimit: boolean }>}
+ * @returns {Promise<PlannedRoute>}
  */
-async function planRoute({ stops, motorwayKm, curvy, roundTrip }, collaborators) {
+async function planThereAndBack({ stops, motorwayOutKm, motorwayHomeKm, curvy }, collaborators) {
   const wayOut = await planOneWay(
-    { stops, motorwayKm, costOf: curvy ? straightness : durationOf, cutAt: cutWayOut },
+    { stops, motorwayKm: motorwayOutKm, motorwayAt: 'start', costOf: costOfWay(curvy) },
     collaborators,
   );
-  if (!roundTrip) return { ...wayOut, withinMotorwayLimit: wayOut.motorwayKm <= motorwayKm };
-  const lastStop = stops[stops.length - 1];
   const wayHome = await planOneWay(
     {
-      stops: [lastStop, stops[0]],
-      motorwayKm,
+      stops: [stops[stops.length - 1], stops[0]],
+      motorwayKm: motorwayHomeKm,
+      motorwayAt: 'end',
       costOf: (route) => sharedPart(route.points, wayOut.points),
-      cutAt: cutWayHome,
     },
     collaborators,
   );
   return {
     ...joinRoutes(wayOut, wayHome),
-    withinMotorwayLimit: Math.max(wayOut.motorwayKm, wayHome.motorwayKm) <= motorwayKm,
+    withinMotorwayLimit: wayOut.withinMotorwayLimit && wayHome.withinMotorwayLimit,
   };
 }
 
-module.exports = { planRoute };
+/**
+ * @param {{ stops: Stop[], motorwayKm: number, curvy: boolean, roundTrip: boolean }} wish
+ * @param {{ findRoutes: FindRoutes }} collaborators
+ * @returns {Promise<PlannedRoute>}
+ */
+const planRoute = ({ stops, motorwayKm, curvy, roundTrip }, collaborators) =>
+  roundTrip
+    ? planThereAndBack(
+        { stops, motorwayOutKm: motorwayKm, motorwayHomeKm: motorwayKm, curvy },
+        collaborators,
+      )
+    : planOneWay(
+        { stops, motorwayKm, motorwayAt: 'start', costOf: costOfWay(curvy) },
+        collaborators,
+      );
+
+module.exports = { planRoute, planOneWay, planThereAndBack, costOfWay };

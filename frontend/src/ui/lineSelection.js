@@ -22,15 +22,18 @@ const CASING_PX = 2;
 const DIMMED_OPACITY = 0.35;
 const DASH = '12 7';
 const SELECTED_PADDING_PX = 48;
+// Not a road yet: from place to place as the crow flies.
+const DOTS = '1 11';
 // Between the middles of two numbers, so that neither touches the other.
 const DISC_ROOM_PX = 30;
 
 /**
  * @typedef {{
  *   id: string, parts: [number, number][][], colour: string, dashed: boolean, number: number,
- *   label: string,
+ *   label: string, meta?: string, draft?: 'old' | 'straight',
  * }} MapLine `parts` as routePointSets answers them: between two of them nothing was ridden. A line
- *   without points has none.
+ *   without points has none. `meta` is for the chooser, which else looks for a tour with this id.
+ *   `draft` for a route that is being calculated: what it was, or straight from place to place.
  */
 
 /** What is drawn of each line, by its id. */
@@ -39,14 +42,23 @@ let layer = null;
 let selectedId = '';
 // The rider sees the line where the finger is, so the map stays there.
 let tappedId = '';
-const NOBODY = { onSelect: () => {}, onMenu: () => {} };
+const NOBODY = { onSelect: () => {}, onMenu: () => {}, onMiss: () => {} };
 let listeners = NOBODY;
+// The map goes no closer than this to show a line; 0 for no closer than it is.
+let closestZoom = 0;
+/** Where something else is on the map that no number should cover. */
+let keptFree = [];
 
 // Lines on the canvas leave no element behind, so a test reads them here.
 function recordLines() {
   const { dataset } = map.getContainer();
   dataset.lines = String(drawn.size);
   dataset.selectedLine = selectedId;
+  // Those without a route: 'old', 'straight' or both.
+  dataset.drafts = [...drawn.values()]
+    .map(({ line: { draft = '' } }) => draft)
+    .join(' ')
+    .trim();
 }
 
 function pick({ id, x, y }) {
@@ -64,21 +76,20 @@ const selectableLines = {
   lines: () => [...drawn].map(([id, { line }]) => ({ id, parts: line.parts })),
   weight: () => LINE_WEIGHT,
   entry: (id) => {
-    const { colour, number, label } = drawn.get(id).line;
-    return { ...tourEntry(id), name: label, colour, number };
+    const { colour, number, label, meta } = drawn.get(id).line;
+    return { ...tourEntry(id), name: label, colour, number, ...(meta !== undefined && { meta }) };
   },
   onPick: pick,
-  onMiss: () => {
-    if (selectedId) letGo();
-  },
+  onMiss: (place) => listeners.onMiss(place),
 };
 
 /** The white edge sets a line apart from the map, and from a line it crosses. */
-function drawStrokes({ parts, colour, dashed }) {
+function drawStrokes({ parts, colour, dashed, draft }) {
   const casing = L.polyline(parts, { color: '#fff', interactive: false });
   const stroke = L.polyline(parts, {
     color: colour,
     ...(dashed && { dashArray: DASH, lineCap: 'butt' }),
+    ...(draft === 'straight' && { dashArray: DOTS, lineCap: 'round' }),
   });
   return { casing, stroke };
 }
@@ -116,6 +127,7 @@ function placeDiscs() {
   const places = spreadDiscs({
     spots: numbered.map(({ spots }) => spots),
     room: DISC_ROOM_PX / pxPerWorldUnit(),
+    keepFree: keptFree,
   });
   numbered.forEach(({ discs: [disc] }, index) => {
     const { place, isCrowded } = places[index];
@@ -125,10 +137,28 @@ function placeDiscs() {
 }
 map.on('zoomend', placeDiscs);
 
-function styleLine({ casing, stroke, discs }, { selected, dimmed }) {
+const toWorld = (place) => map.project(place, 0);
+
+/** Moves the numbers away from these places where their lines allow it. @param {[number, number][]} places */
+export function keepNumbersFrom(places) {
+  keptFree = places.map(toWorld);
+  placeDiscs();
+}
+
+/** Where the numbers are that can be seen, in the unit of `worldPoints`. */
+export const numberPlaces = () =>
+  [...drawn.values()].flatMap(({ discs }) =>
+    discs
+      .filter((disc) => !disc.getElement().classList.contains('crowded'))
+      .map((disc) => toWorld(disc.getLatLng())),
+  );
+
+function styleLine({ line, casing, stroke, discs }, { selected, dimmed }) {
   const weight = selected ? SELECTED_WEIGHT : LINE_WEIGHT;
-  const opacity = dimmed ? DIMMED_OPACITY : 1;
-  casing.setStyle({ weight: weight + 2 * CASING_PX, opacity });
+  const opacity = dimmed || line.draft === 'old' ? DIMMED_OPACITY : 1;
+  // Dots on a white band would look like a road.
+  const casingOpacity = line.draft === 'straight' ? 0 : opacity;
+  casing.setStyle({ weight: weight + 2 * CASING_PX, opacity: casingOpacity });
   stroke.setStyle({ weight, opacity });
   for (const disc of discs) {
     const { classList } = disc.getElement();
@@ -141,15 +171,22 @@ function styleLine({ casing, stroke, discs }, { selected, dimmed }) {
   stroke.bringToFront();
 }
 
-/** No closer than the map is already: from row to row it would jump in and out. */
+const SELECTED_PADDING = L.point(SELECTED_PADDING_PX, SELECTED_PADDING_PX);
+
+/** How close the map goes for a line: from row to row it would jump in and out if it always went. */
+function zoomFor(bounds) {
+  const fitting = map.getBoundsZoom(bounds, false, SELECTED_PADDING.multiplyBy(2));
+  return Math.max(map.getZoom(), Math.min(closestZoom, fitting));
+}
+
 function bringIntoView(points) {
   const bounds = L.latLngBounds(points);
-  if (map.getBounds().contains(bounds)) return;
+  if (map.getBounds().contains(bounds) && zoomFor(bounds) <= map.getZoom()) return;
   whenCameraFree((moveOptions) => {
     map.invalidateSize();
     map.fitBounds(bounds, {
-      padding: [SELECTED_PADDING_PX, SELECTED_PADDING_PX],
-      maxZoom: map.getZoom(),
+      padding: SELECTED_PADDING,
+      maxZoom: zoomFor(bounds),
       ...moveOptions,
     });
   });
@@ -164,27 +201,69 @@ export function hideLines() {
   layer = null;
   drawn = new Map();
   selectedId = '';
+  keptFree = [];
   // A tap may still wait for a second one, or the chooser for an answer.
   listeners = NOBODY;
   recordLines();
 }
 
-/**
- * Selects as the list does: lifts this line, dims the others, and moves the map only if the line is
- * not fully in view, and not at all after a tap on it. '' lets go. Calls neither `onSelect` nor
- * `onMenu`.
- *
- * @param {string} id
- */
-export function selectLine(id) {
+/** Selects without moving the map, as for a tap on what lies on this line. @param {string} id */
+export function liftLine(id) {
   selectedId = drawn.has(id) ? id : '';
   for (const [lineId, line] of drawn) {
     const selected = lineId === selectedId;
     styleLine(line, { selected, dimmed: selectedId !== '' && !selected });
   }
-  recordLines();
-  if (selectedId && selectedId !== tappedId) bringIntoView(drawn.get(id).line.parts.flat());
   tappedId = '';
+  recordLines();
+}
+
+/**
+ * Selects as the list does: lifts this line, dims the others, and moves the map only if the line is
+ * not fully in view or too small in it, and not at all after a tap on it. '' lets go. Calls neither
+ * `onSelect` nor `onMenu`.
+ *
+ * @param {string} id
+ */
+export function selectLine(id) {
+  const isTapped = id === tappedId;
+  liftLine(id);
+  if (selectedId && !isTapped) bringIntoView(drawn.get(id).line.parts.flat());
+}
+
+const lookOf = (line) => JSON.stringify({ ...line, parts: undefined, meta: undefined });
+
+const isSamePart = (one, other) =>
+  one === other ||
+  (one.length === other.length &&
+    one.every(([lat, lon], index) => lat === other[index][0] && lon === other[index][1]));
+
+/** Whether a line can stay as it is drawn. @param {MapLine} one @param {MapLine} other */
+const looksSame = (one, other) =>
+  lookOf(one) === lookOf(other) &&
+  one.parts.length === other.parts.length &&
+  one.parts.every((part, index) => isSamePart(part, other.parts[index]));
+
+/** Draws what is new, and leaves alone what is there: a tap or the chooser may be about it. */
+function updateDrawn(lines) {
+  const before = drawn;
+  drawn = new Map(
+    lines
+      .filter(({ parts }) => parts.length > 0)
+      .map((line) => {
+        const known = before.get(line.id);
+        return [
+          line.id,
+          known && looksSame(known.line, line) ? { ...known, line } : drawLine(line),
+        ];
+      }),
+  );
+  const layersOf = ({ casing, stroke, discs }) => [casing, stroke, ...discs];
+  const shown = new Set([...drawn.values()].flatMap(layersOf));
+  for (const old of [...before.values()].flatMap(layersOf)) {
+    if (!shown.has(old)) layer.removeLayer(old);
+  }
+  for (const added of shown) if (!layer.hasLayer(added)) layer.addLayer(added);
 }
 
 /**
@@ -193,26 +272,39 @@ export function selectLine(id) {
  * @param {{
  *   lines: MapLine[],
  *   selected?: string,
+ *   closestZoom?: number,
  *   onSelect: (id: string) => void,
  *   onMenu: (choice: { id: string, x: number, y: number }) => void,
- * }} options `onSelect` hears what the rider selects on the map, '' for nothing any more, and has to
- *   call selectLine; `onMenu` hears a tap on the selected line, and where in the window it was
+ *   onMiss?: (place: { lat: number, lng: number }) => void,
+ * }} options `closestZoom` is how close the map goes to a line that is selected in the list, without
+ *   it no closer than it is; `onSelect` hears what the rider selects on the map, '' for nothing any
+ *   more, and has to call selectLine; `onMenu` hears a tap on the selected line, and where in the
+ *   window it was; `onMiss` hears a tap beside all lines, which else lets go of the selected one
  */
-export function showLines({ lines, selected = selectedId, onSelect, onMenu }) {
-  clearRouteLayer();
-  hideLines();
-  listeners = { onSelect, onMenu };
-  drawn = new Map(
-    lines.filter(({ parts }) => parts.length > 0).map((line) => [line.id, drawLine(line)]),
-  );
-  layer = L.layerGroup(
-    [...drawn.values()].flatMap(({ casing, stroke, discs }) => [casing, stroke, ...discs]),
-  ).addTo(map);
+export function showLines({
+  lines,
+  selected = selectedId,
+  closestZoom: closest = 0,
+  onSelect,
+  onMenu,
+  onMiss = () => {
+    if (selectedId) letGo();
+  },
+}) {
+  const idsBefore = [...drawn.keys()].join();
+  const isNew = !layer;
+  if (isNew) {
+    clearRouteLayer();
+    layer = L.layerGroup().addTo(map);
+  }
+  listeners = { onSelect, onMenu, onMiss };
+  closestZoom = closest;
+  updateDrawn(lines);
   placeDiscs();
   // The camera stays where the rider left it.
-  tappedId = selected;
-  selectLine(selected);
-  offerLines(selectableLines);
+  liftLine(selected);
+  // Offered anew, the chooser closes: it stays while only the roads of its lines arrive.
+  if (isNew || [...drawn.keys()].join() !== idsBefore) offerLines(selectableLines);
 }
 
 // On the body, so after the menus, which use an Escape first, and before app.js, which closes what

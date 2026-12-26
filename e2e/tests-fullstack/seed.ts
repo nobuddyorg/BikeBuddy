@@ -4,6 +4,7 @@ import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { FOUND_PLACES, PLANNED_ROUTE } from '../fixtures/api-responses';
+import type { MockTrip } from '../fixtures/collection-api';
 
 // Through the API as the user, so every seeded tour and photo is a shape the handlers produce.
 
@@ -31,6 +32,8 @@ export interface Seeder {
   plan(plan: { name: string }): Promise<void>;
   /** Makes a collection of these tours, in the order of their dates; returns its id. */
   collection(collection: { name: string; tourIds: string[] }): Promise<string>;
+  /** Makes a trip as the static suite has it (fixtures/trips.ts). */
+  trip(trip: MockTrip): Promise<void>;
   /** Uploads a photo fixture (PHOTOS) to a tour. */
   photo(photo: { tourId: string; path: string }): Promise<void>;
 }
@@ -45,6 +48,12 @@ const gpx = ({ time, points = DEFAULT_TRACK }: SeedTour) =>
   `<metadata><time>${time}</time></metadata><trk><trkseg>` +
   points.map(([latitude, longitude]) => `<trkpt lat="${latitude}" lon="${longitude}"/>`).join('') +
   '</trkseg></trk></gpx>';
+
+const STORE_FIELDS = ['recentSaveIds', 'revision', 'createdAt', 'updatedAt'];
+
+/** Without what the store adds, which the API refuses to be sent. */
+export const sentTrip = (trip: object) =>
+  Object.fromEntries(Object.entries(trip).filter(([field]) => !STORE_FIELDS.includes(field)));
 
 async function expectCreated(response: APIResponse, what: string) {
   if (response.status() !== 201) {
@@ -104,6 +113,10 @@ export function createSeeder(request: APIRequestContext): Seeder {
       });
       await expectCreated(response, `collection "${name}"`);
       return id;
+    },
+    trip: async (trip) => {
+      const response = await request.post('/api/v1/collections', { data: sentTrip(trip) });
+      await expectCreated(response, `trip "${trip.name}"`);
     },
     photo: async ({ tourId, path }) => {
       const response = await request.post(`/api/v1/tours/${tourId}/images`, {

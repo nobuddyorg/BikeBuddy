@@ -1,0 +1,186 @@
+/* An open trip on the map: its places on the lines, and the choice between roads. */
+
+/* Its middle is the place; Leaflet gives the marker around it no size. */
+.trip-pin {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  translate: -50% -50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* A finger needs more than what is seen. */
+@media (pointer: coarse) {
+  .trip-pin::before {
+    position: absolute;
+    inset: -8px;
+    content: '';
+  }
+}
+
+.trip-pin.dimmed {
+  opacity: 0.55;
+}
+
+.trip-pin[data-selected='true'] {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.trip-pin-hotel {
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  background: #111827;
+  color: #fff;
+}
+
+.trip-pin-hotel svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* No room yet for more than a dot. */
+.trip-pin-hotel.small {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.trip-pin-hotel.small > * {
+  display: none;
+}
+
+.trip-pin-nights {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border: 1px solid #111827;
+  border-radius: 9px;
+  background: #fff;
+  color: #111827;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.trip-pin-stop {
+  width: 20px;
+  height: 20px;
+  border: 5px solid var(--line-colour, #111827);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.trip-pin-through {
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--line-colour, #111827);
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* The start of the trip, or an end without a hotel. */
+.trip-pin-end {
+  width: 18px;
+  height: 18px;
+  border: 5px solid #111827;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.trip-pin-idea {
+  width: 26px;
+  height: 26px;
+  border: 1px dashed #111827;
+  border-radius: 50%;
+  background: #fff;
+  color: #111827;
+}
+
+.trip-pin-idea svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* No entry */
+.trip-pin-closure {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(#fff, #fff) center / 10px 3px no-repeat #b91c1c;
+}
+
+.trip-pin-label {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  max-width: 200px;
+  overflow: hidden;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #111827;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  translate: -50% 0;
+  width: max-content;
+  pointer-events: none;
+}
+
+/* Where it is dropped is what counts, not what it is called. */
+.leaflet-drag-target .trip-pin-label {
+  display: none;
+}
+
+/* The colours are gone then: the shape and the edge stay. */
+@media (forced-colors: active) {
+  .trip-pin {
+    border-color: CanvasText;
+  }
+
+  .trip-pin[data-selected='true'] {
+    outline-color: Highlight;
+  }
+}
+
+/* The menu of a line lies over the enlarged map; "Another road" leaves the map in view. */
+.road-chooser {
+  top: auto;
+  bottom: 32px;
+  left: 12px;
+}
+
+.road-chooser .planner-hint {
+  padding: 4px 10px 8px;
+}
+
+.road-chooser .planner-hint:empty {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* The map is low there: the list lies over the days below it. */
+  .road-chooser {
+    position: fixed;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    z-index: 1060;
+    width: auto;
+    max-width: none;
+    max-height: 50vh;
+  }
+}

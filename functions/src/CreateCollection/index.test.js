@@ -12,6 +12,8 @@ const {
   COLLECTION_ID,
   collectionDocument,
 } = require('../../test/fixtures/collections');
+const { TRIP_BODY, TRIP_ID, tripDocument } = require('../../test/fixtures/trips');
+const { dayRoutesOf } = require('../lib/routeFingerprint');
 
 const NEW_COLLECTION = { ...COLLECTION_BODY, id: COLLECTION_ID };
 const CREATED = { revision: 1, createdAt: NOW.toISOString(), updatedAt: NOW.toISOString() };
@@ -36,6 +38,11 @@ function setUp({
     });
   return { collections, run };
 }
+const newOnes = (count) =>
+  Array.from({ length: count }, (_, index) => ({
+    ...COLLECTION_BODY,
+    id: `33333333-0000-4000-8000-${String(index).padStart(12, '0')}`,
+  }));
 const documentsOf = (userId, count) =>
   Array.from({ length: count }, (_, index) =>
     collectionDocument({
@@ -59,6 +66,16 @@ describe('POST /api/collections', () => {
       _etag: expect.any(String),
       _ts: expect.any(Number),
     });
+  });
+
+  it('stores a trip and names the route each of its days is to have', async () => {
+    const { collections, run } = setUp();
+
+    const { status, jsonBody } = await run(async () => ({ ...TRIP_BODY, id: TRIP_ID }));
+
+    expect(status).toBe(201);
+    expect(jsonBody.dayRoutes).toEqual(dayRoutesOf(TRIP_BODY));
+    expect(collections.stored(TRIP_ID, 'u1')).toMatchObject(tripDocument(CREATED));
   });
 
   it('answers a repeated request with what is stored, and leaves that as it is', async () => {
@@ -137,6 +154,41 @@ describe('POST /api/collections', () => {
     });
 
     expect((await run()).status).toBe(201);
+  });
+
+  it('keeps none over the limit of what is sent at the same moment', async () => {
+    const { collections, run } = setUp({
+      documents: documentsOf('u1', MAX_COLLECTIONS_PER_USER - 1),
+    });
+
+    const answers = await Promise.all(newOnes(5).map((body) => run(async () => body)));
+
+    const refused = answers.filter(({ status }) => status === 409);
+    expect(refused.length).toBeGreaterThanOrEqual(4);
+    expect(refused[0].jsonBody).toEqual({ error: 'errors.collectionLimit' });
+    expect(collections.all()).toHaveLength(MAX_COLLECTIONS_PER_USER + 4 - refused.length);
+  });
+
+  it('keeps what an earlier request stored, however many came in the meantime', async () => {
+    const { collections, run } = setUp({
+      documents: [...documentsOf('u1', MAX_COLLECTIONS_PER_USER - 2), collectionDocument()],
+    });
+    collections.beforeNext('create', () =>
+      documentsOf('u1', 102).slice(98).forEach(collections.seed),
+    );
+
+    expect((await run()).status).toBe(201);
+    expect(collections.stored(COLLECTION_ID, 'u1')).toBeDefined();
+  });
+
+  it('only counts what is stored, whose ids would cost the reading of it all', async () => {
+    const { collections, run } = setUp({ documents: documentsOf('u1', 3) });
+
+    await run();
+
+    const queries = collections.calls.filter(({ operation }) => operation === 'query');
+    expect(queries.length).toBeGreaterThan(0);
+    for (const { spec } of queries) expect(spec.query).toMatch(/^SELECT VALUE COUNT\(1\) /);
   });
 
   it("does not count another rider's", async () => {

@@ -1,6 +1,7 @@
 'use strict';
 
 const { randomUUID } = require('node:crypto');
+const { PLANNABLE_STOPS } = require('./routingStub');
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
@@ -48,6 +49,50 @@ const SAMPLE_COLLECTION = Object.freeze({
   highlights: [],
   dismissedImages: [],
   texts: [],
+});
+
+// Two days a routing stub knows the way of (routingStub.js): out to a hotel, and home again.
+const SAMPLE_TRIP = Object.freeze({
+  kind: 'trip',
+  name: 'Integration Trip',
+  description: '',
+  startDate: '2027-06-03',
+  start: { name: 'Home', ...PLANNABLE_STOPS[0] },
+  defaults: {
+    departMinute: 540,
+    breakMinutes: 20,
+    motorwayKm: 9,
+    curvy: false,
+    longDayHours: 7,
+  },
+  days: [
+    {
+      id: '00000001-0000-4000-8000-000000000001',
+      title: '',
+      note: '',
+      stops: [],
+      end: { kind: 'stay', stayId: '00000002-0000-4000-8000-000000000001' },
+    },
+    {
+      id: '00000001-0000-4000-8000-000000000002',
+      title: '',
+      note: '',
+      stops: [],
+      end: { kind: 'start' },
+    },
+  ],
+  stays: [
+    {
+      id: '00000002-0000-4000-8000-000000000001',
+      name: 'Integration Hotel',
+      address: '',
+      ...PLANNABLE_STOPS[1],
+      note: '',
+      status: 'idea',
+    },
+  ],
+  ideas: [],
+  calendarSequence: 0,
 });
 
 function fileForm({ content, type, filename, fields = {} }) {
@@ -129,15 +174,31 @@ function apiClient({ baseUrl, headers }) {
       call: 'POST /plans',
     });
 
-  /** Seeds a collection through the API; `changes` differ from the sample. Its first revision. */
-  const createCollection = async (changes = {}) =>
+  const createOfAnyKind = async (collection) =>
     expectJson(
       await sendJson('/collections', {
         method: 'POST',
-        body: { id: randomUUID(), ...SAMPLE_COLLECTION, ...changes },
+        body: { id: randomUUID(), ...collection },
       }),
       { status: 201, call: 'POST /collections' },
     );
+
+  /** Seeds a collection through the API; `changes` differ from the sample. Its first revision. */
+  const createCollection = async (changes = {}) =>
+    createOfAnyKind({ ...SAMPLE_COLLECTION, ...changes });
+
+  /** Seeds a trip through the API; `changes` differ from the sample. Its first revision. */
+  const createTrip = async (changes = {}) => createOfAnyKind({ ...SAMPLE_TRIP, ...changes });
+
+  const askForRoute = (tripId, body) =>
+    sendJson(`/collections/${tripId}/routes`, { method: 'POST', body });
+
+  /** The route of a day, or of a line, that a trip has afterwards. */
+  const createRoute = async (tripId, body) =>
+    expectJson(await askForRoute(tripId, body), {
+      status: 200,
+      call: `POST /collections/${tripId}/routes`,
+    });
 
   // Cleanup that fails loudly: the account and everything under it, documents and blobs.
   async function deleteAccount() {
@@ -157,6 +218,9 @@ function apiClient({ baseUrl, headers }) {
     addPhoto,
     createPlan,
     createCollection,
+    createTrip,
+    askForRoute,
+    createRoute,
     deleteAccount,
   };
 }
@@ -167,5 +231,6 @@ module.exports = {
   SAMPLE_GPX,
   SAMPLE_PLAN,
   SAMPLE_COLLECTION,
+  SAMPLE_TRIP,
   apiClient,
 };

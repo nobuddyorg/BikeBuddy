@@ -4,6 +4,7 @@ const {
   toSavedCollectionResponse,
   toCollectionSummary,
   toCollectionDetailResponse,
+  toTripDetailResponse,
 } = require('./collectionResponse');
 const {
   COLLECTION_BODY,
@@ -14,6 +15,8 @@ const {
   OTHER_IMAGE_ID,
   collectionDocument,
 } = require('../../test/fixtures/collections');
+const { DAY_ROUTE, TRIP_BODY, tripDocument } = require('../../test/fixtures/trips');
+const { dayRoutesOf } = require('./routeFingerprint');
 
 const SIGNING = { userId: 'u1', signUrl: async (blobName) => `signed:${blobName}` };
 const signed = (tourId, imageId) => ({
@@ -62,6 +65,31 @@ describe('toSavedCollectionResponse', () => {
       revision: 3,
       updatedAt: '2026-01-02T10:00:00.000Z',
     });
+  });
+});
+
+describe('toTripDetailResponse', () => {
+  const [{ routeId }] = dayRoutesOf(TRIP_BODY);
+  const STORED = { fingerprint: routeId, userId: 'u1', ...DAY_ROUTE, _etag: '"1"' };
+
+  it('answers the trip without what stays on the server, and its routes by day', () => {
+    const { collection, dayRoutes, routes } = toTripDetailResponse(
+      { ...tripDocument(), _etag: '"1"' },
+      [STORED],
+    );
+
+    const { userId, schemaVersion, recentSaveIds, ...shown } = tripDocument();
+    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 2, []]);
+    expect(collection).toStrictEqual(shown);
+    expect(dayRoutes).toEqual(dayRoutesOf(TRIP_BODY));
+    expect(routes).toMatchObject([{ routeId, distanceKm: DAY_ROUTE.distanceKm }]);
+    expect(JSON.stringify(routes)).not.toMatch(/"userId"|"points"|_etag/);
+  });
+
+  it('names no date where the trip has none', () => {
+    const { collection } = toTripDetailResponse(tripDocument({ startDate: undefined }), []);
+
+    expect(collection).not.toHaveProperty('startDate');
   });
 });
 

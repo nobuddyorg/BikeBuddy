@@ -5,6 +5,7 @@
 const { randomUUID } = require('node:crypto');
 const { connectHarness } = require('./harness');
 const { AUTHENTICATED_ENDPOINTS, named } = require('./endpoints');
+const { SAMPLE_TRIP } = require('./api');
 const { ownerView } = require('./views');
 const { geotaggedJpeg } = require('../fixtures/jpegs');
 
@@ -44,6 +45,7 @@ beforeAll(async () => {
     tourIds: [tourId],
     cover: { tourId, imageId: image.id },
   });
+  const trip = await owner.api.createTrip();
   target = {
     tourId,
     imageId: image.id,
@@ -54,6 +56,7 @@ beforeAll(async () => {
     limitsRevision: 'any',
     collectionId: collection.id,
     collectionRevision: collection.revision,
+    tripId: trip.id,
   };
   before = await ownerView(owner.api, target);
 }, 60_000);
@@ -79,10 +82,14 @@ test("the owner's own token reads the seeded plan, alone, listed and exported", 
   expect(before.exportedPlans.map(({ id }) => id)).toEqual([target.planId]);
 });
 
-test("the owner's own token reads the seeded collection, alone, listed and exported", () => {
-  expect(before.collection.collection.id).toBe(target.collectionId);
-  expect(before.collections.map(({ id }) => id)).toEqual([target.collectionId]);
-  expect(before.exportedCollections.map(({ id }) => id)).toEqual([target.collectionId]);
+test("the owner's own token reads the seeded collection and trip, alone, listed and exported", () => {
+  const { collectionId, tripId } = target;
+  expect(before.collection.collection.id).toBe(collectionId);
+  expect(before.trip.collection.id).toBe(tripId);
+  expect(before.collections.map(({ id }) => id)).toEqual([tripId, collectionId]);
+  expect(before.exportedCollections.map(({ id }) => id).sort()).toEqual(
+    [collectionId, tripId].sort(),
+  );
 });
 
 test('the flawed tokens are the ones the harness mints', () => {
@@ -123,4 +130,7 @@ test('a token signed under an unpublished key id answers 401', async () => {
 test("the owner's own token still gets through after all of it", async () => {
   const response = await owner.api.request(`/tours/${target.tourId}`);
   expect(response.status).toBe(200);
+  // Else the refused ones above would prove nothing.
+  await owner.api.createRoute(target.tripId, { dayId: SAMPLE_TRIP.days[1].id });
+  expect((await ownerView(owner.api, target)).trip.routes).toHaveLength(1);
 });

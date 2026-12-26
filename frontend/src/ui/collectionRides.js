@@ -4,31 +4,17 @@ import * as i18n from './i18n.js';
 import { createIcon, createTextSpan } from './dom.js';
 import * as dom from './collectionDom.js';
 import { createLineDisc } from './lineDisc.js';
-import { isMobileLayout, map } from './map.js';
+import { panelScrollArea } from './panelScroll.js';
 import { createRowDrag } from './rowDrag.js';
 
 const t = i18n.t;
 
 const KEY_STEPS = { ArrowUp: -1, ArrowDown: 1 };
 
-// The phone scrolls the page, below its sticky map; the desktop scrolls the panel.
-function scrollArea() {
-  if (isMobileLayout()) {
-    const { bottom } = map.getContainer().getBoundingClientRect();
-    return {
-      scroller: document.scrollingElement,
-      top: Math.max(bottom, 0),
-      bottom: window.innerHeight,
-    };
-  }
-  const { top, bottom } = dom.collectionPanel.getBoundingClientRect();
-  return { scroller: dom.collectionPanel, top, bottom };
-}
-
 const bindRideDrag = createRowDrag({
   list: dom.collectionTourList,
   placeParts: '.line-disc, .collection-tour-number',
-  scrollArea,
+  scrollArea: () => panelScrollArea(dom.collectionPanel),
 });
 
 const rows = () => [...dom.collectionTourList.children];

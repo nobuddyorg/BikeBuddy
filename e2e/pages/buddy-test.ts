@@ -9,6 +9,14 @@ import { initPlanList } from './plan-list';
 import { initCollectionList } from './collection-list';
 import { initCollectionPanel } from './collection-panel';
 import { initCollectionDialogs } from './collection-dialogs';
+import { initTripList } from './trip-list';
+import { initTripPanel } from './trip-panel';
+import { initTripDay, initTripNight } from './trip-day';
+import { initTripMap } from './trip-map';
+import { initMoveNight } from './move-night';
+import { initStayDialog } from './stay-dialog';
+import { initTripImport } from './trip-import';
+import { initTripExport } from './trip-export';
 import { initLineChooser } from './line-chooser';
 import { initShareDialog } from './share-dialog';
 import { initSidebarTabs } from './sidebar-tabs';
@@ -60,6 +68,29 @@ function createPageTree(page: Page) {
     },
     get collection() {
       return initCollectionPanel(page);
+    },
+    get trips() {
+      return initTripList(page);
+    },
+    get trip() {
+      return initTripPanel(page);
+    },
+    tripDay: (number: number) => initTripDay(page, number),
+    tripNight: (number: number) => initTripNight(page, number),
+    get tripMap() {
+      return initTripMap(page);
+    },
+    get moveNight() {
+      return initMoveNight(page);
+    },
+    get stay() {
+      return initStayDialog(page);
+    },
+    get tripImport() {
+      return initTripImport(page);
+    },
+    get tripExport() {
+      return initTripExport(page);
     },
     get lineChooser() {
       return initLineChooser(page);

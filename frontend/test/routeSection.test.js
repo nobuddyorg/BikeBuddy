@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { insertionIndex } from '../src/lib/routeSection.js';
+import { insertionIndex, shareAlongSegment } from '../src/lib/routeSection.js';
 
 // East, then south: a corner at 100/0.
 const LINE = [
@@ -73,5 +73,22 @@ describe('insertionIndex', () => {
     expect(indexAt(320, 230, { line, stops: line })).toBe(1);
     expect(indexAt(370, 250, { line, stops: line })).toBe(2);
     expect(indexAt(320, 250, { line, stops: line })).toBe(3);
+  });
+});
+
+describe('shareAlongSegment', () => {
+  const from = { x: 10, y: 10 };
+  const to = { x: 30, y: 50 };
+  const share = (x, y) => shareAlongSegment({ x, y }, from, to);
+
+  it('is how far along the nearest place is', () => {
+    expect(share(15, 20)).toBe(0.25);
+    expect(share(19, 18)).toBe(0.25);
+    expect(share(0, 0)).toBe(0);
+    expect(share(40, 70)).toBe(1);
+  });
+
+  it('is the start of a segment without a length', () => {
+    expect(shareAlongSegment({ x: 5, y: 5 }, from, from)).toBe(0);
   });
 });

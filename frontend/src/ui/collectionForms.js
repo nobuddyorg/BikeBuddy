@@ -1,49 +1,9 @@
 // The dialogs with text fields: name and description of a collection, and what is written about a ride.
 import * as i18n from './i18n.js';
 import * as dom from './collectionDom.js';
-import { closeModal, openModal } from './modal.js';
+import { createForm } from './editForm.js';
 
 const t = i18n.t;
-
-/**
- * A dialog whose fields wait for "Save". Closed without it, it still has what was typed the next time
- * it opens for the same thing; so a press beside it does nothing.
- *
- * @param {{ modal: HTMLElement, closeButton: HTMLElement, form: HTMLElement,
- *   inputs: Record<string, HTMLInputElement | HTMLTextAreaElement> }} parts
- */
-function createForm({ modal, closeButton, form, inputs }) {
-  const names = Object.keys(inputs);
-  let draft = { key: '' };
-
-  // Read from the inputs, as a text area turns the line breaks of a stored text into its own.
-  const typed = () => Object.fromEntries(names.map((name) => [name, inputs[name].value.trim()]));
-  const changes = () => {
-    const now = typed();
-    return names
-      .filter((name) => now[name] !== draft.filled[name])
-      .map((name) => [name, now[name]]);
-  };
-
-  closeButton.addEventListener('click', () => closeModal(modal));
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const changed = Object.fromEntries(changes());
-    const { onSave } = draft;
-    draft = { key: '' };
-    closeModal(modal);
-    onSave(changed);
-  });
-
-  return ({ key, values, onSave }) => {
-    if (draft.key !== key || changes().length === 0) {
-      for (const name of names) inputs[name].value = values[name];
-      draft = { key, filled: typed() };
-    }
-    draft.onSave = onSave;
-    openModal(modal);
-  };
-}
 
 const openEditForm = createForm({
   modal: dom.collectionEditModal,
@@ -66,9 +26,17 @@ const openWritingForm = createForm({
   },
 });
 
-/** @param {{ collection: { id: string, name: string, description: string }, change: (operation: object) => void }} edited */
+/**
+ * Of a collection or a trip.
+ *
+ * @param {{ collection: { id: string, kind: string, name: string, description: string },
+ *   change: (operation: object) => void }} edited
+ */
 export function editCollection({ collection, change }) {
-  const { id, name, description } = collection;
+  const { id, kind, name, description } = collection;
+  dom.collectionEditTitle.textContent = t(
+    kind === 'trip' ? 'trip.editTitle' : 'collection.editTitle',
+  );
   openEditForm({
     key: id,
     values: { name, description },

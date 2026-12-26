@@ -24,6 +24,12 @@
  * Collection 1: `kind` `collection`: its name, description and `order`, `tourIds`, the chosen
  * `highlights` and optional `cover` (tour and image ids), `dismissedImages`, `texts` by tour, the
  * `recentSaveIds`, `revision`, `createdAt` and `updatedAt`.
+ * Collection 2: as 1, and beside it a second `kind`, `trip`: its name, description, optional
+ * `startDate`, `start`, `defaults`, `days` with their stops and nights, `stays`, `ideas`,
+ * `calendarSequence` (lib/tripSchema.js), and the last five fields of 1. A collection of 1 is read as
+ * it is and written as 2 with its next save, so there is no backfill.
+ * Collection route 1: the route of a day (lib/dayRoute.js) under the id of its trip and its
+ * `fingerprint`; never changed, only created and deleted.
  * User 1: id, name, email, createdAt, and `language` once one is chosen; `role`, only where the
  * operator set it by hand, is never written here.
  * Limits 1: the one `service.limits` item in `users` (lib/riderLimits.js), created from the documents
@@ -32,7 +38,8 @@
 const TOUR_SCHEMA_VERSION = 4;
 const TRACK_SCHEMA_VERSION = 1;
 const PLAN_SCHEMA_VERSION = 1;
-const COLLECTION_SCHEMA_VERSION = 1;
+const COLLECTION_SCHEMA_VERSION = 2;
+const COLLECTION_ROUTE_SCHEMA_VERSION = 1;
 const USER_SCHEMA_VERSION = 1;
 const LIMITS_SCHEMA_VERSION = 1;
 
@@ -41,6 +48,7 @@ module.exports = {
   TRACK_SCHEMA_VERSION,
   PLAN_SCHEMA_VERSION,
   COLLECTION_SCHEMA_VERSION,
+  COLLECTION_ROUTE_SCHEMA_VERSION,
   USER_SCHEMA_VERSION,
   LIMITS_SCHEMA_VERSION,
 };

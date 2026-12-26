@@ -44,6 +44,20 @@ export function formatDistance(kilometres, locale) {
   return unitFormat({ locale, unit: 'kilometer', fractionDigits }).format(kilometres);
 }
 
+/** @type {Record<string, string>} */
+const SIGNS = { 1: '+', '-1': '−' };
+
+/**
+ * How much more or less, as "+5 km" or "−12 min"; what rounds to nothing has no sign.
+ *
+ * @param {number} change @param {(size: number) => string} format of a number that is not negative
+ */
+export function formatChange(change, format) {
+  const size = format(Math.abs(change));
+  if (size === format(0)) return size;
+  return `${SIGNS[Math.sign(change)]}${size}`;
+}
+
 // Not a number (e.g. a GPX with no <ele>) means unknown, which is not zero.
 export function formatElevation(metres, locale) {
   if (typeof metres !== 'number') return UNKNOWN;
@@ -85,4 +99,14 @@ export function initials(nameOrEmail) {
   if (words.length === 0) return '?';
   const letters = words.length === 1 ? words[0][0] : words[0][0] + words[words.length - 1][0];
   return letters.toUpperCase();
+}
+
+const CHARACTERS = new Intl.Segmenter();
+
+/** At most so many of what `String.length` counts, and no emoji in half. @param {string} text @param {number} length */
+export function cutText(text, length) {
+  // Taking a text apart costs more than its length says, and a GPX file has a million short ones.
+  if (text.length <= length) return text;
+  const cut = /** @type {Intl.SegmentData} */ (CHARACTERS.segment(text).containing(length));
+  return text.slice(0, cut.index);
 }

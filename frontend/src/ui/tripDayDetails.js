@@ -1,0 +1,124 @@
+// What belongs to the selected day, inside its card: note, times and places, what is particular about its
+// route, plan B and its roads.
+import { formatElevation } from '../lib/format.js';
+import { inheritedSettings } from '../lib/tripDays.js';
+import { endPlace } from '../lib/tripNames.js';
+import * as i18n from './i18n.js';
+import { createGroup, createParagraph, createTextAction } from './tripElements.js';
+import { roadSettings } from './tripRoads.js';
+import { departRow, placeName, placeRow, stopList } from './tripStopRow.js';
+
+const t = i18n.t;
+
+/** @typedef {import('./tripKnown.js').Known} Known */
+
+const noteOf = ({ note }) => ({
+  key: 'note',
+  look: note,
+  create: () => createParagraph({ className: 'trip-note', text: note }),
+});
+
+/** The place of a morning is without a name where it is a hotel's. */
+function startName({ from, day }, { trip }) {
+  if (from.name) return from.name;
+  const before = trip.days.slice(0, trip.days.indexOf(day)).findLast(({ skipped }) => !skipped);
+  return placeName({ ...from, ...(before && endPlace(trip, before.end)) });
+}
+
+function placesOf(reading, { known, selection }) {
+  const { day, kind } = reading;
+  const { trip, schedules } = known;
+  const dayId = day.id;
+  if (kind === 'rest') return [];
+  const { departMinute } = { ...inheritedSettings(trip, dayId), ...day };
+  const { arrivals = [] } = schedules.get(dayId) ?? {};
+  const end = endPlace(trip, day.end);
+  return [
+    departRow({ dayId, departMinute }),
+    ...(reading.from.unknown
+      ? []
+      : [placeRow({ key: 'start', name: startName(reading, known), minute: departMinute })]),
+    ...(day.stops.length > 0
+      ? [stopList({ day, arrivals, selectedStopId: selection.stopId })]
+      : []),
+    ...(end
+      ? [
+          placeRow({
+            key: 'end',
+            name: placeName(end),
+            minute: arrivals.at(-1),
+            // A hotel has a row of its own for that.
+            movedDayId: day.end.kind === 'stay' ? '' : dayId,
+          }),
+        ]
+      : []),
+  ];
+}
+
+const addStop = (dayId) => ({
+  key: 'add',
+  create: () =>
+    createGroup({ className: 'trip-day-actions' }, [
+      createTextAction({ action: 'add-stop', ids: { dayId }, label: t('trip.addStop') }),
+    ]),
+});
+
+/** What the figures do not say: climb, toll, ferry, roads that are not always open. */
+function routeNotes({ day }, { routes }) {
+  const route = routes.get(day.id)?.route;
+  if (!route) return [];
+  const { climbMetres, hasToll, hasFerry, hasTimeRestrictions } = route;
+  const texts = [
+    climbMetres > 0 &&
+      t('collection.climb', { height: formatElevation(climbMetres, i18n.intlLocale()) }),
+    hasToll && t('trip.hasToll'),
+    hasFerry && t('trip.hasFerry'),
+    hasTimeRestrictions && t('trip.hasTimeRestrictions'),
+  ].filter(Boolean);
+  if (texts.length === 0) return [];
+  const text = texts.join(' · ');
+  return [
+    {
+      key: 'notes',
+      look: text,
+      create: () => createParagraph({ className: 'trip-day-notes', text }),
+    },
+  ];
+}
+
+const planB = (dayId) => ({
+  key: 'planB',
+  create: () =>
+    createGroup({ className: 'trip-day-actions' }, [
+      createTextAction({ action: 'swap-plan-b', ids: { dayId }, label: t('trip.swapPlanB') }),
+      createTextAction({ action: 'remove-plan-b', ids: { dayId }, label: t('trip.removePlanB') }),
+    ]),
+});
+
+const exactLine = (dayId) => ({
+  key: 'line',
+  create: () =>
+    createGroup({ className: 'trip-exact-line' }, [
+      createParagraph({ className: '', text: t('trip.exactLine') }),
+      createTextAction({ action: 'make-movable', ids: { dayId }, label: t('trip.makeMovable') }),
+      createParagraph({ className: 'planner-hint', text: t('trip.makeMovableHint') }),
+    ]),
+});
+
+/**
+ * @param {Parameters<typeof import('./tripDayCard.js').dayCard>[0]} reading
+ * @param {{ known: Known, selection: import('./tripSelection.js').Selection }} drawn
+ * @returns {Parameters<typeof import('./keyedList.js').showItems>[1]}
+ */
+export function dayDetails(reading, drawn) {
+  const { day, kind } = reading;
+  const { known } = drawn;
+  return [
+    ...(day.note.trim() ? [noteOf(day)] : []),
+    ...placesOf(reading, drawn),
+    ...routeNotes(reading, known),
+    ...(day.lineId ? [exactLine(day.id)] : [addStop(day.id)]),
+    ...(day.planB ? [planB(day.id)] : []),
+    ...(day.lineId || kind === 'rest' ? [] : [roadSettings(day, known)]),
+  ];
+}

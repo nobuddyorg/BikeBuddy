@@ -75,6 +75,11 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
   and want the sidebar list to match what you're looking at. While it is on,
   selecting several tours leaves the map where it is, so the list stays the same.
 
+An open trip has a line in its own colour, with a number, for each day. Tap a line to open
+its day, and once more for what you can do at that place: stop or sleep there, split the day,
+take another road or lead around a closed one. While a day is open, a tap beside the lines
+adds a stop to it, and you can drag its stops and hotels.
+
 ## Plan a motorbike route
 
 1. Click **Plan a route** in the sidebar.
@@ -150,6 +155,80 @@ the change to another app on your phone, in the same browser tab; it is gone onc
 you sign out, which asks first, or close the tab. If your session ends while you plan, the route
 stays on screen, and it is back after you sign in again in that tab.
 
+## Plan a trip
+
+A trip is several days in a row, with a night after each. It has its own group
+above your plans in the **Planned** tab.
+
+**New trip** beside **Plan a route** asks where you start and where the first day
+ends: search for the place, tap it on the map, or press **Use my location** for
+the start. Your browser asks you first; the place then becomes the start of the
+trip. Nothing is saved until the trip is created.
+
+You can also start from something you have:
+
+- **From saved plans**: tap the plans in the order you will ride them; each
+  becomes a day. With **Select** in the list of plans, **Make a trip of these**
+  does the same.
+- **From GPX files**: each line becomes a day, in the order of the recordings or
+  of the numbers in the file names. **Make stops I can move** puts stops on the
+  line and has the way between them calculated anew. **Keep the line exactly**
+  leaves it as it is in the file. A long line can be split into days by
+  kilometres or hours. If a day starts more than 5 km from where the day before
+  ended, a note says so.
+- **From an AI or a text**: fill in start, days and wishes, copy the question and
+  ask any AI you like. Then paste the answer; a text of your own works as well,
+  with a line per day such as `Day 1: Trier > Metz > Nancy`. BikeBuddy looks the
+  places up one after the other and shows them for you to check: where several
+  places have the name, choose yours; what is not found, search for again or leave
+  out. The text stays on your device, only the place names go to the place search.
+- **From a trip file** that another rider gave you, or that you saved yourself.
+
+**Calendar, GPX and trip file** in the menu of the open trip offers:
+
+- **Calendar**: the days and nights for your calendar app. It needs a date.
+  Download it again after changes: in the same browser the new file changes the
+  entries of the last one and cancels those that are gone.
+- **GPX**: all days in one file, or a file per day.
+- **Road book**: days, places, times, hotels and notes to print, or to save as a
+  PDF in the print dialog.
+- **Trip file**: for another rider, or as a copy. Bookings are never in it, notes,
+  phone numbers, links and prices only if you tick them. **Hide home** leaves out
+  what is within about 2 km of the start of the trip and of where your rides start
+  and end.
+
+**Picture to share** makes a [picture](#picture-to-share) of all its days.
+**Copy trip** makes a second one without a date. In the menu of a day,
+**Copy to my plans** saves it as a plan and **Download GPX** gives you its file.
+The other way round, **Use as a day of a trip** below a saved plan adds it to the
+end of a trip, or starts a new one.
+
+## Change the days of a trip
+
+An open trip lists its days with the nights between them. **Tap a day** to open it:
+when you leave and when you are where, its stops, and under **Roads** the breaks and
+how much motorway it may take. **For all days** in the menu of the trip sets the same
+for every day that has nothing of its own.
+
+- **Menu of a day (⋮):** move it, split it, join it with the next, turn it round,
+  duplicate it, or add a loop that comes back to the hotel. An **optional** day is
+  marked as one you may leave out; a **transfer** day gets there fast. **Skip this
+  day** takes it out without losing it. **Plan B** is a second route, for rain for
+  example.
+- **Order:** drag a day or a stop by its grip, or use **Move earlier** and **Move
+  later**. A stop goes to another day from its own menu.
+- **Rest days:** tap the hotel, then **+** and **−**. The days after it move along.
+- **Date:** tap it to set the first day; the arrows beside it move the whole trip by
+  a day. A trip works without a date too.
+- **Worth a look** says what does not fit, such as a day that is too long or an
+  arrival after check-in ends, with a button that settles it. Nothing changes by
+  itself.
+- **Ideas** are places that belong to no day yet. **Put into a day** makes one a stop.
+
+Every change can be taken back with the arrow at the top, or **Ctrl+Z**, one after
+the other. Once a change from another device has come in, only what you do after it
+can be. Trips save by themselves, as [collections](#collections) do.
+
 ## Read a tour's stats
 
 Open a tour (click it) to see its stats in the detail panel: distance,
@@ -182,8 +261,8 @@ map zoomed far out there are no pins: zoom in to see them.
 
 ## Picture to share
 
-Open a tour, or a [collection](#collections), and click **Picture to share** for a
-picture of its lines with the name and figures, as a **Story**, **Post** or
+Open a tour, a [collection](#collections) or a [trip](#plan-a-trip), and choose
+**Picture to share** (in the menu of a trip) for a picture of its lines with the name and figures, as a **Story**, **Post** or
 **Square**. Choose one of the photos or
 **No photo**, and which figures it shows. **Share** hands the picture to another
 app; where the browser can't do that, **Save** downloads it.
@@ -227,6 +306,37 @@ in your list as they are, and one tour can be in several collections.
 Everything saves by itself. Without a connection the app says so and keeps trying;
 if your session ends, the changes are saved after you sign in again in the same tab.
 Changes from another device are put together with yours.
+
+## Choose and change where you sleep on a trip
+
+In an open trip, each night lies between two days, with its hotel. **Tap the hotel**
+for its rest days, **Details** and **Move**; on the map, tap its bed. At first it is
+only the place where the day ends. Where the trip ends there is no night; add a day
+and there is one.
+
+To sleep elsewhere, choose **Move** (**Choose** while a night is open) and take
+one of these ways:
+
+- Type a hotel, a place or an address. Each result says about how many
+  kilometres the days before and after get longer or shorter.
+- **Hotels nearby** lists hotels around the night.
+- **Push along the route** moves the night along the road of both days. It is
+  there once both days have a route.
+
+The night moves at once. If you sleep several nights in a row there, BikeBuddy
+asks whether all of them move or only this one; pushing asks too. A hotel you had
+booked is listed under **Still to cancel**: BikeBuddy never cancels a booking for
+you. **Undo** takes the move back.
+
+**Details** holds what you know of a hotel: whether it is booked and for which
+nights, check-in times, phone, link, price and a note. It says right away
+whether the booking suits the nights of the trip and whether you arrive in time.
+**Paste booking text** reads these details from a confirmation, in any of the
+seven languages. The text is read on your device and not kept. Look at what was
+found, untick what is wrong, choose **Use these details**, then **Save**.
+
+Not sure yet? **Add an alternative**, then **Compare** shows the hotels beside
+each other, and **Take this one** swaps them.
 
 ## Select and delete several at once
 

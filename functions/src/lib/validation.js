@@ -1,6 +1,7 @@
 // @ts-check
 'use strict';
 
+const { toUSVString } = require('node:util');
 const { z } = require('zod');
 const { ERROR_KEYS, error } = require('./http');
 
@@ -8,8 +9,11 @@ const { ERROR_KEYS, error } = require('./http');
 // Length limits apply to the trimmed text; the form fields' maxlength must match them.
 const NAME_MAX_LENGTH = 200;
 const DESCRIPTION_MAX_LENGTH = 2000;
-const nameSchema = z.string().trim().min(1).max(NAME_MAX_LENGTH);
-const descriptionSchema = z.string().trim().max(DESCRIPTION_MAX_LENGTH);
+// Half an emoji, as a text cut to a length ends in, is no text the database takes.
+const textSchema = z.string().trim().overwrite(toUSVString);
+const nameSchema = textSchema.min(1).max(NAME_MAX_LENGTH);
+const titleSchema = textSchema.max(NAME_MAX_LENGTH);
+const descriptionSchema = textSchema.max(DESCRIPTION_MAX_LENGTH);
 
 // createdAt is editable but never accepted on upload.
 const tourMetaSchema = z.object({
@@ -64,7 +68,9 @@ const isImageContentType = (contentType) =>
 module.exports = {
   NAME_MAX_LENGTH,
   DESCRIPTION_MAX_LENGTH,
+  textSchema,
   nameSchema,
+  titleSchema,
   descriptionSchema,
   tourMetaSchema,
   tourMetaError,

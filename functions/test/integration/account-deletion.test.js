@@ -6,7 +6,7 @@ const { randomUUID } = require('node:crypto');
 const db = require('../../src/lib/db');
 const { connectHarness } = require('./harness');
 const { assertEmulatorTargets } = require('./emulatorGuard');
-const { SAMPLE_COLLECTION, SAMPLE_GPX, SAMPLE_PLAN } = require('./api');
+const { SAMPLE_COLLECTION, SAMPLE_GPX, SAMPLE_PLAN, SAMPLE_TRIP } = require('./api');
 const { ownerView, signedUrlsOf, statusOf } = require('./views');
 const { geotaggedJpeg } = require('../fixtures/jpegs');
 
@@ -18,7 +18,9 @@ async function seedAccount(user, jpeg) {
   await user.api.addPhoto({ tourId, jpeg });
   const plan = await user.api.createPlan();
   const collection = await user.api.createCollection({ tourIds: [tourId] });
-  return { tourId, planId: plan.id, collectionId: collection.id };
+  const trip = await user.api.createTrip();
+  await user.api.createRoute(trip.id, { dayId: SAMPLE_TRIP.days[0].id });
+  return { tourId, planId: plan.id, collectionId: collection.id, tripId: trip.id };
 }
 
 beforeAll(async () => {
@@ -39,11 +41,12 @@ afterAll(async () => {
 });
 
 describe('DELETE /api/account', () => {
-  test("removes alice's tours, plans, collections, profile and blobs, and leaves bob's untouched", async () => {
+  test("removes alice's tours, plans, collections, day routes, profile and blobs, and leaves bob's untouched", async () => {
     expect(alice.before.profile.id).toBe(alice.userId);
     expect(alice.before.exportedTours).toHaveLength(1);
     expect(alice.before.exportedPlans).toHaveLength(1);
-    expect(alice.before.exportedCollections).toHaveLength(1);
+    expect(alice.before.exportedCollections).toHaveLength(2);
+    expect(alice.before.exportedRoutes).toHaveLength(1);
     expect(alice.urls).toHaveLength(3);
     for (const url of alice.urls) expect(await statusOf(url)).toBe(200);
     expect(bob.before.blobStatuses).toEqual([200, 200, 200]);
@@ -59,6 +62,7 @@ describe('DELETE /api/account', () => {
       tours: [],
       plans: [],
       collections: [],
+      collectionRoutes: [],
     });
     // Her URLs are still signed and unexpired: a 404 means the blob itself is gone.
     for (const url of alice.urls) expect(await statusOf(url)).toBe(404);
@@ -138,6 +142,7 @@ describe('a sign-in while the account deletion is queued', () => {
       tours: [],
       plans: [],
       collections: [],
+      collectionRoutes: [],
     });
   });
 });

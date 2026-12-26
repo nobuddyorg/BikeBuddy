@@ -4,6 +4,8 @@ import { buddyTest } from '../pages/buddy-test';
 import {
   DEV_USER,
   FOUND_PLACES,
+  alternativesAnswer,
+  foundStays,
   PLANNED_ROUTE,
   TOUR_NOT_FOUND,
   listItem,
@@ -20,9 +22,13 @@ import {
   type CollectionBody,
   type CollectionSave,
   type MockCollection,
+  type MockTrip,
 } from './collection-api';
 import type { RiderApi } from './rider-api';
+import { mockRoad, type Position, type SentLine, type TripBody } from './trip-api';
 
+type WantedRoute = { dayId: string } | SentLine;
+type NewCollection = (CollectionBody | TripBody) & { id: string };
 type LimitsChange = Parameters<RiderApi['changeLimits']>[0];
 
 export { PLANNED_ROUTE, ROUTE_NOT_FOUND, mockPhoto, mockPlan, mockTour } from './api-responses';
@@ -73,7 +79,7 @@ async function mockCollections(page: Page, collectionApi: CollectionApi) {
     return json(
       route,
       request.method() === 'POST'
-        ? collectionApi.create(request.postDataJSON() as CollectionBody & { id: string })
+        ? collectionApi.create(request.postDataJSON() as NewCollection)
         : collectionApi.list(),
     );
   });
@@ -83,6 +89,11 @@ async function mockCollections(page: Page, collectionApi: CollectionApi) {
     if (request.method() === 'DELETE') return json(route, collectionApi.remove(collectionId));
     if (request.method() === 'GET') return json(route, collectionApi.read(collectionId));
     return json(route, collectionApi.save(collectionId, request.postDataJSON() as CollectionSave));
+  });
+  await page.route('**/api/v1/collections/*/routes', (route) => {
+    const request = route.request();
+    const tripId = new URL(request.url()).pathname.split('/').at(-2) ?? '';
+    return json(route, collectionApi.route(tripId, request.postDataJSON() as WantedRoute));
   });
 }
 
@@ -109,17 +120,36 @@ export async function mockRiders(page: Page, riderApi: RiderApi) {
 // A position gets no name, as out in the woods: a spec about names answers with one itself.
 export async function mockPlaces(page: Page) {
   await page.route('**/api/v1/places/lookup', (route) => {
-    const lookup = route.request().postDataJSON() as { text?: string };
-    return json(route, { body: placesAnswer(lookup.text ? FOUND_PLACES : []) });
+    const { text, stays, at } = route.request().postDataJSON() as {
+      text?: string;
+      stays?: true;
+      at?: Position;
+    };
+    if (stays && at) return json(route, { body: placesAnswer(foundStays(at)) });
+    return json(route, { body: placesAnswer(text ? FOUND_PLACES : []) });
+  });
+}
+
+/** Two other roads between two places. */
+export async function mockAlternatives(page: Page) {
+  await page.route('**/api/v1/routes/alternatives', (route) => {
+    const { from, to } = route.request().postDataJSON() as { from: Position; to: Position };
+    const roads = [mockRoad(from, to, 3), mockRoad(from, to, 4)];
+    return json(route, { body: alternativesAnswer(roads) });
   });
 }
 
 // An object, not a bare array: test.use() would read an array as [value, options].
 export const staticTest = buddyTest.extend<{
-  mockAccount: { tours: MockTour[]; plans?: MockPlan[]; collections?: MockCollection[] };
+  mockAccount: {
+    tours: MockTour[];
+    plans?: MockPlan[];
+    collections?: MockCollection[];
+    trips?: MockTrip[];
+  };
   /** The account's saved plans: read back what is stored, or change it as another device would. */
   planApi: PlanApi;
-  /** The account's collections, in the same way. */
+  /** The account's collections and trips, in the same way. */
   collectionApi: CollectionApi;
   mockedApi: void;
 }>({
@@ -128,8 +158,8 @@ export const staticTest = buddyTest.extend<{
     await use(createPlanApi({ plans: mockAccount.plans ?? [] }));
   },
   collectionApi: async ({ mockAccount }, use) => {
-    const { tours, collections = [] } = mockAccount;
-    await use(createCollectionApi({ collections, tours }));
+    const { tours, collections = [], trips } = mockAccount;
+    await use(createCollectionApi({ collections, trips, tours }));
   },
   mockedApi: [
     async ({ page, mockAccount, planApi, collectionApi }, use) => {
@@ -137,6 +167,7 @@ export const staticTest = buddyTest.extend<{
       await mockPlans(page, planApi);
       await mockCollections(page, collectionApi);
       await mockPlaces(page);
+      await mockAlternatives(page);
       await use();
     },
     { auto: true },

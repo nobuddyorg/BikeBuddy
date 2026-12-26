@@ -1,6 +1,14 @@
-// The static suite's collections: /api/v1/collections over collections kept in memory. No Playwright
-// here: functions/test/unit/e2eMockContract.test.js sends the same requests to the real handlers (#574).
+// The static suite's collections and trips: /api/v1/collections over what is kept in memory; trip-api.ts
+// has what is particular to trips. No Playwright here: functions/test/unit/e2eMockContract.test.js sends the same requests to the real handlers (#574).
 import type { MockTour } from './api-responses';
+import {
+  createRouteStore,
+  dayRoutesOf,
+  tripSummary,
+  tripView,
+  type SentLine,
+  type TripBody,
+} from './trip-api';
 
 interface PhotoReference {
   tourId: string;
@@ -20,7 +28,7 @@ export interface CollectionBody {
   texts: { tourId: string; title: string; text: string; quote: string }[];
 }
 
-export interface MockCollection extends CollectionBody {
+interface Stored {
   id: string;
   recentSaveIds: string[];
   revision: number;
@@ -28,15 +36,19 @@ export interface MockCollection extends CollectionBody {
   updatedAt: string;
 }
 
+export type MockCollection = CollectionBody & Stored;
+export type MockTrip = TripBody & Stored;
+
 /** A save names itself, so it counts once however often it is sent, and the version it was made on. */
 export interface CollectionSave {
   saveId: string;
   revision: number;
-  collection: CollectionBody;
+  collection: CollectionBody | TripBody;
 }
 
 interface CollectionStore {
   collections: MockCollection[];
+  trips?: MockTrip[];
   /** The account's tours, read anew by each request: one taken out of the array is deleted. */
   tours: MockTour[];
   now?: () => Date;
@@ -47,25 +59,57 @@ const MOST_HIGHLIGHTS = 24;
 
 const COLLECTION_NOT_FOUND = { error: 'errors.collectionNotFound' };
 const COLLECTION_CHANGED = { error: 'errors.collectionChanged' };
+const COLLECTION_INVALID = { error: 'errors.collectionInvalid' };
+
+const isTrip = (stored: MockCollection | MockTrip): stored is MockTrip => stored.kind === 'trip';
+const isCollection = (stored: MockCollection | MockTrip): stored is MockCollection =>
+  stored.kind === 'collection';
+
+const NEW_AND_SAVED = {
+  description: '',
+  recentSaveIds: [],
+  revision: 1,
+  createdAt: SAVED_AT,
+  updatedAt: SAVED_AT,
+};
 
 export const mockCollection = (
   collection: Pick<MockCollection, 'id' | 'name'> & Partial<MockCollection>,
 ): MockCollection => ({
+  ...NEW_AND_SAVED,
   kind: 'collection',
-  description: '',
   order: 'date',
   tourIds: [],
   highlights: [],
   dismissedImages: [],
   texts: [],
-  recentSaveIds: [],
-  revision: 1,
-  createdAt: SAVED_AT,
-  updatedAt: SAVED_AT,
   ...collection,
 });
 
-const savedAnswer = ({ id, revision, updatedAt }: MockCollection) => ({ id, revision, updatedAt });
+export const mockTrip = (
+  trip: Pick<MockTrip, 'id' | 'name' | 'start' | 'days'> & Partial<MockTrip>,
+): MockTrip => ({
+  ...NEW_AND_SAVED,
+  kind: 'trip',
+  defaults: {
+    departMinute: 540,
+    breakMinutes: 20,
+    motorwayKm: 20,
+    curvy: false,
+    longDayHours: 7,
+  },
+  stays: [],
+  ideas: [],
+  calendarSequence: 0,
+  ...trip,
+});
+
+const savedAnswer = (stored: MockCollection | MockTrip) => ({
+  id: stored.id,
+  revision: stored.revision,
+  updatedAt: stored.updatedAt,
+  ...(isTrip(stored) && { dayRoutes: dayRoutesOf(stored) }),
+});
 
 const samePhoto = (one: PhotoReference) => (other: PhotoReference) =>
   one.tourId === other.tourId && one.imageId === other.imageId;
@@ -146,10 +190,12 @@ function collectionDetail(stored: MockCollection, account: MockTour[]) {
 
 export function createCollectionApi({
   collections,
+  trips = [],
   tours,
   now = () => new Date(),
 }: CollectionStore) {
-  let stored = [...collections];
+  let stored = [...collections, ...trips];
+  let routes = createRouteStore(trips);
   const find = (collectionId: string) => stored.find(({ id }) => id === collectionId);
   const thumbnailOf = (cover: PhotoReference) =>
     tours.flatMap(photosOf).find(samePhoto(cover))?.thumbUrl ?? 'about:blank';
@@ -166,22 +212,39 @@ export function createCollectionApi({
 
   return {
     /** The collections as stored now, for a spec to check. */
-    stored: () => stored,
+    stored: () => stored.filter(isCollection),
+    /** The trips, in the same way. */
+    storedTrips: () => stored.filter(isTrip),
+    /** As if no route had been calculated yet, of any trip. */
+    forgetRoutes: () => {
+      routes = createRouteStore([]);
+    },
     list: () => ({
       status: 200,
       body: {
         collections: [...stored]
           .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
-          .map(summary),
+          .map((one) => (isTrip(one) ? tripSummary(one) : summary(one))),
       },
     }),
     read: (collectionId: string) => {
-      const collection = find(collectionId);
-      return collection
-        ? { status: 200, body: collectionDetail(collection, tours) }
+      const found = find(collectionId);
+      if (!found) return { status: 404, body: COLLECTION_NOT_FOUND };
+      if (isCollection(found)) return { status: 200, body: collectionDetail(found, tours) };
+      const dayRoutes = dayRoutesOf(found);
+      return {
+        status: 200,
+        body: { collection: tripView(found), dayRoutes, routes: routes.summaries(found) },
+      };
+    },
+    /** The route of a day, or a line of the rider's own to be stored. */
+    route: (tripId: string, wanted: { dayId: string } | SentLine) => {
+      const trip = find(tripId);
+      return trip && isTrip(trip)
+        ? routes.answer(trip, wanted)
         : { status: 404, body: COLLECTION_NOT_FOUND };
     },
-    create: ({ id, ...body }: CollectionBody & { id: string }) => {
+    create: ({ id, ...body }: (CollectionBody | TripBody) & { id: string }) => {
       const existing = find(id);
       if (existing) return { status: 201, body: savedAnswer(existing) };
       const savedAt = now().toISOString();
@@ -200,6 +263,7 @@ export function createCollectionApi({
     save: (collectionId: string, { saveId, revision, collection: body }: CollectionSave) => {
       const before = find(collectionId);
       if (!before) return { status: 404, body: COLLECTION_NOT_FOUND };
+      if (before.kind !== body.kind) return { status: 400, body: COLLECTION_INVALID };
       if (before.recentSaveIds.includes(saveId)) return { status: 200, body: savedAnswer(before) };
       if (before.revision !== revision) return { status: 409, body: COLLECTION_CHANGED };
       const collection = {
@@ -216,6 +280,7 @@ export function createCollectionApi({
     remove: (collectionId: string) => {
       if (!find(collectionId)) return { status: 404, body: COLLECTION_NOT_FOUND };
       stored = stored.filter(({ id }) => id !== collectionId);
+      routes.forget(collectionId);
       return { status: 204, body: undefined };
     },
   };

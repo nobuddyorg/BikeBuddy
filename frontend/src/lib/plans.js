@@ -1,5 +1,6 @@
 // @ts-check
 
+import { cutText } from './format.js';
 import { positionKey } from './planner.js';
 import { visibleTours } from './tours.js';
 
@@ -50,7 +51,7 @@ export function suggestPlanName({ stops, roundTrip }) {
 
 /** @param {{ typed: string, suggested: string }} names */
 export const planName = ({ typed, suggested }) =>
-  typed.trim() || suggested.slice(0, MAX_NAME_LENGTH).trim();
+  typed.trim() || cutText(suggested, MAX_NAME_LENGTH).trim();
 
 /** What the API stores: a plan saved while no route was found has none. @param {Plan & { route: Route | null }} plan */
 export const planBody = ({ route, ...plan }) => (route ? { ...plan, route } : plan);

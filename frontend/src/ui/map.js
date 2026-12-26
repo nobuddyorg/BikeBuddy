@@ -151,3 +151,9 @@ export function restoreMapToAppLayout() {
   appLayout.insertBefore(mapContainer, detailPanel);
   refreshMapSize();
 }
+
+/** A map dragged across the date line gives longitudes past 180, which the API refuses. */
+export function positionOf(latLng) {
+  const { lat, lng } = latLng.wrap();
+  return { lat, lon: lng };
+}

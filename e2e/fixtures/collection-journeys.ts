@@ -73,10 +73,7 @@ export const storedNow = (collectionApi: CollectionApi, collectionId = ALPS.id) 
   collectionApi.stored().find(({ id }) => id === collectionId);
 
 /** Saves something as another device would, on what is stored now. */
-export function saveElsewhere(
-  collectionApi: CollectionApi,
-  change: Partial<Parameters<CollectionApi['save']>[1]['collection']>,
-) {
+export function saveElsewhere(collectionApi: CollectionApi, change: Partial<CollectionBody>) {
   const stored = storedNow(collectionApi);
   if (!stored) throw new Error('the collection is not stored');
   const { status } = collectionApi.save(stored.id, {

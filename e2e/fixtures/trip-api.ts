@@ -1,0 +1,323 @@
+// What the static suite's collections (collection-api.ts) say of trips and of the routes of their days.
+// No Playwright here, as there.
+import { createHash } from 'node:crypto';
+
+export interface Position {
+  lat: number;
+  lon: number;
+}
+export type Place = Position & { name: string };
+type TripStop = Place & { id: string; visitMinutes?: number; through?: true };
+
+export interface TripDay {
+  id: string;
+  title: string;
+  note: string;
+  stops: TripStop[];
+  end: { kind: 'stay' | 'start' | 'place' | 'open'; stayId?: string } & Partial<Place>;
+  departMinute?: number;
+  breakMinutes?: number;
+  motorwayKm?: number;
+  motorwayAt?: 'start' | 'end' | 'both';
+  curvy?: boolean;
+  avoid?: Position[];
+  transfer?: true;
+  optional?: true;
+  skipped?: true;
+  planB?: { stops: TripStop[]; motorwayKm?: number; curvy?: boolean; avoid?: Position[] };
+  lineId?: string;
+}
+
+export type TripStay = Place & {
+  id: string;
+  address: string;
+  note: string;
+  status: 'idea' | 'booked' | 'toCancel' | 'cancelled';
+  bookedFrom?: string;
+  bookedNights?: number;
+  checkInFromMinute?: number;
+  checkInUntilMinute?: number;
+  checkOutUntilMinute?: number;
+  phone?: string;
+  website?: string;
+  price?: { amount: number; currency: string };
+  alternativeTo?: string;
+  wakeUpAt?: Place;
+};
+
+/** What the app sends of a trip, and a new one with its `id`. */
+export interface TripBody {
+  kind: 'trip';
+  name: string;
+  description: string;
+  startDate?: string;
+  start: Place;
+  defaults: {
+    departMinute: number;
+    breakMinutes: number;
+    motorwayKm: number;
+    curvy: boolean;
+    longDayHours: number;
+  };
+  days: TripDay[];
+  stays: TripStay[];
+  ideas: ({ id: string; name: string; note: string } & Partial<Position>)[];
+  calendarSequence: number;
+}
+
+type Point = [number, number];
+
+export interface MockDayRoute {
+  distanceKm: number;
+  durationSeconds: number;
+  motorwayKm?: number;
+  withinMotorwayLimit?: boolean;
+  hasToll?: boolean;
+  hasFerry?: boolean;
+  hasTimeRestrictions?: boolean;
+  isLine?: true;
+  climbMetres: number;
+  highestMetres: number;
+  curviness: number;
+  checkpoints: { pointIndex: number; km: number; seconds: number }[];
+  profile: Point[];
+  outline: Point[];
+  points: Point[];
+}
+
+/** A line of the rider's own, as an exact import sends it. */
+export interface SentLine {
+  lineId: string;
+  points: Point[];
+  heights: number[];
+}
+
+export type StoredTrip = TripBody & {
+  id: string;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+const POINTS_A_LEG = 60;
+const OUTLINE_STEP = 6;
+const KM_PER_DEGREE = 111.32;
+const KM_PER_HOUR = 55;
+const LINE_KM_PER_HOUR = 45;
+// How far the road swings to both sides of the straight line, as a share of its length.
+const SWING = 0.05;
+
+const DAY_NOT_FOUND = { error: 'errors.dayNotFound' };
+const DAY_INCOMPLETE = { error: 'errors.dayIncomplete' };
+const DAY_LINE_MISSING = { error: 'errors.dayLineMissing' };
+
+const pairOf = ({ lat, lon }: Position): Point => [Number(lat.toFixed(5)), Number(lon.toFixed(5))];
+const hashOf = (parts: unknown[]) =>
+  createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+
+/** The days with a route, with the places it leads over. */
+function routedDays({ start, days, stays }: TripBody) {
+  const stayOf = (stayId?: string) => stays.find(({ id }) => id === stayId);
+  const arrival = ({ end }: TripDay): Position | undefined => {
+    if (end.kind === 'start') return start;
+    if (end.kind === 'stay') return stayOf(end.stayId);
+    return end.lat === undefined || end.lon === undefined
+      ? undefined
+      : { lat: end.lat, lon: end.lon };
+  };
+  const active = days.filter(({ skipped }) => !skipped);
+  return active.flatMap((day, index) => {
+    const before = active[index - 1];
+    const slept = before && stayOf(before.end.stayId);
+    const isBackThere = before?.end.stayId === day.end.stayId;
+    const morning = slept && !isBackThere ? (slept.wakeUpAt ?? slept) : slept;
+    const from = before ? (morning ?? arrival(before)) : start;
+    const to = arrival(day);
+    if (day.lineId) return [{ day, places: [] }];
+    if (!from || !to) return [];
+    const isRound = from.lat === to.lat && from.lon === to.lon;
+    return isRound && day.stops.length === 0 ? [] : [{ day, places: [from, ...day.stops, to] }];
+  });
+}
+
+type RoutedDay = ReturnType<typeof routedDays>[number];
+
+function fingerprintOf(
+  { day, places }: RoutedDay,
+  { defaults, isFirst, isLast }: Pick<TripBody, 'defaults'> & { isFirst: boolean; isLast: boolean },
+) {
+  if (day.lineId) return hashOf(['line', day.lineId]);
+  const motorwayKm = day.motorwayKm ?? (isFirst || isLast ? defaults.motorwayKm : 0);
+  const usualEnd = isFirst ? 'both' : 'end';
+  const motorwayAt = day.motorwayAt ?? (isLast ? usualEnd : 'start');
+  const curvy = day.stops.length === 0 && (day.curvy ?? defaults.curvy);
+  const roads = day.transfer
+    ? [0, 'start', false, true]
+    : [motorwayKm, motorwayKm === 0 ? 'start' : motorwayAt, curvy, false];
+  const avoid = (day.avoid ?? []).map(pairOf).sort((one, other) => {
+    return one[0] - other[0] || one[1] - other[1];
+  });
+  return hashOf([1, places.map(pairOf), ...roads, avoid]);
+}
+
+const routesOf = (trip: TripBody) =>
+  routedDays(trip).map((reading, index, { length }) => ({
+    ...reading,
+    dayId: reading.day.id,
+    routeId: fingerprintOf(reading, {
+      defaults: trip.defaults,
+      isFirst: index === 0,
+      isLast: index === length - 1,
+    }),
+  }));
+
+export const dayRoutesOf = (trip: TripBody) =>
+  routesOf(trip).map(({ dayId, routeId }) => ({ dayId, routeId }));
+
+const rounded = (value: number) => Number(value.toFixed(1));
+
+const kmBetween = ([lat, lon]: Point, [toLat, toLon]: Point) =>
+  KM_PER_DEGREE * Math.hypot(toLat - lat, (toLon - lon) * Math.cos((lat * Math.PI) / 180));
+
+/** A road that swings about the straight line; `turns` tells one road between two places from another. */
+export function mockRoad(from: Position, to: Position, turns = 5): Point[] {
+  const [north, east] = [to.lat - from.lat, to.lon - from.lon];
+  return Array.from({ length: POINTS_A_LEG + 1 }, (_, step) => {
+    const share = step / POINTS_A_LEG;
+    const swing = SWING * Math.sin(share * turns * Math.PI);
+    return pairOf({
+      lat: from.lat + north * share - east * swing,
+      lon: from.lon + east * share + north * swing,
+    });
+  });
+}
+
+/** What the API makes of a line, near enough: its figures are the mock's own. */
+function measured(
+  { points, stopIndexes, speed }: { points: Point[]; stopIndexes: number[]; speed: number },
+  facts: Partial<MockDayRoute>,
+): MockDayRoute {
+  let km = 0;
+  const along = points.map((point, index) => {
+    if (index > 0) km += kmBetween(points[index - 1], point);
+    return km;
+  });
+  const checkpoints = stopIndexes.map((pointIndex) => ({
+    pointIndex,
+    km: rounded(along[pointIndex]),
+    seconds: Math.round((along[pointIndex] / speed) * 3600),
+  }));
+  return {
+    distanceKm: rounded(km),
+    durationSeconds: Math.round((km / speed) * 3600),
+    ...facts,
+    climbMetres: Math.round(km * 9),
+    highestMetres: 720,
+    curviness: 42.5,
+    checkpoints,
+    profile: along.map((at, index) => [
+      rounded(at),
+      Math.round(450 + 270 * Math.sin((index / points.length) * Math.PI * 3)),
+    ]),
+    outline: points.filter((_, index) => index % OUTLINE_STEP === 0 || index === points.length - 1),
+    points,
+  };
+}
+
+function calculated(places: Position[]) {
+  const legs = places.slice(1).map((to, index) => mockRoad(places[index], to));
+  const points = legs.flatMap((leg, index) => (index === 0 ? leg : leg.slice(1)));
+  const facts = {
+    motorwayKm: 0,
+    withinMotorwayLimit: true,
+    hasToll: false,
+    hasFerry: false,
+    hasTimeRestrictions: false,
+  };
+  const stopIndexes = places.map((_, index) => index * POINTS_A_LEG);
+  return measured({ points, stopIndexes, speed: KM_PER_HOUR }, facts);
+}
+
+const exact = ({ points }: SentLine) =>
+  measured(
+    { points, stopIndexes: [0, points.length - 1], speed: LINE_KM_PER_HOUR },
+    { isLine: true },
+  );
+
+const summaryOf = (route: MockDayRoute) =>
+  Object.fromEntries(Object.entries(route).filter(([field]) => field !== 'points'));
+
+/** The routes that are stored: those of the trips it starts with are calculated already. */
+export function createRouteStore(trips: StoredTrip[]) {
+  const byTrip = new Map<string, Map<string, MockDayRoute>>();
+  const routesFor = (tripId: string) => {
+    const routes = byTrip.get(tripId) ?? new Map<string, MockDayRoute>();
+    byTrip.set(tripId, routes);
+    return routes;
+  };
+  const store = (tripId: string, { routeId, route }: { routeId: string; route: MockDayRoute }) => {
+    routesFor(tripId).set(routeId, route);
+    return { status: 200, body: { routeId, ...route } };
+  };
+  for (const trip of trips) {
+    for (const { day, routeId, places } of routesOf(trip)) {
+      if (!day.lineId) store(trip.id, { routeId, route: calculated(places) });
+    }
+  }
+
+  return {
+    /** As the answer of a trip has them: without their points, each only once. */
+    summaries: (trip: StoredTrip) => {
+      const named = new Set(dayRoutesOf(trip).map(({ routeId }) => routeId));
+      return [...routesFor(trip.id)]
+        .filter(([routeId]) => named.has(routeId))
+        .map(([routeId, route]) => ({ routeId, ...summaryOf(route) }));
+    },
+    answer: (trip: StoredTrip, wanted: { dayId: string } | SentLine) => {
+      if ('lineId' in wanted) {
+        const routeId = hashOf(['line', wanted.lineId]);
+        return store(trip.id, { routeId, route: exact(wanted) });
+      }
+      if (!trip.days.some(({ id }) => id === wanted.dayId)) {
+        return { status: 404, body: DAY_NOT_FOUND };
+      }
+      const day = routesOf(trip).find(({ dayId }) => dayId === wanted.dayId);
+      if (!day) return { status: 400, body: DAY_INCOMPLETE };
+      const { routeId, places } = day;
+      const known = [...byTrip.values()].flatMap((routes) => routes.get(routeId) ?? []);
+      if (known.length > 0) return store(trip.id, { routeId, route: known[0] });
+      if (day.day.lineId) return { status: 400, body: DAY_LINE_MISSING };
+      return store(trip.id, { routeId, route: calculated(places) });
+    },
+    forget: (tripId: string) => void byTrip.delete(tripId),
+  };
+}
+
+export const tripSummary = ({ id, kind, name, startDate, days, updatedAt }: StoredTrip) => ({
+  id,
+  kind,
+  name,
+  ...(startDate && { startDate }),
+  dayCount: days.length,
+  tourCount: 0,
+  tourIds: [],
+  updatedAt,
+});
+
+/** What the app reads of a trip, without what only the API needs. */
+export const tripView = (trip: StoredTrip) => ({
+  id: trip.id,
+  kind: trip.kind,
+  name: trip.name,
+  description: trip.description,
+  startDate: trip.startDate,
+  start: trip.start,
+  defaults: trip.defaults,
+  days: trip.days,
+  stays: trip.stays,
+  ideas: trip.ideas,
+  calendarSequence: trip.calendarSequence,
+  revision: trip.revision,
+  createdAt: trip.createdAt,
+  updatedAt: trip.updatedAt,
+});

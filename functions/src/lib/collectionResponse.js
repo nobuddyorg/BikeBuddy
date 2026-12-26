@@ -2,7 +2,9 @@
 'use strict';
 
 const { imageBlobName, thumbnailBlobName } = require('./blobNames');
+const { toRouteSummary } = require('./dayRoute');
 const { suggestHighlights, coverOf } = require('./highlights');
+const { dayRoutesOf } = require('./routeFingerprint');
 const { isGeotagged, toSignedImage } = require('./tourImages');
 const { tourName } = require('./tourResponse');
 
@@ -13,17 +15,35 @@ const { tourName } = require('./tourResponse');
  * @typedef {import('./highlights').PictureReference} PictureReference
  */
 
-/** What creating and saving answer: the version the next save names. */
-const toSavedCollectionResponse = ({ id, revision, updatedAt }) => ({ id, revision, updatedAt });
+/** What creating and saving answer: the version the next save names, and a trip's routes by day. */
+const toSavedCollectionResponse = (document) => ({
+  id: document.id,
+  revision: document.revision,
+  updatedAt: document.updatedAt,
+  ...(document.kind === 'trip' && { dayRoutes: dayRoutesOf(document) }),
+});
+
+// With the fields every row has, so that what counts tours need not ask for the kind.
+const toTripSummary = ({ id, kind, name, startDate, dayCount, updatedAt }) => ({
+  id,
+  kind,
+  name,
+  ...(startDate && { startDate }),
+  dayCount,
+  tourCount: 0,
+  tourIds: [],
+  updatedAt,
+});
 
 /**
  * A row of the list. The cover is not looked up, so the link of a deleted photo reads nothing.
  *
- * @param {{ id: string, kind: string, name: string, tourIds: string[], updatedAt: string,
- *   cover?: PictureReference }} row
+ * @param {any} row a collection's or a trip's
  * @param {Signing} signing
  */
-async function toCollectionSummary({ id, kind, name, tourIds, updatedAt, cover }, signing) {
+async function toCollectionSummary(row, signing) {
+  if (row.kind === 'trip') return toTripSummary(row);
+  const { id, kind, name, tourIds, updatedAt, cover } = row;
   const summary = { id, kind, name, tourCount: tourIds.length, tourIds, updatedAt };
   if (!cover) return summary;
   const blobName = imageBlobName({ ...cover, userId: signing.userId });
@@ -99,8 +119,41 @@ async function toCollectionDetailResponse({ document, tours }, { userId, signUrl
   };
 }
 
+const TRIP_FIELDS = [
+  'id',
+  'kind',
+  'name',
+  'description',
+  'startDate',
+  'start',
+  'defaults',
+  'days',
+  'stays',
+  'ideas',
+  'calendarSequence',
+  'revision',
+  'createdAt',
+  'updatedAt',
+];
+
+/**
+ * @param {any} document a trip
+ * @param {any[]} routes those stored for its days; the app asks for the others one by one
+ */
+const toTripDetailResponse = (document, routes) => ({
+  collection: Object.fromEntries(
+    TRIP_FIELDS.filter((field) => document[field] !== undefined).map((field) => [
+      field,
+      document[field],
+    ]),
+  ),
+  dayRoutes: dayRoutesOf(document),
+  routes: routes.map(toRouteSummary),
+});
+
 module.exports = {
   toSavedCollectionResponse,
   toCollectionSummary,
+  toTripDetailResponse,
   toCollectionDetailResponse,
 };

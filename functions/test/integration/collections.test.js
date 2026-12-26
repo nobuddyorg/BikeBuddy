@@ -158,20 +158,20 @@ describe('POST and GET /api/collections', () => {
   });
 
   test('a kind of a later release is not listed, and answers 404', async () => {
-    const trip = { id: randomUUID(), userId: rider.userId, kind: 'trip', name: 'Vosges' };
-    await db.upsertItem(db.collectionsContainer(), trip);
+    const journal = { id: randomUUID(), userId: rider.userId, kind: 'journal', name: 'Vosges' };
+    await db.upsertItem(db.collectionsContainer(), journal);
 
     const answers = await Promise.all([
-      rider.api.request(`/collections/${trip.id}`),
-      save(trip.id, { revision: 1 }),
-      rider.api.request(`/collections/${trip.id}`, { method: 'DELETE' }),
+      rider.api.request(`/collections/${journal.id}`),
+      save(journal.id, { revision: 1 }),
+      rider.api.request(`/collections/${journal.id}`, { method: 'DELETE' }),
     ]);
 
     expect(answers.map(({ status }) => status)).toEqual([404, 404, 404]);
     expect(await readList()).toEqual([]);
     expect(
-      await db.readItem(db.collectionsContainer(), { id: trip.id, partitionKey: rider.userId }),
-    ).toMatchObject(trip);
+      await db.readItem(db.collectionsContainer(), { id: journal.id, partitionKey: rider.userId }),
+    ).toMatchObject(journal);
   });
 });
 
@@ -276,7 +276,7 @@ describe('GET /api/me/export', () => {
         ...SAMPLE_COLLECTION,
         id,
         userId: rider.userId,
-        schemaVersion: 1,
+        schemaVersion: 2,
         description: 'Mine',
         tourIds: [tourId],
         recentSaveIds: [],

@@ -1,16 +1,18 @@
 'use strict';
 
-// A local stand-in for Valhalla: one motorway due north with a junction every 4 km, and two
-// destinations that make it fail.
+// A local stand-in for Valhalla: one motorway due north, or leaning towards where a leg ends, with a
+// junction every 4 km, over hills whose heights it knows, and two destinations that make it fail. A
+// side road runs along it, for whoever wants an alternative or avoids a position in between.
 
 const { once } = require('node:events');
 const { createServer } = require('node:http');
 const { json } = require('node:stream/consumers');
 const { valhallaLeg } = require('../fixtures/valhallaAnswers');
-const { rideBetween, stopAt } = require('../fixtures/stretches');
+const { heightAt, kmAt, rideBetween, stopAt } = require('../fixtures/stretches');
 
 const LOOPBACK = '127.0.0.1';
 const JUNCTION_SPACING_KM = 4;
+const SIDE_ROAD_DEGREES = 0.01;
 const PLANNED_KM = 30;
 
 const START = stopAt(5600);
@@ -20,28 +22,83 @@ const OUTAGE_STOPS = [START, { lat: 1, lon: 0 }];
 
 const endsAt = (locations, [, destination]) => locations.at(-1).lat === destination.lat;
 
-const junctionBeyond = (km) =>
-  (Math.floor(km / JUNCTION_SPACING_KM + 0.01) + 1) * JUNCTION_SPACING_KM;
+const junctionFrom = (km, { northward }) =>
+  JUNCTION_SPACING_KM *
+  (northward
+    ? Math.floor(km / JUNCTION_SPACING_KM + 0.01) + 1
+    : Math.ceil(km / JUNCTION_SPACING_KM - 0.01) - 1);
 
 const toManeuver = ({ motorway, km, seconds, points }) => ({
   length: km,
   time: seconds,
   points,
-  ...(motorway && { highway: true }),
+  ...(motorway && { highway: true, toll: true }),
 });
 
-function plannedTrip({ locations, costing_options: { motorcycle } }) {
+const onSideRoad = (stretch) => ({
+  ...stretch,
+  points: stretch.points.map(([latitude, longitude], index) => [
+    latitude,
+    index === 0 || index === stretch.points.length - 1 ? longitude : longitude + SIDE_ROAD_DEGREES,
+  ]),
+});
+
+// The meridian leant over, so that a leg between two real places ends at both of them.
+const leantTowards =
+  ({ from, to }) =>
+  (stretch) => ({
+    ...stretch,
+    points: stretch.points.map(([latitude, longitude]) => {
+      const share = (latitude - from.lat) / (to.lat - from.lat || 1);
+      return [latitude, longitude + from.lon + share * (to.lon - from.lon)];
+    }),
+  });
+
+const liesBetween = ({ lat }, { from, to }) =>
+  lat > Math.min(from.lat, to.lat) && lat < Math.max(from.lat, to.lat);
+
+// At every interval, and the last one at the end of the leg.
+function heightsBetween({ from, to }, intervalMeters) {
+  const [fromKm, toKm] = [kmAt(from.lat), kmAt(to.lat)];
+  const steps = Math.ceil((Math.abs(toKm - fromKm) * 1000) / intervalMeters);
+  return Array.from({ length: steps + 1 }, (_, step) =>
+    heightAt(
+      step === steps ? toKm : fromKm + (Math.sign(toKm - fromKm) * step * intervalMeters) / 1000,
+    ),
+  );
+}
+
+function plannedTrip(
+  {
+    locations,
+    costing_options: { motorcycle },
+    exclude_locations: avoided = [],
+    elevation_interval: interval,
+  },
+  { bySideRoad },
+) {
   const motorways = motorcycle.use_highways === 1;
   return {
-    legs: locations
-      .slice(1)
-      .map((to, index) =>
-        valhallaLeg(
-          rideBetween({ from: locations[index], to, motorways, junctionBeyond }).map(toManeuver),
+    legs: locations.slice(1).map((to, index) => {
+      const ends = { from: locations[index], to };
+      const isBlocked = avoided.some((position) => liesBetween(position, ends));
+      const stretches = rideBetween({ ...ends, motorways, junctionFrom });
+      return {
+        ...valhallaLeg(
+          (bySideRoad || isBlocked ? stretches.map(onSideRoad) : stretches)
+            .map(leantTowards(ends))
+            .map(toManeuver),
         ),
-      ),
+        ...(interval && { elevation: heightsBetween(ends, interval) }),
+      };
+    }),
   };
 }
+
+const plannedAnswer = (body) => ({
+  trip: plannedTrip(body, { bySideRoad: false }),
+  ...(body.alternates && { alternates: [{ trip: plannedTrip(body, { bySideRoad: true }) }] }),
+});
 
 async function answer(request, response) {
   if (request.method !== 'POST' || request.url !== '/route') {
@@ -55,7 +112,7 @@ async function answer(request, response) {
   }
   const [status, document] = endsAt(body.locations, UNREACHABLE_STOPS)
     ? [400, { error_code: 442, error: 'No path could be found for input' }]
-    : [200, { trip: plannedTrip(body) }];
+    : [200, plannedAnswer(body)];
   response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(document));
 }
 

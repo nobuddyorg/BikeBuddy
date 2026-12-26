@@ -6,9 +6,11 @@ import {
   validateImageUpload,
   validateImageBatch,
   validateImageQuota,
+  calendarFileName,
   defaultTourName,
   gpxFileName,
   pictureFileName,
+  tripFileName,
   planImageUploads,
   MAX_UPLOAD_BYTES,
   MAX_IMAGE_BATCH,
@@ -143,6 +145,15 @@ describe('gpxFileName', () => {
 
   it.each(['', '?!', '--_'])('falls back where %j leaves no name', (name) => {
     expect(gpxFileName(name)).toBe('bikebuddy-route.gpx');
+  });
+});
+
+describe('the files of a trip', () => {
+  it('are named after it, as far as it has a name', () => {
+    expect(tripFileName('Rüdesheim – Mainz')).toBe('Rüdesheim_Mainz.json');
+    expect(calendarFileName('Rüdesheim – Mainz')).toBe('Rüdesheim_Mainz.ics');
+    expect(tripFileName('?!')).toBe('bikebuddy-trip.json');
+    expect(calendarFileName('?!')).toBe('bikebuddy-trip.ics');
   });
 });
 

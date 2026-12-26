@@ -1,6 +1,6 @@
 'use strict';
 
-const { simplifyToTarget, perpendicularDistanceMeters } = require('./simplify');
+const { indicesToKeep, simplifyToTarget, perpendicularDistanceMeters } = require('./simplify');
 
 describe('perpendicularDistanceMeters', () => {
   const segment = { start: [48.0, 11.0], end: [48.001, 11.002] };
@@ -140,5 +140,36 @@ describe('simplifyToTarget', () => {
     const result = simplifyToTarget(zigzag, { targetCount: 10 });
     const positions = result.map((point) => zigzag.indexOf(point));
     expect(positions).toEqual([...positions].sort((left, right) => left - right));
+  });
+});
+
+describe('indicesToKeep', () => {
+  const zigzag = Array.from({ length: 50 }, (_, index) => [index % 2 ? 0.01 : 0, index * 0.01]);
+
+  it('keeps the pinned points before those that matter more to the line', () => {
+    const level = [...zigzag, [0, 0.5], [0, 0.51], [0, 0.52], [0, 0.53]];
+
+    const kept = indicesToKeep(level, { targetCount: 10, pinned: [0, 51, 53] });
+
+    expect(kept).toHaveLength(10);
+    expect(kept).toEqual(expect.arrayContaining([0, 51, 53]));
+    expect(kept).toEqual(kept.toSorted((left, right) => left - right));
+  });
+
+  it('simplifies each part between two pinned points as a line of its own', () => {
+    const line = [
+      [0, 0],
+      [0.001, 0.01],
+      [0.02, 0.02],
+      [0.011, 0.03],
+      [0, 0.04],
+    ];
+
+    // Next to the peak alone, the last bend lies 0.001 off its chord and the first one 0.009.
+    expect(indicesToKeep(line, { targetCount: 4, pinned: [2] })).toEqual([0, 1, 2, 4]);
+  });
+
+  it('names every point when they are few enough', () => {
+    expect(indicesToKeep(zigzag, { targetCount: 50, pinned: [7] })).toHaveLength(50);
   });
 });

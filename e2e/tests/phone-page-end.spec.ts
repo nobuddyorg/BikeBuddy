@@ -1,6 +1,8 @@
 import type { Locator } from '@playwright/test';
 import { expect, mockCollection, mockPlan, mockTour, staticTest } from '../fixtures/api-mocks';
 import { DESTINATION, START, VIA, openPlanner } from '../fixtures/planner-journeys';
+import { accountWith, openTrip } from '../fixtures/trip-journeys';
+import { FOUR_WEEKS } from '../fixtures/trips';
 import { boxOf } from '../geometry';
 
 // On a phone every page ends with its own content: no empty page can be scrolled up below it.
@@ -61,6 +63,26 @@ staticTest.describe('in a collection', () => {
 
     await expectEndOfPage(on(page).collection());
   });
+});
+
+staticTest.describe('in a trip', () => {
+  staticTest.use({ mockAccount: accountWith(FOUR_WEEKS) });
+
+  staticTest('the trip ends the page', async ({ on, page }) => {
+    await openTrip(page, { on, trip: FOUR_WEEKS });
+    await expect(on(page).trip()).toBeVisible();
+
+    await expectEndOfPage(on(page).trip());
+  });
+});
+
+staticTest('the questions of a new trip end the page', async ({ on, page }) => {
+  await page.goto('/');
+  await on(page).tabs.do.showPlanned();
+  await on(page).tripImport.do.open();
+  await expect(on(page).tripImport.locators.buttons.fromFile).toBeVisible();
+
+  await expectEndOfPage(on(page).tripImport());
 });
 
 staticTest('the planner ends the page, with and without stops', async ({ on, page }) => {

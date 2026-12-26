@@ -24,8 +24,8 @@ const DOUBLE_TAP_MS = 300;
  *   weight: () => number,
  *   entry: (id: string) => Entry,
  *   onPick: (choice: Choice) => void,
- *   onMiss: () => void,
- * }} Offer
+ *   onMiss: (place: { lat: number, lng: number }) => void,
+ * }} Offer `onMiss` hears where on the map no line was in reach
  */
 
 /** @type {Offer} */
@@ -116,7 +116,7 @@ map.on('click', ({ latlng, containerPoint, originalEvent }) => {
   const hits = linesAt({ place: latlng, marginPx });
   const inWindow = { x: originalEvent.clientX, y: originalEvent.clientY };
   if (hits.length === 1) offer.onPick({ id: hits[0].id, ...inWindow });
-  else if (hits.length === 0) unlessDoubleTap(offer.onMiss);
+  else if (hits.length === 0) unlessDoubleTap(() => offer.onMiss(latlng));
   else unlessDoubleTap(() => choose({ hits, at: containerPoint, inWindow }));
 });
 

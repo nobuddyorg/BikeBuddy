@@ -20,10 +20,12 @@ const {
   MAX_CHOSEN_HIGHLIGHTS,
   MAX_DISMISSED_IMAGES,
 } = require('../../src/lib/collection');
+const { phoneSchema, websiteSchema } = require('../../src/lib/tripSchema');
 const { MAX_TOUR_IMAGES } = require('../../src/UploadImage');
 const { MAX_FILE_BYTES } = require('../../src/lib/parseMultipart');
 const { MAX_STORED_BYTES_PER_USER } = require('../../src/lib/userQuota');
 const { limitsChangeSchema } = require('../../src/lib/riderLimits');
+const trips = require('../fixtures/trips');
 
 const FRONTEND = path.join(__dirname, '../../../frontend/src');
 const SOURCE = path.join(__dirname, '../../src');
@@ -172,6 +174,11 @@ describe('limits', () => {
   test.each([
     ['planner-name', acceptsPlanName],
     ['planner-search-input', acceptsSearch],
+    ['stay-phone', (length) => phoneSchema.safeParse('1'.repeat(length)).success],
+    [
+      'stay-website',
+      (length) => websiteSchema.safeParse('https://a.eu/'.padEnd(length, 'a')).success,
+    ],
   ])("the maxlength of #%s is the API's longest text", (id, accepts) => {
     const html = readText(path.join(FRONTEND, 'index.html'));
     const [field] = new RegExp(`<input\\s+id="${id}"[^>]*>`).exec(html);
@@ -181,7 +188,7 @@ describe('limits', () => {
   });
 
   test('the shortest search text', () => {
-    const search = readText(path.join(FRONTEND, 'ui/plannerSearch.js'));
+    const search = readText(path.join(FRONTEND, 'ui/placeSearch.js'));
     const shortest = Number(/const MIN_TEXT_LENGTH = (\d+);/.exec(search)[1]);
 
     expect([acceptsSearch(shortest), acceptsSearch(shortest - 1)]).toEqual([true, false]);
@@ -194,8 +201,12 @@ describe('limits', () => {
         id: /id="([^"]+)"/.exec(tag)?.[1],
         maxLength: /maxlength="(\d+)"/.exec(tag)?.[1],
       }))
-      .filter(({ maxLength }) => maxLength !== undefined);
-    const isLongText = (id) => /-(?:description|body|quote)$/.test(id);
+      // The question to copy never reaches the API; the others here have limits of their own.
+      .filter(
+        ({ id, maxLength }) =>
+          maxLength && !/^trip-question-|^stay-(?:currency|phone|website)$/.test(id),
+      );
+    const isLongText = (id) => /-(?:description|body|quote|note)$/.test(id);
     const expected = (id) => (isLongText(id) ? DESCRIPTION_MAX_LENGTH : NAME_MAX_LENGTH);
 
     expect(fields.map(({ id }) => id).sort()).toEqual([
@@ -207,13 +218,31 @@ describe('limits', () => {
       'planner-name',
       'planner-search-input',
       'profile-name-input',
+      'stay-address',
+      'stay-name',
+      'stay-note',
       'tour-text-body',
       'tour-text-heading',
       'tour-text-quote',
+      'trip-day-note',
+      'trip-day-title-input',
+      'trip-idea-name',
+      'trip-idea-note',
       'upload-description',
       'upload-name',
     ]);
     for (const { id, maxLength } of fields)
       expect([id, Number(maxLength)]).toEqual([id, expected(id)]);
+  });
+});
+
+describe('the trips both sides are tested with', () => {
+  test('are the same', async () => {
+    const copies = Object.entries(await import(path.join(FRONTEND, '../test/trips.js')));
+    const resultOf = (value) => (typeof value === 'function' ? value() : value);
+
+    expect(copies.length).toBeGreaterThan(0);
+    for (const [name, copy] of copies)
+      expect([name, resultOf(copy)]).toEqual([name, resultOf(trips[name])]);
   });
 });

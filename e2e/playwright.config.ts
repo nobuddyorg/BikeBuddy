@@ -12,6 +12,7 @@ export default defineConfig({
   globalSetup: './global-setup.ts',
   globalTeardown: './global-teardown.ts',
   fullyParallel: true,
+  workers: '75%', // the default, half the cores, takes longer than the CI job may
   forbidOnly: isCI,
   retries: 0, // a flake is a defect: fixed or deleted, never retried
   reporter: isCI
@@ -24,7 +25,8 @@ export default defineConfig({
     : [['list']],
   use: {
     baseURL: `http://localhost:${PORT}`,
-    trace: 'retain-on-failure',
+    // Without the film strip, which costs a fifth of the run; the page can still be looked at step by step.
+    trace: { mode: 'retain-on-failure', screenshots: false, snapshots: true, sources: true },
     // page.route cannot see a service worker's fetches; the worker itself is unit-tested (frontend/test/sw.test.js).
     serviceWorkers: 'block',
   },

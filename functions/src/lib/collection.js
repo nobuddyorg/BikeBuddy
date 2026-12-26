@@ -2,17 +2,19 @@
 'use strict';
 
 const { z } = require('zod');
-const { nameSchema, descriptionSchema, NAME_MAX_LENGTH } = require('./validation');
+const { nameSchema, titleSchema, descriptionSchema } = require('./validation');
 const { COLLECTION_SCHEMA_VERSION } = require('./schemaVersion');
+const { tripFields, isConsistentTrip, textsOfTrip } = require('./tripSchema');
 
 const MAX_COLLECTIONS_PER_USER = 100;
 const MAX_COLLECTION_TOURS = 200;
 const MAX_CHOSEN_HIGHLIGHTS = 60;
 const MAX_DISMISSED_IMAGES = 500;
-// Texts for 200 tours at their longest would outgrow both the request body and a cheap write.
+// The texts of 200 tours, or of a trip's days and stays, at their longest would outgrow both the
+// request body and a cheap write.
 const MAX_COLLECTION_CHARACTERS = 100_000;
 const REMEMBERED_SAVES = 10;
-const COLLECTION_KINDS = ['collection'];
+const COLLECTION_KINDS = ['collection', 'trip'];
 
 const listWithoutRepeats = (itemSchema, { max, keyOf }) =>
   z
@@ -24,12 +26,12 @@ const itself = (value) => value;
 const pictureSchema = z.strictObject({ tourId: z.uuid(), imageId: z.uuid() });
 const tourTextSchema = z.strictObject({
   tourId: z.uuid(),
-  title: z.string().trim().max(NAME_MAX_LENGTH),
+  title: titleSchema,
   text: descriptionSchema,
   quote: descriptionSchema,
 });
 const collectionFields = {
-  kind: z.enum(COLLECTION_KINDS),
+  kind: z.literal('collection'),
   name: nameSchema,
   description: descriptionSchema,
   order: z.enum(['date', 'own']),
@@ -46,17 +48,35 @@ const collectionFields = {
   }),
 };
 
-const charactersOf = ({ name, description, texts }) =>
-  [name, description, ...texts.flatMap(({ title, text, quote }) => [title, text, quote])].join('')
-    .length;
-const isShortEnough = (collection) => charactersOf(collection) <= MAX_COLLECTION_CHARACTERS;
+const textsOfCollection = ({ name, description, texts }) => [
+  name,
+  description,
+  ...texts.flatMap(({ title, text, quote }) => [title, text, quote]),
+];
+const isShortEnough = (/** @type {(string | undefined)[]} */ texts) =>
+  texts.join('').length <= MAX_COLLECTION_CHARACTERS;
+
+// Zod otherwise also asks about a value with a wrong date or too many days, which these cannot read.
+const ONCE_WELL_FORMED = {
+  when: (/** @type {{ issues: unknown[] }} */ { issues }) => issues.length === 0,
+};
 
 // Strict, so that a field this version does not know is refused instead of silently lost.
-const collectionSchema = z.strictObject(collectionFields).refine(isShortEnough);
+const schemaWith = (/** @type {z.ZodRawShape} */ idField) =>
+  z.discriminatedUnion('kind', [
+    z
+      .strictObject({ ...idField, ...collectionFields })
+      .refine((collection) => isShortEnough(textsOfCollection(collection)), ONCE_WELL_FORMED),
+    z
+      .strictObject({ ...idField, ...tripFields })
+      .refine(
+        (trip) => isConsistentTrip(trip) && isShortEnough(textsOfTrip(trip)),
+        ONCE_WELL_FORMED,
+      ),
+  ]);
+const collectionSchema = schemaWith({});
 // The app picks the id, so a create whose answer got lost can be sent again and is stored once.
-const newCollectionSchema = z
-  .strictObject({ id: z.uuid(), ...collectionFields })
-  .refine(isShortEnough);
+const newCollectionSchema = schemaWith({ id: z.uuid() });
 // `revision` as the rider last read it; `saveId` names this save, however often it is sent.
 const collectionSaveSchema = z.strictObject({
   saveId: z.uuid(),
@@ -66,7 +86,7 @@ const collectionSaveSchema = z.strictObject({
 
 /** @typedef {z.infer<typeof collectionSchema>} Collection */
 
-/** Whether this version can read the document: a later release stores further kinds beside it. */
+/** Whether this version can read the document: a later release may store further kinds beside it. */
 const isKnownKind = ({ kind }) => COLLECTION_KINDS.includes(kind);
 
 /**

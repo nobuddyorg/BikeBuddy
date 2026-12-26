@@ -1,6 +1,5 @@
 // What the rider chooses for a picture to share: format, photo, figures and how much round home is hidden.
 import { formatCount, formatDistance, formatDuration, formatElevation } from '../lib/format.js';
-import { visibleFigures, wholeFigures } from '../lib/shareFigures.js';
 import * as i18n from './i18n.js';
 import { setVisible } from './dom.js';
 import * as dom from './collectionDom.js';
@@ -15,6 +14,7 @@ const DATE = 'date';
 // In the order they stand on the picture.
 const FIGURES = {
   count: { labelKey: 'collection.tours', format: formatCount },
+  days: { labelKey: 'trip.textDays', format: formatCount },
   distance: { labelKey: 'detail.distance', format: formatDistance },
   elevationGain: { labelKey: 'detail.elevationGain', format: formatElevation },
   movingSeconds: { labelKey: 'detail.movingTime', format: formatDuration },
@@ -95,15 +95,12 @@ export function resetChoices({ photos }) {
   renderFigures();
 }
 
-/** Offers only the figures there are, and the radius only while something is hidden. */
-export function syncChoices(rides) {
+/** Offers only the figures there are, and the radius only while something is hidden. @param {{ kinds: string[], hasDate: boolean }} there */
+export function syncChoices({ kinds, hasDate }) {
   const { hidesHome } = chosen();
   setVisible(dom.shareHomeRadiusField, hidesHome);
   setVisible(dom.shareHomeHint, hidesHome);
-  const figures = hidesHome
-    ? visibleFigures(rides.map(({ tour }) => ({ id: tour.id, parts: [] })))
-    : wholeFigures(rides.map(({ tour }) => tour));
-  const offered = [DATE, ...figures.map(({ kind }) => kind)];
+  const offered = [...(hasDate ? [DATE] : []), ...kinds];
   for (const input of dom.shareFigures.querySelectorAll('input')) {
     setVisible(input.parentElement, offered.includes(input.value));
   }

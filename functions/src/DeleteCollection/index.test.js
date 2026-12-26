@@ -1,9 +1,14 @@
 'use strict';
 
 const { deleteCollection } = require('./index');
-const { fakeCollectionsContainer, cosmosError } = require('../../test/fakes/cosmosContainer');
+const {
+  fakeCollectionsContainer,
+  fakeCollectionRoutesContainer,
+  cosmosError,
+} = require('../../test/fakes/cosmosContainer');
 const { signedInAs, signedOut } = require('../../test/fakes/collaborators');
 const { collectionDocument } = require('../../test/fixtures/collections');
+const { TRIP_ID, tripDocument } = require('../../test/fixtures/trips');
 
 const COLLECTION = collectionDocument();
 const FOREIGN_COLLECTION = collectionDocument({
@@ -11,23 +16,43 @@ const FOREIGN_COLLECTION = collectionDocument({
   userId: 'u2',
 });
 
-function setUp({ authenticate = signedInAs('u1') } = {}) {
-  const collections = fakeCollectionsContainer([COLLECTION, FOREIGN_COLLECTION]);
+const ROUTES = [
+  { id: `${TRIP_ID}_a`, userId: 'u1', collectionId: TRIP_ID },
+  { id: `${COLLECTION.id}_a`, userId: 'u1', collectionId: COLLECTION.id },
+];
+
+function setUp({ authenticate = signedInAs('u1'), documents = [COLLECTION] } = {}) {
+  const collections = fakeCollectionsContainer([...documents, FOREIGN_COLLECTION]);
+  const routes = fakeCollectionRoutesContainer(ROUTES);
   const run = (collectionId = COLLECTION.id) =>
     deleteCollection(
       { params: { collectionId } },
-      { authenticate, collectionsContainer: () => collections },
+      {
+        authenticate,
+        collectionsContainer: () => collections,
+        collectionRoutesContainer: () => routes,
+      },
     );
-  return { collections, run };
+  return { collections, routes, run };
 }
 
 describe('DELETE /api/collections/{collectionId}', () => {
   it("deletes the caller's collection and no other", async () => {
-    const { collections, run } = setUp();
+    const { collections, routes, run } = setUp();
 
     expect(await run()).toEqual({ status: 204 });
 
     expect(collections.all().map(({ id }) => id)).toEqual([FOREIGN_COLLECTION.id]);
+    expect(routes.calls).toEqual([]);
+  });
+
+  it('deletes a trip first and then the routes of its days, and no others', async () => {
+    const { collections, routes, run } = setUp({ documents: [tripDocument()] });
+    routes.beforeNext('query', () => expect(collections.stored(TRIP_ID, 'u1')).toBeUndefined());
+
+    expect(await run(TRIP_ID)).toEqual({ status: 204 });
+
+    expect(routes.all().map(({ id }) => id)).toEqual([`${COLLECTION.id}_a`]);
   });
 
   it('answers 204 when another request deleted it in between', async () => {

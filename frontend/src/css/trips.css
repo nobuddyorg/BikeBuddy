@@ -1,0 +1,257 @@
+/* The groups of trips in both lists, and the frame of an open trip. It builds on the styles of a
+   collection; days are in trip-days.css, nights in stays.css, dialogs in trip-dialogs.css. */
+
+.trip-group-title {
+  padding: 12px 16px 4px;
+}
+
+.trip-show-all {
+  min-height: 44px;
+}
+
+/* An open trip, and the panel that makes a new one */
+
+.trip-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 0 16px;
+}
+
+.trip-head .detail-title {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+/* A long name goes on below the three buttons, not in a column beside them. */
+#trip-panel .trip-head {
+  position: relative;
+}
+
+#trip-title::before {
+  content: '';
+  float: right;
+  width: 156px;
+  height: 44px;
+}
+
+#trip-panel .trip-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.trip-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.trip-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Placed by script, as the panel scrolls (placeMenu.js). */
+.trip-menu,
+#trip-menu-list {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(300px, calc(100vw - 16px));
+  /* Below the bar, which it never covers. */
+  max-height: calc(100vh - var(--navbar-height) - 16px);
+  max-height: calc(100dvh - var(--navbar-height) - 16px);
+  overflow-y: auto;
+}
+
+/* Above the enlarged map (responsive.css). */
+.trip-menu {
+  z-index: 1060;
+}
+
+.trip-menu .sort-menu-option {
+  min-height: 44px;
+}
+
+.trip-dates {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.trip-date-btn {
+  min-height: 44px;
+  color: var(--color-primary-text);
+}
+
+.trip-figures {
+  flex: none;
+  min-height: 0;
+  padding: 4px 16px 0;
+}
+
+.trip-figures:empty,
+.trip-panel .collection-description:empty {
+  display: none;
+}
+
+.trip-route-status {
+  padding: 8px 16px 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.trip-route-status:empty {
+  display: none;
+}
+
+.trip-hints,
+.trip-more {
+  padding: 16px 16px 0;
+}
+
+.trip-panel .images-title {
+  margin: 0;
+}
+
+.trip-hint-list,
+.trip-idea-list,
+.trip-to-cancel-list {
+  list-style: none;
+}
+
+.trip-hint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.trip-hint {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-surface-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.trip-hint-text {
+  overflow-wrap: anywhere;
+}
+
+.trip-hint .trip-btn {
+  grid-column: 2;
+  justify-self: start;
+}
+
+#btn-all-trip-hints {
+  min-height: 44px;
+}
+
+.trip-idea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-height: 52px;
+  padding-block: 4px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+}
+
+.trip-idea .trip-row-main {
+  flex: 1 1 140px;
+  min-height: 44px;
+  padding: 4px 0;
+}
+
+.trip-idea-found:not(:empty) {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#trip-idea-form {
+  margin-top: 14px;
+}
+
+/* How it is now. */
+.trip-choice[aria-current='true'] {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* What belongs together in the long menu of a day. */
+.trip-menu > .trip-menu-group:has(> :not(.hidden)) {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* A choice that is on: a mark, as the words are the same either way. */
+.trip-menu [aria-pressed='true']::after {
+  content: '✓' / '';
+  float: right;
+  font-weight: 700;
+}
+
+.trip-panel .collection-section-head {
+  margin-top: 0;
+}
+
+/* A new trip */
+
+.new-trip {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 16px 16px;
+}
+
+.new-trip-question {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.new-trip-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.new-trip .btn {
+  min-height: 44px;
+}
+
+.new-trip-chosen:not(.hidden) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.new-trip-start-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.new-trip [role='status']:empty {
+  display: none;
+}

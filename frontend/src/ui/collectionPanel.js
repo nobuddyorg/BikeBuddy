@@ -3,22 +3,13 @@ import { undoRemoval } from '../lib/collectionUndo.js';
 import { formatDistance } from '../lib/format.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import {
-  announce,
-  COLLECTIONS_CHANGED,
-  TOUR_CLOSED,
-  TOURS_CHANGED,
-  TOURS_LOADED,
-  whenAnnounced,
-} from './events.js';
-import { hideElement, setVisible, showElement } from './dom.js';
+import { TOUR_CLOSED, TOURS_CHANGED, TOURS_LOADED, whenAnnounced } from './events.js';
+import { hideElement, setVisible } from './dom.js';
 import * as dom from './collectionDom.js';
 import { selectLine } from './lineSelection.js';
-import { isMobileLayout, refreshMapSize } from './map.js';
 import { collapseMap } from './mapExpand.js';
 import { closeAllModals } from './modal.js';
-import { redrawSelectedToursInPlace } from './routes.js';
-import { openLayers, pushLayer, releaseLayer, syncUrl, whenHistorySettled } from './router.js';
+import { createPanelFrame } from './panelFrame.js';
 import { selectTour } from './tourPanel.js';
 import { scheduleUndoable } from './undoableAction.js';
 import { writeAboutRide } from './collectionForms.js';
@@ -36,7 +27,7 @@ import {
   viewOf,
   whenCollectionChanges,
 } from './collectionSaving.js';
-import { clearSaveStatus, renderSaveStatus } from './collectionSaveStatus.js';
+import { createSaveStatus } from './saveStatus.js';
 import { summaryOf } from './collectionSummaries.js';
 import * as menu from './collectionTourMenu.js';
 import { toast } from './toast.js';
@@ -45,17 +36,16 @@ const t = i18n.t;
 
 const NOT_FOUND = 404;
 
-// Its id while the panel shows it; '' for none.
-let shownId = '';
+const saveStatus = createSaveStatus(dom.collectionSaveStatus);
+
 let selectedRideId = '';
 // The ride whose own panel was opened last: closing that one leads back to its row.
 let openedRideId = '';
-let listScrolledTo = 0;
 
-const view = () => viewOf(heldCollection(shownId));
-const isLoaded = () => shownId !== '' && heldCollection(shownId) !== undefined;
+const view = () => viewOf(heldCollection(shownId()));
+const isLoaded = () => shownId() !== '' && heldCollection(shownId()) !== undefined;
 const rideOf = (tourId) => view().rides.find(({ tour }) => tour.id === tourId);
-const change = (operation) => changeCollection(shownId, operation);
+const change = (operation) => changeCollection(shownId(), operation);
 
 function say(text) {
   dom.collectionStatus.textContent = text;
@@ -101,7 +91,7 @@ const moveRideBy = (step) => (tourId) => {
 };
 
 function removeRide(tourId) {
-  const collectionId = shownId;
+  const collectionId = shownId();
   const { collection: before } = view();
   const index = indexOfRide(tourId);
   if (tourId === selectedRideId) selectRide('');
@@ -114,7 +104,7 @@ function removeRide(tourId) {
       undoRemoval(before, [tourId]).forEach((operation) =>
         changeCollection(collectionId, operation),
       );
-      if (shownId === collectionId) focusRide(tourId);
+      if (shownId() === collectionId) focusRide(tourId);
     },
   });
 }
@@ -185,13 +175,13 @@ function render() {
   renderCollectionMenu(collection);
   setVisible(dom.collectionEmpty, rides.length === 0);
   setVisible(dom.collectionContent, rides.length > 0);
-  renderHighlights({ collectionId: shownId, view: shown });
+  renderHighlights({ collectionId: shownId(), view: shown });
   renderRides({ rides, texts: collection.texts, onMove: moveRide });
   menu.closeTourMenuWithout(shown.tours.map(({ id }) => id));
   drawRides(shownOnMap());
   if (selectedRideId) markSelected();
-  const { queue, mergeKey } = heldCollection(shownId);
-  renderSaveStatus({ ...queue.status(), mergeKey });
+  const { queue, mergeKey } = heldCollection(shownId());
+  saveStatus.render({ ...queue.status(), mergeKey });
 }
 
 // Rows drawn anew have lost the mark; the list stays where the rider scrolled it.
@@ -211,12 +201,12 @@ function showLoading({ loading, failed }) {
 }
 
 async function load() {
-  const collectionId = shownId;
+  const collectionId = shownId();
   const known = isLoaded();
   showLoading({ loading: !known, failed: false });
   render();
   const { answer, status } = await holdCollection(collectionId);
-  if (shownId !== collectionId) return;
+  if (shownId() !== collectionId) return;
   if (answer || known) {
     showLoading({ loading: false, failed: false });
     render();
@@ -231,7 +221,7 @@ async function load() {
 
 function resetPanel() {
   menu.closeTourMenu();
-  clearSaveStatus();
+  saveStatus.clear();
   clearHead();
   say('');
   forgetFit();
@@ -239,75 +229,44 @@ function resetPanel() {
   openedRideId = '';
 }
 
-function leavePanel() {
-  resetPanel();
-  heldCollection(shownId)?.queue.flush();
-  shownId = '';
-  hideElement(dom.collectionPanel);
-  clearRides();
-}
-
-function closeCollectionPanel() {
-  // Back after the end of the session.
-  if (!shownId) return;
-  const closedId = shownId;
-  const { activeElement } = document;
-  const hadFocus = activeElement === document.body || dom.collectionPanel.contains(activeElement);
-  leavePanel();
-  releaseLayer(closeCollectionPanel);
-  state.openCollectionId = '';
-  syncUrl();
-  announce(TOURS_CHANGED);
-  refreshMapSize();
-  if (isMobileLayout()) window.scrollTo(0, listScrolledTo);
-  else redrawSelectedToursInPlace();
-  if (hadFocus) focusCollectionRow(closedId);
-}
-
-// The page is shorter while a tour is open, so Back would restore a wrong place after the focus on
-// the row has found the right one.
-async function keepBrowserFromScrolling() {
-  await whenHistorySettled();
-  if (shownId) history.scrollRestoration = 'manual';
-}
+const frame = createPanelFrame({
+  panel: dom.collectionPanel,
+  title: dom.collectionTitle,
+  onLeave(collectionId) {
+    resetPanel();
+    heldCollection(collectionId)?.queue.flush();
+    clearRides();
+  },
+  focusRow: focusCollectionRow,
+});
+const { shownId } = frame;
 
 /** Opens it over the list, with one Back step. @param {string} collectionId */
 export async function openCollectionPanel(collectionId) {
-  if (!shownId) listScrolledTo = window.scrollY;
   resetPanel();
-  state.openCollectionId = collectionId;
-  shownId = collectionId;
   // From a link, before or without the list.
   renderName(summaryOf(collectionId)?.name ?? t('collection.heading'));
-  showElement(dom.collectionPanel);
-  announce(TOURS_CHANGED);
-  if (openLayers().includes(closeCollectionPanel)) syncUrl();
-  else pushLayer(closeCollectionPanel);
-  keepBrowserFromScrolling();
-  dom.collectionTitle.focus({ preventScroll: true });
-  if (isMobileLayout()) window.scrollTo(0, 0);
-  dom.collectionPanel.scrollTop = 0;
-  refreshMapSize();
+  frame.show(collectionId);
   await load();
 }
 
 async function chooseHighlights() {
   const { openHighlightPicker } = await import('./highlightPicker.js');
-  openHighlightPicker({ collectionId: shownId });
+  openHighlightPicker({ collectionId: shownId() });
 }
 
 whenCollectionChanges((collectionId) => {
-  if (collectionId !== shownId) return;
+  if (collectionId !== shownId()) return;
   if (isLoaded()) {
     render();
     return;
   }
   // Gone, and with it what a dialog is about.
   closeAllModals();
-  closeCollectionPanel();
+  frame.close();
 });
 whenAnnounced(TOURS_CHANGED, () => {
-  if (!shownId) return;
+  if (!shownId()) return;
   if (state.selectedTourId) {
     openedRideId = state.selectedTourId;
     clearRides();
@@ -318,17 +277,13 @@ whenAnnounced(TOURS_LOADED, () => {
   if (isLoaded()) showRides(shownOnMap());
 });
 whenAnnounced(TOUR_CLOSED, () => {
-  if (!isLoaded() || state.openCollectionId !== shownId) return;
+  if (!isLoaded() || state.openCollectionId !== shownId()) return;
   // The camera went to the tour by itself, so that is no place the rider chose.
   forgetFit();
   render();
   showRides(shownOnMap());
   if (dom.collectionPanel.contains(document.activeElement)) return;
   if (!focusRide(openedRideId)) dom.collectionTitle.focus();
-});
-// The session has ended; its address stays, so that signing in again opens it.
-whenAnnounced(COLLECTIONS_CHANGED, () => {
-  if (!state.openCollectionId && shownId) leavePanel();
 });
 
 menu.setupTourMenu({
@@ -343,10 +298,9 @@ menu.setupTourMenu({
   onLater: moveRideBy(1),
   onRemove: removeRide,
 });
-setupCollectionMenu({ view, change, close: closeCollectionPanel });
+setupCollectionMenu({ view, change, close: frame.close });
 dom.collectionTourList.addEventListener('click', pressRow);
-dom.closeCollectionButton.addEventListener('click', closeCollectionPanel);
-dom.retryCollectionButton.addEventListener('click', load);
+dom.closeCollectionButton.addEventListener('click', frame.close);
 dom.chooseHighlightsButton.addEventListener('click', chooseHighlights);
 dom.shareCollectionButton.addEventListener('click', () =>
   shareRides(view().rides, view().collection.name),

@@ -61,7 +61,9 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   its size in memory while it is parsed. The limit cannot go lower while uploads
   go through the API.
 - The route planner sends a rider's stops to FOSSGIS's public Valhalla server,
-  from the API and without the rider's name, account or IP address.
+  from the API and without the rider's name, account or IP address. Of a trip's
+  day it gets the positions of its places, rounded to about a metre, and what the
+  rider wants to avoid; no name, date or id.
   `ROUTING_URL` can redirect them only to a loopback host, and an HTTP redirect
   is refused.
 - The place search sends the search text, the rough map area and the positions
@@ -83,10 +85,39 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   rider's tour id finds nothing, is left out of the answer, and nothing says whether
   it exists; the cover link of the list then names a blob under the caller's own
   prefix that is not there. The new id, the refusal while the account is queued for
-  deletion, the export and the account deletion are as for plans. The deletion and
-  its job also purge `collectionRoutes`, which nothing writes yet. A document of a
+  deletion, the export and the account deletion are as for plans. A document of a
   kind this version does not know answers 404, so that no save or delete here can
   destroy what a later release stored.
+- A trip says where a rider will be, when, and mostly where they live. It is stored,
+  loaded, exported and deleted as a collection. Its text is data: every field has a
+  limit, an unknown one is refused, a phone number holds nothing but what a `tel:`
+  link may, and a website is an `https:` link without a user name or password in it.
+  What a place search finds for a hotel passes the same two rules before the app
+  sees it.
+- The route of a trip's day (`collectionRoutes`) is calculated from the stored trip,
+  never from the request, so nobody can store an invented one for a calculated day;
+  a rider's own line is marked as one. Items are named and found by the caller's
+  partition, so the same route of another rider is never taken over, nor told of. A
+  route answers without its owner and trip id. Deleting a trip deletes its routes, and
+  a route that is finished after its trip was deleted is removed again. The account
+  deletion and its job purge what is left. **What is left:** if the deletion of a
+  route fails, it stays, readable for nobody but in the rider's own export, until the
+  next clean-up at 300 routes, or the account's deletion.
+- What a rider pastes or opens for a trip (an itinerary, a booking confirmation, a
+  GPX, another rider's trip file) is read in the browser and sent nowhere; only the
+  place names go to the place search. Each reader takes a limited length and time
+  that grows with it, not faster. The GPX reader knows no document type and no
+  entity but XML's own five. A trip file must have exactly the shape the API takes
+  (`lib/tripShape.js`), every id in it is replaced, and the API checks the trip
+  again when it is saved. Links count only as `https:` without a user name or password.
+- A trip file for somebody else never holds a booking, and notes, prices, phone
+  numbers and links only if the rider wants them in. With the home hidden it holds
+  no start, no place and no line near it. **What is left:** a text that names the
+  home, such as the title of a day, is not looked through; without that choice the
+  home is in the file, as it is in the GPX of a day that starts there.
+- The picture of a planned trip hides the start of the trip and the homes of all tours,
+  and has no dates before the trip is over. **What is left:** it shows where the rider
+  will sleep, as the lines meet there.
 - A picture to share leaves the app by the rider's own hand and may show where they
   live, so **Hide home** is on until they turn it off. It covers the start and end of
   _every_ tour of the rider, and without the points of all of them no picture is made.
@@ -97,7 +128,7 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   tab and this rider only, like an unsaved plan. Signing out asks first, and removes
   them.
 - User text (tour, plan, collection and stop names, descriptions, texts, profile names) is stored as typed,
-  only trimmed (#574). XSS is prevented where it is shown: the page writes it
+  only trimmed (#574), and with a mark in the place of half an emoji, which the database refuses. XSS is prevented where it is shown: the page writes it
   through `textContent` or `value`, and the frontend ESLint config fails on every
   HTML-parsing sink (`innerHTML` other than clearing, `insertAdjacentHTML`,
   Leaflet's string tooltips and popups, ...). `e2e/tests/tour-name-markup.spec.ts`

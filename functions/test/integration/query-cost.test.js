@@ -9,13 +9,19 @@ const { getTour } = require('../../src/GetTour/index');
 const { getPlans } = require('../../src/GetPlans/index');
 const { getCollection } = require('../../src/GetCollection/index');
 const { getCollections } = require('../../src/GetCollections/index');
+const { calculateDayRoute } = require('../../src/CalculateDayRoute/index');
 const { exportData } = require('../../src/ExportData/index');
 const { purgeAccountData } = require('../../src/lib/accountPurge');
 const { LIMITS_ID } = require('../../src/lib/riderLimits');
 const { createHeatmapCache } = require('../../src/lib/heatmapCache');
 const { fakeGpxContainer, fakeImagesContainer } = require('../fakes/blobContainer');
 const { signedInAs, fixedClock } = require('../fakes/collaborators');
+const { riderStores } = require('../fakes/riderStores');
+const { jsonRequest } = require('../fakes/jsonRequest');
 const { SAMPLE_COLLECTION } = require('./api');
+const { TRIP_ID, fullTripBody, largestDayRoute, tripDocument } = require('../fixtures/trips');
+const { newDayRouteDocument } = require('../../src/lib/dayRoute');
+const { dayRoutesOf } = require('../../src/lib/routeFingerprint');
 const { assertEmulatorTargets } = require('./emulatorGuard');
 
 const { cosmosConnectionString } = assertEmulatorTargets();
@@ -57,6 +63,17 @@ const collectionRoutes = database.container('collectionRoutes');
 const users = database.container('users');
 const seededIds = [];
 const COLLECTION_ID = randomUUID();
+// Four weeks with every list at its limit, and for each day the largest route there can be.
+const TRIP = tripDocument({ ...fullTripBody(), userId: USER_ID });
+const TRIP_ROUTES = dayRoutesOf(TRIP).map(({ routeId }) =>
+  newDayRouteDocument({
+    userId: USER_ID,
+    collectionId: TRIP_ID,
+    fingerprint: routeId,
+    route: largestDayRoute(),
+    createdAt: fixedClock(),
+  }),
+);
 
 beforeAll(async () => {
   for (let index = 0; index < TOURS; index++) {
@@ -79,10 +96,12 @@ beforeAll(async () => {
     recentSaveIds: [],
     revision: 1,
   });
+  await collections.items.create(TRIP);
+  for (const route of TRIP_ROUTES) await collectionRoutes.items.create(route);
 }, 120_000);
 
 afterAll(async () => {
-  for (const container of [tours, tracks, collections]) {
+  for (const container of [tours, tracks, collections, collectionRoutes]) {
     const { resources } = await container.items
       .query(
         {
@@ -141,6 +160,9 @@ describe('hot query guards', () => {
     now: fixedClock,
   };
 
+  // Who may ask at all costs the same for every request, and other specs count it.
+  const riderAdmitted = riderStores({ users: [{ id: USER_ID }] }).collaborators;
+
   it("the map reads only the caller's partition", async () => {
     requests.length = 0;
     const response = await getMapData(
@@ -186,9 +208,12 @@ describe('hot query guards', () => {
     requests.length = 0;
     const response = await getCollections({}, handlerCollaborators);
 
-    expect(response.jsonBody.collections).toEqual([
-      expect.objectContaining({ id: COLLECTION_ID, tourIds: seededIds }),
-    ]);
+    expect(response.jsonBody.collections).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: COLLECTION_ID, tourIds: seededIds }),
+        expect.objectContaining({ id: TRIP_ID, dayCount: 28 }),
+      ]),
+    );
     expect(requests.filter((request) => !request.queryPlan)).toHaveLength(1);
     expectOnlyPartition(requests, USER_ID);
   });
@@ -207,6 +232,38 @@ describe('hot query guards', () => {
     const queries = dataRequests.filter(({ operation }) => operation === 'query');
     expect(queries.length).toBeLessThanOrEqual(Math.ceil(TOURS / MAX_ITEMS_PER_REQUEST));
     expectOnlyPartition(requests, USER_ID);
+  });
+
+  // Without the points: 28 routes with them are 3 MB.
+  it('a trip of four weeks is one point read and one query, under 400 kB in all', async () => {
+    requests.length = 0;
+    const response = await getCollection(
+      { params: { collectionId: TRIP_ID } },
+      handlerCollaborators,
+    );
+
+    expect(response.jsonBody.routes).toHaveLength(28);
+    const dataRequests = requests.filter((request) => !request.queryPlan);
+    expect(dataRequests.map(({ operation }) => operation)).toEqual(['read', 'query']);
+    expectOnlyPartition(requests, USER_ID);
+    expect(Buffer.byteLength(JSON.stringify(response.jsonBody))).toBeLessThan(400_000);
+  });
+
+  it('the stored route of a day is two point reads, the trip and the route, and no query', async () => {
+    requests.length = 0;
+    const findRoutes = vi.fn();
+    const ask = (body) =>
+      calculateDayRoute(
+        jsonRequest(async () => body, { params: { collectionId: TRIP_ID } }),
+        { ...handlerCollaborators, ...riderAdmitted, routing: { findRoutes } },
+      );
+
+    const response = await ask({ dayId: TRIP.days[0].id });
+
+    expect(response.jsonBody.points).toHaveLength(5000);
+    expect(requests.map(({ operation }) => operation)).toEqual(['read', 'read']);
+    expectOnlyPartition(requests, USER_ID);
+    expect(findRoutes).not.toHaveBeenCalled();
   });
 
   it("the export reads only the caller's partition, and the limits in one point read", async () => {

@@ -15,9 +15,12 @@ export default defineConfig({
       '**/*.performance.test.js',
       // They read files outside this package, which the sandbox copy lacks; the unit job runs them.
       'test/unit/frontendContract.test.js',
+      'test/unit/tripContract.test.js',
+      'test/unit/ownGpx.test.js',
       'test/unit/zapApiSurface.test.js',
       'test/unit/productionCspPage.test.js',
       'test/unit/e2eMockContract.test.js',
+      'test/unit/e2eTripMockContract.test.js',
       '**/node_modules/**',
     ],
     setupFiles: ['test/fast-check.setup.js'],

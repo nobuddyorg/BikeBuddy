@@ -75,7 +75,7 @@ export const stopPlace = (stop, locale) => stop.name ?? formatCoordinates(stop, 
 const XML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 // XML has no way to write these, and a pasted name can hold them.
 const NOT_IN_XML = /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu;
-const escapeXml = (/** @type {string} */ text) =>
+export const escapeXml = (/** @type {string} */ text) =>
   text.replace(NOT_IN_XML, '').replace(/[&<>]/g, (character) => XML_ENTITIES[character]);
 
 /**

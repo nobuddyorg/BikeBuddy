@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
+  cutText,
   formatBytes,
+  formatChange,
   formatCount,
   formatDate,
   formatDateRange,
@@ -175,5 +177,38 @@ describe('initials', () => {
   it('returns ? when empty', () => {
     expect(initials('')).toBe('?');
     expect(initials('   ')).toBe('?');
+  });
+});
+
+describe('cutText', () => {
+  it('leaves a text that fits', () => {
+    expect(cutText('Alps', 4)).toBe('Alps');
+    expect(cutText('', 4)).toBe('');
+  });
+
+  it('cuts a longer one to the length', () => {
+    expect(cutText('Dolomites', 4)).toBe('Dolo');
+  });
+
+  it.each(['🏍️', '🇫🇷', '👨‍👩‍👧', 'e\u0301'])('never cuts %s in half', (character) => {
+    const text = `Alps${character}!`;
+    const whole = 4 + character.length;
+
+    expect(cutText(text, whole)).toBe(`Alps${character}`);
+    for (let length = 4; length < whole; length++) expect(cutText(text, length)).toBe('Alps');
+  });
+});
+
+describe('formatChange', () => {
+  const kilometres = (km) => `${Math.round(km)} km`;
+
+  it('says how much more or less it is', () => {
+    expect(formatChange(5.4, kilometres)).toBe('+5 km');
+    expect(formatChange(-12, kilometres)).toBe('−12 km');
+  });
+
+  it('has no sign where nothing is left of it', () => {
+    expect(formatChange(0.4, kilometres)).toBe('0 km');
+    expect(formatChange(-0.4, kilometres)).toBe('0 km');
   });
 });

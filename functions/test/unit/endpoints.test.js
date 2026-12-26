@@ -75,6 +75,7 @@ describe('the authorization matrix', () => {
       'GET collections/{collectionId}',
       'PUT collections/{collectionId}',
       'DELETE collections/{collectionId}',
+      'POST collections/{collectionId}/routes',
     ]);
   });
 });

@@ -331,6 +331,7 @@ export function setup() {
     isCalculating: () => calculating,
     onSaved: keepOnlyUnsaved,
     leavePlan,
+    close: closePlanner,
   });
   setupStopEditing({
     changed: wishChanged,

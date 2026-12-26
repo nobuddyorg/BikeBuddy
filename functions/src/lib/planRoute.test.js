@@ -2,43 +2,12 @@
 
 const { planRoute } = require('./planRoute');
 const { spendAllowance } = require('./motorwayAllowance');
-const {
-  kmAt,
-  latitudeAt,
-  rideBetween,
-  stopAt,
-  stretchBetween,
-} = require('../../test/fixtures/stretches');
+const { kmAt, latitudeAt, stopAt, stretchBetween } = require('../../test/fixtures/stretches');
+const { motorwayWithJunctions, scriptedServer } = require('../../test/fixtures/routingServers');
 
 const START = stopAt(0);
 const DESTINATION = stopAt(40);
 const TRIP = { stops: [START, DESTINATION], motorwayKm: 20, curvy: false, roundTrip: false };
-
-/** A routing server for one motorway due north with junctions at `junctionsKm`. */
-function motorwayWithJunctions(junctionsKm) {
-  const requests = [];
-  const junctionBeyond = (km) => junctionsKm.find((junctionKm) => junctionKm > km + 0.001) ?? 40;
-  const findRoutes = async (request) => {
-    requests.push(request);
-    const { stops, motorways } = request;
-    const legs = stops.slice(1).map((to, index) => ({
-      stretches: rideBetween({ from: stops[index], to, motorways, junctionBeyond }),
-    }));
-    return [legs];
-  };
-  return { requests, findRoutes };
-}
-
-/** A routing server that gives prepared answers in turn. */
-function scriptedServer(answers) {
-  const remaining = [...answers];
-  const requests = [];
-  const findRoutes = async (request) => {
-    requests.push(request);
-    return remaining.shift();
-  };
-  return { requests, findRoutes };
-}
 
 const cutsOf = (requests) => requests.filter(({ stops }) => stops[0].heading !== undefined);
 
@@ -103,7 +72,7 @@ describe('planRoute', () => {
   it('accepts a cut that uses up the allowance exactly', async () => {
     const fast = { stretches: [stretchBetween({ fromKm: 0, toKm: 40, motorway: true })] };
     const onward = { stretches: [stretchBetween({ fromKm: 18, toKm: 20, motorway: true })] };
-    const exactKm = spendAllowance([fast], 18).ridden[0].km + 2;
+    const exactKm = spendAllowance([fast], 18).ridden[0].stretches[0].km + 2;
     const server = scriptedServer([[[fast]], [[onward]]]);
 
     const route = await planRoute({ ...TRIP, motorwayKm: exactKm }, server);
