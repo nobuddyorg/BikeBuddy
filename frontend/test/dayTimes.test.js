@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { daySchedules, hotelArrivals, stayFits, tripLoads } from '../src/lib/dayTimes.js';
+import {
+  daySchedules,
+  hotelArrivals,
+  stayArrival,
+  stayFits,
+  tripLoads,
+} from '../src/lib/dayTimes.js';
 import { DAY_IDS, DAY_ROUTE, STAY_IDS, TRIP_BODY } from './trips.js';
 
 const { d1, d2, d3, d4, d5, d6 } = DAY_IDS;
@@ -156,4 +162,26 @@ it('every booking is held against the nights at its hotel', () => {
     { stayId: 'unused', dayId: '', booking: { kind: 'unused' } },
   ]);
   expect(d3).not.toBe(d2);
+});
+
+describe('the arrival at one hotel with what is typed about it', () => {
+  const routes = routesOf({ [d1]: straight(2), [d2]: straight(3), [d4]: straight(1) });
+  const [stayW, stayC, stayT] = TRIP_BODY.stays;
+  const typed = { ...stayW, checkInFromMinute: 600, checkInUntilMinute: 670 };
+
+  it('goes by the fields, not by what is stored', () => {
+    expect(stayArrival(NO_BREAKS, { stay: typed, routes })).toEqual({
+      arriveMinute: 660,
+      fit: { kind: 'tight', minutes: 10 },
+    });
+  });
+
+  it('is on the first day there, not after a loop from it', () => {
+    expect(stayArrival(NO_BREAKS, { stay: stayC, routes }).arriveMinute).toBe(720);
+  });
+
+  it('is not known without a route, or where nobody sleeps', () => {
+    expect(stayArrival(TRIP_BODY, { stay: stayT, routes })).toBeUndefined();
+    expect(stayArrival(TRIP_BODY, { stay: { ...stayW, id: STAY_IDS.X }, routes })).toBeUndefined();
+  });
 });

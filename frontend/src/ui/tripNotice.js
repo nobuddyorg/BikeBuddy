@@ -28,19 +28,24 @@ export function removeNotice() {
 }
 
 /**
- * The same for what takes something away: its notice brings it back, also where the head of the trip is
- * out of sight.
+ * A notice with Undo about the last change, also where the head of the trip is out of sight.
+ *
+ * @param {string} text @param {{ label: string, durationMs?: number, type?: string }} step `label` of that change
+ */
+export function showUndoNotice(text, { label, durationMs = NOTICE_MS, ...look }) {
+  removeNotice();
+  const action = { label: t('toast.undo'), onClick: takeBack };
+  notice = { label, remove: toast(text, { ...look, durationMs, action }) };
+}
+
+/**
+ * For what takes something away: its notice brings it back.
  *
  * @param {Parameters<typeof applyChange>[0]} operation @param {{ label: string }} step
  */
 export function applyWithUndo(operation, { label }) {
   if (!applyChange(operation, { label })) return false;
-  removeNotice();
-  const remove = toast(label, {
-    durationMs: NOTICE_MS,
-    action: { label: t('toast.undo'), onClick: takeBack },
-  });
-  notice = { label, remove };
+  showUndoNotice(label, { label });
   return true;
 }
 

@@ -19,9 +19,12 @@ import {
  * }} Ride a day from elsewhere: its start first, one place alone is where it ends
  */
 /** @typedef {{ place: Place, end: End }} Reached */
-/** @typedef {{ start: Place, reached: Reached }} Joined the trip the days go into, and where it is before them */
 /**
- * @typedef {{ kind: 'startsElsewhere', dayId: string, km: number }
+ * @typedef {{ start: Place, reached?: Reached }} Joined the trip the days go into, and where it is
+ *   before them, unless that night is still open
+ */
+/**
+ * @typedef {{ kind: 'startsElsewhere' | 'lineStartsElsewhere', dayId: string, km: number }
  *   | { kind: 'stopsToIdeas', dayId: string, count: number }
  *   | { kind: 'pointsLeftOut', dayId: string, kept: number, of: number }} Notice what the rider is told
  */
@@ -69,10 +72,18 @@ function wayFrom(places, reached) {
   return { ahead: places, gapKm: places.length > 1 ? km : 0 };
 }
 
-/** @param {{ dayId: string, gapKm: number, leftOver: number }} day @returns {Notice[]} */
-const noticesFor = ({ dayId, gapKm, leftOver }) => [
+/** A line is ridden as it is, so nothing leads to its start. @param {{ dayId: string, gapKm: number, leftOver: number, isLine: boolean }} day @returns {Notice[]} */
+const noticesFor = ({ dayId, gapKm, leftOver, isLine }) => [
   ...(gapKm > 0
-    ? [{ kind: /** @type {const} */ ('startsElsewhere'), dayId, km: Math.round(gapKm) }]
+    ? [
+        {
+          kind: isLine
+            ? /** @type {const} */ ('lineStartsElsewhere')
+            : /** @type {const} */ ('startsElsewhere'),
+          dayId,
+          km: Math.round(gapKm),
+        },
+      ]
     : []),
   ...(leftOver > 0
     ? [{ kind: /** @type {const} */ ('stopsToIdeas'), dayId, count: leftOver }]
@@ -105,7 +116,12 @@ function dayOf({ title, places, isRest = false, settings = {} }, { start, reache
     },
     next,
     ideas: tooMany.map(ideaAt(newId)),
-    notices: noticesFor({ dayId: id, gapKm, leftOver: tooMany.length }),
+    notices: noticesFor({
+      dayId: id,
+      gapKm,
+      leftOver: tooMany.length,
+      isLine: Boolean(settings.lineId),
+    }),
     hasRoute: Boolean(settings.lineId || (reached && next && !isStill)),
   };
 }
@@ -126,7 +142,7 @@ export function daysFromRides(rides, { newId, joined }) {
   if (!start || rides.length === 0) return { refused: 'noPlace' };
   if (rides.length > MAX_TRIP_DAYS) return { refused: 'tooManyDays' };
   /** @type {Reached | undefined} */
-  let reached = joined?.reached ?? endAt(start, { start });
+  let reached = joined ? joined.reached : endAt(start, { start });
   const read = [];
   for (const ride of rides) {
     const day = dayOf(ride, { start, reached, newId });

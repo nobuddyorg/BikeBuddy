@@ -1,6 +1,6 @@
 // "Details" of a hotel: its booking and times, compared with the trip while they are typed, what else is
 // worth knowing, and its alternatives.
-import { stayArrival } from '../lib/stayArrival.js';
+import { stayArrival } from '../lib/dayTimes.js';
 import {
   linkOf,
   nightsFor,
@@ -112,7 +112,7 @@ function checkFields() {
   });
   const arrival = stayArrival(trip(), { stay, routes: routes() });
   showNote(dom.stayArrival, {
-    text: arrival ? tripWords().arrival(arrival.fit, arrival.minute) : '',
+    text: arrival ? tripWords().arrival(arrival.fit, arrival.arriveMinute) : '',
     isWarning: arrival !== undefined && !ARRIVAL_IS_RIGHT.includes(arrival.fit.kind),
   });
 }

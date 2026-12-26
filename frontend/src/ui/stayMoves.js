@@ -9,28 +9,20 @@ import {
 } from '../lib/nightMoves.js';
 import { chooseAlternative, editStay, setEnd } from '../lib/tripChanges.js';
 import { dayDates, dayNumbers, nightsAt, runDayIds, stayIdOf } from '../lib/tripDays.js';
-import { tripBody } from '../lib/tripOperations.js';
 import { formatDay } from '../lib/tripWords.js';
 import * as i18n from './i18n.js';
-import { TOURS_CHANGED, TRIP_CHANGED, whenAnnounced } from './events.js';
 import { lookUpPlaces } from './plannerRequests.js';
-import { toast } from './toast.js';
 import { askChoice } from './tripChoice.js';
 import { tripDays } from './tripDom.js';
+import { showUndoNotice } from './tripNotice.js';
 import { selectedInTrip, selectInTrip } from './tripSelection.js';
-import { change, trip, undo } from './tripStore.js';
-import { applyChange, say, sayRefusal } from './tripTalk.js';
+import { change, trip } from './tripStore.js';
+import { applyChange } from './tripTalk.js';
 
 const t = i18n.t;
 
 // Longer than other notices with Undo: it says up to three things.
 const NOTICE_MS = 9000;
-
-const contents = () => JSON.stringify(trip() && tripBody(trip()));
-
-// The notice on screen, and the trip its Undo is about.
-let takeNoticeAway = () => {};
-let noticed = '';
 
 /** What the days beside a night get out of a place, "Day 1: about +12 km". @param {import('../lib/nightMoves.js').Night} night @param {{ lat: number, lon: number }} place */
 export const changesAt = (night, place) =>
@@ -51,36 +43,15 @@ const nightStay = (dayId) =>
       .map(stayIdOf)[0],
   );
 
-function takeBack() {
-  const { refused, label } = undo();
-  if (refused) sayRefusal(refused);
-  else say(t('trip.undone', { change: label }));
-}
-
-/** @param {{ sentences: string[], left?: import('../lib/tripDays.js').Stay }} news `left` is the hotel as it was before */
-function showNotice({ sentences, left }) {
+/** @param {{ sentences: string[], label: string, left?: import('../lib/tripDays.js').Stay }} news `left` is the hotel as it was before */
+function showNotice({ sentences, label, left }) {
   const isToCancel = left?.status === 'booked' && stayOf(left.id)?.status === 'toCancel';
-  takeNoticeAway();
-  noticed = contents();
-  takeNoticeAway = toast(
-    [
-      ...sentences.map((sentence) => `${sentence}.`),
-      ...(isToCancel ? [t('stay.oldBooking')] : []),
-    ].join(' '),
-    {
-      type: 'success',
-      durationMs: NOTICE_MS,
-      action: { label: t('toast.undo'), onClick: takeBack },
-    },
-  );
+  const texts = [
+    ...sentences.map((sentence) => `${sentence}.`),
+    ...(isToCancel ? [t('stay.oldBooking')] : []),
+  ];
+  showUndoNotice(texts.join(' '), { label, type: 'success', durationMs: NOTICE_MS });
 }
-
-// Its Undo would take back something else once the trip has gone on, or is closed.
-function forgetOldNotice() {
-  if (contents() !== noticed) takeNoticeAway();
-}
-whenAnnounced(TRIP_CHANGED, forgetOldNotice);
-whenAnnounced(TOURS_CHANGED, forgetOldNotice);
 
 /** The hotel that was selected in the list and on the map has another one in its place. */
 function followSelection({ dayId, left }) {
@@ -116,7 +87,8 @@ function applyMove({ dayId, scope, place, operation, ...step }) {
   const sentences = changesAt(nightOf(trip(), chosenNights(trip(), { dayId, scope })), place);
   if (!applyChange(operation, step)) return false;
   followSelection({ dayId, left });
-  showNotice({ sentences: sentences.length > 0 ? sentences : [step.label], left });
+  const { label } = step;
+  showNotice({ sentences: sentences.length > 0 ? sentences : [label], label, left });
   return true;
 }
 
@@ -126,7 +98,6 @@ async function nameStay(stayId, { step, at }) {
   const [found] = answer?.places ?? [];
   const stay = trip()?.stays.find(({ id }) => id === stayId);
   if (!found || !stay || stay.name || stay.lat !== at.lat || stay.lon !== at.lon) return;
-  const isNews = contents() === noticed;
   change(
     editStay(trip(), {
       ...{ stayId, newStayId: stayId },
@@ -134,7 +105,6 @@ async function nameStay(stayId, { step, at }) {
     }),
     step,
   );
-  if (isNews) noticed = contents();
 }
 
 /**
@@ -179,7 +149,7 @@ export async function leaveNightOpen(dayId) {
   const label = t('trip.did.nightOpen');
   if (!applyChange(setEnd(trip(), { dayId, scope, end: { kind: 'open' } }), { label }))
     return false;
-  showNotice({ sentences: [label], left });
+  showNotice({ sentences: [label], label, left });
   return true;
 }
 

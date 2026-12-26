@@ -30,9 +30,24 @@
 }
 
 .trip-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   min-height: 44px;
   overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+}
+
+.trip-choice-label {
+  flex: 1;
+}
+
+.trip-choice-meta {
+  flex: none;
+  color: var(--color-text-muted);
+  font-weight: 400;
 }
 
 .trip-search {
@@ -43,8 +58,174 @@
 
 .trip-plan-list,
 .trip-check-list,
+.trip-check-places,
 .trip-notices {
   list-style: none;
+  text-align: left;
+}
+
+:is(#trip-plans-modal, #trip-gpx-modal, #trip-text-modal, #trip-export-modal) {
+  & .modal > .planner-hint,
+  & .trip-export-part {
+    text-align: left;
+  }
+
+  & [role='status']:empty,
+  & .planner-hint:empty,
+  & .trip-notices:empty,
+  & .trip-plan-list:empty {
+    display: none;
+  }
+
+  /* `disabled` would take the focus off the button. */
+  & [aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+}
+
+#trip-plans-modal .profile-name {
+  margin-bottom: 0;
+}
+
+/* Saved plans to tap in the order of the days */
+
+.trip-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#trip-plans-modal .modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.trip-plan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trip-plan[aria-pressed='true'] {
+  border-color: var(--color-primary);
+}
+
+.trip-plan:focus-visible,
+.trip-check-place:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.trip-plan-number {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.trip-plan[aria-pressed='true'] .trip-plan-number {
+  background: var(--color-primary-strong);
+  border-color: transparent;
+  color: #fff;
+}
+
+.trip-plan-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trip-plan-meta {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* GPX files */
+
+.trip-gpx-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.trip-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trip-file .collection-icon-btn {
+  margin-right: -10px;
+}
+
+/* How many, beside what is counted */
+.trip-gpx-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.trip-gpx-split .field {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.trip-gpx-split .field + .field {
+  flex-basis: 84px;
+}
+
+.trip-file-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.trip-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--color-surface-2);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.trip-export-part :is(.btn, .move-night-actions) {
+  margin-top: 8px;
+}
+
+.trip-export-part .move-night-actions .btn {
+  flex: 1;
+  margin-top: 0;
+}
+
+.trip-export-part .planner-hint + .planner-check {
+  margin-top: 8px;
+}
+
+.trip-export-part .planner-check + .btn {
+  margin-top: 12px;
 }
 
 .trip-ways {
@@ -62,17 +243,15 @@
   cursor: pointer;
 }
 
+.trip-way input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: light-dark(var(--color-primary-strong), var(--color-primary));
+}
+
 .trip-way .planner-hint {
   display: block;
-}
-
-.trip-text-step {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.trip-text-dialog form + form {
-  margin-top: 24px;
 }
 
 .trip-export-part + .trip-export-part {

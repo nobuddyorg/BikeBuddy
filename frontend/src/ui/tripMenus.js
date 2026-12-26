@@ -12,6 +12,8 @@ import { createRowMenu } from './rowMenu.js';
 import { DAY_ACTIONS } from './tripDayActions.js';
 import { openDefaultsDialog, openIdeaDialog } from './tripForms.js';
 import { changeStart } from './tripPlaces.js';
+import { state } from './state.js';
+import { copyTrip } from './tripCopy.js';
 import { focusTripRow } from './tripRows.js';
 import { openTripExport } from './tripScreens.js';
 import { findStop, STOP_ACTIONS } from './tripStopActions.js';
@@ -160,6 +162,7 @@ export function setupTripMenus({ close }) {
       [dom.tripDefaultsButton, openDefaultsDialog],
       [dom.reverseTripButton, turnTrip],
       [dom.newTripIdeaButton, () => openIdeaDialog()],
+      [dom.copyTripButton, () => copyTrip(state.openCollectionId)],
       [dom.exportTripButton, openTripExport],
       [dom.deleteTripButton, deleteTrip],
     ],

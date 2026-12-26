@@ -1,7 +1,10 @@
 // @ts-check
 
 import { shapeIndexes } from './lineShape.js';
+import { activeDays } from './tripDays.js';
 import { MAX_LINE_POINTS } from './tripLimits.js';
+import { endPlace } from './tripNames.js';
+import { proposed } from './tripOperations.js';
 import { daysFromRides } from './tripRides.js';
 
 /** @typedef {import('./tripRides.js').Joined} Joined */
@@ -29,6 +32,32 @@ export const daysFromPlans = (plans, context) =>
     })),
     context,
   );
+
+/**
+ * A saved plan as one more day at the end of a trip, starting where that is by then.
+ *
+ * @param {import('./tripDays.js').Trip} trip
+ * @param {{ plan: import('./plans.js').Plan, newId: () => string }} addition
+ * @returns {{ operations: ReturnType<typeof proposed>[], notices: import('./tripRides.js').Notice[] }}
+ *   `operations` one after the other: the day, then the ideas of what it has no room for
+ */
+export function planAsLastDay(trip, { plan, newId }) {
+  const { end } = /** @type {import('./tripDays.js').Day} */ (activeDays(trip).at(-1));
+  const place = endPlace(trip, end);
+  const reached = place && { place, end };
+  const { days, ideas, notices } =
+    /** @type {Exclude<ReturnType<typeof daysFromPlans>, { refused: string }>} */ (
+      daysFromPlans([plan], { newId, joined: { start: trip.start, reached } })
+    );
+  const afterDayId = trip.days[trip.days.length - 1].id;
+  return {
+    operations: [
+      proposed(trip, { kind: 'insertDays', afterDayId, days, stays: [] }),
+      ...ideas.map((idea) => proposed(trip, { kind: 'addIdea', idea })),
+    ],
+    notices,
+  };
+}
 
 /**
  * The days of a text once their places are looked up.

@@ -7,15 +7,16 @@
 
 /* Too long for one line with "Add to collection": the cross goes up beside the count. */
 @media (min-width: 769px) and (min-height: 501px) {
-  .selection-bar:has(#btn-collect-selected:not(.hidden)) .selection-bar-actions {
+  .selection-bar:has(:is(#btn-collect-selected, #btn-trip-from-selected):not(.hidden))
+    .selection-bar-actions {
     flex: 1 0 100%;
   }
 
-  .selection-bar-actions #btn-collect-selected:not(.hidden) {
+  .selection-bar-actions :is(#btn-collect-selected, #btn-trip-from-selected):not(.hidden) {
     flex: 1 1 auto;
   }
 
-  #btn-collect-selected:not(.hidden) ~ #btn-cancel-select {
+  :is(#btn-collect-selected, #btn-trip-from-selected):not(.hidden) ~ #btn-cancel-select {
     position: absolute;
     top: 6px;
     right: 16px;

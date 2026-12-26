@@ -61,6 +61,21 @@ export const hotelArrivals = (trip, schedules) =>
   );
 
 /**
+ * The same for one hotel, as it would be with what is typed about it.
+ *
+ * @param {Trip} trip @param {{ stay: Stay, routes: Routes }} typed
+ * @returns {{ arriveMinute: number, fit: ReturnType<typeof checkInFit> } | undefined} nothing while
+ *   nobody sleeps there or the route is not known
+ */
+export function stayArrival(trip, { stay, routes }) {
+  const nights = nightsAt(trip).find(({ stayId }) => stayId === stay.id);
+  const stays = trip.stays.map((other) => (other.id === stay.id ? stay : other));
+  return (
+    nights && hotelArrivals({ ...trip, stays }, daySchedules(trip, routes)).get(nights.dayIds[0])
+  );
+}
+
+/**
  * What makes a day too much, for the days whose route is known.
  *
  * @param {Trip} trip

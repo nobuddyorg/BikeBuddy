@@ -20,7 +20,8 @@ const SERVICE_UNAVAILABLE = 503;
 // be in the way for a moment; then the allowance is used up, which gives one route every 30 seconds.
 const ALLOWANCE_PAUSES_MS = [5000, 30_000];
 
-const isPassing = (/** @type {number} */ status) =>
+/** Whether to try again: no answer, or a trouble of the server's. */
+export const isPassing = (/** @type {number} */ status) =>
   status < 400 || status >= 500 || status === REQUEST_TIMEOUT;
 
 const isOutage = (/** @type {number} */ status) =>

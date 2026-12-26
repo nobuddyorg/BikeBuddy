@@ -31,8 +31,7 @@ staticTest.describe('trips in the lists', () => {
       new RegExp(`${TWELVE_DAYS.name}.*12 days`),
       new RegExp(`${FOUR_WEEKS.name}.*12 Jun\\s*–\\s*9 Jul 2090 · 28 days`),
     ]);
-    // Not before a trip can be made.
-    await expect(trips.locators.buttons.add).toBeHidden();
+    await expect(trips.locators.buttons.add).toBeVisible();
   });
 
   staticTest('do not mix with a collection that is opened after one', async ({ on, page }) => {

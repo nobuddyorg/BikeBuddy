@@ -51,6 +51,7 @@
     <link rel="stylesheet" href="css/trip-open-day.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/stays.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/trip-dialogs.css" data-screen="trip" disabled />
+    <link rel="stylesheet" href="css/trip-text.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/line-selection.css" />
     <link rel="stylesheet" href="css/trip-map.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/share.css" data-screen="share" disabled />
@@ -305,8 +306,14 @@
               id="btn-trip-from-selected"
               type="button"
               class="btn btn-secondary hidden"
-              data-i18n="trip.fromSelected"
-            ></button>
+              data-i18n-aria-label="trip.fromSelected"
+              data-i18n-title="trip.fromSelected"
+            >
+              <span class="btn-icon" aria-hidden="true">
+                <svg><use href="icons.svg#map" /></svg>
+              </span>
+              <span class="btn-label" data-i18n="trip.fromSelected"></span>
+            </button>
             <button
               id="btn-delete-selected"
               class="btn btn-danger"
@@ -700,6 +707,12 @@
               type="button"
               class="btn btn-secondary"
               data-i18n="planner.markDone"
+            ></button>
+            <button
+              id="btn-plan-as-day"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="trip.planAsDay"
             ></button>
             <button
               id="btn-planner-delete"
@@ -1354,8 +1367,16 @@
           </div>
         </div>
         <div class="new-trip">
-          <p id="new-trip-chosen-start" class="new-trip-chosen hidden"></p>
-          <h3 id="new-trip-question" class="new-trip-question"></h3>
+          <div id="new-trip-chosen-start" class="new-trip-chosen hidden">
+            <span id="new-trip-start-name" class="new-trip-start-name"></span>
+            <button
+              id="btn-change-new-trip-start"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="trip.changeStart"
+            ></button>
+          </div>
+          <h3 id="new-trip-question" class="new-trip-question" aria-live="polite"></h3>
           <div id="new-trip-search" class="trip-search"></div>
           <button
             id="btn-use-location"
@@ -1363,6 +1384,7 @@
             class="btn btn-secondary hidden"
             data-i18n="trip.useLocation"
           ></button>
+          <p class="planner-hint" data-i18n="trip.tapMap"></p>
           <p id="new-trip-status" class="planner-hint" role="status"></p>
           <p id="new-trip-error" class="upload-error hidden" role="alert"></p>
           <div id="new-trip-sources" class="new-trip-sources hidden">
@@ -2756,9 +2778,10 @@
           ✕
         </button>
         <h2 id="trip-plans-title" class="profile-name" data-i18n="trip.fromPlans"></h2>
-        <p class="planner-hint" data-i18n="trip.fromPlansHint"></p>
-        <p id="trip-plans-empty" class="hidden" data-i18n="plans.empty"></p>
-        <ol id="trip-plan-list" class="trip-plan-list"></ol>
+        <p id="trip-plans-hint" class="planner-hint" data-i18n="trip.fromPlansHint"></p>
+        <p id="trip-plans-empty" class="hidden"></p>
+        <ul id="trip-plan-list" class="trip-plan-list"></ul>
+        <p id="trip-plans-status" class="planner-hint" role="status"></p>
         <p id="trip-plans-error" class="upload-error hidden" role="alert"></p>
         <button
           id="btn-create-trip-from-plans"
@@ -2792,44 +2815,49 @@
             <p class="dropzone-text" data-i18n="trip.gpxChoose"></p>
           </div>
           <ol id="trip-gpx-list" class="trip-plan-list"></ol>
-          <fieldset id="trip-gpx-way" class="trip-ways">
-            <legend class="visually-hidden" data-i18n="trip.settings"></legend>
-            <label class="trip-way"
-              ><input type="radio" name="trip-gpx-way" value="movable" checked /><span
-                ><span data-i18n="trip.gpxMovable"></span
-                ><span class="planner-hint" data-i18n="trip.gpxMovableHint"></span></span
-            ></label>
-            <label class="trip-way"
-              ><input type="radio" name="trip-gpx-way" value="exact" /><span
-                ><span data-i18n="trip.gpxExact"></span
-                ><span class="planner-hint" data-i18n="trip.gpxExactHint"></span></span
-            ></label>
-          </fieldset>
-          <label class="field"
-            ><span data-i18n="trip.gpxSplit"></span
-            ><select id="trip-gpx-split">
-              <option value="none" data-i18n="trip.gpxNoSplit"></option>
-              <option value="km" data-i18n="trip.gpxKmPerDay"></option>
-              <option value="hours" data-i18n="trip.gpxHoursPerDay"></option></select
-          ></label>
-          <label id="trip-gpx-limit-field" class="field hidden"
-            ><span id="trip-gpx-limit-label"></span
-            ><input
-              id="trip-gpx-limit"
-              type="number"
-              inputmode="numeric"
-              min="1"
-              max="1000"
-              step="1"
-          /></label>
-          <ul id="trip-gpx-notices" class="trip-notices" role="status"></ul>
+          <div id="trip-gpx-options" class="trip-gpx-options hidden">
+            <fieldset id="trip-gpx-way" class="trip-ways">
+              <legend class="visually-hidden" data-i18n="trip.settings"></legend>
+              <label class="trip-way"
+                ><input type="radio" name="trip-gpx-way" value="movable" checked /><span
+                  ><span data-i18n="trip.gpxMovable"></span
+                  ><span class="planner-hint" data-i18n="trip.gpxMovableHint"></span></span
+              ></label>
+              <label class="trip-way"
+                ><input type="radio" name="trip-gpx-way" value="exact" /><span
+                  ><span data-i18n="trip.gpxExact"></span
+                  ><span class="planner-hint" data-i18n="trip.gpxExactHint"></span></span
+              ></label>
+            </fieldset>
+            <div class="trip-gpx-split">
+              <label class="field"
+                ><span data-i18n="trip.gpxSplit"></span
+                ><select id="trip-gpx-split">
+                  <option value="none" data-i18n="trip.gpxNoSplit"></option>
+                  <option value="km" data-i18n="trip.gpxKmPerDay"></option>
+                  <option value="hours" data-i18n="trip.gpxHoursPerDay"></option></select
+              ></label>
+              <label id="trip-gpx-limit-field" class="field hidden"
+                ><span id="trip-gpx-limit-label" class="visually-hidden"></span
+                ><input
+                  id="trip-gpx-limit"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="1000"
+                  step="1"
+              /></label>
+            </div>
+            <ul id="trip-gpx-notices" class="trip-notices" role="status"></ul>
+            <button
+              id="btn-create-trip-from-gpx"
+              type="submit"
+              class="btn btn-primary btn-full"
+              data-i18n="trip.create"
+            ></button>
+          </div>
+          <p id="trip-gpx-status" class="planner-hint" role="status"></p>
           <p id="trip-gpx-error" class="upload-error hidden" role="alert"></p>
-          <button
-            id="btn-create-trip-from-gpx"
-            type="submit"
-            class="btn btn-primary btn-full"
-            data-i18n="trip.create"
-          ></button>
         </form>
       </div>
     </div>
@@ -2841,7 +2869,7 @@
       aria-modal="true"
       aria-labelledby="trip-text-title"
     >
-      <div class="modal trip-text-dialog">
+      <div id="trip-text-dialog" class="modal trip-text-dialog">
         <button
           id="btn-close-trip-text"
           type="button"
@@ -2869,6 +2897,7 @@
                   id="trip-question-days"
                   type="number"
                   inputmode="numeric"
+                  placeholder="5"
                   min="1"
                   max="42"
                   step="1"
@@ -2879,9 +2908,10 @@
                   id="trip-question-km"
                   type="number"
                   inputmode="numeric"
+                  placeholder="250"
                   min="50"
                   max="1000"
-                  step="10"
+                  step="1"
               /></label>
             </div>
             <label class="field"
@@ -2910,12 +2940,13 @@
             <p id="trip-question-status" class="planner-hint" role="status"></p>
           </form>
           <form id="trip-answer-form" class="upload-form">
-            <h3 id="trip-answer-label" class="trip-text-step" data-i18n="trip.textStep2"></h3>
+            <h3 class="trip-text-step">
+              <label for="trip-answer" data-i18n="trip.textStep2"></label>
+            </h3>
             <div class="field">
               <textarea
                 id="trip-answer"
                 rows="6"
-                aria-labelledby="trip-answer-label"
                 aria-describedby="trip-answer-hint"
                 required
               ></textarea>
@@ -2938,7 +2969,9 @@
             data-i18n="trip.checkTitle"
           ></h3>
           <p id="trip-check-status" class="planner-hint" role="status"></p>
+          <p id="trip-check-shortened" class="planner-hint"></p>
           <ol id="trip-check-list" class="trip-check-list"></ol>
+          <ul id="trip-check-notices" class="trip-notices"></ul>
           <details id="trip-check-unread" class="hidden">
             <summary id="trip-check-unread-count"></summary>
             <ul id="trip-check-unread-list"></ul>
@@ -2946,10 +2979,22 @@
           <p class="planner-hint" data-i18n="trip.checkHint"></p>
           <p id="trip-check-error" class="upload-error hidden" role="alert"></p>
           <button
+            id="btn-retry-check"
+            type="button"
+            class="btn btn-secondary btn-full hidden"
+            data-i18n="sidebar.retry"
+          ></button>
+          <button
             id="btn-create-trip-from-text"
             type="button"
             class="btn btn-primary btn-full"
             data-i18n="trip.create"
+          ></button>
+          <button
+            id="btn-back-to-text"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-i18n="trip.checkBack"
           ></button>
         </div>
       </div>
@@ -2999,6 +3044,16 @@
               data-i18n="trip.gpxPerDay"
             ></button>
           </div>
+        </section>
+        <section class="trip-export-part" aria-labelledby="trip-export-print">
+          <h3 id="trip-export-print" class="images-title" data-i18n="trip.print"></h3>
+          <p class="planner-hint" data-i18n="trip.printHint"></p>
+          <button
+            id="btn-print-trip"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-i18n="trip.printDo"
+          ></button>
         </section>
         <section class="trip-export-part" aria-labelledby="trip-export-file">
           <h3 id="trip-export-file" class="images-title" data-i18n="trip.file"></h3>
@@ -3256,6 +3311,8 @@
         </div>
       </div>
     </div>
+
+    <div id="trip-road-book" class="road-book"></div>
 
     <script type="module" src="app.js"></script>
   </body>

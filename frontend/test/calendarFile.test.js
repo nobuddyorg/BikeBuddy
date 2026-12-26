@@ -199,6 +199,29 @@ describe('tripToCalendar', () => {
     expect(eventsIn(changed.calendar).every(({ SEQUENCE }) => SEQUENCE === '5')).toBe(true);
   });
 
+  it('keeps what tells a change, but no place, name or number', () => {
+    const { entries } = tripToCalendar(smallTrip(), plan());
+    const kept = JSON.stringify(entries);
+    for (const text of ['Trier', 'Metz', 'Sonne', 'Colmar', '+33', 'hotel.example']) {
+      expect(kept).not.toContain(text);
+    }
+    expect(entries[2]).toEqual({
+      uid: `${IDS.HOTEL}-1@trip`,
+      when: ['DTSTART;VALUE=DATE:20270604', 'DTEND;VALUE=DATE:20270606'],
+      mark: expect.any(Number),
+    });
+    // An update of the app must not take all entries for changed ones.
+    expect(entries[2].mark).toBe(3_438_532_493);
+    const marks = (title) => {
+      const [first] = smallTrip().days;
+      return tripToCalendar(smallTrip({ days: [{ ...first, title }] }), plan()).entries[0].mark;
+    };
+    expect(new Set(['ac', 'ca', 'a', '🏍️', '🏕️'].map(marks)).size).toBe(5);
+    expect(marks('x'.repeat(500))).toBe(marks('x'.repeat(500)));
+    expect(Number.isSafeInteger(marks('x'.repeat(500)))).toBe(true);
+    expect(marks('x'.repeat(500))).toBeGreaterThanOrEqual(0);
+  });
+
   it('cancels once what is no longer in the trip', () => {
     const { entries } = tripToCalendar(smallTrip(), plan());
     const shorter = smallTrip({ days: smallTrip().days.slice(0, -1) });

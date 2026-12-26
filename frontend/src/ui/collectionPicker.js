@@ -1,14 +1,14 @@
 // The dialog that puts tours into collections, one that exists or a new one.
 import { MAX_COLLECTION_TOURS, newCollection } from '../lib/collections.js';
-import { collectionKey, holding } from '../lib/collectionSummaries.js';
+import { holding } from '../lib/collectionSummaries.js';
 import { undoRemoval } from '../lib/collectionUndo.js';
 import * as i18n from './i18n.js';
 import * as dom from './collectionDom.js';
 import { state } from './state.js';
 import { createTextSpan, isHidden, setVisible } from './dom.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
-import { commitPending, pendingKeys, scheduleUndoable } from './undoableAction.js';
-import { createCollection } from './collectionRequests.js';
+import { scheduleUndoable } from './undoableAction.js';
+import { addCollection } from './collectionCreation.js';
 import {
   changeCollection,
   heldCollection,
@@ -21,7 +21,6 @@ import { toast } from './toast.js';
 
 const t = i18n.t;
 
-const CONFLICT = 409;
 const NOTHING_ADDED = () => {};
 
 let tourIds = [];
@@ -131,15 +130,6 @@ function createChoice({ id, name, coverUrl, tourIds: held }) {
 const renderTicks = () =>
   dom.collectionPickerList.querySelectorAll('input').forEach((checkbox) => renderTick(checkbox));
 
-// The API counts a deleted one until its Undo window ends, so at the limit that ends now.
-async function send(collection) {
-  const outcome = await createCollection(collection);
-  const removals = [...pendingKeys()].filter((key) => key.startsWith(collectionKey('')));
-  if (outcome.status !== CONFLICT || removals.length === 0) return outcome;
-  await commitPending(removals);
-  return createCollection(collection);
-}
-
 const isSameChoice = (one, other) =>
   one.length === other.length && one.every((id) => other.includes(id));
 
@@ -148,7 +138,7 @@ async function create(name) {
     attempt = newCollection({ id: crypto.randomUUID(), name, tourIds });
   }
   const sent = attempt;
-  const { answer, status, problem } = await send(sent);
+  const { answer, status, problem } = await addCollection(sent);
   if (!answer) {
     // Refused, it is not stored; without an answer it may be.
     if (status < 500) attempt = undefined;

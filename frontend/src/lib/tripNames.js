@@ -21,17 +21,31 @@ export function endPlace(trip, end) {
 }
 
 /**
+ * Where each day that counts starts; nothing after an open night.
+ *
+ * @param {Trip} trip
+ */
+export const startPlaces = (trip) =>
+  new Map(
+    readDays(trip).map(({ day, from }, index, days) => [
+      day.id,
+      // Where one woke up elsewhere has a name of its own.
+      from.name === undefined ? endPlace(trip, days[index - 1].day.end) : from,
+    ]),
+  );
+
+/**
  * What to call each day that counts: by its title, else by where it starts and ends.
  *
  * @param {Trip} trip
  * @returns {Map<string, string>} '' while no place has a name
  */
-export const dayNames = (trip) =>
-  new Map(
-    readDays(trip).map(({ day: { id, title, end }, from }, index, days) => {
-      // Where one woke up elsewhere has a name of its own.
-      const start = from.name ?? endPlace(trip, days[index - 1].day.end)?.name;
-      const names = [start, endPlace(trip, end)?.name].filter(Boolean);
+export function dayNames(trip) {
+  const starts = startPlaces(trip);
+  return new Map(
+    readDays(trip).map(({ day: { id, title, end } }) => {
+      const names = [starts.get(id)?.name, endPlace(trip, end)?.name].filter(Boolean);
       return [id, title || [...new Set(names)].join(' – ')];
     }),
   );
+}

@@ -217,3 +217,20 @@
 .new-trip .btn {
   min-height: 44px;
 }
+
+.new-trip-chosen:not(.hidden) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.new-trip-start-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.new-trip [role='status']:empty {
+  display: none;
+}

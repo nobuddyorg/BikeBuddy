@@ -10,7 +10,7 @@ const t = i18n.t;
 const MIN_TEXT_LENGTH = 2;
 
 /** What tells the place from others of its name, such as "Castle · Château de …, Alsace". */
-function detailText({ kind, detail }) {
+export function placeDetail({ kind, detail }) {
   const kindName = kind ? t(`planner.placeKind.${kind}`) : '';
   return [kindName, detail].filter(Boolean).join(' · ');
 }
@@ -31,7 +31,7 @@ export function createPlaceRow(place, { onPick, describe = saysNothing }) {
   button.dataset.testid = 'planner-place';
   button.append(
     createTextSpan('planner-place-name', place.name),
-    createTextSpan('planner-place-detail', detailText(place)),
+    createTextSpan('planner-place-detail', placeDetail(place)),
   );
   const description = describe(place);
   if (description) button.append(createTextSpan('planner-place-effect', description));

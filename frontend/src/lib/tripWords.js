@@ -11,7 +11,7 @@ import { endPlace } from './tripNames.js';
 /** @typedef {ReturnType<typeof import('./bookingFit.js').checkInFit>} CheckInFit */
 /** @typedef {Record<string, string | number>} Values */
 /**
- * @typedef {{ kind: 'startsElsewhere', dayId: string, km: number }
+ * @typedef {{ kind: 'startsElsewhere' | 'lineStartsElsewhere', dayId: string, km: number }
  *   | { kind: 'stopsToIdeas', dayId: string, count: number }
  *   | { kind: 'pointsLeftOut', dayId: string, kept: number, of: number }} Notice
  */
