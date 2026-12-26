@@ -93,7 +93,10 @@ function createFromFile(place) {
 async function createToEnd(end) {
   dom.newTripStatus.textContent = t('trip.creating');
   await names.settled(LONGEST_NAME_WAIT_MS);
-  if (!start) return;
+  if (!start) {
+    dom.newTripStatus.textContent = '';
+    return;
+  }
   const places = [start, end].map(({ lat, lon, ...place }) => ({
     name: placeName({ lat, lon, ...place }),
     lat,

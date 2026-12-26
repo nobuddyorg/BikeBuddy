@@ -9,7 +9,7 @@ import { toast } from './toast.js';
 import { askChoice } from './tripChoice.js';
 import { makeTrip, newId, showTrip, suggestedName } from './tripMaking.js';
 import { tripWords } from './tripSentences.js';
-import { applyChange } from './tripTalk.js';
+import { applyTogether } from './tripTalk.js';
 import { holdTrip, trip } from './tripStore.js';
 
 const t = i18n.t;
@@ -61,7 +61,7 @@ async function addToTrip(tripId, { plan, closePlanner }) {
   showTrip(tripId);
   const { operations, notices } = planAsLastDay(trip(), { plan, newId });
   const step = { label: t('trip.did.dayAdded'), group: `plan/${newId()}` };
-  if (!operations.every((operation) => applyChange(operation, step))) return;
+  if (!applyTogether(operations, step)) return;
   const words = tripWords();
   const told = notices.map((notice) => words.notice(notice, trip()));
   toast([t('trip.dayAddedTo', { name: trip().name }), ...told].join(' '), { type: 'success' });

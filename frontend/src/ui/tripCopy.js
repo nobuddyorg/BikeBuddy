@@ -3,6 +3,7 @@ import { cutText } from '../lib/format.js';
 import { copyTrip as copyOf } from '../lib/tripCopies.js';
 import { MAX_NAME_LENGTH } from '../lib/tripLimits.js';
 import * as i18n from './i18n.js';
+import { currentOpenModal } from './modal.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
 import { makeTrip, newId, showTrip } from './tripMaking.js';
@@ -34,6 +35,6 @@ export async function copyTrip(tripId) {
   isCopying = false;
   hideNotice();
   if (problem) toast(problem, { type: 'error' });
-  // Gone on meanwhile, the rider finds it in the list.
-  if (id && state.openCollectionId === tripId) showTrip(id);
+  // Gone on meanwhile, or at a dialog, the rider finds it in the list.
+  if (id && state.openCollectionId === tripId && !currentOpenModal()) showTrip(id);
 }

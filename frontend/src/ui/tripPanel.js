@@ -22,7 +22,7 @@ import { removeNotice } from './tripNotice.js';
 import { forgetNews, sayNewDistances, saySelectedDay } from './tripNews.js';
 import { askForRoutes, stopAskingForRoutes } from './tripRoutes.js';
 import { focusTripRow } from './tripRows.js';
-import { forgetSelection, selectInTrip } from './tripSelection.js';
+import { forgetSelection, selectedInTrip, selectInTrip } from './tripSelection.js';
 import { dropTrip, holdTrip, saveNow, saving, trip } from './tripStore.js';
 import { toast } from './toast.js';
 
@@ -58,6 +58,8 @@ function showLoading({ loading, failed }) {
 /** From a link, or as it was left; a day that is gone selects nothing. */
 function selectLinkedDay() {
   const day = trip().days.find(({ id }) => id === state.openDayId);
+  // The rider has selected it, perhaps with a hotel or stop, while the trip was read again.
+  if (day && selectedInTrip().dayId === day.id) return;
   selectInTrip({ dayId: day?.id ?? '' });
 }
 

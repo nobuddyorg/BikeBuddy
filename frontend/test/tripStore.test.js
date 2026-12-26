@@ -130,9 +130,20 @@ describe('the open trip', () => {
     expect(heard).toHaveBeenCalled();
   });
 
-  it('is none before it is read, or while a collection is open', async () => {
+  it('is none while a collection is open', async () => {
     const { store, state } = await openTrip();
-    state.openCollectionId = 'another';
+    const { holdCollection } = await import('../src/ui/collectionSaving.js');
+    const collection = {
+      id: 'another',
+      kind: 'collection',
+      name: 'Summer',
+      tourIds: [],
+      revision: 1,
+    };
+    const highlights = { chosen: [], suggested: [] };
+    api.request = async () => answerOf({ collection, tours: [], highlights });
+    await holdCollection(collection.id);
+    state.openCollectionId = collection.id;
 
     expect(store.trip()).toBeUndefined();
     expect(store.routes()).toEqual(new Map());

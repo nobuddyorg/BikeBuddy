@@ -57,7 +57,11 @@ export const holdTrip = holder.hold;
 /** Takes a trip that is gone off every screen, with what was not saved of it. */
 export const dropTrip = holder.drop;
 
-const openEntry = () => holder.held(state.openCollectionId);
+/** None while a collection is open, which is held in the same place. */
+function openEntry() {
+  const entry = holder.held(state.openCollectionId);
+  return entry?.queue.status().document.kind === 'trip' ? entry : undefined;
+}
 
 /** The open trip with every change, saved or not; undefined until it is read, or once it is gone. */
 export const trip = () => openEntry()?.queue.status().document;
