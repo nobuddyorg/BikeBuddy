@@ -82,7 +82,7 @@ describe('a day named twice', () => {
 
   it('counts once, however long the trip', () => {
     const all = Array.from({ length: 42 }, (_, index) => `Day ${index + 1}: Trier > Metz`);
-    const below = all.map((line) => line.replace('>', '> Toul >'));
+    const below = all.map((line) => line.replace('Metz', 'Toul > Metz'));
     const { days } = readItinerary([...all, ...below].join('\n'));
     expect(days).toHaveLength(42);
     expect(days.every(({ places }) => places.length === 3)).toBe(true);
