@@ -63,6 +63,54 @@ for (const viewport of [PHONE, NARROW]) {
   });
 }
 
+staticTest.describe('in French, on the narrowest', () => {
+  const NAME = 'Quatre semaines à travers les Alpes, les Dolomites et la Forêt-Noire en 2090';
+  staticTest.use({
+    mockAccount: accountWith({ ...WEEKEND, name: NAME }, TWELVE_DAYS),
+    ...{ viewport: NARROW, hasTouch: true, locale: 'fr-FR' },
+  });
+
+  staticTest('keeps an idea within reach, and asks for its day', async ({ on, page }) => {
+    await openTrip(page, { on, trip: TWELVE_DAYS });
+    const { choice, ideas } = on(page).trip.locators;
+    await expect(ideas.last()).toBeVisible();
+    expect((await outOfReach(page)).small).toEqual([]);
+
+    await ideas.last().getByTestId('trip-idea-to-day').tap();
+    await expect(choice.answers.first()).toContainText('Jour 1');
+    // "Jour 1" on one line, however long the hotels beside it are.
+    const lines = await choice.answers.evaluateAll((answers) =>
+      answers.map(({ firstElementChild }) => {
+        const range = document.createRange();
+        range.selectNodeContents(firstElementChild!);
+        return range.getClientRects().length;
+      }),
+    );
+    expect(new Set(lines)).toEqual(new Set([1]));
+  });
+
+  staticTest('gives a long name the whole width below its buttons', async ({ on, page }) => {
+    await openTrip(page, { on, trip: { ...WEEKEND, name: NAME } });
+    const { title } = on(page).trip.locators;
+    await expect(title).toHaveText(NAME);
+    const [close, name] = await Promise.all([
+      on(page).trip.locators.buttons.close.boundingBox(),
+      title.evaluate((heading) => {
+        const range = document.createRange();
+        range.selectNodeContents(heading);
+        const boxes = [...range.getClientRects()].filter(({ width }) => width > 0);
+        return boxes.map(({ top, right }) => ({ top, right }));
+      }),
+    ]);
+    const under = name.filter(({ top }) => top >= close!.y + close!.height - 8);
+    expect(Math.max(...under.map(({ right }) => right))).toBeGreaterThan(close!.x - 40);
+    const beside = name.filter((line) => !under.includes(line));
+    const { undo } = on(page).trip.locators.buttons;
+    const { x } = (await undo.boundingBox())!;
+    for (const { right } of beside) expect(right).toBeLessThanOrEqual(x);
+  });
+});
+
 staticTest.describe('with a finger', () => {
   staticTest.use({ mockAccount: ALL, viewport: PHONE, hasTouch: true });
 

@@ -29,6 +29,24 @@
   line-height: 1.4;
 }
 
+/* A long name goes on below the three buttons, not in a column beside them. */
+#trip-panel .trip-head {
+  position: relative;
+}
+
+#trip-title::before {
+  content: '';
+  float: right;
+  width: 156px;
+  height: 44px;
+}
+
+#trip-panel .trip-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
 .trip-actions {
   display: flex;
   flex: none;
@@ -156,6 +174,7 @@
 
 .trip-idea .trip-row-main {
   flex: 1 1 140px;
+  min-height: 44px;
   padding: 4px 0;
 }
 
