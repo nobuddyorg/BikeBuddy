@@ -8,7 +8,11 @@ import { dayNames, endPlace } from './tripNames.js';
 /** @typedef {import('./tripDays.js').Day} Day */
 /** @typedef {import('./tripDays.js').Run} Run */
 /** @typedef {import('./tripDays.js').Stay} Stay */
-/** @typedef {{ uid: string, lines: string[] }} Entry what the device keeps of it until the next export */
+/** @typedef {{ uid: string, when: string[], what: string[] }} Entry its dates, and the other lines */
+/**
+ * @typedef {{ uid: string, when: string[], mark: number }} Kept what the device keeps of an entry until
+ *   the next export: enough to cancel it and to know a changed one, and no place or name
+ */
 
 const MINUTES_PER_DAY = 1440;
 // Bytes in UTF-8, without the line break (RFC 5545, 3.1).
@@ -39,6 +43,13 @@ const property = (name, value) => `${name}:${value.replace(/\p{Cc}/gu, '')}`;
 /** @param {string} name @param {string} text none for no text */
 const textProperty = (name, text) =>
   text ? [property(name, text.replace(/[\\;,]/g, '\\$&').replace(/\r\n|[\r\n]/g, '\\n'))] : [];
+
+/** Differs, as good as always, where the lines do. @param {string[]} lines */
+const markOf = (lines) =>
+  [...lines.join('\n')].reduce(
+    (mark, character) => (Math.imul(mark, 31) + Number(character.codePointAt(0))) >>> 0,
+    0,
+  );
 
 const compactDate = (/** @type {string} */ date) => date.replaceAll('-', '');
 const twoDigits = (/** @type {number} */ number) => String(number).padStart(2, '0');
@@ -77,13 +88,13 @@ function rideEntry(trip, { distances, arrivals, dayLabel, distanceLabel }) {
     );
     return {
       uid: `${id}@trip`,
-      lines: [
-        ...(times
-          ? [
-              property('DTSTART', localTime(date, times[0])),
-              property('DTEND', localTime(date, times[times.length - 1])),
-            ]
-          : wholeDays(date, 1)),
+      when: times
+        ? [
+            property('DTSTART', localTime(date, times[0])),
+            property('DTEND', localTime(date, times[times.length - 1])),
+          ]
+        : wholeDays(date, 1),
+      what: [
         ...textProperty(
           'SUMMARY',
           [dayLabel(Number(numbers.get(id))), what].filter(Boolean).join(': '),
@@ -104,8 +115,8 @@ const nightsEntry =
     const time = runs.slice(0, index + 1).filter((run) => run.stayId === stayId).length;
     return {
       uid: `${stayId}-${time}@trip`,
-      lines: [
-        ...wholeDays(arrives, nights),
+      when: wholeDays(arrives, nights),
+      what: [
         // Does not make the rider busy for days.
         'TRANSP:TRANSPARENT',
         ...textProperty('SUMMARY', name || address),
@@ -120,9 +131,9 @@ const nightsEntry =
  * The days and nights of a trip for a calendar app, as local times without a time zone.
  *
  * @param {Trip} trip
- * @param {Plan & { stamp: string, previous: Entry[] }} plan `stamp` is now in UTC, `previous` the
+ * @param {Plan & { stamp: string, previous: Kept[] }} plan `stamp` is now in UTC, `previous` the
  *   entries this device exported last
- * @returns {{ calendar: string, entries: Entry[], calendarSequence: number } | { refused: 'noDate' }}
+ * @returns {{ calendar: string, entries: Kept[], calendarSequence: number } | { refused: 'noDate' }}
  *   `entries` to keep, `calendarSequence` for the trip: higher unless nothing has changed since
  */
 export function tripToCalendar(trip, { stamp, previous, ...plan }) {
@@ -131,10 +142,15 @@ export function tripToCalendar(trip, { stamp, previous, ...plan }) {
     ...routedDays(trip).map(rideEntry(trip, plan)),
     ...nightsAt(trip).map(nightsEntry(trip)),
   ];
-  const isSame = JSON.stringify(entries) === JSON.stringify(previous);
+  const kept = entries.map(({ uid, when, what }) => ({ uid, when, mark: markOf(what) }));
+  const isSame = JSON.stringify(kept) === JSON.stringify(previous);
   const calendarSequence = trip.calendarSequence + (isSame ? 0 : 1);
   const gone = previous.filter(({ uid }) => !entries.some((entry) => entry.uid === uid));
-  const event = (/** @type {Entry} */ { uid, lines }, /** @type {string} */ status) => [
+  const event = (
+    /** @type {string} */ status,
+    /** @type {string} */ uid,
+    /** @type {string[]} */ lines,
+  ) => [
     'BEGIN:VEVENT',
     property('UID', uid),
     property('DTSTAMP', stamp.replace(/[-:]|\.\d+/g, '')),
@@ -150,13 +166,13 @@ export function tripToCalendar(trip, { stamp, previous, ...plan }) {
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     ...textProperty('X-WR-CALNAME', trip.name),
-    ...entries.flatMap((entry) => event(entry, 'CONFIRMED')),
-    ...gone.flatMap((entry) => event(entry, 'CANCELLED')),
+    ...entries.flatMap(({ uid, when, what }) => event('CONFIRMED', uid, [...when, ...what])),
+    ...gone.flatMap(({ uid, when }) => event('CANCELLED', uid, when)),
     'END:VCALENDAR',
   ];
   return {
     calendar: calendar.map((line) => folded(line) + LINE_BREAK).join(''),
-    entries,
+    entries: kept,
     calendarSequence,
   };
 }

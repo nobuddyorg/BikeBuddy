@@ -13,7 +13,8 @@ const FIRST_RETRY_MS = 2000;
 const REQUEST_TIMEOUT = 408;
 const TOO_MANY_REQUESTS = 429;
 
-const isPassing = (/** @type {number} */ status) =>
+/** Whether to try again: no answer, or a trouble of the server's. */
+export const isPassing = (/** @type {number} */ status) =>
   status < 400 || status >= 500 || status === REQUEST_TIMEOUT;
 
 /**

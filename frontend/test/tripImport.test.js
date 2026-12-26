@@ -8,9 +8,11 @@ import {
   daysFromPlans,
   lineDaysFromTracks,
   movableDaysFromTracks,
+  planAsLastDay,
 } from '../src/lib/tripImport.js';
 import { ENGLISH_ANSWER, GERMAN_ANSWER } from './itineraryAnswers.js';
-import { countingIds } from './smallTrip.js';
+import { countingIds, IDS, smallTrip } from './smallTrip.js';
+import { applied } from './trips.setup.js';
 
 const context = (joined) => ({ newId: countingIds(), joined });
 const TRIER = { name: 'Trier', lat: 49.757, lon: 6.641 };
@@ -45,6 +47,53 @@ describe('daysFromPlans', () => {
   it('leads a round trip back, with its motorway at both ends', () => {
     const { days } = daysFromPlans([plan({ roundTrip: true })], context());
     expect(days[0]).toMatchObject({ stops: [METZ], end: { kind: 'start' }, motorwayAt: 'both' });
+  });
+});
+
+describe('planAsLastDay', () => {
+  const at = (lon) => ({ name: `At ${lon}`, lat: 48.079, lon });
+  const plan = (...stops) => ({ id: 'p', name: 'Out', stops, motorwayKm: 0, curvy: false });
+  const extended = (trip, added) => {
+    const { operations, notices } = planAsLastDay(trip, { plan: added, newId: countingIds() });
+    return { trip: operations.reduce(applied, trip), notices };
+  };
+
+  it('goes on from where the trip is by then', () => {
+    const { trip, notices } = extended(smallTrip(), plan(TRIER, METZ));
+    expect(trip.days).toHaveLength(5);
+    expect(trip.days[4]).toMatchObject({
+      title: 'Out',
+      stops: [],
+      end: { kind: 'place', ...METZ },
+    });
+    expect(notices).toEqual([]);
+  });
+
+  it('stands behind a skipped day, but starts at the last night that counts', () => {
+    const days = smallTrip().days.slice(0, 3);
+    const { trip, notices } = extended(smallTrip({ days }), plan(at(7.358), METZ));
+    expect(trip.days.map(({ id }) => id).slice(0, 3)).toEqual([
+      IDS.RIDE_OUT,
+      IDS.REST,
+      IDS.SKIPPED,
+    ]);
+    expect(trip.days[3]).toMatchObject({ stops: [], end: { kind: 'place', ...METZ } });
+    expect(notices).toEqual([]);
+  });
+
+  it('tells of a gap, and keeps what the day has no room for as ideas', () => {
+    const far = plan(at(9), ...Array.from({ length: 30 }, (_, index) => at(9 + index / 10)), METZ);
+    const { trip, notices } = extended(smallTrip({ ideas: [] }), far);
+    expect(notices.map(({ kind }) => kind)).toEqual(['startsElsewhere', 'stopsToIdeas']);
+    expect(trip.ideas).toHaveLength(notices[1].count);
+  });
+
+  it('starts anywhere after an open night', () => {
+    const [first] = smallTrip().days;
+    const days = [{ ...first, end: { kind: 'open' } }];
+    const { trip, notices } = extended(smallTrip({ days }), plan(at(9), METZ));
+    expect(notices).toEqual([]);
+    expect(trip.days[1].stops.map(({ name }) => name)).toEqual(['At 9']);
   });
 });
 
@@ -124,7 +173,7 @@ describe('days from tracks', () => {
     expect(days[0].lineId).not.toBe(days[1].lineId);
     const [lat, lon] = track.points.at(-1);
     expect(days[0]).toMatchObject({ title: 'One', stops: [], end: { kind: 'place', lat, lon } });
-    expect(notices).toMatchObject([{ kind: 'startsElsewhere', dayId: days[1].id }]);
+    expect(notices).toMatchObject([{ kind: 'lineStartsElsewhere', dayId: days[1].id }]);
   });
 
   it('keeps the shape of a line too long to be stored, and says so', () => {

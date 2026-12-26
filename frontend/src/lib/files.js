@@ -62,6 +62,12 @@ function fileBase(/** @type {{ name: string, fallback: string }} */ { name, fall
 /** As the API names the file of a tour (tourResponse.js). @param {string} name */
 export const gpxFileName = (name) => `${fileBase({ name, fallback: 'bikebuddy-route' })}.gpx`;
 
+/** A trip for another rider. @param {string} name */
+export const tripFileName = (name) => `${fileBase({ name, fallback: 'bikebuddy-trip' })}.json`;
+
+/** @param {string} name */
+export const calendarFileName = (name) => `${fileBase({ name, fallback: 'bikebuddy-trip' })}.ics`;
+
 /** A picture to share. @param {string} name */
 export const pictureFileName = (name) => `${fileBase({ name, fallback: 'bikebuddy' })}.png`;
 
