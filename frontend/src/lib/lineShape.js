@@ -15,9 +15,9 @@ function flat(points) {
   return points.map(([lat, lon]) => ({ x: lon * width, y: lat }));
 }
 
-/** The point farthest from the straight line between two others. @param {Point[]} points @param {number} start @param {number} end */
+/** The point farthest from the straight line between two others, always one between them. @param {Point[]} points @param {number} start @param {number} end */
 function farthest(points, start, end) {
-  let index = start;
+  let index = start + 1;
   let distance = -1;
   for (let candidate = start + 1; candidate < end; candidate += 1) {
     const candidateDistance = distanceToSegment(points[candidate], points[start], points[end]);

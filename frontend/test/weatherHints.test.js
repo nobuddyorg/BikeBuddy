@@ -45,6 +45,12 @@ describe('a danger', () => {
     expect(weatherHints(all)).toMatchObject([{ kind, dayId: d2 }]);
   });
 
+  it('is frost where no pass is known', () => {
+    expect(weatherHints(known(onDates(['2027-06-04'], { temperature_2m: 0 })))).toMatchObject([
+      { kind: 'frost', dayId: d2, values: { minute: 540 } },
+    ]);
+  });
+
   it('has its time or its temperature', () => {
     const thunder = ({ date, hour }) =>
       date === '2027-06-04' && hour === 11 ? { weather_code: 95 } : {};

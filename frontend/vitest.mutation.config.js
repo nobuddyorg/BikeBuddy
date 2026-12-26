@@ -1,4 +1,23 @@
+import path from 'node:path';
+
 import { defineConfig } from 'vitest/config';
+import { BaseSequencer } from 'vitest/node';
+
+/** A mutant is done with its first failing test, which is most likely one of the mutated module's own. */
+class OwnTestsFirst extends BaseSequencer {
+  async sort(files) {
+    const sorted = await super.sort(files);
+    const mutated = (this.ctx.config.related ?? []).map((file) => path.basename(file, '.js'));
+    if (mutated.length !== 1) return sorted;
+    const [own] = mutated;
+    const rank = ({ moduleId }) => {
+      const name = path.basename(moduleId, '.test.js');
+      if (name === own) return 0;
+      return name.startsWith(own) ? 1 : 2;
+    };
+    return sorted.toSorted((one, other) => rank(one) - rank(other));
+  }
+}
 
 // Stryker's test config. Standalone rather than merged from vitest.config.js:
 // Stryker runs in a sandbox copy of this package, where vitest.config.js's
@@ -7,6 +26,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
+    sequence: { sequencer: OwnTestsFirst },
     // A mutant that loads with its file runs every test; the unit job tries all 200 inputs.
     env: { FC_RUNS: '40' },
     include: ['test/**/*.test.js'],

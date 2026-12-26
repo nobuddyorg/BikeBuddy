@@ -183,6 +183,8 @@ weatherTest.describe('the rain map of a day', () => {
 
     weatherApi.rain.show(rainBetween({ from: 10, to: 11 }));
     await rainMap.do.close();
+    // By then there is a newer run: the browser may still hold the pictures of the one before.
+    await weatherApi.setClock('2090-06-01T23:00:00+02:00');
     await rainMap.do.open();
     await expect(advice).toContainText(rain);
     await rainMap.do.close();

@@ -28,6 +28,11 @@ describe('shapeIndexes', () => {
     expect(shapeIndexes(corner(400), 2)).toEqual([0, 799]);
   });
 
+  it('comes to an end with a point that is nowhere', () => {
+    const nowhere = Array.from({ length: 6 }, () => [NaN, NaN]);
+    expect(shapeIndexes(nowhere, 3)).toHaveLength(3);
+  });
+
   it('finds the corner of a line too long to be looked at as a whole', () => {
     const [start, middle, end] = shapeIndexes(bentCorner(26_000), 3);
     expect([start, end]).toEqual([0, 51_999]);

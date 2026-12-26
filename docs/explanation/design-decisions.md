@@ -1361,7 +1361,8 @@ mutation run (`vitest.mutation.config.js`), with the unit job running them: test
 measure time (`*.performance.test.js`), those that read files the sandbox lacks or
 Stryker has rewritten, and `tripProperties.test.js` and
 `weatherProperties.test.js`, whose random trips would kill a mutant by chance and take
-a third of the time. Other random tests try 40 inputs there, and 200 in the unit job. Break thresholds start one point below the measured score and
+a third of the time. Other random tests try 40 inputs there, and 200 in the unit job.
+The tests of the mutated module go first, as a mutant is done with its first failing one. Break thresholds start one point below the measured score and
 only move up; known equivalent mutants are listed here when one blocks a
 raise. None survive: both packages measured 100 % (#602), after these
 equivalent mutants were designed out rather than tested around:
