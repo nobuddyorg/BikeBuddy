@@ -10,12 +10,16 @@ import { closeAllModals } from './modal.js';
 import { createPanelFrame } from './panelFrame.js';
 import { createSaveStatus } from './saveStatus.js';
 import { summaryOf } from './collectionSummaries.js';
-import { markSelectedRows, renderDays, setupDays } from './tripDays.js';
+import { addDayAtEnd } from './tripDayActions.js';
+import { renderDays, setupDays, showSelection } from './tripDays.js';
 import { clearHead, renderHead, renderName, setupHead } from './tripHead.js';
-import { renderHints } from './tripHintBox.js';
-import { renderIdeas } from './tripIdeas.js';
+import { foldHints, renderHints, setupHints } from './tripHintBox.js';
+import { renderIdeas, setupIdeas } from './tripIdeas.js';
+import { readTrip } from './tripKnown.js';
 import { clearTripMap, drawTrip, markSelectedOnMap } from './tripMap.js';
 import { closeTripMenus, setupTripMenus } from './tripMenus.js';
+import { removeNotice } from './tripNotice.js';
+import { forgetNews, sayNewDistances, saySelectedDay } from './tripNews.js';
 import { askForRoutes, stopAskingForRoutes } from './tripRoutes.js';
 import { focusTripRow } from './tripRows.js';
 import { forgetSelection, selectInTrip } from './tripSelection.js';
@@ -31,10 +35,12 @@ const saveStatus = createSaveStatus(dom.tripSaveStatus);
 const isLoaded = () => shownId() !== '' && trip() !== undefined;
 
 function render() {
-  renderHead();
-  renderHints();
+  const known = readTrip();
+  renderHead(known);
+  renderHints(known);
   renderDays();
   renderIdeas();
+  sayNewDistances(known);
   drawTrip();
   askForRoutes();
   saveStatus.render(saving());
@@ -46,6 +52,7 @@ function showLoading({ loading, failed }) {
   const isThere = !loading && !failed;
   setVisible(dom.tripMenu, isThere);
   setVisible(dom.tripContent, isThere);
+  setVisible(dom.addTripDayButton, isThere);
 }
 
 /** From a link, or as it was left; a day that is gone selects nothing. */
@@ -83,6 +90,9 @@ function resetPanel() {
   closeTripMenus();
   saveStatus.clear();
   clearHead();
+  foldHints();
+  forgetNews();
+  removeNotice();
   hideElement(dom.tripContent);
   forgetSelection();
 }
@@ -120,12 +130,16 @@ whenAnnounced(TRIP_CHANGED, () => {
 whenAnnounced(TRIP_SELECTED, () => {
   if (!isLoaded()) return;
   askForRoutes();
-  markSelectedRows();
+  showSelection();
   markSelectedOnMap();
+  saySelectedDay(readTrip());
 });
 
 setupHead();
 setupDays();
+setupHints({ render });
+setupIdeas();
+dom.addTripDayButton.addEventListener('click', addDayAtEnd);
 setupTripMenus({ close: frame.close });
 dom.closeTripButton.addEventListener('click', frame.close);
 dom.retryTripButton.addEventListener('click', load);

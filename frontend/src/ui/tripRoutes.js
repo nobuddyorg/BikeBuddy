@@ -39,6 +39,14 @@ export function askForRoutes() {
   queue.want(missing);
 }
 
+/**
+ * How far the calculation of a day is: `state` is '' where it has its route or none is asked for yet,
+ * 'failed' where only "Try again" helps, with a `problem` that is ready to show, or ''.
+ *
+ * @param {string} dayId @returns {import('../lib/routeQueue.js').Status}
+ */
+export const routeStatus = (dayId) => queue?.status(dayId) ?? { state: '', problem: '' };
+
 /** Asks once more for a day that was given up. @param {string} dayId */
 export const retryRoute = (dayId) => queue?.retry(dayId);
 

@@ -1,14 +1,11 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { boxOf } from '../geometry';
 import { initConfirmModal } from './confirm-modal';
-import { touchGesture } from './touch-gesture';
+import { dragRow, touchDragRow } from './row-drag';
 
 interface TourMove {
   from: number;
   to: number;
 }
-
-const DRAG_STEPS = 8;
 
 interface CollectionPanel {
   /** Points to self (the open collection). */
@@ -120,17 +117,10 @@ export function initCollectionPanel(page: Page): CollectionPanel {
       .filter({ has: page.getByTestId('collection-tour').filter({ hasText: name }) })
       .getByTestId('collection-tour-more');
 
-  const middleOf = async (locator: Locator) => {
-    const { x, y, width, height } = await boxOf(locator);
-    return { x: x + width / 2, y: y + height / 2 };
-  };
-  const dragPath = async ({ from, to }: TourMove) => {
-    await locators.grips.nth(from).scrollIntoViewIfNeeded();
-    return {
-      start: await middleOf(locators.grips.nth(from)),
-      end: await middleOf(locators.tours.nth(to)),
-    };
-  };
+  const dragOf = ({ from, to }: TourMove) => ({
+    grip: locators.grips.nth(from),
+    target: locators.tours.nth(to),
+  });
 
   const interactions = {
     close: async () => locators.buttons.close.click(),
@@ -147,26 +137,8 @@ export function initCollectionPanel(page: Page): CollectionPanel {
       await locators.buttons.delete.click();
       await initConfirmModal(page).do.confirm();
     },
-    dragTour: async (move: TourMove) => {
-      const { start, end } = await dragPath(move);
-      await page.mouse.move(start.x, start.y);
-      await page.mouse.down();
-      await page.mouse.move(start.x, end.y, { steps: DRAG_STEPS });
-      await page.mouse.up();
-      // Until then the next click is taken for the release's own.
-      await expect(list).not.toHaveAttribute('data-click-guard');
-    },
-    touchDragTour: async (move: TourMove) => {
-      const { start, end } = await dragPath(move);
-      await touchGesture(page, async (send) => {
-        await send({ type: 'touchStart', at: start });
-        for (let step = 1; step <= DRAG_STEPS; step++) {
-          const y = start.y + ((end.y - start.y) * step) / DRAG_STEPS;
-          await send({ type: 'touchMove', at: { x: start.x, y } });
-        }
-        await send({ type: 'touchEnd' });
-      });
-    },
+    dragTour: (move: TourMove) => dragRow(page, { list, ...dragOf(move) }),
+    touchDragTour: (move: TourMove) => touchDragRow(page, dragOf(move)),
   };
   return Object.assign(() => root, { tour, more, locators, do: interactions });
 }
