@@ -1,4 +1,4 @@
-// The rides of an open collection: their rows, which of them is selected, and dragging them.
+// The rides and planned routes of an open collection: their rows, which of them is selected, and dragging them.
 import { formatDate, formatDistance } from '../lib/format.js';
 import * as i18n from './i18n.js';
 import { createIcon, createTextSpan } from './dom.js';
@@ -11,62 +11,83 @@ const t = i18n.t;
 
 const KEY_STEPS = { ArrowUp: -1, ArrowDown: 1 };
 
-const bindRideDrag = createRowDrag({
+const bindItemDrag = createRowDrag({
   list: dom.collectionTourList,
   placeParts: '.line-disc, .collection-tour-number',
   scrollArea: () => panelScrollArea(dom.collectionPanel),
 });
 
 const rows = () => [...dom.collectionTourList.children];
-const rowOf = (tourId) => rows().find((row) => row.dataset.tourId === tourId);
+const rowOf = (itemId) => rows().find((row) => row.dataset.itemId === itemId);
 const mainButton = (row) => row.querySelector('.collection-tour-main');
 
-/** The ride at this place, else the last one, else the heading. */
+/** The row at this place, else the last one, else the heading. */
 export function focusRideAt(index) {
   const row = rows()[index] ?? rows().at(-1);
   (row ? mainButton(row) : dom.collectionTitle).focus();
 }
 
 /** @returns {boolean} whether its row is there */
-export function focusRide(tourId) {
-  const row = rowOf(tourId);
+export function focusRide(itemId) {
+  const row = rowOf(itemId);
   if (row) mainButton(row).focus();
   return Boolean(row);
 }
 
-export const indexOfRide = (tourId) => rows().findIndex((row) => row.dataset.tourId === tourId);
+export const indexOfItem = (itemId) => rows().findIndex((row) => row.dataset.itemId === itemId);
 
-/** Marks the selected ride and shows all that is written about it. @param {string} tourId '' for none */
-export function markRide(tourId) {
+/** Marks the selected row and shows all that is written about it. @param {string} itemId '' for none */
+export function markItem(itemId) {
   for (const row of rows()) {
-    const isSelected = row.dataset.tourId === tourId;
+    const isSelected = row.dataset.itemId === itemId;
     row.classList.toggle('selected', isSelected);
     mainButton(row).setAttribute('aria-pressed', String(isSelected));
   }
-  rowOf(tourId)?.scrollIntoView({ block: 'nearest' });
+  rowOf(itemId)?.scrollIntoView({ block: 'nearest' });
 }
 
-function createDisc(ride) {
-  const { colour, dashed } = ride;
-  const disc = createLineDisc(ride);
+const isPlanned = ({ plan }) => plan !== undefined;
+
+function createDisc(item) {
+  const { colour, dashed } = item;
+  const disc = createLineDisc({ ...item, isPlanned: isPlanned(item) });
   disc.setAttribute('aria-hidden', 'true');
   // As its line, whose colour an earlier one has too.
   disc.style.outline = dashed ? `2px dashed ${colour}` : '';
   return disc;
 }
 
-function createRideText({ tour, number }) {
+/** When a ride was and how far; of a planned route how far, and that it is planned. */
+function factsOf({ tour, plan }) {
   const locale = i18n.intlLocale();
-  const meta = createTextSpan('collection-tour-meta', '');
-  meta.append(
-    createTextSpan('collection-tour-number', t('collection.tourNumber', { number })),
-    ` · ${formatDate(tour.createdAt, locale)} · ${formatDistance(tour.distance, locale)}`,
-  );
+  if (tour) return [formatDate(tour.createdAt, locale), formatDistance(tour.distance, locale)];
+  const { distanceKm } = plan;
+  return [...(distanceKm ? [formatDistance(distanceKm, locale)] : []), t('collection.rowPlanned')];
+}
+
+function createItemText(item) {
+  const meta = createTextSpan('collection-tour-meta', factsOf(item).join(' · '));
   const text = document.createElement('span');
   text.className = 'collection-tour-text';
-  // The space keeps the two apart in the button's name.
-  text.append(createTextSpan('collection-tour-name', tour.name), ' ', meta);
+  // The spaces keep the parts apart in the button's name; the disc shows the number.
+  text.append(
+    createTextSpan('collection-tour-name', item.name),
+    ' ',
+    createTextSpan(
+      'collection-tour-number visually-hidden',
+      t('collection.tourNumber', { number: item.number }),
+    ),
+    ' ',
+    meta,
+  );
   return text;
+}
+
+function createTick() {
+  const tick = document.createElement('span');
+  tick.className = 'collection-tour-tick';
+  tick.append(createIcon('done'), createTextSpan('visually-hidden', t('collection.rowRidden')));
+  return tick;
 }
 
 function createGrip() {
@@ -80,20 +101,21 @@ function createGrip() {
 // Only through the rows; their order changes by dragging or in the menu.
 function stepByKey(event) {
   if (!(event.key in KEY_STEPS)) return;
-  const row = rows()[indexOfRide(event.currentTarget.dataset.tourId) + KEY_STEPS[event.key]];
+  const row = rows()[indexOfItem(event.currentTarget.dataset.itemId) + KEY_STEPS[event.key]];
   // The key would scroll the page as well.
   event.preventDefault();
   if (row) mainButton(row).focus();
 }
 
-function createMainButton(ride) {
+function createMainButton(item) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'collection-tour-main';
   button.dataset.testid = 'collection-tour';
-  button.dataset.tourId = ride.tour.id;
+  button.dataset.itemId = item.id;
   button.setAttribute('aria-pressed', 'false');
-  button.append(createDisc(ride), createRideText(ride));
+  button.append(createDisc(item), createItemText(item));
+  if (!isPlanned(item)) button.append(' ', createTick());
   button.addEventListener('keydown', stepByKey);
   return button;
 }
@@ -101,9 +123,9 @@ function createMainButton(ride) {
 function createMenuButton({ id, name }) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn btn-ghost collection-icon-btn collection-tour-more';
+  button.className = 'btn btn-ghost icon-btn collection-tour-more';
   button.dataset.testid = 'collection-tour-more';
-  button.dataset.tourId = id;
+  button.dataset.itemId = id;
   button.setAttribute('aria-label', t('collection.tourMenuAria', { name }));
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', dom.collectionTourMenu.id);
@@ -129,48 +151,66 @@ function createWritten({ title, text, quote }) {
   return written;
 }
 
-function createRow({ ride, texts, hasOrder, onMove }) {
-  const { id } = ride.tour;
+function createRow({ item, texts, hasOrder, onMove }) {
+  const { id } = item;
   const row = document.createElement('li');
   row.className = 'collection-tour';
-  row.dataset.tourId = id;
+  row.dataset.itemId = id;
   const line = document.createElement('div');
   line.className = 'collection-tour-line';
-  const button = createMainButton(ride);
-  line.append(button, createMenuButton(ride.tour));
+  const button = createMainButton(item);
+  line.append(button, createMenuButton(item));
   row.append(line);
   const written = texts.find(({ tourId }) => tourId === id);
   if (written) row.append(createWritten(written));
   if (hasOrder) {
     const grip = createGrip();
     button.prepend(grip);
-    bindRideDrag({ row, button, grip, onMove });
+    bindItemDrag({ row, button, grip, onMove });
   }
   return row;
 }
 
 let builtFrom = '';
 
+const lookOf = ({ id, name, tour, plan }) => [
+  id,
+  name,
+  tour?.createdAt,
+  tour?.distance,
+  plan?.distanceKm,
+  i18n.getLocale(),
+];
+
 /**
  * Draws the rows anew only if they changed, so that a save takes none from under a finger; the button
  * that has the focus keeps it.
  */
-export function renderRides({ rides, texts, onMove }) {
-  const key = JSON.stringify([
-    rides.map(({ tour }) => [tour.id, tour.name, tour.createdAt, tour.distance]),
-    texts,
-  ]);
+export function renderRows({ items, texts, onMove }) {
+  const key = JSON.stringify([items.map(lookOf), texts]);
   if (key === builtFrom) return;
   builtFrom = key;
   const focused = dom.collectionTourList.contains(document.activeElement)
     ? { ...document.activeElement.dataset }
     : {};
-  const hasOrder = rides.length > 1;
+  const hasOrder = items.length > 1;
   dom.collectionTourList.replaceChildren(
-    ...rides.map((ride) => createRow({ ride, texts, hasOrder, onMove })),
+    ...items.map((item) => createRow({ item, texts, hasOrder, onMove })),
   );
-  if (!focused.tourId) return;
-  rowOf(focused.tourId)
+  if (!focused.itemId) return;
+  rowOf(focused.itemId)
     ?.querySelector(`[data-testid="${focused.testid}"]`)
     .focus({ preventScroll: true });
+}
+
+/** "Tour 3, Black Forest, 60 km", and of a planned route that it is. */
+export function describeItem({ number, name, tour, plan }) {
+  const km = tour?.distance ?? plan?.distanceKm;
+  const distance = km === undefined ? '' : formatDistance(km, i18n.intlLocale());
+  return [
+    t('collection.tourSelected', { number, name, distance }),
+    plan && t('collection.rowPlanned'),
+  ]
+    .filter(Boolean)
+    .join(', ');
 }

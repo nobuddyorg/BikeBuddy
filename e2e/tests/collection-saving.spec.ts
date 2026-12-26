@@ -31,7 +31,7 @@ async function rename(page: Page, on: On, name: string) {
 }
 
 const keptChanges = (page: Page) =>
-  page.evaluate(() => sessionStorage.getItem('bb-unsaved-collections'));
+  page.evaluate(() => sessionStorage.getItem('bb-changed-collections'));
 
 staticTest('says nothing of a quick save', async ({ on, page, collectionApi }) => {
   await openAlps(page, on);
@@ -154,7 +154,7 @@ staticTest(
         problem: english['errors.collectionNotFound'],
       }),
     );
-    await expect(on(page).collections()).toBeHidden();
+    await expect(on(page).collections.locators.rows).toHaveCount(0);
   },
 );
 
@@ -208,13 +208,13 @@ staticTest(
     await on(page).collection.locators.stars.first().click();
     await sent;
     await on(page).collection.do.delete();
-    await expect(on(page).collections()).toBeHidden();
+    await expect(on(page).collections.locators.rows).toHaveCount(0);
 
     slow.open();
     await (await answered).finished();
 
     await expect(on(page).main.locators.toasts).toHaveCount(1);
-    await expect(on(page).collections()).toBeHidden();
+    await expect(on(page).collections.locators.rows).toHaveCount(0);
   },
 );
 
@@ -243,6 +243,7 @@ staticTest('leaves nothing behind once the rider agrees', async ({ on, page, col
   expect(await keptChanges(page)).toBeNull();
   await accept();
   await on(page).main.locators.buttons.login.click();
+  await on(page).places.do.showCollections();
   await expect(on(page).collections.row(ALPS.name)).toBeVisible();
   expect(storedNow(collectionApi)?.name).toBe(ALPS.name);
 });
@@ -254,7 +255,7 @@ async function renameAfterSessionEnded(page: Page, on: On) {
   await page.goto('/');
   const { collections, collection, main } = on(page);
   await main.locators.buttons.login.click();
-  await collections.row(ALPS.name).click();
+  await collections.do.open(ALPS.name);
   await expect(collection.locators.tours).toHaveCount(3);
   const accept = await refuseSaves(page, { status: 401, error: 'errors.unauthorized' });
   await rename(page, on, 'Alsace');

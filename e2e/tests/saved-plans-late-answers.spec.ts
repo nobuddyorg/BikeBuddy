@@ -42,6 +42,9 @@ const pickAlb = (page: Page, on: On) =>
 staticTest.use({ mockAccount: { tours: [TOUR], plans: [ALB] } });
 
 staticTest.describe('a saved plan that arrives late', () => {
+  // Where a row opens the planner itself, without the card between.
+  staticTest.use({ viewport: { width: 390, height: 844 } });
+
   staticTest('never replaces a draft begun meanwhile', async ({ on, page }) => {
     const answer = gate();
     const { locators } = on(page).planner;
@@ -59,7 +62,7 @@ staticTest.describe('a saved plan that arrives late', () => {
 
     await expect(on(page).plans.row(ALB.name)).not.toHaveAttribute('aria-busy');
     await expect(on(page).planner()).toBeHidden();
-    await expect(locators.buttons.open).toHaveText(english['planner.resume']);
+    await expect(locators.offer).toHaveText(english['planner.resume']);
     await on(page).planner.do.open();
     await expect(locators.save.name).toHaveValue('');
     await expect(locators.stops).toHaveCount(2);
@@ -105,8 +108,8 @@ staticTest.describe('a saved plan that arrives late', () => {
     });
   }
 
-  staticTest.describe('on a phone', () => {
-    staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  staticTest.describe('on a touch screen', () => {
+    staticTest.use({ hasTouch: true });
 
     staticTest('leaves the tour opened meanwhile its map', async ({ on, page }) => {
       const answer = gate();
@@ -345,7 +348,7 @@ staticTest.describe('a save', () => {
       await expect(on(page).main.locators.alerts).toHaveText(
         `Harz: ${english['errors.unexpected']}`,
       );
-      await expect(locators.buttons.open).toHaveText(english['planner.resume']);
+      await expect(locators.offer).toHaveText(english['planner.resume']);
     });
   });
 });
@@ -380,7 +383,7 @@ staticTest.describe('unsaved stops', () => {
     await on(page).planner.do.removeStop(0);
     await expect(locators.title).toBeFocused();
     await on(page).planner.do.close();
-    await expect(locators.buttons.open).toHaveText(english['planner.open']);
+    await expect(locators.offer).toHaveText(english['planner.open']);
 
     await on(page).planner.do.open();
     await on(page).planner.do.tapMap(START);
@@ -426,7 +429,6 @@ staticTest.describe('unsaved stops', () => {
       );
 
       await on(page).plans.do.pick(ALB.name);
-      await on(page).modal.confirm.do.confirm();
       await expect(on(page).main.locators.buttons.login).toBeVisible();
       await on(page).main.locators.buttons.login.click();
 

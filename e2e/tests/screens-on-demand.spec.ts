@@ -48,7 +48,7 @@ staticTest('the tours are there before the planner is', async ({ on, page }) => 
   await page.goto('/');
   await expect(on(page).list.row(RHINE.name)()).toBeVisible();
 
-  await on(page).planner.locators.buttons.open.click();
+  await on(page).places.do.start('planRoute');
   await expect(on(page).planner()).toBeHidden();
   await letPlannerIn();
 
@@ -58,7 +58,7 @@ staticTest('the tours are there before the planner is', async ({ on, page }) => 
 staticTest('a planner still loading does not open after a sign-out', async ({ on, page }) => {
   const letPlannerIn = await holdPlanner(page);
   await page.goto('/');
-  await on(page).planner.locators.buttons.open.click();
+  await on(page).places.do.start('planRoute');
   await on(page).main.do.logout();
   await expect(on(page).main.locators.buttons.login).toBeVisible();
 
@@ -71,7 +71,7 @@ staticTest.describe('a screen that fails to load says so and opens at the next t
   staticTest('planner', async ({ on, page }) => {
     const mend = await breakModule(page, 'planner');
     await page.goto('/');
-    await on(page).planner.locators.buttons.open.click();
+    await on(page).places.do.start('planRoute');
     await expect(on(page).main.locators.toasts).toHaveText(english['toast.unexpectedError']);
     await mend();
     await on(page).planner.do.open();
@@ -81,7 +81,7 @@ staticTest.describe('a screen that fails to load says so and opens at the next t
   staticTest('upload', async ({ on, page }) => {
     const mend = await breakModule(page, 'uploadModal');
     await page.goto('/');
-    await on(page).main.locators.buttons.upload.click();
+    await on(page).places.do.start('upload');
     await expect(on(page).main.locators.toasts).toHaveText(english['toast.unexpectedError']);
     await mend();
     await on(page).main.do.openUpload();
@@ -182,6 +182,9 @@ staticTest('a kept plan comes before the tour of a link', async ({ on, page }) =
 });
 
 staticTest.describe('a saved plan tapped before the planner is there', () => {
+  // Where a row opens the planner itself, without the card between.
+  staticTest.use({ viewport: { width: 390, height: 844 } });
+
   for (const { name, turnAway } of [
     {
       name: 'stays closed when the rider has turned to the done tours',
@@ -214,7 +217,7 @@ staticTest.describe('a saved plan tapped before the planner is there', () => {
     });
     await page.goto('/');
     await on(page).plans.do.pick(ALB.name);
-    await on(page).planner.locators.buttons.open.click();
+    await on(page).places.do.start('planRoute');
     await letPlannerIn();
     await expect(on(page).planner()).toBeVisible();
     await on(page).planner.do.close();

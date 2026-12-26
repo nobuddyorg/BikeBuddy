@@ -46,6 +46,7 @@ describe('PUT /api/plans/{planId}', () => {
         id: PLAN.id,
         name: 'Spessart',
         updatedAt: NOW.toISOString(),
+        places: ['Frankfurt'],
         distanceKm: 84.2,
         durationSeconds: 5400,
       },
@@ -65,6 +66,7 @@ describe('PUT /api/plans/{planId}', () => {
       id: PLAN.id,
       name: 'Spessart',
       updatedAt: NOW.toISOString(),
+      places: ['Frankfurt'],
     });
     expect(plans.stored(PLAN.id, 'u1')).toStrictEqual({
       ...planDocumentWithoutRoute({ name: 'Spessart', updatedAt: NOW.toISOString() }),

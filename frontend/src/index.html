@@ -37,15 +37,20 @@
     <!-- Linked in this order, which is the cascade order; no @import, so they load in parallel.
          A disabled one is loaded by ui/styles.js, with the screen it is for. -->
     <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/frame.css" />
+    <link rel="stylesheet" href="css/new-menu.css" />
     <link rel="stylesheet" href="css/tours-and-map.css" />
     <link rel="stylesheet" href="css/panels.css" />
     <link rel="stylesheet" href="css/planner.css" />
     <link rel="stylesheet" href="css/planner-stops.css" />
     <link rel="stylesheet" href="css/planner-view.css" />
     <link rel="stylesheet" href="css/plans.css" />
+    <link rel="stylesheet" href="css/collections-page.css" data-screen="collections" disabled />
+    <link rel="stylesheet" href="css/search.css" data-screen="search" disabled />
     <link rel="stylesheet" href="css/collections.css" data-screen="collection" disabled />
     <link rel="stylesheet" href="css/collection-tours.css" data-screen="collection" disabled />
     <link rel="stylesheet" href="css/collection-dialogs.css" data-screen="collection" disabled />
+    <link rel="stylesheet" href="css/ridden.css" data-screen="ridden" disabled />
     <link rel="stylesheet" href="css/trips.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/trip-days.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/trip-open-day.css" data-screen="trip" disabled />
@@ -62,6 +67,7 @@
     <link rel="stylesheet" href="css/rain-map.css" data-screen="rain" disabled />
     <link rel="stylesheet" href="css/share.css" data-screen="share" disabled />
     <link rel="stylesheet" href="css/profile.css" />
+    <link rel="stylesheet" href="css/you.css" />
     <link rel="stylesheet" href="css/admin.css" />
     <link rel="stylesheet" href="css/photos.css" />
     <link rel="stylesheet" href="css/feedback.css" />
@@ -71,10 +77,7 @@
   <body class="i18n-loading">
     <!-- Shown until ui/i18n.js has translated the markup it covers. -->
     <div id="app-skeleton" class="app-skeleton" aria-hidden="true">
-      <div class="skeleton-navbar">
-        <div class="skeleton-block skeleton-navbar-logo"></div>
-        <div class="skeleton-block skeleton-navbar-action"></div>
-      </div>
+      <div class="skeleton-nav"></div>
       <div class="skeleton-body">
         <div class="skeleton-sidebar">
           <div class="skeleton-block skeleton-line"></div>
@@ -87,169 +90,75 @@
       </div>
     </div>
 
-    <header class="navbar">
-      <!-- The page's one h1: the visible brand is a reload button, which cannot hold a heading. -->
-      <h1 class="visually-hidden">BikeBuddy</h1>
+    <!-- A rail beside the page, on a phone a bar below it; ui/places.js says what is open. -->
+    <nav id="main-nav" class="main-nav hidden" data-i18n-aria-label="nav.main">
       <button
         id="btn-brand-reload"
         type="button"
-        class="navbar-brand"
+        class="main-nav-logo"
         data-i18n-aria-label="nav.reloadAria"
         data-i18n-title="nav.reloadAria"
       >
-        <img class="navbar-logo" src="logo.svg" alt="" />
-        <span class="navbar-title"
-          ><span class="navbar-title-ruled">Bike</span
-          ><span class="navbar-title-accent">Buddy</span></span
-        >
+        <img src="logo.svg" alt="" width="44" height="44" />
       </button>
-      <div class="navbar-actions">
-        <a
-          id="link-privacy-header"
-          class="btn btn-ghost navbar-privacy"
-          href="privacy.html"
-          target="_blank"
-          rel="noopener"
-          data-i18n="privacy.link"
-          data-i18n-title="privacy.title"
-        ></a>
-        <button
-          id="btn-help"
-          class="btn btn-ghost"
-          data-i18n-aria-label="nav.helpAria"
-          data-i18n-title="nav.helpTitle"
-        >
-          ?
-        </button>
-        <button id="btn-upload" class="btn btn-primary hidden" data-i18n="nav.upload"></button>
-        <button id="btn-login" class="btn btn-primary" data-i18n="nav.signIn"></button>
-        <div id="user-menu" class="user-menu hidden">
-          <button id="btn-profile" class="btn btn-ghost"></button>
-        </div>
-      </div>
-    </header>
+      <button
+        id="btn-new"
+        type="button"
+        class="main-nav-new"
+        aria-haspopup="dialog"
+        data-i18n-aria-label="nav.new"
+        data-i18n-title="nav.new"
+      >
+        <svg aria-hidden="true"><use href="icons.svg#plus" /></svg>
+      </button>
+      <button id="btn-place-tours" type="button" class="main-nav-item" data-place="tours">
+        <svg aria-hidden="true"><use href="icons.svg#route" /></svg>
+        <span data-i18n="nav.tours"></span>
+      </button>
+      <button
+        id="btn-place-collections"
+        type="button"
+        class="main-nav-item"
+        data-place="collections"
+      >
+        <svg aria-hidden="true"><use href="icons.svg#stack" /></svg>
+        <span data-i18n="nav.collections"></span>
+      </button>
+      <button id="btn-place-map" type="button" class="main-nav-item main-nav-map" data-place="map">
+        <svg aria-hidden="true"><use href="icons.svg#map" /></svg>
+        <span data-i18n="nav.map"></span>
+      </button>
+      <button
+        id="btn-help"
+        type="button"
+        class="main-nav-item main-nav-help"
+        aria-haspopup="dialog"
+      >
+        <svg aria-hidden="true"><use href="icons.svg#help" /></svg>
+        <span data-i18n="nav.help"></span>
+      </button>
+      <button id="btn-profile" type="button" class="main-nav-item" aria-haspopup="dialog">
+        <svg aria-hidden="true"><use href="icons.svg#person" /></svg>
+        <span data-i18n="nav.you"></span>
+      </button>
+    </nav>
 
     <!-- One main for the whole app: on mobile the map is off-screen, so it cannot be the main. -->
     <main id="app-layout" class="app-layout">
-      <section id="sidebar" class="sidebar" aria-labelledby="sidebar-title">
-        <h2 id="sidebar-title" class="visually-hidden" data-i18n="sidebar.myTours"></h2>
+      <!-- The page's one h1: what is open is named by an h2, and the brand is a reload button. -->
+      <h1 class="visually-hidden">BikeBuddy</h1>
 
-        <div class="plan-actions">
-          <button
-            id="btn-plan-route"
-            type="button"
-            class="btn btn-secondary plan-route-btn hidden"
-            data-i18n="planner.open"
-          ></button>
-          <button
-            id="btn-new-trip"
-            type="button"
-            class="btn btn-secondary plan-route-btn hidden"
-            data-i18n="trip.new"
-          ></button>
-        </div>
-
-        <!-- Above the tabs: search and sort apply to both lists. -->
-        <div id="tour-controls" class="tour-controls hidden">
-          <div class="tour-search-wrap">
-            <input
-              id="tour-search"
-              type="search"
-              class="tour-search"
-              data-i18n-placeholder="sidebar.searchPlaceholder"
-              data-i18n-aria-label="sidebar.searchAria"
-              autocomplete="off"
-            />
-            <button
-              id="tour-search-clear"
-              type="button"
-              class="tour-search-clear hidden"
-              data-i18n-aria-label="sidebar.searchClearAria"
-              data-i18n-title="sidebar.searchClearAria"
-            >
-              <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
-            </button>
-          </div>
-          <select id="tour-sort" class="tour-sort" data-i18n-aria-label="sidebar.sortAria"></select>
-          <div id="sort-menu" class="sort-menu">
-            <button
-              id="btn-sort-menu"
-              type="button"
-              class="btn btn-ghost sort-menu-btn"
-              aria-expanded="false"
-              data-i18n-aria-label="sidebar.sortAria"
-              data-i18n-title="sidebar.sortAria"
-            >
-              <svg aria-hidden="true"><use href="icons.svg#sort" /></svg>
-            </button>
-            <ul
-              id="sort-menu-list"
-              class="sort-menu-list hidden"
-              data-i18n-aria-label="sidebar.sortAria"
-            ></ul>
-          </div>
-          <button
-            id="btn-stats"
-            type="button"
-            class="btn btn-ghost tour-stats-btn"
-            data-i18n-aria-label="stats.openAria"
-            data-i18n-title="stats.openAria"
-          >
-            <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#stats" /></svg>
-          </button>
-          <button
-            id="btn-select-mode"
-            type="button"
-            class="btn btn-ghost tour-select-btn"
-            data-i18n-aria-label="sidebar.select"
-            data-i18n-title="sidebar.select"
-          >
-            <svg aria-hidden="true"><use href="icons.svg#select" /></svg>
-            <span data-i18n="sidebar.select"></span>
-          </button>
-        </div>
-
-        <div
-          id="sidebar-tabs"
-          class="sidebar-tabs hidden"
-          role="tablist"
-          aria-labelledby="sidebar-title"
-        >
-          <button
-            id="tab-planned"
-            type="button"
-            class="sidebar-tab"
-            role="tab"
-            aria-controls="planned-panel"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            <span data-i18n="sidebar.tabPlanned"></span>
-            <span id="plan-count" class="badge hidden"></span>
-            <span id="plans-failed" class="badge load-failed hidden">
-              <span aria-hidden="true">!</span>
-              <span class="visually-hidden" data-i18n="plans.loadError"></span>
-            </span>
-          </button>
-          <button
-            id="tab-done"
-            type="button"
-            class="sidebar-tab"
-            role="tab"
-            aria-controls="done-panel"
-            aria-selected="true"
-          >
-            <span data-i18n="sidebar.tabDone"></span>
-            <span id="tour-count" class="badge">0</span>
-            <span id="tours-failed" class="badge load-failed hidden">
-              <span aria-hidden="true">!</span>
-              <span class="visually-hidden" data-i18n="sidebar.loadError"></span>
-            </span>
-          </button>
-        </div>
-
+      <!-- The list column: one place of the app at a time, or what signed-out riders see. -->
+      <div id="sidebar" class="sidebar">
         <!-- The first thing a visitor sees: what BikeBuddy is, before asking them to sign in (#775). -->
         <div id="auth-prompt" class="auth-prompt">
+          <p class="auth-brand">
+            <img src="logo.svg" alt="" width="56" height="56" />
+            <span class="wordmark"
+              ><span class="wordmark-ruled">Bike</span
+              ><span class="wordmark-accent">Buddy</span></span
+            >
+          </p>
           <h2 class="auth-pitch-title" data-i18n="signedOut.title"></h2>
           <p class="auth-pitch-lead" data-i18n="help.a1"></p>
           <ul class="auth-pitch-points">
@@ -296,231 +205,403 @@
             <span data-i18n="signedOut.language"></span>
             <select id="signed-out-language"></select>
           </label>
+          <button
+            id="btn-help-signin"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-i18n="nav.helpTitle"
+          ></button>
         </div>
 
-        <p id="list-status" class="visually-hidden" role="status"></p>
-
-        <div id="selection-bar" class="selection-bar hidden">
-          <span id="selection-count" class="selection-count"></span>
-          <div class="selection-bar-actions">
-            <button
-              id="btn-collect-selected"
-              type="button"
-              class="btn btn-secondary"
-              data-i18n-aria-label="collection.addTours"
-              data-i18n-title="collection.addTours"
+        <section id="tours-page" class="place-page hidden" aria-labelledby="sidebar-title">
+          <h2 id="sidebar-title" class="visually-hidden" data-i18n="sidebar.myTours"></h2>
+          <div class="top-row">
+            <div
+              id="sidebar-tabs"
+              class="sidebar-tabs"
+              role="tablist"
+              aria-labelledby="sidebar-title"
             >
-              <span class="btn-icon" aria-hidden="true">
-                <svg><use href="icons.svg#collect" /></svg>
-              </span>
-              <span class="btn-label" data-i18n="collection.addTours"></span>
-            </button>
-            <button
-              id="btn-trip-from-selected"
-              type="button"
-              class="btn btn-secondary hidden"
-              data-i18n-aria-label="trip.fromSelected"
-              data-i18n-title="trip.fromSelected"
-            >
-              <span class="btn-icon" aria-hidden="true">
-                <svg><use href="icons.svg#map" /></svg>
-              </span>
-              <span class="btn-label" data-i18n="trip.fromSelected"></span>
-            </button>
-            <button
-              id="btn-delete-selected"
-              class="btn btn-danger"
-              data-i18n-aria-label="sidebar.deleteSelected"
-            >
-              <span class="btn-icon" aria-hidden="true">
-                <svg fill="currentColor"><use href="icons.svg#trash" /></svg>
-              </span>
-              <span class="btn-label" data-i18n="sidebar.deleteSelected"></span>
-            </button>
-            <button
-              id="btn-cancel-select"
-              class="btn btn-ghost"
-              data-i18n-aria-label="sidebar.cancelSelect"
-            >
-              <span class="btn-icon" aria-hidden="true">✕</span>
-              <span class="btn-label" data-i18n="sidebar.cancelSelect"></span>
-            </button>
-          </div>
-        </div>
-
-        <div
-          id="planned-panel"
-          class="sidebar-panel hidden"
-          role="tabpanel"
-          aria-labelledby="tab-planned"
-          tabindex="0"
-        >
-          <section
-            id="trip-group"
-            class="collection-group trip-group hidden"
-            aria-labelledby="trip-group-title"
-          >
-            <h3
-              id="trip-group-title"
-              class="collection-group-title trip-group-title"
-              data-i18n="trip.heading"
-            ></h3>
-            <ul id="trip-list" class="collection-list"></ul>
-            <button
-              id="btn-show-all-trips"
-              type="button"
-              class="btn btn-ghost btn-full trip-show-all hidden"
-            ></button>
-          </section>
-          <div id="trips-load-error" class="collections-load-error hidden">
-            <p data-i18n="trip.loadListError"></p>
-            <button
-              id="btn-retry-trips"
-              type="button"
-              class="btn btn-secondary"
-              data-i18n="sidebar.retry"
-            ></button>
-          </div>
-          <div id="plans-loading" class="tour-loading">
-            <span class="spinner" aria-hidden="true"></span>
-            <span data-i18n="plans.loading"></span>
-          </div>
-          <div id="plans-load-error" class="empty-state hidden">
-            <p data-i18n="plans.loadError"></p>
-            <button
-              id="btn-retry-plans"
-              type="button"
-              class="btn btn-primary btn-full"
-              data-i18n="sidebar.retry"
-            ></button>
-          </div>
-          <div id="no-plans" class="empty-state hidden">
-            <p data-i18n="plans.empty"></p>
-            <p data-i18n="plans.emptyHint"></p>
-          </div>
-          <ul id="plan-list" class="tour-list"></ul>
-        </div>
-
-        <div
-          id="done-panel"
-          class="sidebar-panel hidden"
-          role="tabpanel"
-          aria-labelledby="tab-done"
-          tabindex="0"
-        >
-          <section
-            id="collection-group"
-            class="collection-group hidden"
-            aria-labelledby="collection-group-title"
-          >
-            <div class="collection-group-head">
-              <h3
-                id="collection-group-title"
-                class="collection-group-title"
-                data-i18n="collection.heading"
-              ></h3>
               <button
-                id="btn-new-collection"
+                id="tab-planned"
                 type="button"
-                class="btn btn-ghost collection-icon-btn"
-                data-i18n-aria-label="collection.new"
-                data-i18n-title="collection.new"
+                class="sidebar-tab"
+                role="tab"
+                aria-controls="planned-panel"
+                aria-selected="false"
+                tabindex="-1"
               >
-                <svg aria-hidden="true"><use href="icons.svg#plus" /></svg>
+                <span data-i18n="sidebar.tabPlanned"></span>
+                <span id="plan-count" class="badge hidden"></span>
+                <span id="plans-failed" class="badge load-failed hidden">
+                  <span aria-hidden="true">!</span>
+                  <span class="visually-hidden" data-i18n="plans.loadError"></span>
+                </span>
+              </button>
+              <button
+                id="tab-done"
+                type="button"
+                class="sidebar-tab"
+                role="tab"
+                aria-controls="done-panel"
+                aria-selected="true"
+              >
+                <span data-i18n="sidebar.tabDone"></span>
+                <span id="tour-count" class="badge">0</span>
+                <span id="tours-failed" class="badge load-failed hidden">
+                  <span aria-hidden="true">!</span>
+                  <span class="visually-hidden" data-i18n="sidebar.loadError"></span>
+                </span>
               </button>
             </div>
-            <ul id="collection-list" class="collection-list"></ul>
+
+            <div id="tour-controls" class="tour-controls hidden">
+              <button
+                id="btn-search"
+                type="button"
+                data-opens-search
+                class="btn btn-ghost icon-btn phone-only"
+                data-i18n-aria-label="search.open"
+                data-i18n-title="search.open"
+              >
+                <svg aria-hidden="true"><use href="icons.svg#search" /></svg>
+              </button>
+              <div id="sort-menu" class="sort-menu">
+                <button
+                  id="btn-sort-menu"
+                  type="button"
+                  class="btn btn-ghost icon-btn"
+                  aria-expanded="false"
+                  data-i18n-aria-label="sidebar.sortAria"
+                  data-i18n-title="sidebar.sortAria"
+                >
+                  <svg aria-hidden="true"><use href="icons.svg#sort" /></svg>
+                </button>
+                <ul
+                  id="sort-menu-list"
+                  class="sort-menu-list hidden"
+                  data-i18n-aria-label="sidebar.sortAria"
+                ></ul>
+              </div>
+              <button
+                id="btn-stats"
+                type="button"
+                class="btn btn-ghost icon-btn"
+                data-i18n-aria-label="stats.openAria"
+                data-i18n-title="stats.openAria"
+              >
+                <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#stats" /></svg>
+              </button>
+              <button
+                id="btn-select-mode"
+                type="button"
+                class="btn btn-ghost icon-btn"
+                data-i18n-aria-label="sidebar.select"
+                data-i18n-title="sidebar.select"
+              >
+                <svg aria-hidden="true"><use href="icons.svg#select" /></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Over all lists at once; on a phone a screen of its own (ui/searchScreen.js). -->
+          <div id="search-screen" class="search hidden">
+            <h2 class="visually-hidden" data-i18n="search.open"></h2>
+            <form
+              id="search-form"
+              class="search-form"
+              role="search"
+              data-i18n-aria-label="search.fieldAria"
+            >
+              <button
+                id="btn-close-search"
+                type="button"
+                class="btn btn-ghost icon-btn phone-only"
+                data-i18n-aria-label="search.back"
+                data-i18n-title="search.back"
+              >
+                <svg aria-hidden="true"><use href="icons.svg#back" /></svg>
+              </button>
+              <div class="tour-search-wrap">
+                <svg class="tour-search-icon" aria-hidden="true">
+                  <use href="icons.svg#search" />
+                </svg>
+                <input
+                  id="search-input"
+                  type="search"
+                  class="tour-search"
+                  enterkeyhint="search"
+                  data-i18n-placeholder="search.placeholder"
+                  data-i18n-aria-label="search.fieldAria"
+                  autocomplete="off"
+                />
+                <button
+                  id="btn-search-clear"
+                  type="button"
+                  class="tour-search-clear"
+                  data-i18n-aria-label="sidebar.searchClearAria"
+                  data-i18n-title="sidebar.searchClearAria"
+                >
+                  <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+                </button>
+              </div>
+              <div
+                id="search-filters"
+                class="search-filters"
+                role="group"
+                data-i18n-aria-label="search.filters"
+              >
+                <label class="search-filter" data-testid="search-filter">
+                  <input type="checkbox" value="thisYear" autocomplete="off" />
+                  <span data-i18n="search.thisYear"></span>
+                </label>
+                <label class="search-filter" data-testid="search-filter">
+                  <input type="checkbox" value="long" autocomplete="off" />
+                  <span data-i18n="search.long"></span>
+                </label>
+                <label class="search-filter" data-testid="search-filter">
+                  <input type="checkbox" value="photos" autocomplete="off" />
+                  <span data-i18n="search.photos"></span>
+                </label>
+                <label class="search-filter" data-testid="search-filter">
+                  <input type="checkbox" value="steep" autocomplete="off" />
+                  <span data-i18n="search.steep"></span>
+                </label>
+              </div>
+            </form>
+            <p id="search-status" class="visually-hidden" role="status"></p>
+            <section
+              id="last-searches"
+              class="last-searches hidden"
+              aria-labelledby="last-searches-title"
+            >
+              <h3 id="last-searches-title" data-i18n="search.last"></h3>
+              <ul id="last-search-list"></ul>
+            </section>
+            <div id="search-body" class="search-body hidden">
+              <p id="search-nothing" class="place-note hidden"></p>
+              <button
+                id="btn-search-all"
+                type="button"
+                class="btn btn-secondary search-all hidden"
+                data-i18n="search.withoutFilters"
+              ></button>
+              <div id="search-loading" class="tour-loading hidden">
+                <span class="spinner" aria-hidden="true"></span>
+                <span data-i18n="sidebar.loading"></span>
+              </div>
+              <div id="search-results"></div>
+              <div id="search-failures"></div>
+            </div>
+          </div>
+
+          <p id="list-status" class="visually-hidden" role="status"></p>
+          <p id="tours-offline" class="place-note hidden" data-i18n="offline.onlyTrip"></p>
+
+          <div id="selection-bar" class="selection-bar hidden">
+            <span id="selection-count" class="selection-count"></span>
+            <div class="selection-bar-actions">
+              <button
+                id="btn-collect-selected"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n-aria-label="collection.addTours"
+                data-i18n-title="collection.addTours"
+              >
+                <span class="btn-icon" aria-hidden="true">
+                  <svg><use href="icons.svg#collect" /></svg>
+                </span>
+                <span class="btn-label" data-i18n="collection.addTours"></span>
+              </button>
+              <button
+                id="btn-trip-from-selected"
+                type="button"
+                class="btn btn-secondary hidden"
+                data-i18n-aria-label="trip.fromSelected"
+                data-i18n-title="trip.fromSelected"
+              >
+                <span class="btn-icon" aria-hidden="true">
+                  <svg><use href="icons.svg#map" /></svg>
+                </span>
+                <span class="btn-label" data-i18n="trip.fromSelected"></span>
+              </button>
+              <button
+                id="btn-delete-selected"
+                class="btn btn-danger"
+                data-i18n-aria-label="sidebar.deleteSelected"
+              >
+                <span class="btn-icon" aria-hidden="true">
+                  <svg fill="currentColor"><use href="icons.svg#trash" /></svg>
+                </span>
+                <span class="btn-label" data-i18n="sidebar.deleteSelected"></span>
+              </button>
+              <button
+                id="btn-cancel-select"
+                class="btn btn-ghost"
+                data-i18n-aria-label="sidebar.cancelSelect"
+              >
+                <span class="btn-icon" aria-hidden="true">✕</span>
+                <span class="btn-label" data-i18n="sidebar.cancelSelect"></span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="planned-panel"
+            class="sidebar-panel hidden"
+            role="tabpanel"
+            aria-labelledby="tab-planned"
+            tabindex="0"
+          >
+            <div id="plans-loading" class="tour-loading">
+              <span class="spinner" aria-hidden="true"></span>
+              <span data-i18n="plans.loading"></span>
+            </div>
+            <div id="plans-load-error" class="empty-state hidden">
+              <p data-i18n="plans.loadError"></p>
+              <button
+                id="btn-retry-plans"
+                type="button"
+                class="btn btn-primary btn-full"
+                data-i18n="sidebar.retry"
+              ></button>
+            </div>
+            <div id="no-plans" class="empty-state hidden">
+              <p data-i18n="plans.empty"></p>
+              <p data-i18n="plans.emptyHint"></p>
+            </div>
+            <ul id="plan-list" class="tour-list"></ul>
+          </div>
+
+          <div
+            id="done-panel"
+            class="sidebar-panel hidden"
+            role="tabpanel"
+            aria-labelledby="tab-done"
+            tabindex="0"
+          >
+            <div id="tour-loading" class="tour-loading hidden">
+              <span class="spinner" aria-hidden="true"></span>
+              <span data-i18n="sidebar.loading"></span>
+            </div>
+
+            <ul id="tour-list" class="tour-list hidden"></ul>
+
+            <div id="tour-pager" class="tour-pager hidden">
+              <button
+                id="tour-pager-prev"
+                class="btn btn-ghost"
+                data-i18n-aria-label="sidebar.pagerPrevAria"
+              >
+                <svg aria-hidden="true"><use href="icons.svg#chevron-left" /></svg>
+              </button>
+              <span id="tour-pager-label" class="tour-pager-label"></span>
+              <button
+                id="tour-pager-next"
+                class="btn btn-ghost"
+                data-i18n-aria-label="sidebar.pagerNextAria"
+              >
+                <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+              </button>
+            </div>
+
+            <button id="btn-show-all" class="show-all-btn hidden" data-i18n="tours.fitAll"></button>
+
+            <div id="no-tours" class="empty-state hidden">
+              <p data-i18n="sidebar.noToursYet"></p>
+              <button
+                class="btn btn-primary btn-full"
+                id="btn-upload-sidebar"
+                data-i18n="sidebar.uploadFirst"
+              ></button>
+            </div>
+
+            <div id="tour-load-error" class="empty-state hidden">
+              <p data-i18n="sidebar.loadError"></p>
+              <button
+                class="btn btn-primary btn-full"
+                id="btn-retry-tours"
+                data-i18n="sidebar.retry"
+              ></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Filled by ui/collectionsPage.js, which comes with the first look at it. -->
+        <section
+          id="collections-page"
+          class="place-page hidden"
+          aria-labelledby="collections-title"
+        >
+          <div class="top-row">
+            <h2 id="collections-title" class="place-title">
+              <span data-i18n="nav.collections"></span>
+              <span id="collections-count" class="badge hidden"></span>
+            </h2>
             <button
-              id="btn-show-all-collections"
+              id="btn-search-collections"
               type="button"
-              class="btn btn-ghost btn-full hidden"
-            ></button>
-          </section>
-          <div id="collections-load-error" class="collections-load-error hidden">
-            <p data-i18n="collection.loadListError"></p>
+              data-opens-search
+              class="btn btn-ghost icon-btn phone-only"
+              data-i18n-aria-label="search.open"
+              data-i18n-title="search.open"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#search" /></svg>
+            </button>
+            <div id="collections-controls" class="tour-controls hidden">
+              <div id="collections-sort" class="sort-menu">
+                <button
+                  id="btn-collections-sort"
+                  type="button"
+                  class="btn btn-ghost icon-btn"
+                  aria-expanded="false"
+                  data-i18n-aria-label="collections.sort"
+                  data-i18n-title="collections.sort"
+                >
+                  <svg aria-hidden="true"><use href="icons.svg#sort" /></svg>
+                </button>
+                <ul
+                  id="collections-sort-list"
+                  class="sort-menu-list hidden"
+                  data-i18n-aria-label="collections.sort"
+                ></ul>
+              </div>
+            </div>
+          </div>
+          <p id="collections-status" class="visually-hidden" role="status"></p>
+          <p id="collections-offline" class="place-note hidden" data-i18n="offline.onlyTrip"></p>
+          <div id="collections-loading" class="tour-loading hidden">
+            <span class="spinner" aria-hidden="true"></span>
+            <span data-i18n="collections.loading"></span>
+          </div>
+          <div id="collections-load-error" class="empty-state hidden">
+            <p data-i18n="collections.loadError"></p>
             <button
               id="btn-retry-collections"
               type="button"
-              class="btn btn-secondary"
+              class="btn btn-primary btn-full"
               data-i18n="sidebar.retry"
             ></button>
           </div>
-
-          <section
-            id="past-trip-group"
-            class="collection-group trip-group hidden"
-            aria-labelledby="past-trip-group-title"
-          >
-            <h3
-              id="past-trip-group-title"
-              class="collection-group-title trip-group-title"
-              data-i18n="trip.heading"
-            ></h3>
-            <ul id="past-trip-list" class="collection-list"></ul>
-            <button
-              id="btn-show-all-past-trips"
-              type="button"
-              class="btn btn-ghost btn-full trip-show-all hidden"
-            ></button>
-          </section>
-
-          <div id="tour-loading" class="tour-loading hidden">
-            <span class="spinner" aria-hidden="true"></span>
-            <span data-i18n="sidebar.loading"></span>
+          <div id="no-collections" class="empty-state hidden">
+            <p data-i18n="collections.empty"></p>
+            <p data-i18n="collections.emptyHint"></p>
           </div>
-
-          <ul id="tour-list" class="tour-list hidden"></ul>
-
-          <div id="tour-pager" class="tour-pager hidden">
-            <button
-              id="tour-pager-prev"
-              class="btn btn-ghost"
-              data-i18n-aria-label="sidebar.pagerPrevAria"
-            >
-              <svg aria-hidden="true"><use href="icons.svg#chevron-left" /></svg>
-            </button>
-            <span id="tour-pager-label" class="tour-pager-label"></span>
-            <button
-              id="tour-pager-next"
-              class="btn btn-ghost"
-              data-i18n-aria-label="sidebar.pagerNextAria"
-            >
-              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
-            </button>
-          </div>
-
-          <button id="btn-show-all" class="show-all-btn hidden" data-i18n="tours.fitAll"></button>
-
-          <div id="no-tours" class="empty-state hidden">
-            <p data-i18n="sidebar.noToursYet"></p>
-            <button
-              class="btn btn-primary btn-full"
-              id="btn-upload-sidebar"
-              data-i18n="sidebar.uploadFirst"
-            ></button>
-          </div>
-
-          <div id="tour-load-error" class="empty-state hidden">
-            <p data-i18n="sidebar.loadError"></p>
-            <button
-              class="btn btn-primary btn-full"
-              id="btn-retry-tours"
-              data-i18n="sidebar.retry"
-            ></button>
-          </div>
-        </div>
-      </section>
+          <ul id="collection-cards" class="collection-cards"></ul>
+        </section>
+      </div>
 
       <section id="planner-panel" class="planner-panel hidden" aria-labelledby="planner-title">
-        <button
-          id="btn-close-planner"
-          type="button"
-          class="detail-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <div class="planner-head">
+        <div class="panel-head planner-head">
+          <button
+            id="btn-close-planner"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#back" /></svg>
+          </button>
           <h2 id="planner-title" class="detail-title" tabindex="-1" data-i18n="planner.title"></h2>
           <button
             id="btn-planner-new"
@@ -529,6 +610,16 @@
             data-i18n="planner.new"
           ></button>
         </div>
+        <!-- A session that ends leaves the planned route on screen. -->
+        <p id="planner-signed-out" class="planner-signed-out hidden">
+          <span data-i18n="errors.unauthorized"></span>
+          <button
+            id="btn-login-planner"
+            type="button"
+            class="btn btn-primary"
+            data-i18n="nav.signIn"
+          ></button>
+        </p>
         <div class="planner-group">
           <p id="planner-hint" class="planner-hint" data-i18n="planner.hint"></p>
           <div id="planner-find" class="planner-find">
@@ -722,6 +813,12 @@
               data-i18n="planner.markDone"
             ></button>
             <button
+              id="btn-collect-plan"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="collection.addTours"
+            ></button>
+            <button
               id="btn-plan-as-day"
               type="button"
               class="btn btn-secondary"
@@ -752,72 +849,63 @@
         class="collection-panel hidden"
         aria-labelledby="collection-title"
       >
-        <button
-          id="btn-close-collection"
-          type="button"
-          class="detail-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <div id="collection-hero" class="collection-hero">
-          <img id="collection-cover" class="collection-cover hidden" alt="" />
+        <div class="panel-head">
+          <button
+            id="btn-close-collection"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#back" /></svg>
+          </button>
           <h2 id="collection-title" class="detail-title" tabindex="-1"></h2>
-          <p id="collection-dates" class="collection-dates"></p>
-        </div>
-        <div class="collection-facts">
-          <ul id="collection-figures" class="collection-figures"></ul>
-          <div class="collection-actions">
+          <div id="collection-menu" class="collection-menu">
             <button
-              id="btn-share-collection"
+              id="btn-collection-menu"
               type="button"
-              class="btn btn-secondary hidden"
-              data-i18n="share.picture"
-            ></button>
-            <div id="collection-menu" class="collection-menu">
-              <button
-                id="btn-collection-menu"
-                type="button"
-                class="btn btn-ghost collection-icon-btn"
-                aria-expanded="false"
-                data-i18n-aria-label="collection.menuAria"
-                data-i18n-title="collection.menuAria"
-              >
-                <svg aria-hidden="true"><use href="icons.svg#more" /></svg>
-              </button>
-              <ul
-                id="collection-menu-list"
-                class="sort-menu-list hidden"
-                data-i18n-aria-label="collection.menuAria"
-              >
-                <li>
-                  <button
-                    id="btn-edit-collection"
-                    type="button"
-                    class="sort-menu-option"
-                    data-i18n="collection.edit"
-                  ></button>
-                </li>
-                <li>
-                  <button
-                    id="btn-sort-collection"
-                    type="button"
-                    class="sort-menu-option"
-                    data-i18n="collection.sortByDate"
-                  ></button>
-                </li>
-                <li>
-                  <button
-                    id="btn-delete-collection"
-                    type="button"
-                    class="sort-menu-option"
-                    data-i18n="collection.delete"
-                  ></button>
-                </li>
-              </ul>
-            </div>
+              class="btn btn-ghost icon-btn"
+              aria-expanded="false"
+              data-i18n-aria-label="collection.menuAria"
+              data-i18n-title="collection.menuAria"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#more" /></svg>
+            </button>
+            <ul
+              id="collection-menu-list"
+              class="sort-menu-list hidden"
+              data-i18n-aria-label="collection.menuAria"
+            >
+              <li>
+                <button
+                  id="btn-edit-collection"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="collection.edit"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-sort-collection"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="collection.sortByDate"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-delete-collection"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="collection.delete"
+                ></button>
+              </li>
+            </ul>
           </div>
         </div>
+        <p id="collection-dates" class="collection-dates"></p>
+        <ul id="collection-figures" class="collection-figures"></ul>
+        <p id="collection-progress" class="panel-progress hidden"></p>
         <p id="collection-description" class="detail-description collection-description"></p>
         <!-- Which tour is selected, and what a move or a removal did. -->
         <p id="collection-status" class="visually-hidden" role="status"></p>
@@ -838,32 +926,48 @@
           <p data-i18n="collection.empty"></p>
           <p data-i18n="collection.emptyHint"></p>
         </div>
-        <div id="collection-content" class="hidden">
-          <section
-            id="collection-highlights"
-            class="collection-section"
-            aria-labelledby="collection-highlights-title"
-          >
-            <div class="collection-section-head">
-              <h3
-                id="collection-highlights-title"
-                class="images-title"
-                data-i18n="memory.highlights"
-              ></h3>
-              <button
-                id="btn-choose-highlights"
-                type="button"
-                class="btn btn-ghost"
-                data-i18n="memory.choose"
-              ></button>
-            </div>
-            <ul id="collection-highlight-list" class="collection-highlight-list"></ul>
-          </section>
-          <section class="collection-section" aria-labelledby="collection-tours-title">
-            <h3 id="collection-tours-title" class="images-title" data-i18n="collection.tours"></h3>
-            <ol id="collection-tour-list" class="collection-tour-list"></ol>
-          </section>
+        <section
+          id="collection-highlights"
+          class="collection-section hidden"
+          aria-labelledby="collection-highlights-title"
+        >
+          <div class="collection-section-head">
+            <h3
+              id="collection-highlights-title"
+              class="images-title"
+              data-i18n="memory.highlights"
+            ></h3>
+            <button
+              id="btn-choose-highlights"
+              type="button"
+              class="btn btn-ghost"
+              data-i18n="memory.choose"
+            ></button>
+          </div>
+          <ul id="collection-highlight-list" class="collection-highlight-list"></ul>
+        </section>
+        <div id="collection-actions" class="panel-actions hidden">
+          <button
+            id="btn-add-items"
+            type="button"
+            class="btn btn-secondary"
+            data-i18n="collection.addItems"
+          ></button>
+          <button
+            id="btn-share-collection"
+            type="button"
+            class="btn btn-secondary hidden"
+            data-i18n="share.picture"
+          ></button>
         </div>
+        <section
+          id="collection-content"
+          class="collection-section hidden"
+          aria-labelledby="collection-tours-title"
+        >
+          <h3 id="collection-tours-title" class="images-title" data-i18n="collection.tours"></h3>
+          <ol id="collection-tour-list" class="collection-tour-list"></ol>
+        </section>
         <!-- What saving has to say; it stays in place while it is empty. -->
         <p id="collection-save-status" class="collection-save-status" role="status"></p>
       </section>
@@ -875,6 +979,14 @@
             type="button"
             class="sort-menu-option"
             data-i18n="collection.openTour"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-collection-tour-ridden"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="ridden.choose"
           ></button>
         </li>
         <li>
@@ -924,13 +1036,22 @@
         class="collection-panel trip-panel hidden"
         aria-labelledby="trip-title"
       >
-        <div class="trip-head">
+        <div class="panel-head">
+          <button
+            id="btn-close-trip"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#back" /></svg>
+          </button>
           <h2 id="trip-title" class="detail-title" tabindex="-1"></h2>
           <div class="trip-actions">
             <button
               id="btn-undo-trip"
               type="button"
-              class="btn btn-ghost collection-icon-btn"
+              class="btn btn-ghost icon-btn"
               aria-keyshortcuts="Control+Z Meta+Z"
               disabled
             >
@@ -940,7 +1061,7 @@
               <button
                 id="btn-trip-menu"
                 type="button"
-                class="btn btn-ghost collection-icon-btn"
+                class="btn btn-ghost icon-btn"
                 aria-expanded="false"
                 data-i18n-aria-label="trip.menuAria"
                 data-i18n-title="trip.menuAria"
@@ -1026,22 +1147,13 @@
                 </li>
               </ul>
             </div>
-            <button
-              id="btn-close-trip"
-              type="button"
-              class="btn btn-ghost collection-icon-btn"
-              data-i18n-aria-label="common.close"
-              data-i18n-title="common.close"
-            >
-              <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
-            </button>
           </div>
         </div>
         <div id="trip-dates" class="trip-dates hidden">
           <button
             id="btn-trip-earlier"
             type="button"
-            class="btn btn-ghost collection-icon-btn"
+            class="btn btn-ghost icon-btn"
             data-i18n-aria-label="trip.dayEarlier"
             data-i18n-title="trip.dayEarlier"
           >
@@ -1051,14 +1163,15 @@
           <button
             id="btn-trip-later"
             type="button"
-            class="btn btn-ghost collection-icon-btn"
+            class="btn btn-ghost icon-btn"
             data-i18n-aria-label="trip.dayLater"
             data-i18n-title="trip.dayLater"
           >
             <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
           </button>
         </div>
-        <ul id="trip-figures" class="collection-figures trip-figures"></ul>
+        <ul id="trip-figures" class="collection-figures"></ul>
+        <p id="trip-progress" class="panel-progress hidden"></p>
         <p id="trip-description" class="detail-description collection-description"></p>
         <!-- What is selected, and what a change did. -->
         <p id="trip-status" class="visually-hidden" role="status"></p>
@@ -1259,7 +1372,7 @@
               <button
                 id="btn-add-trip-idea"
                 type="button"
-                class="btn btn-ghost collection-icon-btn"
+                class="btn btn-ghost icon-btn"
                 data-i18n-aria-label="trip.addIdea"
                 data-i18n-title="trip.addIdea"
               >
@@ -1553,19 +1666,17 @@
         class="collection-panel trip-panel hidden"
         aria-labelledby="new-trip-title"
       >
-        <div class="trip-head">
+        <div class="panel-head">
+          <button
+            id="btn-close-new-trip"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#back" /></svg>
+          </button>
           <h2 id="new-trip-title" class="detail-title" tabindex="-1" data-i18n="trip.new"></h2>
-          <div class="trip-actions">
-            <button
-              id="btn-close-new-trip"
-              type="button"
-              class="btn btn-ghost collection-icon-btn"
-              data-i18n-aria-label="common.close"
-              data-i18n-title="common.close"
-            >
-              <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
-            </button>
-          </div>
         </div>
         <div class="new-trip">
           <div id="new-trip-chosen-start" class="new-trip-chosen hidden">
@@ -1660,7 +1771,7 @@
             <button
               id="btn-rain-play"
               type="button"
-              class="btn btn-secondary rain-map-btn"
+              class="btn btn-secondary icon-btn"
               data-i18n-aria-label="rain.play"
             >
               <svg aria-hidden="true"><use id="rain-play-icon" href="icons.svg#play" /></svg>
@@ -1670,7 +1781,7 @@
             <button
               id="btn-close-rain"
               type="button"
-              class="btn btn-ghost rain-map-btn"
+              class="btn btn-ghost icon-btn"
               data-i18n-aria-label="rain.close"
               data-i18n-title="rain.close"
             >
@@ -1786,7 +1897,7 @@
         <div id="map-empty" class="map-empty-overlay hidden">
           <div class="map-empty-card">
             <div class="map-empty-icon">🗺️</div>
-            <h3 data-i18n="map.emptyTitle"></h3>
+            <h2 data-i18n="map.emptyTitle"></h2>
             <p data-i18n="map.emptyBody"></p>
           </div>
         </div>
@@ -1807,23 +1918,31 @@
       </div>
 
       <section id="detail-panel" class="detail-panel hidden" aria-labelledby="detail-name">
-        <button id="btn-close-detail" class="detail-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="detail-name" class="detail-title" tabindex="-1"></h2>
-        <p id="detail-date" class="detail-date">—</p>
+        <header id="detail-head" class="detail-head">
+          <button
+            id="btn-close-detail"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="detail-name" class="detail-title" tabindex="-1"></h2>
+        </header>
+        <p class="detail-date">
+          <span id="detail-date">—</span>
+          <span aria-hidden="true">·</span>
+          <span id="detail-distance">—</span>
+        </p>
         <dl class="detail-meta">
           <div>
-            <dt data-i18n="detail.distance"></dt>
-            <dd id="detail-distance">—</dd>
+            <dt data-i18n="detail.duration"></dt>
+            <dd id="detail-duration">—</dd>
           </div>
           <div>
             <dt data-i18n="detail.elevationGain"></dt>
             <dd id="detail-elevation-gain">—</dd>
-          </div>
-          <div>
-            <dt data-i18n="detail.duration"></dt>
-            <dd id="detail-duration">—</dd>
           </div>
           <div>
             <dt data-i18n="detail.avgSpeed"></dt>
@@ -1899,17 +2018,121 @@
         </div>
       </section>
 
-      <button
-        id="btn-mobile-map-fab"
-        class="mobile-map-fab hidden"
-        data-i18n-aria-label="map.expandAria"
-        data-i18n-title="map.expandTitle"
-      >
-        <svg aria-hidden="true"><use href="icons.svg#map" /></svg>
-      </button>
+      <!-- A saved plan beside its list; what changes it is in the planner. -->
+      <section id="plan-card" class="detail-panel hidden" aria-labelledby="plan-card-name">
+        <header class="detail-head">
+          <button
+            id="btn-close-plan-card"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="plan-card-name" class="detail-title" tabindex="-1"></h2>
+        </header>
+        <p id="plan-card-state" class="detail-date"></p>
+        <dl id="plan-card-figures" class="detail-meta">
+          <div>
+            <dt data-i18n="detail.distance"></dt>
+            <dd id="plan-card-distance"></dd>
+          </div>
+          <div>
+            <dt data-i18n="planner.ridingTime"></dt>
+            <dd id="plan-card-duration"></dd>
+          </div>
+        </dl>
+        <p id="plan-card-places" class="detail-description"></p>
+        <div class="detail-actions">
+          <button
+            id="btn-edit-plan"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-i18n="detail.edit"
+          ></button>
+          <button
+            id="btn-download-plan"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-i18n="detail.downloadGpx"
+          ></button>
+          <button
+            id="btn-collect-shown-plan"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-i18n="collection.addTours"
+          ></button>
+        </div>
+      </section>
     </main>
 
     <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+    <!-- What the + offers: on a phone a sheet from below, beside the rail a small menu. -->
+    <div
+      id="new-menu"
+      class="modal-overlay new-menu hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-menu-title"
+    >
+      <div class="modal new-menu-sheet">
+        <button id="btn-close-new-menu" class="modal-close" data-i18n-aria-label="common.close">
+          ✕
+        </button>
+        <h2 id="new-menu-title" data-i18n="nav.new"></h2>
+        <ul class="new-menu-list">
+          <li>
+            <button id="btn-upload" type="button" class="new-menu-item">
+              <svg aria-hidden="true"><use href="icons.svg#upload" /></svg>
+              <span class="new-menu-text">
+                <span
+                  class="new-menu-name"
+                  data-testid="new-menu-name"
+                  data-i18n="nav.upload"
+                ></span>
+                <span class="new-menu-hint" data-i18n="new.uploadHint"></span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button id="btn-plan-route" type="button" class="new-menu-item">
+              <svg aria-hidden="true"><use href="icons.svg#route" /></svg>
+              <span class="new-menu-text">
+                <span
+                  class="new-menu-name"
+                  data-testid="new-menu-name"
+                  data-i18n="planner.open"
+                ></span>
+                <span class="new-menu-hint" data-i18n="new.planHint"></span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button id="btn-new-trip" type="button" class="new-menu-item">
+              <svg aria-hidden="true"><use href="icons.svg#trip" /></svg>
+              <span class="new-menu-text">
+                <span class="new-menu-name" data-testid="new-menu-name" data-i18n="trip.new"></span>
+                <span class="new-menu-hint" data-i18n="new.tripHint"></span>
+              </span>
+            </button>
+          </li>
+          <li>
+            <button id="btn-new-collection" type="button" class="new-menu-item">
+              <svg aria-hidden="true"><use href="icons.svg#stack" /></svg>
+              <span class="new-menu-text">
+                <span
+                  class="new-menu-name"
+                  data-testid="new-menu-name"
+                  data-i18n="collection.new"
+                ></span>
+                <span class="new-menu-hint" data-i18n="new.collectionHint"></span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
 
     <div
       id="help-modal"
@@ -1987,52 +2210,65 @@
       aria-labelledby="profile-modal-title"
     >
       <div class="modal">
-        <button id="btn-close-profile" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <div id="profile-avatar" class="profile-avatar" aria-hidden="true"></div>
-        <h2 id="profile-modal-title" class="profile-name" data-i18n="profile.title"></h2>
+        <header class="profile-head">
+          <button
+            id="btn-close-profile"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <div id="profile-avatar" class="profile-avatar" aria-hidden="true"></div>
+          <div class="profile-who">
+            <h2 id="profile-modal-title" data-i18n="profile.title"></h2>
+            <p id="profile-email">—</p>
+            <p>
+              <span data-i18n="profile.memberSince"></span>
+              <span id="profile-since">—</span>
+            </p>
+          </div>
+        </header>
         <dl class="profile-meta">
-          <dt data-i18n="profile.email"></dt>
-          <dd id="profile-email">—</dd>
-          <dt data-i18n="profile.memberSince"></dt>
-          <dd id="profile-since">—</dd>
-          <dt id="profile-space-label" class="hidden" data-i18n="profile.space"></dt>
-          <dd id="profile-space" class="hidden">
-            <span id="profile-space-used"></span>
-            <div class="progress" aria-hidden="true">
+          <div id="profile-space" class="hidden">
+            <dt data-i18n="profile.space"></dt>
+            <dd id="profile-space-used"></dd>
+            <dd class="progress" aria-hidden="true">
               <div id="profile-space-bar" class="progress-bar"></div>
-            </div>
-          </dd>
-          <dt data-i18n="profile.language"></dt>
-          <dd>
-            <div id="lang-switcher" class="lang-switcher">
-              <button
-                id="btn-lang"
-                class="btn btn-ghost lang-btn"
-                aria-haspopup="listbox"
-                aria-expanded="false"
-              ></button>
-              <div
-                id="lang-menu"
-                class="lang-menu hidden"
-                role="dialog"
-                data-i18n-aria-label="profile.language"
-              >
-                <input
-                  id="lang-search"
-                  class="lang-search"
-                  type="search"
-                  autocomplete="off"
-                  data-i18n-placeholder="lang.searchPlaceholder"
-                  data-i18n-aria-label="lang.searchAria"
-                />
-                <ul id="lang-list" class="lang-list" role="listbox"></ul>
+            </dd>
+          </div>
+          <div>
+            <dt data-i18n="profile.language"></dt>
+            <dd>
+              <div id="lang-switcher" class="lang-switcher">
+                <button
+                  id="btn-lang"
+                  class="btn btn-ghost lang-btn"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                ></button>
+                <div
+                  id="lang-menu"
+                  class="lang-menu hidden"
+                  role="dialog"
+                  data-i18n-aria-label="profile.language"
+                >
+                  <input
+                    id="lang-search"
+                    class="lang-search"
+                    type="search"
+                    autocomplete="off"
+                    data-i18n-placeholder="lang.searchPlaceholder"
+                    data-i18n-aria-label="lang.searchAria"
+                  />
+                  <ul id="lang-list" class="lang-list" role="listbox"></ul>
+                </div>
               </div>
-            </div>
-          </dd>
+            </dd>
+          </div>
         </dl>
-        <form id="profile-name-form" class="upload-form">
+        <form id="profile-name-form" class="profile-name-form">
           <label class="field">
             <span data-i18n="profile.displayName"></span>
             <input
@@ -2042,56 +2278,82 @@
               data-i18n-placeholder="profile.namePlaceholder"
             />
           </label>
-          <p id="profile-name-error" class="upload-error hidden" role="alert"></p>
           <button
             id="btn-save-profile-name"
             type="submit"
-            class="btn btn-secondary btn-full"
+            class="btn btn-secondary"
             data-i18n="profile.saveName"
           ></button>
+          <p id="profile-name-error" class="upload-error hidden" role="alert"></p>
         </form>
-        <div class="profile-actions">
+        <ul class="profile-rows">
+          <li class="phone-only">
+            <button id="btn-help-profile" type="button" class="profile-row">
+              <svg aria-hidden="true"><use href="icons.svg#help" /></svg>
+              <span data-i18n="nav.helpTitle"></span>
+            </button>
+          </li>
+          <li>
+            <button id="btn-export-data" type="button" class="profile-row">
+              <svg aria-hidden="true"><use href="icons.svg#download" /></svg>
+              <span data-i18n="profile.exportData"></span>
+            </button>
+          </li>
+          <li>
+            <a
+              id="link-privacy-profile"
+              class="profile-row"
+              href="privacy.html"
+              target="_blank"
+              rel="noopener"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#lock" /></svg>
+              <span data-i18n="privacy.title"></span>
+            </a>
+          </li>
+          <li>
+            <a
+              id="link-legal-profile"
+              class="profile-row"
+              href="https://nobuddy.org/about"
+              target="_blank"
+              rel="noopener"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#info" /></svg>
+              <span data-i18n="legal.title"></span>
+            </a>
+          </li>
           <!-- Shown to the admin; what the page shows is the server's decision. -->
-          <button
-            id="btn-admin"
-            class="btn btn-secondary btn-full hidden"
-            data-i18n="admin.title"
-          ></button>
-          <button
-            id="btn-logout"
-            class="btn btn-secondary btn-full"
-            data-i18n="nav.signOut"
-          ></button>
-          <button
-            id="btn-export-data"
-            class="btn btn-secondary btn-full"
-            data-i18n="profile.exportData"
-          ></button>
-        </div>
-        <p class="profile-legal">
-          <a
-            id="link-privacy-profile"
-            href="privacy.html"
-            target="_blank"
-            rel="noopener"
-            data-i18n="privacy.title"
-          ></a>
-          <a
-            id="link-legal-profile"
-            href="https://nobuddy.org/about"
-            target="_blank"
-            rel="noopener"
-            data-i18n="legal.title"
-          ></a>
-        </p>
-        <div class="profile-danger-zone">
-          <h3 data-i18n="profile.dangerZone"></h3>
-          <button
-            id="btn-delete-account"
-            class="btn btn-danger-quiet btn-full"
-            data-i18n="profile.deleteAccount"
-          ></button>
-        </div>
+          <li>
+            <button id="btn-admin" type="button" class="profile-row hidden">
+              <svg aria-hidden="true"><use href="icons.svg#admin" /></svg>
+              <span data-i18n="admin.title"></span>
+            </button>
+          </li>
+          <li>
+            <button id="btn-logout" type="button" class="profile-row">
+              <svg aria-hidden="true"><use href="icons.svg#sign-out" /></svg>
+              <span data-i18n="nav.signOut"></span>
+            </button>
+          </li>
+        </ul>
+        <button
+          id="btn-reload-profile"
+          type="button"
+          class="profile-brand phone-only"
+          data-i18n-aria-label="nav.reloadAria"
+          data-i18n-title="nav.reloadAria"
+        >
+          <img src="logo.svg" alt="" width="40" height="40" />
+          <span class="wordmark"
+            ><span class="wordmark-ruled">Bike</span
+            ><span class="wordmark-accent">Buddy</span></span
+          >
+        </button>
+        <button id="btn-delete-account" type="button" class="profile-row profile-delete">
+          <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#trash" /></svg>
+          <span data-i18n="profile.deleteAccount"></span>
+        </button>
       </div>
     </div>
 
@@ -2328,6 +2590,64 @@
         </form>
         <p id="collection-picker-status" class="collection-save-status" role="status"></p>
         <p id="collection-picker-error" class="upload-error hidden" role="alert"></p>
+      </div>
+    </div>
+
+    <div
+      id="collection-items-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="collection-items-title"
+    >
+      <div class="modal collection-items">
+        <button
+          id="btn-close-items"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="collection-items-title" class="profile-name" data-i18n="collection.addItems"></h2>
+        <p id="collection-items-count" class="collection-picker-count"></p>
+        <div
+          id="items-tabs"
+          class="sidebar-tabs"
+          role="tablist"
+          aria-labelledby="collection-items-title"
+        >
+          <button
+            id="items-tab-planned"
+            type="button"
+            class="sidebar-tab"
+            role="tab"
+            aria-controls="items-panel"
+            data-i18n="sidebar.tabPlanned"
+          ></button>
+          <button
+            id="items-tab-done"
+            type="button"
+            class="sidebar-tab"
+            role="tab"
+            aria-controls="items-panel"
+            data-i18n="sidebar.tabDone"
+          ></button>
+        </div>
+        <input
+          id="items-search"
+          type="search"
+          class="tour-search"
+          data-i18n-placeholder="search.placeholder"
+          data-i18n-aria-label="collection.searchItemsAria"
+          autocomplete="off"
+        />
+        <div id="items-panel" class="items-panel" role="tabpanel">
+          <ul id="items-list" class="collection-picker-list items-list"></ul>
+          <p id="items-none" class="place-note hidden" role="status"></p>
+        </div>
+        <p id="items-status" class="collection-save-status" role="status"></p>
+        <p id="items-error" class="upload-error hidden" role="alert"></p>
       </div>
     </div>
 
@@ -3784,6 +4104,76 @@
             <ul id="admin-riders" class="rider-list"></ul>
           </section>
         </div>
+      </div>
+    </div>
+
+    <div
+      id="ridden-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ridden-title"
+      aria-describedby="ridden-text ridden-collections"
+    >
+      <div class="modal ridden-dialog">
+        <button
+          id="btn-close-ridden"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="ridden-title" class="profile-name"></h2>
+        <ul id="ridden-list" class="ridden-list"></ul>
+        <p id="ridden-text"></p>
+        <ul id="ridden-collections" class="ridden-collections"></ul>
+        <div class="confirm-modal-actions">
+          <button
+            id="btn-ridden-no"
+            type="button"
+            class="btn btn-secondary"
+            data-i18n="common.no"
+          ></button>
+          <button
+            id="btn-ridden-yes"
+            type="button"
+            class="btn btn-primary"
+            data-i18n="common.yes"
+          ></button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="choose-ride-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="choose-ride-title"
+      aria-describedby="choose-ride-text choose-ride-collections"
+    >
+      <div class="modal ridden-dialog">
+        <button
+          id="btn-close-choose-ride"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="choose-ride-title" class="profile-name"></h2>
+        <p id="choose-ride-none" class="hidden" data-i18n="stats.noRides"></p>
+        <p id="choose-ride-text" data-i18n="ridden.takesPlace"></p>
+        <ul id="choose-ride-collections" class="ridden-collections"></ul>
+        <section id="choose-ride-fitting" aria-labelledby="choose-ride-fitting-title">
+          <h3 id="choose-ride-fitting-title" data-i18n="rides.offers"></h3>
+          <ul id="choose-ride-fitting-list" class="ridden-list"></ul>
+        </section>
+        <section id="choose-ride-others" aria-labelledby="choose-ride-others-title">
+          <h3 id="choose-ride-others-title" data-i18n="ridden.others"></h3>
+          <ul id="choose-ride-others-list" class="ridden-list"></ul>
+        </section>
       </div>
     </div>
 

@@ -42,8 +42,8 @@
   min-height: 44px;
   padding: 0 14px;
   background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
+  border: 1px solid var(--color-control);
+  border-radius: 8px;
   color: var(--color-primary-text);
   font: inherit;
   font-weight: 700;
@@ -77,54 +77,17 @@
   color: var(--color-text);
 }
 
-.btn-avatar {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  /* The strong shade, as for .btn-primary: white on --color-primary is 3.1:1. */
-  background: var(--color-primary-strong);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.btn-avatar:hover:not(:disabled) {
-  background: var(--color-primary-strong-hover);
-}
-
 .map-expand-btn {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
-  background: var(--color-surface);
+  border: 1px solid var(--color-control);
+  border-radius: 8px;
+  background: var(--color-surface-2);
   color: var(--color-text);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-/* Mobile only: the list screen's way to the off-screen map. */
-.mobile-map-fab {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border: none;
-  border-radius: 50%;
-  background: var(--color-primary-strong);
-  color: #fff;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-}
-
-.mobile-map-fab svg {
-  width: 24px;
-  height: 24px;
 }
 
 .app-layout.map-expanded .sidebar,
@@ -158,7 +121,7 @@
 }
 
 /* ui/i18n.js removes this class once translated; visibility keeps the layout measurable. */
-body.i18n-loading .navbar,
+body.i18n-loading .main-nav,
 body.i18n-loading .app-layout {
   visibility: hidden;
 }
@@ -173,7 +136,6 @@ body:not(.i18n-loading) .app-skeleton {
   z-index: 2000;
   background: var(--color-bg);
   display: flex;
-  flex-direction: column;
 }
 
 .skeleton-block {
@@ -192,24 +154,11 @@ body:not(.i18n-loading) .app-skeleton {
   }
 }
 
-.skeleton-navbar {
-  height: var(--navbar-height);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.skeleton-navbar-logo {
-  width: 120px;
-  height: 20px;
-}
-
-.skeleton-navbar-action {
-  width: 84px;
-  height: 34px;
+.skeleton-nav {
+  flex: none;
+  width: var(--rail-width);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .skeleton-body {
@@ -222,15 +171,17 @@ body:not(.i18n-loading) .app-skeleton {
   width: var(--sidebar-width);
   flex-shrink: 0;
   border-right: 1px solid var(--color-border);
-  padding: 20px 16px;
+  padding: 10px 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  background: var(--color-ground);
 }
 
 .skeleton-line {
   width: 50%;
-  height: 18px;
+  height: 44px;
+  border-radius: 22px;
 }
 
 .skeleton-row {
@@ -243,6 +194,18 @@ body:not(.i18n-loading) .app-skeleton {
 }
 
 @media (max-width: 768px) {
+  .app-skeleton {
+    flex-direction: column;
+  }
+
+  .skeleton-nav {
+    order: 1;
+    width: auto;
+    height: calc(var(--bar-content) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-border);
+    border-right: none;
+  }
+
   .skeleton-body {
     flex-direction: column;
   }
@@ -256,4 +219,15 @@ body:not(.i18n-loading) .app-skeleton {
   .skeleton-map {
     display: none;
   }
+}
+
+/* Files are held over the page, which takes them wherever they are dropped. */
+.dropping-files::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  border: 3px dashed var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  pointer-events: none;
 }

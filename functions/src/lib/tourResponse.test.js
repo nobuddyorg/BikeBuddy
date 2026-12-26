@@ -2,6 +2,7 @@
 
 const {
   toTourResponse,
+  toTourSummaryResponse,
   toTourDetailResponse,
   toCreatedTourResponse,
   gpxDownloadDisposition,
@@ -184,5 +185,15 @@ describe('gpxDownloadDisposition', () => {
     expect(disposition).toBe(
       `attachment; filename="Tur_filename_x_exe.gpx"; filename*=UTF-8''T%C3%BCr_filename_x_exe.gpx`,
     );
+  });
+});
+
+describe('toTourSummaryResponse', () => {
+  it.each([
+    { from: 'the count a query answers', tour: { photoCount: 2 }, photoCount: 2 },
+    { from: 'the photos of a document', tour: { images: STORED.images }, photoCount: 1 },
+    { from: 'a tour stored before it had photos', tour: {}, photoCount: 0 },
+  ])('counts the photos from $from', ({ tour, photoCount }) => {
+    expect(toTourSummaryResponse({ ...tour, id: 't1', name: 'Alps' }).photoCount).toBe(photoCount);
   });
 });

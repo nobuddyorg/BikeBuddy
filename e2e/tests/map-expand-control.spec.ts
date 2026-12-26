@@ -23,20 +23,22 @@ const iconOf = (button: Locator) => button.locator('use').getAttribute('href');
 staticTest.describe('on a phone', () => {
   staticTest.use({ viewport: { width: 390, height: 844 } });
 
-  staticTest('the full-screen map is left through a "Close map" control', async ({ on, page }) => {
+  staticTest('the map is a place, which Back leaves for the tours', async ({ on, page }) => {
     await page.goto('/');
-    await on(page).main.do.openMobileMap();
-    const control = on(page).main.locators.buttons.mapExpand;
-    await expect(control).toHaveAccessibleName('Close map');
-    await expect(control).not.toHaveAttribute('aria-pressed');
-    expect(await iconOf(control)).toBe('icons.svg#collapse');
+    const { map, tours } = on(page).places.locators.buttons;
+    await on(page).places.do.showMap();
+    await expect(on(page).map()).toBeVisible();
+    await expect(on(page).list()).toBeHidden();
+    await expect(map).toHaveAttribute('aria-current', 'page');
+    await expect(map).toBeFocused();
+    // It cannot be larger.
+    await expect(on(page).main.locators.buttons.mapExpand).toBeHidden();
 
-    await control.click();
+    await page.goBack();
 
     await expect(on(page).list.row('Alpine Loop').locators.content).toBeVisible();
-    await expect(on(page).main.locators.buttons.mobileMapFab).toBeVisible();
-    // Off-screen with the map now, so only its attribute can be read.
-    await expect(control).toHaveAttribute('aria-label', 'Expand map');
+    await expect(tours).toHaveAttribute('aria-current', 'page');
+    await expect(on(page).map()).toBeHidden();
   });
 
   staticTest('Back on the enlarged map of a tour returns to the tour', async ({ on, page }) => {
@@ -51,36 +53,18 @@ staticTest.describe('on a phone', () => {
     await expect(on(page).main.locators.buttons.mapExpand).toHaveAccessibleName('Expand map');
     await page.goBack();
     await expect(on(page).detail()).toBeHidden();
-    await expect(on(page).main.locators.buttons.mobileMapFab).toBeVisible();
+    await expect(on(page).places.locators.buttons.map).toBeVisible();
   });
 
-  staticTest('closed through its control, it leaves no Back step behind', async ({ on, page }) => {
+  staticTest('left through the bar, it leaves no Back step behind', async ({ on, page }) => {
     await page.goto('/');
-    await on(page).main.do.openMobileMap();
-    await on(page).main.locators.buttons.mapExpand.click();
-    await expect(on(page).main.locators.buttons.mobileMapFab).toBeVisible();
+    await on(page).places.do.showMap();
+    await on(page).places.do.showTours();
 
     await page.goBack();
 
     await expect(page).toHaveURL('about:blank');
   });
-
-  for (const closeKey of ['Enter', 'Escape']) {
-    staticTest(`the keyboard follows the map, closed by ${closeKey}`, async ({ on, page }) => {
-      await page.goto('/');
-      const { mobileMapFab, mapExpand } = on(page).main.locators.buttons;
-      // Hidden until the tours are there, and a hidden button takes no focus.
-      await expect(mobileMapFab).toBeVisible();
-      await mobileMapFab.focus();
-      await page.keyboard.press('Enter');
-      await expect(mapExpand).toBeFocused();
-
-      await page.keyboard.press(closeKey);
-
-      await expect(on(page).map()).toBeHidden();
-      await expect(mobileMapFab).toBeFocused();
-    });
-  }
 
   staticTest('Escape on the enlarged map of a tour returns to the tour', async ({ on, page }) => {
     await page.goto('/');
@@ -96,17 +80,15 @@ staticTest.describe('on a phone', () => {
     await expect(mapExpand).toBeFocused();
   });
 
-  staticTest('Escape closes a dialog on the map before the map', async ({ on, page }) => {
+  staticTest('Escape closes a dialog on the map, which stays', async ({ on, page }) => {
     await page.goto('/');
-    await on(page).main.do.openMobileMap();
-    await on(page).main.do.openHelp();
+    await on(page).places.do.showMap();
+    await on(page).main.do.openProfile();
 
     await page.keyboard.press('Escape');
-    await expect(on(page).modal.help()).toBeHidden();
+
+    await expect(on(page).modal.profile()).toBeHidden();
     await expect(on(page).map()).toBeVisible();
-
-    await page.keyboard.press('Escape');
-    await expect(on(page).map()).toBeHidden();
   });
 });
 

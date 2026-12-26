@@ -14,7 +14,7 @@ const NEEDS_NETWORK = [
   ...['#btn-day-choose-ride', '#btn-day-mark', '[data-testid="waiting-add"]'],
   ...['#btn-copy-trip', '#btn-delete-trip', '#btn-day-to-plans', '#btn-line-other-road'],
   ...['#btn-hotels-nearby', '#btn-rain-map', '#btn-retry-weather', '[data-testid="place-search"]'],
-  ...['#btn-retry-tours', '#btn-retry-map', '#btn-retry-plans', '#btn-retry-trips'],
+  ...['#btn-retry-tours', '#btn-retry-map', '#btn-retry-plans'],
   ...['#btn-retry-collections', '#btn-retry-collection', '#btn-retry-trip', '#btn-retry-check'],
 ].join();
 

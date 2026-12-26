@@ -1,6 +1,6 @@
 // The static suite's collections and trips: /api/v1/collections over what is kept in memory; trip-api.ts
 // has what is particular to trips. No Playwright here: functions/test/unit/e2eMockContract.test.js sends the same requests to the real handlers (#574).
-import type { MockTour } from './api-responses';
+import { planSummary, type MockPlan, type MockTour } from './api-responses';
 import {
   createRouteStore,
   dayRoutesOf,
@@ -22,6 +22,9 @@ export interface CollectionBody {
   description: string;
   order: 'date' | 'own';
   tourIds: string[];
+  /** Absent in what a page from before planned routes were held sends. */
+  planIds?: string[];
+  itemOrder?: string[];
   highlights: PhotoReference[];
   dismissedImages: string[];
   cover?: PhotoReference;
@@ -51,6 +54,8 @@ interface CollectionStore {
   trips?: MockTrip[];
   /** The account's tours, read anew by each request: one taken out of the array is deleted. */
   tours: MockTour[];
+  /** The account's plans as stored now. */
+  plans?: () => MockPlan[];
   now?: () => Date;
 }
 
@@ -80,6 +85,7 @@ export const mockCollection = (
   kind: 'collection',
   order: 'date',
   tourIds: [],
+  planIds: [],
   highlights: [],
   dismissedImages: [],
   texts: [],
@@ -158,8 +164,22 @@ const collectionTour = (tour: MockTour) => ({
   })),
 });
 
-function collectionDetail(stored: MockCollection, account: MockTour[]) {
-  const tours = stored.tourIds.flatMap((tourId) => account.filter(({ id }) => id === tourId));
+const collectionPlan = (plan: MockPlan) => ({
+  ...planSummary(plan),
+  outline: plan.route?.points ?? [],
+});
+
+/** What of the account is still there, in the collection's own order. */
+const existing = <Item extends { id: string }>(ids: string[], items: Item[]) =>
+  ids.flatMap((itemId) => items.filter(({ id }) => id === itemId));
+
+function collectionDetail(
+  stored: MockCollection,
+  account: { tours: MockTour[]; plans: MockPlan[] },
+) {
+  const tours = existing(stored.tourIds, account.tours);
+  const plans = existing(stored.planIds ?? [], account.plans);
+  const heldIds = [...tours, ...plans].map(({ id }) => id);
   const photos = tours.flatMap(photosOf);
   const shown = (reference: PhotoReference) => photos.filter(samePhoto(reference));
   const { cover, dismissedImages } = stored;
@@ -179,11 +199,16 @@ function collectionDetail(stored: MockCollection, account: MockTour[]) {
       createdAt: stored.createdAt,
       updatedAt: stored.updatedAt,
       tourIds: tours.map(({ id }) => id),
+      planIds: plans.map(({ id }) => id),
+      ...(stored.itemOrder && {
+        itemOrder: stored.itemOrder.filter((id) => heldIds.includes(id)),
+      }),
       highlights: stored.highlights.filter((photo) => shown(photo).length > 0),
       ...(chosenCover && { cover }),
       texts: stored.texts.filter(({ tourId }) => tours.some(({ id }) => id === tourId)),
     },
     tours: tours.map(collectionTour),
+    plans: plans.map(collectionPlan),
     highlights: { chosen, suggested, ...(shownCover && { cover: shownCover }) },
   };
 }
@@ -192,6 +217,7 @@ export function createCollectionApi({
   collections,
   trips = [],
   tours,
+  plans = () => [],
   now = () => new Date(),
 }: CollectionStore) {
   let stored = [...collections, ...trips];
@@ -200,12 +226,13 @@ export function createCollectionApi({
   const thumbnailOf = (cover: PhotoReference) =>
     tours.flatMap(photosOf).find(samePhoto(cover))?.thumbUrl ?? 'about:blank';
 
-  const summary = ({ id, kind, name, tourIds, updatedAt, cover }: MockCollection) => ({
+  const summary = ({ id, kind, name, tourIds, planIds, updatedAt, cover }: MockCollection) => ({
     id,
     kind,
     name,
     tourCount: tourIds.length,
     tourIds,
+    planIds: planIds ?? [],
     updatedAt,
     ...(cover && { coverUrl: thumbnailOf(cover) }),
   });
@@ -224,13 +251,14 @@ export function createCollectionApi({
       body: {
         collections: [...stored]
           .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
-          .map((one) => (isTrip(one) ? tripSummary(one) : summary(one))),
+          .map((one) => (isTrip(one) ? tripSummary(one, routes.summaries(one)) : summary(one))),
       },
     }),
     read: (collectionId: string) => {
       const found = find(collectionId);
       if (!found) return { status: 404, body: COLLECTION_NOT_FOUND };
-      if (isCollection(found)) return { status: 200, body: collectionDetail(found, tours) };
+      if (isCollection(found))
+        return { status: 200, body: collectionDetail(found, { tours, plans: plans() }) };
       const collection = tripView(
         found,
         tours.map(({ id }) => id),

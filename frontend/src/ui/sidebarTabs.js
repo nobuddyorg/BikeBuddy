@@ -10,17 +10,15 @@ const TAB_ELEMENTS = {
 };
 
 export function renderSidebarTabs() {
-  const signedIn = Boolean(state.user);
   const tabs = Object.entries(TAB_ELEMENTS);
   const hidesFocus = tabs.some(
     ([tab, { panel }]) => tab !== state.sidebarTab && panel.contains(document.activeElement),
   );
-  dom.setVisible(dom.sidebarTabs, signedIn);
   for (const [tab, { button, panel }] of tabs) {
     const selected = tab === state.sidebarTab;
     button.setAttribute('aria-selected', String(selected));
     button.tabIndex = selected ? 0 : -1;
-    dom.setVisible(panel, signedIn && selected);
+    dom.setVisible(panel, selected);
   }
   if (hidesFocus) TAB_ELEMENTS[state.sidebarTab].button.focus();
 }

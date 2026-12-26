@@ -1,6 +1,6 @@
 // @ts-check
 
-import { activeDays, dayDates } from './tripDays.js';
+import { activeDays, dayDates, readDays, routedDays } from './tripDays.js';
 import { addDays } from './localDates.js';
 
 /** @typedef {import('./tripDays.js').Trip} Trip */
@@ -32,8 +32,30 @@ export const isNear = ({ startDate, dayCount }, today) =>
 export const isKeptOffline = ({ trip, today }) =>
   isNear({ startDate: trip.startDate, dayCount: activeDays(trip).length }, today);
 
-/** How the list of trips names it. @param {StoredTrip} trip */
-export function summaryOfTrip({ id, kind, name, startDate, days, updatedAt }) {
+/** What a rider may look for: where it starts, its days, stops and hotels. @param {Trip} trip */
+function placesOf({ start, days, stays }) {
+  const names = [
+    start.name,
+    ...days.flatMap(({ title, stops, end }) => [title, ...stops.map(({ name }) => name), end.name]),
+    ...stays.flatMap(({ name, address }) => [name, address]),
+  ];
+  return [...new Set(names.flatMap((name) => name || []))];
+}
+
+/** As long as a day waits for its route, the trip has no length. @param {Trip} trip @param {Answer} answer */
+function lengthOf(trip, { dayRoutes, routes }) {
+  const kmById = new Map(routes.map(({ routeId, distanceKm }) => [routeId, distanceKm]));
+  const routeIds = new Map(dayRoutes.map(({ dayId, routeId }) => [dayId, routeId]));
+  const kilometres = routedDays(trip).map(({ id }) => kmById.get(String(routeIds.get(id))));
+  if (kilometres.length === 0 || kilometres.includes(undefined)) return {};
+  const km = kilometres.reduce((sum, length) => Number(sum) + Number(length), 0);
+  return { distanceKm: Math.round(Number(km) * 10) / 10 };
+}
+
+/** How the list of the API names it (functions/src/lib/collectionResponse.js). @param {Answer} answer */
+export function summaryOfTrip(answer) {
+  const { collection: trip } = answer;
+  const { id, kind, name, startDate, days, updatedAt } = trip;
   const tourIds = days.flatMap((day) => day.tourIds ?? []);
   return {
     id,
@@ -41,6 +63,11 @@ export function summaryOfTrip({ id, kind, name, startDate, days, updatedAt }) {
     name,
     ...(startDate && { startDate }),
     dayCount: days.length,
+    ridesByDay: readDays(trip)
+      .filter((day) => day.kind !== 'rest')
+      .map(({ day }) => day.tourIds ?? []),
+    ...lengthOf(trip, answer),
+    places: placesOf(trip),
     tourCount: tourIds.length,
     tourIds,
     updatedAt,

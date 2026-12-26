@@ -1,4 +1,4 @@
-// What an open trip says of itself: its name, dates and sums, and the button that takes a change back.
+// What an open trip says of itself: its name, dates and sums, how far it is ridden, and the button that takes a change back.
 import { formatDistance, formatDuration } from '../lib/format.js';
 import { addDays } from '../lib/localDates.js';
 import { setStartDate } from '../lib/tripChanges.js';
@@ -10,6 +10,8 @@ import { currentOpenModal } from './modal.js';
 import { hideElement, setVisible, showElement } from './dom.js';
 import * as dom from './tripDom.js';
 import { createFigure } from './figureList.js';
+import { progressOf } from './plannedVsRidden.js';
+import { renderProgress } from './progressLine.js';
 import { isUndoShortcut } from '../lib/shortcuts.js';
 import { takeBack } from './tripNotice.js';
 import { applyChange, say } from './tripTalk.js';
@@ -23,6 +25,8 @@ const TEXT_FIELD = 'textarea, select, input:not([type="checkbox"], [type="range"
 /** Only the name, known from the list before the rest is loaded. @param {string} name */
 export function renderName(name) {
   dom.tripTitle.textContent = name;
+  // Two lines at most are shown.
+  dom.tripTitle.title = name;
 }
 
 /** @param {import('./tripKnown.js').Known} known */
@@ -67,11 +71,12 @@ export function renderHead(known) {
   renderDates();
   renderUndo();
   dom.tripFigures.replaceChildren(...figuresOf(known).map(createFigure));
+  renderProgress(dom.tripProgress, progressOf(known));
   dom.tripDescription.textContent = description;
 }
 
 export function clearHead() {
-  hideElement(dom.tripDates);
+  [dom.tripDates, dom.tripProgress].forEach(hideElement);
   dom.tripFigures.replaceChildren();
   dom.tripDescription.textContent = '';
   dom.undoTripButton.disabled = true;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { riddenHalf } from '../src/lib/riddenHalf.js';
+import { riddenHalf, tripProgress } from '../src/lib/riddenHalf.js';
 import { DAY_IDS, TRIP_BODY } from './trips.js';
 
 const { d1, d2, d3 } = DAY_IDS;
@@ -49,5 +49,26 @@ describe('the ridden half of a trip', () => {
 
   it('leaves out a day that is skipped', () => {
     expect(riddenOf({ [d1]: { tourIds: ['long'], skipped: true } })).toEqual([]);
+  });
+});
+
+describe('the progress of a trip', () => {
+  const progressOf = (changes) =>
+    tripProgress({
+      trip: {
+        ...TRIP_BODY,
+        days: TRIP_BODY.days.map((day) => ({ ...day, ...changes[day.id] })),
+      },
+      tours: TOURS,
+    });
+
+  it('counts the days to ride, without the one of rest', () => {
+    expect(progressOf({})).toEqual({ state: 'planned', ridden: 0, total: 5 });
+    expect(progressOf({ [d3]: { tourIds: ['long'] } }).ridden).toBe(0);
+  });
+
+  it('has a day as ridden while one of its rides still exists', () => {
+    const changes = { [d1]: { tourIds: ['gone', 'long'] }, [d2]: { tourIds: ['gone'] } };
+    expect(progressOf(changes)).toEqual({ state: 'partly', ridden: 1, total: 5 });
   });
 });

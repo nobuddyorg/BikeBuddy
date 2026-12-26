@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
-import { expect, json } from '../fixtures/api-mocks';
+import { expect, json, mockCollection, mockPlan, PLANNED_ROUTE } from '../fixtures/api-mocks';
 import { listItem, mapEntry, mockTour, type MockTour } from '../fixtures/api-responses';
 import type { CollectionApi } from '../fixtures/collection-api';
+import { storedNow } from '../fixtures/collection-journeys';
 import type { On } from '../fixtures/planner-journeys';
 import { acceptRide, RECORDING } from '../fixtures/ride-upload';
 import { RIDE_A_DAY_LATER, RIDE_ELSEWHERE, RIDE_THAT_FITS } from '../fixtures/road-rides';
@@ -230,7 +231,19 @@ roadTest.describe('without a recording', () => {
 });
 
 roadTest.describe('after an upload', () => {
-  roadTest.use({ mockAccount: { tours: [], trips: [WEEKEND] } });
+  const PLAN = mockPlan({
+    id: '33333333-3333-4333-8333-333333333333',
+    name: 'Through the Vosges',
+    route: { ...PLANNED_ROUTE, points: RIDE_THAT_FITS.heatmapData },
+  });
+  const WISHES = mockCollection({
+    id: 'e5555555-5555-4555-8555-555555555555',
+    name: 'Wishes',
+    planIds: [PLAN.id],
+  });
+  roadTest.use({
+    mockAccount: { tours: [], trips: [WEEKEND], plans: [PLAN], collections: [WISHES] },
+  });
 
   for (const { place, arrive } of [
     { place: 'the list', arrive: (_on: On, page: Page) => page.goto('/') },
@@ -245,16 +258,20 @@ roadTest.describe('after an upload', () => {
         await acceptRide(page, { ride: RIDE_THAT_FITS });
         await arrive(on, page);
         const { main, modal, tripDay } = on(page);
-        await main.locators.buttons.upload.click();
-        await expect(modal.upload()).toBeVisible();
+        await main.do.openUpload();
         await modal.upload.do.pickFile(RECORDING);
         await modal.upload.do.submit();
         const offer = main.locators.toasts.filter({ hasText: WEEKEND.name });
+        // First the question that waits: the offer goes after a while.
+        await expect(modal.ridden.question()).toContainText(WISHES.name);
+        await expect(offer).toHaveCount(0);
+        await modal.ridden.question.do.yes();
         await expect(offer).toContainText(`“${RIDE_THAT_FITS.name}” fits day 2.`);
         expect(ridesOfDay(collectionApi, 2)).toEqual([]);
         await offer.getByRole('button', { name: 'Add to day 2' }).click();
         await expect.poll(() => ridesOfDay(collectionApi, 2)).toEqual([RIDE_THAT_FITS.id]);
         await expect(tripDay(2).locators.head).toContainText(PLANNED_AND_RIDDEN);
+        expect(storedNow(collectionApi, WISHES.id)?.tourIds).toEqual([RIDE_THAT_FITS.id]);
       },
     );
   }
@@ -273,10 +290,12 @@ roadTest.describe('after an upload', () => {
     await page.route('**/api/v1/map', (route) => json(route, { body: stored.map(mapEntry) }));
     await page.goto('/');
     const { main, modal, tripRides: rides } = on(page);
-    await main.locators.buttons.upload.click();
-    await expect(modal.upload()).toBeVisible();
+    await main.do.openUpload();
     await modal.upload.do.pickFiles([RECORDING, { ...RECORDING, name: 'afternoon.gpx' }]);
     await modal.upload.do.submit();
+    // Two went that way, and one of them can be the plan.
+    await expect(modal.ridden.question()).toContainText(PLAN.name);
+    await page.keyboard.press('Escape');
     const offer = main.locators.toasts.filter({ hasText: `Several of your rides fit` });
     await offer.getByRole('button', { name: 'Open trip' }).click();
     await expect(rides.locators.offers).toHaveCount(2);

@@ -29,8 +29,12 @@ staticTest('loads the map data only once the phone map is opened', async ({ on, 
   await expect(on(page).list.locators.names).toHaveText(['Phone Tour']);
   expect(mapRequests).toEqual([]);
 
-  await on(page).main.do.openMobileMap();
+  await on(page).places.do.showMap();
 
   await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
   expect(mapRequests).toHaveLength(1);
+
+  // Its own address, where the map is the place from the start.
+  await page.reload();
+  await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
 });

@@ -68,28 +68,25 @@ fullstackTest.describe('user journeys', () => {
     },
   );
 
-  fullstackTest(
-    'edit display name updates the avatar initials and persists',
-    async ({ on, page }) => {
-      await page.goto('/');
-      await expect(on(page).main.locators.userMenu).toBeVisible();
+  fullstackTest('edit display name updates the initials and persists', async ({ on, page }) => {
+    await page.goto('/');
+    await expect(on(page).main.locators.userMenu).toBeVisible();
 
-      await on(page).main.do.openProfile();
-      await expect(on(page).modal.profile()).toBeVisible();
-      await on(page).modal.profile.do.setName('Alpine Rider');
-      await on(page).modal.profile.do.saveName();
+    await on(page).main.do.openProfile();
+    await expect(on(page).modal.profile()).toBeVisible();
+    await on(page).modal.profile.do.setName('Alpine Rider');
+    await on(page).modal.profile.do.saveName();
 
-      // Avatar shows first+last initials: "Alpine Rider" → "AR".
-      await expect(on(page).main.locators.buttons.profile).toHaveText('AR');
+    // The first and the last initial: "Alpine Rider" → "AR".
+    await expect(on(page).modal.profile.locators.avatar).toHaveText('AR');
 
-      // After a reload, GET /api/v1/me must return the chosen name, not the token's name claim.
-      await page.reload();
-      await expect(on(page).main.locators.buttons.profile).toHaveText('AR');
-      await on(page).main.do.openProfile();
-      await expect(on(page).modal.profile.locators.nameInput).toHaveValue('Alpine Rider');
-      await expect(on(page).modal.profile.locators.title).toHaveText('Alpine Rider');
-    },
-  );
+    // After a reload, GET /api/v1/me must return the chosen name, not the token's name claim.
+    await page.reload();
+    await on(page).main.do.openProfile();
+    await expect(on(page).modal.profile.locators.avatar).toHaveText('AR');
+    await expect(on(page).modal.profile.locators.nameInput).toHaveValue('Alpine Rider');
+    await expect(on(page).modal.profile.locators.title).toHaveText('Alpine Rider');
+  });
 
   fullstackTest(
     'profile shows the provisioned email and a real join date',
@@ -139,13 +136,14 @@ fullstackTest.describe('user journeys', () => {
         await expect(on(page).modal.profile()).toBeVisible();
         await on(page).modal.profile.do.setName('Valid Name');
         await on(page).modal.profile.do.saveName();
-        await expect(on(page).main.locators.buttons.profile).toHaveText('VN');
+        await expect(on(page).modal.profile.locators.avatar).toHaveText('VN');
 
         await on(page).modal.profile.do.setName('');
 
         await expect(on(page).modal.profile.locators.buttons.saveName).toBeDisabled();
         await page.reload();
-        await expect(on(page).main.locators.buttons.profile).toHaveText('VN');
+        await on(page).main.do.openProfile();
+        await expect(on(page).modal.profile.locators.avatar).toHaveText('VN');
       },
     );
   });

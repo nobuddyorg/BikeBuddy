@@ -1,8 +1,17 @@
 import { queueMapDataLoads } from '../lib/mapData.js';
+import { dottedLine, paleLine } from '../lib/lineStyle.js';
 import { hasNoPoints, routePointSets, selectionKey, tourOfPoints } from '../lib/routes.js';
 import * as i18n from './i18n.js';
+import { offline } from './offlineState.js';
 import { state } from './state.js';
-import { isMobileLayout, listFollowsMap, map, rememberCamera, whenCameraFree } from './map.js';
+import {
+  coveredByCard,
+  isMobileLayout,
+  listFollowsMap,
+  map,
+  rememberCamera,
+  whenCameraFree,
+} from './map.js';
 import { announce, TOURS_CHANGED } from './events.js';
 import {
   showElement,
@@ -20,12 +29,14 @@ import { renderPins } from './pins.js';
 const L = window.L;
 
 export const ALL_TOURS_PADDING_PX = 40;
-export const SINGLE_TOUR_PADDING_PX = 60;
+const SINGLE_TOUR_PADDING_PX = 60;
 
 const ensureMapData = queueMapDataLoads();
 
 // One line per point set while it is drawn, so a render adds and removes only what changed (#580).
 const drawnLines = new Map();
+// Those of them that lie around what an open card is about.
+let paleSets = new Set();
 
 export function clearRouteLayer() {
   if (state.routeLayer) {
@@ -37,8 +48,11 @@ export function clearRouteLayer() {
   offerLines(NO_LINES);
 }
 
+/** The tour or the plan whose card is open; '' for none. */
+export const openCardId = () => state.selectedTourId ?? state.openPlan.id;
+const isCardOpen = () => openCardId() !== '';
 // The map is a collection's until a tour is opened from it.
-const isCollectionShown = () => state.openCollectionId !== '' && state.selectedTourId === null;
+const isCollectionShown = () => state.openCollectionId !== '' && !isCardOpen();
 const isMapTaken = () => state.planning || isCollectionShown();
 
 // A drawn line may be of a track that was fetched again since, or of a tour deleted since.
@@ -65,8 +79,14 @@ export function whenRouteTapped(open) {
   map.on('routetap', ({ tourId }) => open(tourId));
 }
 
-function drawRoutes(pointSets) {
-  const wanted = new Set(pointSets.filter((points) => points.length > 1));
+const isDrawable = ({ length }) => length > 1;
+
+/** What stands out comes last and so on top; the plan whose card is open always does. */
+function drawRoutes(outstanding, around = []) {
+  const strong = [...outstanding, state.openPlan.points].filter(isDrawable);
+  paleSets = new Set(around.filter(isDrawable));
+  strong.forEach((points) => paleSets.delete(points));
+  const wanted = new Set([...paleSets, ...strong]);
   if (!state.routeLayer) state.routeLayer = L.layerGroup().addTo(map);
   for (const [points, line] of drawnLines) {
     if (wanted.has(points)) continue;
@@ -79,14 +99,23 @@ function drawRoutes(pointSets) {
     drawnLines.set(points, line);
     state.routeLayer.addLayer(line);
   }
+  redrawRoutes();
+  if (paleSets.size > 0) strong.forEach((points) => drawnLines.get(points).bringToFront());
   // Lines on the canvas renderer leave no element behind, so a test counts them here.
-  map.getContainer().dataset.routeLines = String(wanted.size);
+  const { dataset } = map.getContainer();
+  dataset.routeLines = String(wanted.size - paleSets.size);
+  dataset.paleLines = String(paleSets.size);
   offerLines(tourLines);
+}
+
+function styleOf(points) {
+  if (points === state.openPlan.points) return dottedLine(state.lineStyle);
+  return paleSets.has(points) ? paleLine(state.lineStyle) : state.lineStyle;
 }
 
 // Restyles in place, so dragging a slider neither rebuilds the layers nor moves the camera.
 export function redrawRoutes() {
-  state.routeLayer?.eachLayer((layer) => layer.setStyle(state.lineStyle));
+  drawnLines.forEach((line, points) => line.setStyle(styleOf(points)));
 }
 
 export function fitToPoints(pointSets, paddingPx) {
@@ -95,17 +124,44 @@ export function fitToPoints(pointSets, paddingPx) {
   whenCameraFree((moveOptions) => {
     // The container may have resized since Leaflet last measured it (mobile sidebar, toolbar).
     map.invalidateSize();
-    map.fitBounds(L.latLngBounds(allPoints), { padding: [paddingPx, paddingPx], ...moveOptions });
+    map.fitBounds(L.latLngBounds(allPoints), {
+      paddingTopLeft: [paddingPx, paddingPx],
+      paddingBottomRight: [paddingPx + coveredByCard(), paddingPx],
+      ...moveOptions,
+    });
   });
 }
 
 /** Moves the map to all tours whose points have been loaded. */
 export const fitAllTours = () => fitToPoints(routePointSets(state.tours), ALL_TOURS_PADDING_PX);
 
-export function renderRoutes(pointSets, paddingPx) {
+function renderRoutes(pointSets, paddingPx) {
   if (isMapTaken()) return;
   drawRoutes(pointSets);
   fitToPoints(pointSets, paddingPx);
+}
+
+// On a phone the open tour has the map to itself; elsewhere it lies among the rides that were shown.
+function toursAroundCard() {
+  const { tours, selectedIds, openCollectionId, collections, trips } = state;
+  if (isMobileLayout()) return [];
+  if (selectedIds.size > 0) return tours.filter(({ id }) => selectedIds.has(id));
+  const opened = [...collections, ...trips].find(({ id }) => id === openCollectionId);
+  return opened ? tours.filter(({ id }) => opened.tourIds.includes(id)) : tours;
+}
+
+const pointSetsOfTour = () =>
+  routePointSets(state.tours.filter(({ id }) => id === state.selectedTourId));
+
+function drawAroundCard() {
+  if (!state.planning) drawRoutes(pointSetsOfTour(), routePointSets(toursAroundCard()));
+}
+
+/** Moves the map to the tour or plan whose card is open, with the other rides pale around it. */
+export function showCardOnMap() {
+  if (state.planning) return;
+  drawAroundCard();
+  fitToPoints([...pointSetsOfTour(), state.openPlan.points], SINGLE_TOUR_PADDING_PX);
 }
 
 export async function loadMapData(pendingMapResponse) {
@@ -126,26 +182,21 @@ export async function loadMapData(pendingMapResponse) {
   }
 }
 
-// The map shows that tour by now, and must not leave it for others.
-const isTourOpenedSince = (openBefore) =>
-  state.selectedTourId !== null && state.selectedTourId !== openBefore;
+// The map shows that tour or plan by now, and must not leave it for others.
+const isCardOpenedSince = (openBefore) => isCardOpen() && openCardId() !== openBefore;
 
 async function loadAllPointSets(pendingMapResponse) {
-  const openBefore = state.selectedTourId;
   showElement(mapLoadingOverlay);
   const loaded = await loadMapData(pendingMapResponse);
   hideElement(mapLoadingOverlay);
-  return {
-    pointSets: routePointSets(state.tours),
-    loaded,
-    tourOpened: isTourOpenedSince(openBefore),
-  };
+  return { pointSets: routePointSets(state.tours), loaded };
 }
 
 function showOverlays({ pointSets, loaded }) {
   const empty = hasNoPoints(pointSets);
   const failed = state.toursLoadFailed || !loaded;
-  setVisible(mapLoadErrorOverlay, empty && failed);
+  // Without a network the list column says so.
+  setVisible(mapLoadErrorOverlay, empty && failed && !offline.since());
   setVisible(mapEmptyOverlay, empty && !failed);
   renderPins();
 }
@@ -153,16 +204,18 @@ function showOverlays({ pointSets, loaded }) {
 const fitAllRoutes = (pointSets) => renderRoutes(pointSets, ALL_TOURS_PADDING_PX);
 
 export async function renderAllRoutes({ pendingMapResponse } = {}) {
-  const { pointSets, loaded, tourOpened } = await loadAllPointSets(pendingMapResponse);
-  if (tourOpened || isCollectionShown()) return;
+  const { pointSets, loaded } = await loadAllPointSets(pendingMapResponse);
+  if (isCardOpen()) drawAroundCard();
+  if (isCardOpen() || isCollectionShown()) return;
   fitAllRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }
 
 // Closing a tour on desktop leaves the camera alone; only "Show all tours" re-fits.
 export async function redrawAllRoutesInPlace() {
-  const { pointSets, loaded, tourOpened } = await loadAllPointSets();
-  if (isMapTaken() || tourOpened) return;
+  const { pointSets, loaded } = await loadAllPointSets();
+  if (isCardOpen()) drawAroundCard();
+  if (isCardOpen() || isMapTaken()) return;
   drawRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }
@@ -175,10 +228,10 @@ async function showSelectedTours({ showAll, showPointSets }) {
     if (state.selectedIds.size !== 0) await showSelectedTours({ showAll, showPointSets });
     return;
   }
-  const openBefore = state.selectedTourId;
+  const openBefore = openCardId();
   const requested = selectionKey(state.selectedIds);
   const loaded = await loadMapData();
-  if (isMapTaken() || isTourOpenedSince(openBefore)) return;
+  if (isMapTaken() || isCardOpenedSince(openBefore)) return;
   if (selectionKey(state.selectedIds) !== requested) return;
   const pointSets = routePointSets(state.tours.filter((tour) => state.selectedIds.has(tour.id)));
   showPointSets(pointSets);

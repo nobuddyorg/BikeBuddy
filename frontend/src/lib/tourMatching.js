@@ -123,14 +123,16 @@ const positionOf = (/** @type {LatLon} */ [lat, lon]) => ({ lat, lon });
 /** @param {LatLon[]} points @returns {any[]} */
 const endsOf = (points) => [points[0], points[points.length - 1]].map(positionOf);
 
+/** @param {any[]} ends @param {any[]} rideEnds */
+const isFromEndToEnd = (ends, rideEnds) =>
+  ends.every((end, index) => !end.unknown && distanceKm(end, rideEnds[index]) <= NEAR_END_KM);
+
 /** Whether a ride goes where the day goes, whichever way round, and `kmSteps`: more for more of the day's line. @param {{ planned: Line, ends: any[] }} day @param {{ ridden: Line, rideEnds: any[] }} ride */
 function compare({ planned, ends }, { ridden, rideEnds }) {
   const [shorter, longer] = [planned, ridden].sort((one, other) => one.km - other.km);
   const steps = stepsAlong(shorter, longer);
-  const hasSameEnds = ends.every(
-    (end, index) => !end.unknown && distanceKm(end, rideEnds[index]) <= NEAR_END_KM,
-  );
-  return { belongs: steps >= ENOUGH_STEPS || hasSameEnds, kmSteps: steps * shorter.km };
+  const belongs = steps >= ENOUGH_STEPS || isFromEndToEnd(ends, rideEnds);
+  return { belongs, kmSteps: steps * shorter.km };
 }
 
 /** @param {Reading} reading @param {{ date: string, outline?: LatLon[] }} about no `outline` for a day of rest, or while the route is missing */
@@ -193,3 +195,62 @@ export function matchTours({ trip, dates, routes, tours }) {
       .map(({ tourId }) => ({ dayId, tourId, kind }));
   });
 }
+
+/** @typedef {{ id: string, outline?: LatLon[] }} Plan one without a route has no outline */
+
+/**
+ * How far a ride follows a planned route, by the measure for a day of a trip. No date narrows it down
+ * here, so the route has to be ridden, not only a piece of it: every ride from home begins like a round
+ * trip from there, and also ends where that does.
+ *
+ * @param {LatLon[]} outline @param {LatLon[][]} parts
+ */
+function followPlan(outline, parts) {
+  const points = parts.flat();
+  const flatten = flattening(points[0][0]);
+  const [planned, ridden] = [[outline], parts].map((line) =>
+    lineOf(line.map((part) => part.map(flatten))),
+  );
+  const steps = stepsAlong(planned, ridden);
+  const ends = endsOf(outline);
+  const leadsAway = distanceKm(ends[0], ends[1]) > 2 * NEAR_END_KM;
+  const belongs = steps >= ENOUGH_STEPS || (leadsAway && isFromEndToEnd(ends, endsOf(points)));
+  return { belongs, kmSteps: steps * planned.km };
+}
+
+/** Each ride with each planned route it may have been, the longest way along one first. @param {Plan[]} plans @param {RiddenTour[]} tours */
+function ridesAlong(plans, tours) {
+  const ridden = tours.filter(({ parts }) => parts.flat().length > 0);
+  return plans
+    .filter(({ outline }) => outline?.length)
+    .flatMap(({ id: planId, outline }) =>
+      ridden.map(({ id: tourId, parts }) => ({
+        ...{ planId, tourId },
+        ...followPlan(/** @type {LatLon[]} */ (outline), parts),
+      })),
+    )
+    .filter(({ belongs }) => belongs)
+    .sort((one, other) => other.kmSteps - one.kmSteps);
+}
+
+/** @typedef {ReturnType<typeof ridesAlong>[number]} Pair */
+
+/** @param {'planId' | 'tourId'} key @returns {(pair: Pair, index: number, pairs: Pair[]) => boolean} */
+const isFirstWith = (key) => (pair, index, pairs) =>
+  pairs.findIndex((other) => other[key] === pair[key]) === index;
+
+/**
+ * Which rides were a planned route, whatever their date: for a ride the route it follows the longest, and
+ * for a route the ride that follows it the longest.
+ *
+ * @param {Plan[]} plans @param {RiddenTour[]} tours
+ * @returns {{ planId: string, tourId: string }[]} each route and each ride at most once
+ */
+export const matchPlans = (plans, tours) =>
+  ridesAlong(plans, tours)
+    .filter(isFirstWith('tourId'))
+    .filter(isFirstWith('planId'))
+    .map(({ planId, tourId }) => ({ planId, tourId }));
+
+/** The rides that may have been this route, the one that follows it the longest first. @param {Plan} plan @param {RiddenTour[]} tours */
+export const ridesOfPlan = (plan, tours) => ridesAlong([plan], tours).map(({ tourId }) => tourId);

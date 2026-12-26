@@ -64,7 +64,7 @@ async function showTours(page: Page, on: On) {
 
 async function showToursOnPhone(page: Page, on: On) {
   await page.goto('/');
-  await on(page).main.do.openMobileMap();
+  await on(page).places.do.showMap();
   await expect(on(page).map()).toHaveAttribute('data-route-lines', '4');
   await on(page).map.do.settle();
 }
@@ -248,7 +248,7 @@ staticTest.describe('many tours of a collection on one road', () => {
   staticTest('no number hides behind another, but the chosen one', async ({ on, page }) => {
     const { collection, collections, map } = on(page);
     await page.goto('/');
-    await collections.row(commutes.name).click();
+    await collections.do.open(commutes.name);
     await expect(map()).toHaveAttribute('data-lines', '30');
     await map.do.settle();
     const shown = map.locators.discs.filter({ visible: true });
@@ -274,7 +274,7 @@ staticTest.describe('the lines of a collection', () => {
 
   async function openCollection(page: Page, on: On) {
     await page.goto('/');
-    await on(page).collections.row(JOURNEY.name).click();
+    await on(page).collections.do.open(JOURNEY.name);
     await expect(on(page).map()).toHaveAttribute('data-lines', '4');
     return on(page).map.do.settle();
   }

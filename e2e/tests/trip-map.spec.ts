@@ -382,8 +382,8 @@ staticTest('the keyboard alone reaches the menu of a line', async ({ on, page })
     await lineChooser.locators.openAtCentre.focus();
     await page.keyboard.press('Enter');
     await expect(lineChooser.locators.lines.first()).toBeFocused();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
+    // Which of the two is nearer to the centre depends on the size of the map.
+    await lineChooser.line('4 Oct').press('Enter');
   };
 
   await chooseSecondDay();

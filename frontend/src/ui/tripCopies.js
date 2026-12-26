@@ -30,7 +30,7 @@ export async function dueCopies(ownerId) {
 
 /** In the place of the list that no network brings. @param {any[]} copies at least one @returns {any} the one to open */
 export function listCopies(copies) {
-  state.trips = copies.map(({ answer }) => summaryOfTrip(answer.collection));
+  state.trips = copies.map(({ answer }) => summaryOfTrip(answer));
   return copyToOpen(copies, localToday());
 }
 

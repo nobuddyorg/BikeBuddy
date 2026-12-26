@@ -124,7 +124,7 @@ staticTest.describe('a weekend', () => {
   });
 
   staticTest('takes a day away as a file and as a plan', async ({ on, page, planApi }) => {
-    const { main, plans, trip } = on(page);
+    const { main, places, plans, tabs, trip } = on(page);
     const downloaded = page.waitForEvent('download');
     await on(page).tripDay(2).do.choose('gpx');
     expect((await downloaded).suggestedFilename()).toBe('Vosges_weekend_Day_2.gpx');
@@ -135,6 +135,8 @@ staticTest.describe('a weekend', () => {
     ]);
     expect(planApi.stored()).toHaveLength(1);
     await trip.do.close();
+    await places.do.showTours();
+    await tabs.do.showPlanned();
     await expect(plans.row('Hotel at the Gate – Hotel on the Canal')).toBeVisible();
   });
 

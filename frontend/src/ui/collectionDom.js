@@ -5,31 +5,37 @@ const byId = (id) => document.getElementById(id);
 // Ways into a collection
 export const collectSelectedButton = byId('btn-collect-selected');
 export const collectTourButton = byId('btn-collect-tour');
+export const collectPlanButton = byId('btn-collect-plan');
+export const collectShownPlanButton = byId('btn-collect-shown-plan');
 export const tourCollections = byId('detail-collections');
 
-// The group on top of the ridden tab
-export const collectionGroup = byId('collection-group');
-export const newCollectionButton = byId('btn-new-collection');
-export const collectionList = byId('collection-list');
-export const showAllCollectionsButton = byId('btn-show-all-collections');
+// The page of all of them (collectionsPage.js), and the ways to a new one
+export const collectionsCount = byId('collections-count');
+export const collectionsControls = byId('collections-controls');
+export const collectionsSort = byId('collections-sort');
+export const collectionsSortButton = byId('btn-collections-sort');
+export const collectionsSortList = byId('collections-sort-list');
+export const collectionsStatus = byId('collections-status');
+export const collectionsOffline = byId('collections-offline');
+export const collectionsLoading = byId('collections-loading');
 export const collectionsLoadError = byId('collections-load-error');
 export const retryCollectionsButton = byId('btn-retry-collections');
-
-// The groups of trips, and the ways to a new one; tripDom.js holds the rest
-export const tripList = byId('trip-list');
-export const pastTripList = byId('past-trip-list');
+export const noCollections = byId('no-collections');
+export const collectionCards = byId('collection-cards');
+export const newCollectionButton = byId('btn-new-collection');
 export const newTripButton = byId('btn-new-trip');
 export const tripFromSelectedButton = byId('btn-trip-from-selected');
 
 // Collection panel
 export const collectionPanel = byId('collection-panel');
 export const closeCollectionButton = byId('btn-close-collection');
-export const collectionHero = byId('collection-hero');
-export const collectionCover = byId('collection-cover');
 export const collectionTitle = byId('collection-title');
 export const collectionDates = byId('collection-dates');
 export const collectionFigures = byId('collection-figures');
+export const collectionProgress = byId('collection-progress');
 export const collectionDescription = byId('collection-description');
+export const collectionActions = byId('collection-actions');
+export const addItemsButton = byId('btn-add-items');
 export const shareCollectionButton = byId('btn-share-collection');
 export const collectionMenu = byId('collection-menu');
 export const collectionMenuButton = byId('btn-collection-menu');
@@ -52,6 +58,7 @@ export const collectionTourList = byId('collection-tour-list');
 // The menu of a tour in a collection
 export const collectionTourMenu = byId('collection-tour-menu');
 export const openCollectionTourButton = byId('btn-collection-tour-open');
+export const rideCollectionPlanButton = byId('btn-collection-tour-ridden');
 export const writeCollectionTourButton = byId('btn-collection-tour-write');
 export const shareCollectionTourButton = byId('btn-collection-tour-share');
 export const moveCollectionTourEarlierButton = byId('btn-collection-tour-earlier');
@@ -70,6 +77,18 @@ export const newCollectionNameInput = byId('collection-picker-name');
 export const createCollectionButton = byId('btn-create-collection');
 export const collectionPickerStatus = byId('collection-picker-status');
 export const collectionPickerError = byId('collection-picker-error');
+export const collectionItemsModal = byId('collection-items-modal');
+export const closeItemsButton = byId('btn-close-items');
+export const collectionItemsCount = byId('collection-items-count');
+export const itemsTabs = byId('items-tabs');
+export const plannedItemsTab = byId('items-tab-planned');
+export const riddenItemsTab = byId('items-tab-done');
+export const itemsSearchInput = byId('items-search');
+export const itemsPanel = byId('items-panel');
+export const itemsList = byId('items-list');
+export const itemsNone = byId('items-none');
+export const itemsStatus = byId('items-status');
+export const itemsError = byId('items-error');
 export const collectionEditModal = byId('collection-edit-modal');
 export const closeCollectionEditButton = byId('btn-close-collection-edit');
 export const collectionEditTitle = byId('collection-edit-title');

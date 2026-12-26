@@ -78,7 +78,7 @@ staticTest('places named after saving leave a stored plan as it is', async ({ on
   await expect(locators.stopPlaces).toHaveText(['Forest car park', 'Forest car park']);
   await expect(locators.save.name).toHaveValue(english['planner.gpxName']);
   await on(page).planner.do.close();
-  await expect(locators.buttons.open).toHaveText(english['planner.open']);
+  await expect(locators.offer).toHaveText(english['planner.open']);
 });
 
 staticTest.describe('a changed plan', () => {
@@ -118,7 +118,7 @@ staticTest.describe('a changed plan', () => {
     await expect(locators.save.status).toHaveText(english['toast.planSaved']);
     await expect(locators.save.name).toHaveValue(english['planner.gpxName']);
     await on(page).planner.do.close();
-    await expect(locators.buttons.open).toHaveText(english['planner.open']);
+    await expect(locators.offer).toHaveText(english['planner.open']);
   });
 });
 
@@ -132,7 +132,7 @@ staticTest.describe('on a phone', () => {
     mockAccount: { tours: [], plans: [LONG] },
   });
 
-  staticTest('a long name keeps to one line beside the buttons', async ({ on, page }) => {
+  staticTest('a long name keeps to the head and beside its button', async ({ on, page }) => {
     const { locators } = on(page).planner;
     await page.goto('/');
     await on(page).plans.do.open(LONG.name);
@@ -140,7 +140,8 @@ staticTest.describe('on a phone', () => {
     await expect(locators.title).toBeFocused();
     const title = await boxOf(locators.title);
     const newPlan = await boxOf(locators.buttons.newPlan);
-    expect(title.height).toBeLessThan(30);
+    expect(title.y).toBeGreaterThanOrEqual(0);
+    expect(title.y + title.height).toBeLessThanOrEqual(60);
     expect(title.x + title.width).toBeLessThanOrEqual(newPlan.x);
     expect(newPlan.y).toBeLessThan(title.y + title.height);
   });

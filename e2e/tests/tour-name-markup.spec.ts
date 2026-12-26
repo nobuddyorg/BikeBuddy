@@ -26,10 +26,11 @@ staticTest(
 
     // Searching wraps the match in <mark>; the rest of the name must stay text.
     await on(page).list.do.search('Alps');
-    await expect(row.locators.name).toHaveText(MARKUP_NAME);
-    await expect(row.locators.name.locator('b, img')).toHaveCount(0);
+    const { names } = on(page).search.locators;
+    await expect(names).toHaveText(MARKUP_NAME);
+    await expect(names.locator('b, img')).toHaveCount(0);
 
-    await row.do.click();
+    await on(page).search.hit(MARKUP_NAME).click();
     const detail = on(page).detail.locators;
     await expect(detail.name).toHaveText(MARKUP_NAME);
     await expect(detail.description).toHaveText(MARKUP_DESCRIPTION);

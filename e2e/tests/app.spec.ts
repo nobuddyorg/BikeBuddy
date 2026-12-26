@@ -18,7 +18,7 @@ staticTest.describe('BikeBuddy static UI', () => {
     await expect(on(page).map()).toBeVisible();
     await expect(on(page).main.locators.userMenu).toBeVisible();
     await expect(on(page).main.locators.buttons.login).toBeHidden();
-    await expect(on(page).main.locators.buttons.upload).toBeEnabled();
+    await expect(on(page).places.locators.buttons.add).toBeEnabled();
     await expect(on(page).main.locators.authPrompt).toBeHidden();
     await on(page).a11y.check('signed in, empty list');
   });
@@ -165,7 +165,7 @@ staticTest.describe('BikeBuddy static UI', () => {
       );
       await expect(on(page).main.locators.authPrompt).toContainText('Microsoft');
       // Nothing that would silently ignore a click, nor a 0 that reads as "no tours".
-      await expect(on(page).main.locators.buttons.upload).toBeHidden();
+      await expect(on(page).places()).toBeHidden();
       await expect(on(page).main.locators.buttons.stats).toBeHidden();
       await expect(on(page).list.locators.count).toBeHidden();
     },
@@ -200,18 +200,13 @@ staticTest.describe('BikeBuddy static UI', () => {
     await expect(on(page).main.locators.buttons.help).toBeFocused();
   });
 
-  staticTest(
-    'profile button shows the initials; expand toggle collapses the sidebar',
-    async ({ on, page }) => {
-      await expect(on(page).main.locators.buttons.profile).toHaveText('LD'); // "Local Dev" initials
-
-      await expect(on(page).main.locators.sidebar).toBeVisible();
-      await on(page).main.do.toggleSidebar();
-      await expect(on(page).main.locators.sidebar).toBeHidden();
-      await on(page).main.do.toggleSidebar();
-      await expect(on(page).main.locators.sidebar).toBeVisible();
-    },
-  );
+  staticTest('expand toggle collapses the list column', async ({ on, page }) => {
+    await expect(on(page).main.locators.sidebar).toBeVisible();
+    await on(page).main.do.toggleSidebar();
+    await expect(on(page).main.locators.sidebar).toBeHidden();
+    await on(page).main.do.toggleSidebar();
+    await expect(on(page).main.locators.sidebar).toBeVisible();
+  });
 
   staticTest.describe('on a phone', () => {
     // Sized before the beforeEach load: a second load would cut off the first one's requests.

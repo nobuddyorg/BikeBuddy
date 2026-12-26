@@ -3,9 +3,8 @@
 }
 
 .images-title {
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--color-text-muted);
   margin-bottom: 8px;
 }
@@ -13,8 +12,7 @@
 .image-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  /* Hairline gaps: the set reads as one contact sheet. */
-  gap: 1px;
+  gap: 8px;
   margin-bottom: 10px;
 }
 
@@ -213,7 +211,7 @@
 .lightbox {
   position: fixed;
   inset: 0;
-  /* Above .navbar (1100) and the mobile .detail-panel (700). */
+  /* Above .main-nav (1100) and the mobile .detail-panel (700). */
   z-index: 1700;
   display: flex;
   flex-direction: column;

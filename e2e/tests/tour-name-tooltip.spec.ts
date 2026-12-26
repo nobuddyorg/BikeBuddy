@@ -17,7 +17,7 @@ staticTest('a truncated tour name carries the full raw name as its title', async
   const name = on(page).list.row(LONG_NAME).locators.name;
   await expect(name).toHaveAttribute('title', LONG_NAME);
 
-  // Searching wraps part of the name in <mark>: the tooltip must stay the plain name.
+  // Among the results it needs none: the name is there in full.
   await on(page).list.do.search('Wiessee');
-  await expect(name).toHaveAttribute('title', LONG_NAME);
+  await expect(on(page).search.hit(LONG_NAME)).toBeVisible();
 });

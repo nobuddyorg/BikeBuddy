@@ -6,7 +6,7 @@ import { riderId } from './rider.js';
 import { state } from './state.js';
 
 // Rename when the operations change.
-const STORAGE_KEY = 'bb-unsaved-collections';
+const STORAGE_KEY = 'bb-changed-collections';
 /** Held by a page with unsaved trips as long as it lives, so that no other takes them for its own. */
 const PAGE_LOCK = 'bb-page-';
 const TAKING_LOCK = 'bb-take-changes';

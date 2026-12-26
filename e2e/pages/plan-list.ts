@@ -1,4 +1,5 @@
 import { expect, Locator, Page } from '@playwright/test';
+import { initPlanCard } from './plan-card';
 import { initRoutePlanner } from './route-planner';
 import { initSidebarTabs } from './sidebar-tabs';
 import { initTourRow, type TourRow } from './tour-row';
@@ -12,7 +13,7 @@ interface PlanList {
   gestures(name: string): TourRow;
   /** High-level interactions. */
   do: {
-    /** Opens a saved plan from the planned tab; returns once the planner shows it. */
+    /** Opens a saved plan in the planner, on a desktop from its card; returns once it shows there. */
     open(name: string): Promise<void>;
     /** Clicks a plan in the planned tab, whatever comes of it. */
     pick(name: string): Promise<void>;
@@ -55,7 +56,11 @@ export function initPlanList(page: Page): PlanList {
     pick,
     open: async (name: string) => {
       await pick(name);
-      await expect(initRoutePlanner(page)()).toBeVisible();
+      const planner = initRoutePlanner(page)();
+      const card = initPlanCard(page);
+      await expect(planner.or(card()).filter({ visible: true })).toBeVisible();
+      if (await card().isVisible()) await card.do.edit();
+      await expect(planner).toBeVisible();
     },
     retryLoad: async () => locators.buttons.retry.click(),
   };

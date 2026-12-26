@@ -31,9 +31,12 @@ staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 const isUncovered = (locator: Locator) =>
   locator.evaluate((element) => {
     const { left, right, top, bottom } = element.getBoundingClientRect();
+    const [middle, centre] = [(left + right) / 2, (top + bottom) / 2];
+    // At each edge, not in the corners, which a round field does not fill.
     const spots = [
-      [(left + right) / 2, (top + bottom) / 2],
-      ...[left + 4, right - 4].flatMap((x) => [top + 4, bottom - 4].map((y) => [x, y])),
+      [middle, centre],
+      ...[left + 4, right - 4].map((x) => [x, centre]),
+      ...[top + 4, bottom - 4].map((y) => [middle, y]),
     ];
     return spots.every(([x, y]) => element.contains(document.elementFromPoint(x, y)));
   });
@@ -136,22 +139,21 @@ staticTest('each place found takes two lines, however long its detail', async ({
   expect(castle.height).toBe(street.height);
 });
 
-staticTest('a tap on the map never hits the close button beneath it', async ({ on, page }) => {
-  const { locators } = on(page).planner;
-  await planRoute(page, on);
-  const map = await boxOf(on(page).map());
-  const closeTop = async () => (await boxOf(locators.buttons.close)).y;
-  const intoTheMap = (await closeTop()) - map.y - map.height / 2;
+staticTest(
+  'the way back stays above the map, however far the page has scrolled',
+  async ({ on, page }) => {
+    const { close } = on(page).planner.locators.buttons;
+    await planRoute(page, on);
+    const before = await boxOf(close);
+    expect(before.y + before.height).toBeLessThanOrEqual((await boxOf(on(page).map())).y);
 
-  await on(page).planner.do.scrollWithWheel(intoTheMap);
-  await expect.poll(closeTop).toBeLessThan(map.y + map.height * 0.75);
+    await on(page).planner.do.scrollWithWheel(400);
 
-  // The raw mouse: locator.click() would scroll the page until nothing covers the map.
-  const close = await boxOf(locators.buttons.close);
-  await page.mouse.click(close.x + close.width / 2, close.y + close.height / 2);
-  await expect(locators.stops).toHaveCount(3);
-  await expect(on(page).planner()).toBeVisible();
-});
+    await expect.poll(() => boxOf(close)).toEqual(before);
+    await close.click();
+    await expect(on(page).planner()).toBeHidden();
+  },
+);
 
 staticTest('a ride uploaded while planning waits in the list', async ({ on, page }) => {
   const uploaded = mockTour({ id: TOUR_ID, name: 'Evening Ride' });
@@ -162,6 +164,9 @@ staticTest('a ride uploaded while planning waits in the list', async ({ on, page
   );
   await planRoute(page, on);
 
+  // Held upright, the planner covers the + of the bar.
+  const upright = page.viewportSize()!;
+  await page.setViewportSize({ width: upright.height, height: upright.width });
   await on(page).main.do.openUpload();
   await on(page).modal.upload.do.pickFile({
     name: 'ride.gpx',
@@ -174,6 +179,7 @@ staticTest('a ride uploaded while planning waits in the list', async ({ on, page
   await on(page).modal.upload.do.submit();
   await expect(on(page).main.locators.toasts).toHaveCount(1);
   await (await listed).finished();
+  await page.setViewportSize(upright);
 
   // Planning another stop takes longer than opening a tour whose list entry is here.
   await on(page).planner.do.tapMap(VIA);

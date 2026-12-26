@@ -90,7 +90,7 @@ fullstackTest('its file makes the same trip again', async ({ on, page, seed }) =
 
 fullstackTest('a day becomes a plan, and a plan a day', async ({ on, page, seed }) => {
   await openStoredTrip(page, { on, seed, trip: WEEKEND });
-  const { main, planner, plans, trip, tripDay, tripExport } = on(page);
+  const { main, places, planner, plans, trip, tripDay, tripExport } = on(page);
   await tripDay(2).do.choose('to-plans');
   await expect(main.locators.toasts).toContainText(message('trip.dayInPlans', { number: 2 }));
   const [plan] = await devUserPlans();
@@ -103,6 +103,7 @@ fullstackTest('a day becomes a plan, and a plan a day', async ({ on, page, seed 
   expect(plan.points?.length).toBeGreaterThan(50);
 
   await trip.do.close();
+  await places.do.showTours();
   await plans.do.open(plan.name);
   await tripExport.locators.planAsDay.click();
   await tripExport.locators.choices.filter({ hasText: WEEKEND.name }).click();

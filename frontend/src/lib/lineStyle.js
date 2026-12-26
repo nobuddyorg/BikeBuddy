@@ -35,6 +35,14 @@ export function parseLineStyle(raw) {
   return { color, weight, opacity };
 }
 
+// Of a line's own opacity, once another is open: still there to be tapped.
+const PALE_SHARE = 0.25;
+
+export const paleLine = (style) => ({ ...style, opacity: style.opacity * PALE_SHARE });
+
+// Dots as wide as the line, which its round ends make of the dashes.
+export const dottedLine = (style) => ({ ...style, dashArray: `1 ${style.weight * 2.25}` });
+
 export function opacityToPercent(opacity) {
   return Math.round(opacity * 100);
 }

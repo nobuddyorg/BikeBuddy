@@ -46,6 +46,7 @@ const SAMPLE_COLLECTION = Object.freeze({
   description: '',
   order: 'date',
   tourIds: [],
+  planIds: [],
   highlights: [],
   dismissedImages: [],
   texts: [],

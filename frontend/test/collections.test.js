@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
-  MAX_COLLECTION_TOURS,
   MAX_HIGHLIGHTS,
   applyOperations,
   collectionBody,
-  collectionRides,
   collectionTotals,
   newCollection,
 } from '../src/lib/collections.js';
+import { MAX_COLLECTION_ITEMS } from '../src/lib/collectionItems.js';
 
 const collection = (changes = {}) => ({
   ...newCollection({ id: 'c1', name: 'Alps 2026', tourIds: ['a', 'b', 'c'] }),
@@ -20,8 +19,11 @@ const photo = (tourId, imageId) => ({ tourId, imageId });
 function after(operation, before = {}) {
   const { document, skipped } = applyOperations(collection(before), [operation]);
   expect(skipped).toEqual([]);
-  if (operation.kind !== 'moveRide') {
-    expect(applyOperations(document, [operation])).toEqual({ document, skipped: [] });
+  if (operation.kind !== 'moveItem') {
+    expect(applyOperations(document, [operation])).toEqual({
+      document,
+      skipped: [],
+    });
   }
   return document;
 }
@@ -42,10 +44,15 @@ describe('a new collection', () => {
       description: '',
       order: 'date',
       tourIds: ['a'],
+      planIds: [],
       highlights: [],
       dismissedImages: [],
       texts: [],
     });
+  });
+
+  it('may start with nothing in it', () => {
+    expect(newCollection({ id: 'c1', name: 'Alps' })).toMatchObject({ tourIds: [], planIds: [] });
   });
 
   it('is sent without what the API keeps itself', () => {
@@ -58,59 +65,12 @@ describe('a new collection', () => {
     expect('cover' in collectionBody(stored)).toBe(false);
     const cover = photo('a', 'i1');
     expect(collectionBody({ ...stored, cover })).toEqual({ ...fields, cover });
-  });
-});
-
-describe('collectionRides', () => {
-  const tours = [
-    { id: 'a', name: 'last', createdAt: '2026-06-03T08:00:00Z' },
-    { id: 'b', name: 'first', createdAt: '2026-06-01T08:00:00Z' },
-    { id: 'c', name: 'middle', createdAt: '2026-06-02T08:00:00Z' },
-    { id: 'x', name: 'elsewhere', createdAt: '2026-06-02T08:00:00Z' },
-  ];
-  const namesOf = (changes) =>
-    collectionRides({ collection: collection(changes), tours }).map(({ tour }) => tour.name);
-
-  it('puts them in the order they were ridden, or in the rider’s own', () => {
-    expect(namesOf()).toEqual(['first', 'middle', 'last']);
-    expect(namesOf({ order: 'own' })).toEqual(['last', 'first', 'middle']);
-  });
-
-  it('numbers them, each with a line that differs from its neighbour’s', () => {
-    const rides = collectionRides({ collection: collection(), tours });
-    expect(rides).toEqual([
-      { tour: tours[1], number: 1, colour: '#1d4ed8', dashed: false },
-      { tour: tours[2], number: 2, colour: '#a84f08', dashed: false },
-      { tour: tours[0], number: 3, colour: '#0a7699', dashed: false },
-    ]);
-  });
-
-  it('leaves out a deleted tour, without a gap in numbers or colours', () => {
-    const rides = collectionRides({
-      collection: collection({ order: 'own' }),
-      tours: tours.filter(({ id }) => id !== 'b'),
+    expect('itemOrder' in collectionBody(stored)).toBe(false);
+    const planned = { planIds: ['p'], itemOrder: ['p', 'a', 'b', 'c'] };
+    expect(collectionBody({ ...stored, ...planned })).toEqual({
+      ...fields,
+      ...planned,
     });
-    expect(rides.map(({ tour, number }) => [tour.id, number])).toEqual([
-      ['a', 1],
-      ['c', 2],
-    ]);
-  });
-
-  it('never gives neighbours one colour, up to the largest collection', () => {
-    const many = Array.from({ length: MAX_COLLECTION_TOURS }, (_, index) => ({
-      id: `t${index}`,
-      name: '',
-      createdAt: '2026-06-01T08:00:00Z',
-    }));
-    const rides = collectionRides({
-      collection: collection({ tourIds: many.map(({ id }) => id) }),
-      tours: many,
-    });
-
-    expect(rides).toHaveLength(200);
-    for (const [index, { colour }] of rides.slice(1).entries()) {
-      expect(colour).not.toBe(rides[index].colour);
-    }
   });
 });
 
@@ -161,7 +121,7 @@ describe('applyOperations', () => {
     const { document, skipped } = applyOperations(before, [
       { kind: 'rename', name: 'Dolomites' },
       star,
-      { kind: 'addRides', tourIds: ['d'] },
+      { kind: 'add', tourIds: ['d'] },
       { kind: 'star', tourId: 'd', imageId: 'i2' },
     ]);
 
@@ -169,6 +129,7 @@ describe('applyOperations', () => {
       collection({
         name: 'Dolomites',
         tourIds: ['a', 'b', 'c', 'd'],
+        itemOrder: ['a', 'b', 'c', 'd'],
         highlights: [photo('d', 'i2')],
       }),
     );
@@ -190,40 +151,84 @@ describe('the order of a collection', () => {
   });
 
   it('becomes the rider’s own as it is on screen, with what came and went elsewhere', () => {
-    const sorted = after({ kind: 'sortByHand', tourIds: ['c', 'gone', 'a'] });
-    expect(sorted).toEqual(collection({ order: 'own', tourIds: ['c', 'a', 'b'] }));
+    const itemIds = ['c', 'p', 'gone', 'a'];
+    const sorted = after({ kind: 'sortByHand', itemIds }, { planIds: ['q', 'p'] });
+    expect(sorted).toEqual(
+      collection({
+        order: 'own',
+        tourIds: ['c', 'a', 'b'],
+        planIds: ['p', 'q'],
+        itemOrder: ['c', 'p', 'a', 'b', 'q'],
+      }),
+    );
   });
 
-  it('moves a ride before another, either way, or to the end', () => {
-    const move = (tourId, beforeId) => after({ kind: 'moveRide', tourId, beforeId }).tourIds;
-    expect(move('c', 'a')).toEqual(['c', 'a', 'b']);
-    expect(move('a', 'c')).toEqual(['b', 'a', 'c']);
-    expect(move('a', '')).toEqual(['b', 'c', 'a']);
+  it('moves a ride or a planned route before another, either way, or to the end', () => {
+    const move = (itemId, beforeId) =>
+      after({ kind: 'moveItem', itemId, beforeId }, { planIds: ['p'] });
+    expect(move('c', 'a').tourIds).toEqual(['c', 'a', 'b']);
+    expect(move('a', 'c').itemOrder).toEqual(['b', 'a', 'c', 'p']);
+    expect(move('a', '').itemOrder).toEqual(['b', 'c', 'p', 'a']);
+    expect(move('p', 'b').itemOrder).toEqual(['a', 'p', 'b', 'c']);
   });
 
-  it('cannot move a ride that is gone, before one that is gone, or before itself', () => {
-    expectSkipped({ kind: 'moveRide', tourId: 'gone', beforeId: 'a' });
-    expectSkipped({ kind: 'moveRide', tourId: 'a', beforeId: 'gone' });
-    expectSkipped({ kind: 'moveRide', tourId: 'a', beforeId: 'a' });
+  it('cannot move what is gone, before what is gone, or before itself', () => {
+    expectSkipped({ kind: 'moveItem', itemId: 'gone', beforeId: 'a' });
+    expectSkipped({ kind: 'moveItem', itemId: 'a', beforeId: 'gone' });
+    expectSkipped({ kind: 'moveItem', itemId: 'a', beforeId: 'a' });
+  });
+});
+
+describe('what a collection holds', () => {
+  it('is in it once, and what is new goes last', () => {
+    const added = after(
+      { kind: 'add', tourIds: ['d', 'b', 'd'], planIds: ['q', 'p'] },
+      { planIds: ['p'], itemOrder: ['p', 'c', 'b', 'a'] },
+    );
+    expect(added.itemOrder).toEqual(['p', 'c', 'b', 'a', 'd', 'q']);
+    expect(added).toMatchObject({
+      tourIds: ['c', 'b', 'a', 'd'],
+      planIds: ['p', 'q'],
+    });
+  });
+
+  it('is at most as much as the API takes, rides and planned routes together', () => {
+    const tourIds = Array.from({ length: MAX_COLLECTION_ITEMS - 2 }, (_, index) => `t${index}`);
+    const before = { tourIds, planIds: ['p'] };
+    expect(after({ kind: 'add', tourIds: ['d'] }, before).itemOrder).toHaveLength(200);
+    expect(after({ kind: 'add', planIds: ['p', 'q'] }, before).planIds).toEqual(['p', 'q']);
+    expectSkipped({ kind: 'add', tourIds: ['d'], planIds: ['q'] }, before);
+  });
+
+  it('loses a planned route like a ride, and nothing else', () => {
+    const removed = after(
+      { kind: 'remove', itemIds: ['p', 'b'] },
+      { planIds: ['p', 'q'], itemOrder: ['p', 'a', 'q', 'b', 'c'] },
+    );
+    expect(removed).toMatchObject({
+      tourIds: ['a', 'c'],
+      planIds: ['q'],
+      itemOrder: ['a', 'q', 'c'],
+    });
+  });
+
+  it('has a ride in the place of the planned route it was', () => {
+    const before = {
+      planIds: ['p', 'q'],
+      itemOrder: ['a', 'p', 'b', 'q', 'c'],
+    };
+    const ride = (tourId) => after({ kind: 'ridePlan', planId: 'p', tourId }, before);
+    expect(ride('d')).toMatchObject({
+      tourIds: ['a', 'd', 'b', 'c'],
+      planIds: ['q'],
+      itemOrder: ['a', 'd', 'b', 'q', 'c'],
+    });
+    expect(ride('c').itemOrder).toEqual(['a', 'c', 'b', 'q']);
+    expectSkipped({ kind: 'ridePlan', planId: 'gone', tourId: 'd' }, before);
   });
 });
 
 describe('the rides of a collection', () => {
-  it('are each in it once', () => {
-    expect(after({ kind: 'addRides', tourIds: ['d', 'b', 'd'] }).tourIds).toEqual([
-      'a',
-      'b',
-      'c',
-      'd',
-    ]);
-  });
-
-  it('are at most as many as the API takes', () => {
-    const tourIds = Array.from({ length: MAX_COLLECTION_TOURS - 1 }, (_, index) => `t${index}`);
-    expect(after({ kind: 'addRides', tourIds: ['d'] }, { tourIds }).tourIds).toHaveLength(200);
-    expectSkipped({ kind: 'addRides', tourIds: ['d', 'e'] }, { tourIds });
-  });
-
   it('take with them what was chosen and written about them', () => {
     const kept = {
       highlights: [photo('b', 'i2')],
@@ -231,7 +236,7 @@ describe('the rides of a collection', () => {
       texts: [{ tourId: 'b', title: 'B', text: '', quote: '' }],
     };
     const removed = after(
-      { kind: 'removeRides', tourIds: ['a', 'c', 'gone'] },
+      { kind: 'remove', itemIds: ['a', 'c', 'gone'] },
       {
         ...kept,
         highlights: [photo('a', 'i1'), ...kept.highlights],
@@ -239,13 +244,13 @@ describe('the rides of a collection', () => {
         cover: photo('a', 'i1'),
       },
     );
-    expect(removed).toEqual(collection({ ...kept, tourIds: ['b'] }));
+    expect(removed).toEqual(collection({ ...kept, tourIds: ['b'], itemOrder: ['b'] }));
     expect('cover' in removed).toBe(false);
   });
 
   it('leave the cover of another ride', () => {
     const cover = photo('b', 'i2');
-    expect(after({ kind: 'removeRides', tourIds: ['a'] }, { cover }).cover).toEqual(cover);
+    expect(after({ kind: 'remove', itemIds: ['a'] }, { cover }).cover).toEqual(cover);
   });
 });
 
@@ -255,7 +260,10 @@ describe('the photos of a collection', () => {
   it('are starred once, also after they were not wanted', () => {
     const starred = after(
       { kind: 'star', ...I1 },
-      { highlights: [photo('b', 'i1'), photo('a', 'i2')], dismissedImages: ['i0', 'i1'] },
+      {
+        highlights: [photo('b', 'i1'), photo('a', 'i2')],
+        dismissedImages: ['i0', 'i1'],
+      },
     );
     expect(starred.highlights).toEqual([photo('b', 'i1'), photo('a', 'i2'), photo('a', 'i1')]);
     expect(starred.dismissedImages).toEqual(['i0']);
@@ -291,10 +299,17 @@ describe('the photos of a collection', () => {
   it('are neither highlight nor cover once they are not wanted', () => {
     const dismissed = after(
       { kind: 'dismiss', ...I1 },
-      { highlights: [I1, photo('a', 'i2')], cover: I1, dismissedImages: ['i0'] },
+      {
+        highlights: [I1, photo('a', 'i2')],
+        cover: I1,
+        dismissedImages: ['i0'],
+      },
     );
     expect(dismissed).toEqual(
-      collection({ highlights: [photo('a', 'i2')], dismissedImages: ['i0', 'i1'] }),
+      collection({
+        highlights: [photo('a', 'i2')],
+        dismissedImages: ['i0', 'i1'],
+      }),
     );
     expect('cover' in dismissed).toBe(false);
   });

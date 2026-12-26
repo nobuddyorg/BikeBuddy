@@ -130,6 +130,14 @@ const collaborators = (tours) => {
   };
 };
 
+// The points lie beside the route's figures.
+function storedPlan({ route, ...plan }) {
+  const document = { ...plan, userId: USER_ID, schemaVersion: 1 };
+  if (!route) return document;
+  const { points, ...figures } = route;
+  return { ...document, route: figures, points };
+}
+
 // What the browser receives: JSON drops undefined fields; a signed URL is the one value mocked apart.
 const PLACEHOLDER_URL = 'signed-url';
 const asSent = ({ status, jsonBody }) => ({
@@ -334,17 +342,10 @@ describe('the static e2e mocks answer as the handlers do', () => {
         updatedAt: '2026-01-02T00:00:00.000Z',
       }),
     ];
-    // The points lie beside the route's figures.
-    const stored = ({ route, ...plan }) => {
-      const document = { ...plan, userId: USER_ID, schemaVersion: 1 };
-      if (!route) return document;
-      const { points, ...figures } = route;
-      return { ...document, route: figures, points };
-    };
 
     // One account, held once by the handlers and once by the mock, with the same clock.
     function bothSides() {
-      const container = fakePlansContainer(plans().map(stored));
+      const container = fakePlansContainer(plans().map(storedPlan));
       const shared = {
         ...asRider(),
         plansContainer: () => container,
@@ -461,6 +462,8 @@ describe('the static e2e mocks answer as the handlers do', () => {
         images: [mocks.mockPhoto({ id: ALONE })],
       }),
     ];
+    const PLAN = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const plans = () => [mocks.mockPlan({ id: PLAN, name: 'Alb' })];
     const starred = { tourId: WITH_PHOTOS, imageId: STARRED };
     const alone = { tourId: WITHOUT_TRACK, imageId: ALONE };
     const text = (tourId) => ({ tourId, title: 'Up', text: 'Rain at first', quote: '' });
@@ -470,6 +473,8 @@ describe('the static e2e mocks answer as the handlers do', () => {
       description: 'Two passes',
       order: 'own',
       tourIds: [WITHOUT_TRACK, WITH_PHOTOS],
+      planIds: [PLAN],
+      itemOrder: [WITHOUT_TRACK, PLAN, WITH_PHOTOS],
       highlights: [starred],
       dismissedImages: [HIDDEN],
       cover: alone,
@@ -493,12 +498,13 @@ describe('the static e2e mocks answer as the handlers do', () => {
 
     function bothSides() {
       const stored = fakeCollectionsContainer(
-        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 1 })),
+        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 4 })),
       );
       const shared = {
         ...asRider(),
         ...collaborators(tours()),
         collectionsContainer: () => stored,
+        plansContainer: () => fakePlansContainer(plans().map(storedPlan)),
         collectionRoutesContainer: () => fakeCollectionRoutesContainer(),
         rateLimiter: { take: () => ({ allowed: true }) },
       };
@@ -510,6 +516,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
       const mock = collectionMocks.createCollectionApi({
         collections: collections(),
         tours: tours(),
+        plans,
         now: fixedClock,
       });
       return {
@@ -552,6 +559,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
             save({
               collection: body({
                 tourIds: [MISSING, WITH_PHOTOS],
+                planIds: [MISSING],
                 highlights: [starred, { tourId: MISSING, imageId: ALONE }],
                 texts: [text(MISSING), text(WITH_PHOTOS)],
               }),

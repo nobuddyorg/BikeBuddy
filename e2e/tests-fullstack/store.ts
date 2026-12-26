@@ -61,6 +61,8 @@ export interface CollectionDocument {
   name: string;
   order: 'date' | 'own';
   tourIds: string[];
+  planIds?: string[];
+  itemOrder?: string[];
   highlights: { tourId: string; imageId: string }[];
   texts: { tourId: string; title: string; text: string; quote: string }[];
   revision: number;

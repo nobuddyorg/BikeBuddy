@@ -1,21 +1,34 @@
-// What an open collection says of itself: its cover, name, dates, sums and description.
+// What an open collection says of itself: its name, dates, sums, how far it is ridden, and its description.
+import { countedItems } from '../lib/collectionItems.js';
 import { collectionTotals } from '../lib/collections.js';
+import { collectionWords } from '../lib/collectionWords.js';
 import { formatDateRange, formatDistance, formatDuration, formatElevation } from '../lib/format.js';
+import { lengthOf, ridden } from '../lib/ridden.js';
 import * as i18n from './i18n.js';
-import { hideElement, setVisible, showElement } from './dom.js';
+import { hideElement, setVisible } from './dom.js';
 import * as dom from './collectionDom.js';
-import { stripes } from './collectionThumb.js';
 import { createFigure } from './figureList.js';
+import { renderProgress } from './progressLine.js';
 
 const t = i18n.t;
 
 const isKnown = (value) => value !== undefined;
 
-function figuresOf({ count, distance, elevationGain, movingSeconds, maxElevation }) {
+/** "335 of 800 km ridden" beside planned routes, else only how far. */
+function distanceOf({ progress, length }) {
   const locale = i18n.intlLocale();
+  if (progress.state === 'partly') return collectionWords({ t, locale }).ridden(length);
+  return length.km > 0 ? formatDistance(length.km, locale) : '';
+}
+
+/** All but the first two are of the rides alone: nobody knows more of a planned route. */
+function figuresOf({ tours, progress, length }) {
+  const locale = i18n.intlLocale();
+  const { elevationGain, movingSeconds, maxElevation } = collectionTotals(tours);
+  const distance = distanceOf({ progress, length });
   return [
-    { text: t('collection.tourCount', { count }) },
-    isKnown(distance) && { text: formatDistance(distance, locale), name: t('detail.distance') },
+    { text: t('collection.tourCount', { count: progress.total }) },
+    distance && { text: distance, name: t('detail.distance') },
     isKnown(movingSeconds) && {
       text: formatDuration(movingSeconds, locale),
       name: t('detail.movingTime'),
@@ -29,43 +42,31 @@ function figuresOf({ count, distance, elevationGain, movingSeconds, maxElevation
   ].filter(Boolean);
 }
 
-function renderCover({ cover, tourCount }) {
-  dom.collectionHero.style.backgroundImage = stripes(tourCount);
-  if (!cover) {
-    hideElement(dom.collectionCover);
-    dom.collectionCover.removeAttribute('src');
-    return;
-  }
-  if (dom.collectionCover.getAttribute('src') === cover.url) return;
-  dom.collectionCover.src = cover.url;
-  showElement(dom.collectionCover);
-}
-
 /** Only the name, known from the list before the rest is loaded. */
 export function renderName(name) {
   dom.collectionTitle.textContent = name;
+  // Two lines at most are shown.
+  dom.collectionTitle.title = name;
 }
 
-export function renderHead({ collection, tours, highlights }) {
-  const totals = collectionTotals(tours);
+/** @param {ReturnType<import('./collectionSaving.js').viewOf>} view */
+export function renderHead({ collection, items, tours }) {
   renderName(collection.name);
-  renderCover({ cover: highlights.cover, tourCount: tours.length });
-  const hasTours = tours.length > 0;
-  setVisible(dom.shareCollectionButton, hasTours);
-  setVisible(dom.collectionDates, hasTours);
-  dom.collectionDates.textContent = hasTours ? formatDateRange(totals, i18n.intlLocale()) : '';
-  dom.collectionFigures.replaceChildren(...figuresOf(totals).map(createFigure));
+  const counted = countedItems(items);
+  const [progress, length] = [ridden(counted), lengthOf(counted)];
+  dom.collectionDates.textContent =
+    tours.length > 0 ? formatDateRange(collectionTotals(tours), i18n.intlLocale()) : '';
+  dom.collectionFigures.replaceChildren(
+    ...figuresOf({ tours, progress, length }).map(createFigure),
+  );
+  renderProgress(dom.collectionProgress, progress);
   dom.collectionDescription.textContent = collection.description;
   setVisible(dom.collectionDescription, collection.description !== '');
 }
 
 export function clearHead() {
-  renderCover({ tourCount: 1 });
-  hideElement(dom.shareCollectionButton);
+  hideElement(dom.collectionProgress);
   dom.collectionDates.textContent = '';
   dom.collectionFigures.replaceChildren();
   dom.collectionDescription.textContent = '';
 }
-
-// The colours of its lines stay in its place.
-dom.collectionCover.addEventListener('error', () => hideElement(dom.collectionCover));

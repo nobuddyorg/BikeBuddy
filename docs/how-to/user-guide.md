@@ -1,7 +1,21 @@
 # How-to: Use BikeBuddy
 
-Short, task-focused recipes. There's also an in-app **?** button (top right) with
-a quick version of this.
+Short, task-focused recipes. **Help** in the app has a quick version of this: at the
+lower left on a computer, under **You** on a phone.
+
+## Find your way around
+
+On a computer a rail at the left leads to **Tours** and **Collections**, with the map
+always beside them; on a phone a bar at the bottom leads to **Tours**, **Collections**
+and **Map**. In both:
+
+- **+** makes something new: upload a GPX, plan a route, start a trip or a collection.
+- **You** has your account, the language, your data and signing out.
+
+What you open lies on top, such as a tour, a collection or the search. On a phone the bar
+is gone meanwhile. The arrow, the browser's **Back** and **Escape** lead back to where you were.
+
+![On a phone: the tours, the collections and an open collection](../assets/screenshots/phone.png)
 
 ## Sign in
 
@@ -18,7 +32,7 @@ sign-in account** in that message. You can also
 
 ## Your account
 
-Click your avatar (top right) to open your account. From there you can set a
+Click **You** to open your account. From there you can set a
 display name, switch the UI language, export your data, or delete your account
 with all its tours, plans, collections and photos. **Space** shows how much of
 your storage space your tours and photos take up. Once it is used up, nothing is lost, but new uploads are refused.
@@ -26,11 +40,12 @@ Delete tours or photos to free space, or [host your own copy](host-your-own.md).
 
 ## Upload a tour
 
-1. Click **Upload GPX**.
+1. Click **+**, then **Upload GPX**.
 2. Enter a name (defaults to the file name) and an optional description.
-3. Drop or choose a `.gpx` file (max 10 MB) and click **Upload**.
+3. Drop or choose a `.gpx` file (max 10 MB) and click **Upload**. On a computer you can drop
+   files anywhere on the page, without opening this first.
 
-The tour appears in the sidebar and on the map; the view jumps to its route.
+The tour appears under **Tours** and on the map; the view jumps to its route.
 
 If the connection drops during the upload, the tour may have been saved all the
 same. BikeBuddy reads your list again; look there before you upload it a second time.
@@ -48,15 +63,21 @@ with the file in it.
 
 ## Find a tour
 
-The sidebar has two tabs: **Planned** holds your [saved plans](#open-change-or-finish-a-saved-plan),
-**Ridden** your tours, which is shown first. Search, sort and **Select**
-above the tabs work on both lists, and each tab shows how many entries it has, or how many a search leaves.
+**Tours** has two tabs: **Planned** holds your [saved plans](#open-change-or-finish-a-saved-plan),
+**Ridden** your tours, which is shown first. Search, sort and **Select** beside
+them work on both lists, and each tab shows how many entries it has.
 
-- **Search**: type in the sidebar search box — fuzzy matching on the tour name, and exact
-  substrings of the description (the matching part is shown under the row). Accents, `_`, `-`
-  and the order of the words do not matter: `rhon` finds _Rhön_, `track 0931` finds
-  _2026-05-03_track_0931_.
-- **Sort**: use the dropdown — by date, name, or length, ascending or descending. A
+- **Search**: type in the box above the list; on a phone, tap the magnifier first. It finds
+  tours, plans, collections and trips by name, place, month or date; `Jaufenpass` also finds the
+  plan that stops there, and `July`, or that month in your own language, what you rode in it. A
+  tour is also found by its description, and what matches is marked. Accents, `_`, `-` and the
+  order of the words do not matter: `rhon` and `rhoen` find _Rhön_, `track 0931` finds
+  _2026-05-03_track_0931_. **This year**, **Over 200 km**, **With photos** and **Lots of
+  climbing** narrow it down, with a word or without; only tours and plans are found then. Your
+  last five searches wait below the empty field; signing out forgets them.
+- **From the results**: open one, and closing it or **Back** leads to them again. On a larger
+  screen, **Select** turns them into a list to tick, and a tab shows the whole list again.
+- **Sort**: use the sort button — by date, name, or length, ascending or descending. A
   plan's date is the day you last changed it.
 - **Delete several**: click **Select**, tick what should go and click **Delete**. On a
   phone, you can also hold an entry to start selecting, or swipe a single one to the right.
@@ -66,7 +87,7 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
 ## Read the map
 
 - Each tour draws as a line showing where you rode.
-- Click a tour in the list, or its line on the map, to focus it; **Back to all tours** restores every route on the map,
+- Click a tour in the list, or its line on the map, to focus it; on a large screen the other lines turn pale; **Back to all tours** restores every route on the map,
   and **Fit all tours** zooms the map out to all of them. Deleting a tour leaves
   the map where it is.
 - Where several lines lie together, a small list asks which tour you mean. By
@@ -76,7 +97,7 @@ above the tabs work on both lists, and each tab shows how many entries it has, o
   every route; **Reset to default** brings back the original look.
 - Toggle **In view** (top right of the map) to show only the tours visible in
   the current map view — useful once you have tours from many different places
-  and want the sidebar list to match what you're looking at. While it is on,
+  and want the list to match what you're looking at. While it is on,
   selecting several tours leaves the map where it is, so the list stays the same.
 
 An open trip has a line in its own colour, with a number, for each day. Tap a line to open
@@ -91,7 +112,7 @@ the road can still be closed, so ask locally before you leave.
 
 ## Plan a motorbike route
 
-1. Click **Plan a route** in the sidebar.
+1. Click **+**, then **Plan a route**.
 2. Set your start, stops and destination (2 to 10 in all): type a place or
    address and press **Search**, then pick a result; tap the map; or use **Add
    map centre**. A tap on the route puts the stop in between; anywhere else it
@@ -137,10 +158,14 @@ locally. If a place is not found, add its town or county, or tap the map instead
 
 ## Open, change or finish a saved plan
 
-Your plans are listed in the sidebar's **Planned** tab, the last changed first; it
+Your plans are listed under **Tours** in the **Planned** tab, the last changed first; it
 opens when you close the planner after saving. A red **!** on the tab means they
 could not be loaded: open it and click **Try again**. Plans do not count as tours, neither on the map nor in your stats. You can keep
 up to 100.
+
+On a large screen a plan opens as a card on the map, with **Download GPX** and **Add to
+collection**; its **Edit** button
+opens the planner, which does the rest:
 
 - **Change**: open the plan, change it and click **Save plan** again. If you
   changed or deleted it on another device in the meantime, BikeBuddy tells you;
@@ -151,7 +176,8 @@ up to 100.
   recording from your satnav as a tour. Without a recording, **Mark as ridden**
   adds the planned route itself, with today's date and no riding time; it asks
   first, as this cannot be undone. Either way the plan leaves **Planned** and
-  the tour is under **Ridden**. If you change the plan while the ride is still
+  the tour is under **Ridden**; in your collections the tour takes the plan's place.
+  If you change the plan while the ride is still
   being added, your changes stay open as a new plan; if you save them, the plan
   stays in **Planned**.
 - **Delete**: open the plan and click **Delete plan**. It asks first, and you can
@@ -166,10 +192,10 @@ stays on screen, and it is back after you sign in again in that tab.
 
 ## Plan a trip
 
-A trip is several days in a row, with a night after each. It has its own group
-above your plans in the **Planned** tab.
+A trip is several days in a row, with a night after each. You find your trips under
+[**Collections**](#collections).
 
-**New trip** beside **Plan a route** asks where you start and where the first day
+**+**, then **New trip**, asks where you start and where the first day
 ends: search for the place, tap it on the map, or press **Use my location** for
 the start. Your browser asks you first; the place then becomes the start of the
 trip. Nothing is saved until the trip is created.
@@ -219,7 +245,7 @@ when you leave and when you are where, its stops, and under **Roads** the breaks
 how much motorway it may take. **For all days** in the menu of the trip sets the same
 for every day that has nothing of its own.
 
-- **Menu of a day (⋮):** move it, split it, join it with the next, turn it round,
+- **Menu of a day (⋯):** move it, split it, join it with the next, turn it round,
   duplicate it, or add a loop that comes back to the hotel. An **optional** day is
   marked as one you may leave out; a **transfer** day gets there fast. **Skip this
   day** takes it out without losing it. **Plan B** is a second route, for rain for
@@ -333,7 +359,7 @@ appear only when the tour has them.
 
 ## See your statistics
 
-Click the statistics button beside the sort menu to see your total distance and
+Click the statistics button beside the sort button to see your total distance and
 number of rides, the distance of this year and last year, your average ride, and
 the distance and rides of each year. **Longest ride** opens that tour.
 
@@ -343,7 +369,7 @@ the distance and rides of each year. **Longest ride** opens that tour.
 2. Drop or choose JPEG/PNG photos to attach them.
 3. Click a thumbnail to view it full-size; the ✕ deletes it.
 
-![Tour detail panel showing distance, date, and attached photos](../assets/screenshots/tour-detail.png)
+![An open tour with its date, figures, photos and buttons](../assets/screenshots/tour-detail.png)
 
 ## Photo pins
 
@@ -375,21 +401,34 @@ description you wrote on another device in the meantime stays.
 
 ## Collections
 
-A collection groups tours that belong together, such as a holiday. The tours stay
-in your list as they are, and one tour can be in several collections.
+A collection groups tours that belong together, such as a holiday, and plans you still
+want to ride. They stay in your lists as they are, and one can be in several collections.
 
-- **Make one:** click **Select**, tick the tours, then **Add to collection** and
-  type a name. Or open a tour and click **Add to collection** there. Once you have
-  one, the **+** beside **Collections** starts an empty one.
-- **Open it** from the top of the **Ridden** tab, or from **In: …** in the panel of
+**Collections** shows all of them and your trips as cards, with how much is ridden: a trip
+you are on comes first, then those ahead, then what is partly ridden, then the rest by its last
+change. The sort button also offers the name and the last change alone.
+
+![A collection with three ridden tours and a planned one, each in its own colour on the map](../assets/screenshots/collection.png)
+
+- **Make one:** click **Select**, tick tours or plans, then **Add to collection** and
+  type a name. Or open a tour or a plan and click **Add to collection** there. **+**, then
+  **New collection**, starts an empty one. **Add tours** in an open collection lists your
+  plans and your tours with a tick for each that is in it.
+- **Open it** with its card, or from **In: …** in the panel of
   one of its tours. You see all its tours on the map, each in its own colour and
   with its number, and their sums.
 - **Pick a tour** in the list or on the map: its line stands out. Click it again for
   its menu: open the tour, write something about it, make a
   [picture to share](#picture-to-share) of it, move it, or remove it from the
   collection. A click beside every line, or **Escape**, lets go.
-- **Order:** by date, until you drag a tour by its grip or use **Move earlier** and
-  **Move later**. **Sort by date** in the collection's menu goes back.
+- **Order:** by date, with the plans after the tours, until you drag one by its grip or
+  use **Move earlier** and **Move later**. **Sort by date** in the collection's menu goes
+  back.
+- **Plans** are drawn as dotted lines and count in no sum of what you rode. After an upload that
+  fits one of them, BikeBuddy asks once whether this was it; for several rides there is one question,
+  where you untick what is wrong. **Yes** puts the ride in the plan's place in every collection, which
+  **Undo** takes back; the plan stays under **Planned**. If BikeBuddy did not ask, or you said **No**,
+  choose the ride yourself in the menu beside the plan.
 - **Highlights** are suggested from the photos of the tours. The star keeps a photo;
   opened large, it can also become the cover, or go with **Not this one**.
 - **Picture to share** makes one picture of all its tours.
@@ -433,7 +472,7 @@ each other, and **Take this one** swaps them.
 
 ## Select and delete several at once
 
-Click **Select** in the sidebar (the checklist icon on a phone) to enter selection mode, check
+Click **Select** above the list (the checklist icon on a phone) to enter selection mode, check
 off the tours or plans you want to remove, then click **Delete** in the selection bar to remove
 them all at once; the question before it names them. **Cancel**, a second click on **Select** or
 switching to the other tab ends the selection without deleting anything.

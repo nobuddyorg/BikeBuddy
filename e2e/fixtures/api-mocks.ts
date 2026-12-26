@@ -158,9 +158,9 @@ export const staticTest = buddyTest.extend<{
   planApi: async ({ mockAccount }, use) => {
     await use(createPlanApi({ plans: mockAccount.plans ?? [] }));
   },
-  collectionApi: async ({ mockAccount }, use) => {
+  collectionApi: async ({ mockAccount, planApi }, use) => {
     const { tours, collections = [], trips } = mockAccount;
-    await use(createCollectionApi({ collections, trips, tours }));
+    await use(createCollectionApi({ collections, trips, tours, plans: planApi.stored }));
   },
   mockedApi: [
     async ({ page, mockAccount, planApi, collectionApi }, use) => {

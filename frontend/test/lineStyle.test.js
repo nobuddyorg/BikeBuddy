@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  dottedLine,
+  paleLine,
   parseLineStyle,
   DEFAULT_LINE_STYLE,
   WEIGHT_MIN,
@@ -88,5 +90,18 @@ describe('DEFAULT_LINE_STYLE', () => {
   it('is at least as heavy and opaque as a main road', () => {
     expect(DEFAULT_LINE_STYLE.weight).toBeGreaterThanOrEqual(4);
     expect(DEFAULT_LINE_STYLE.opacity).toBeGreaterThanOrEqual(0.9);
+  });
+});
+
+describe('the lines around an open card', () => {
+  const style = { color: '#2563eb', weight: 4, opacity: 0.8 };
+
+  it('are the others at a quarter of their strength', () => {
+    expect(paleLine(style)).toEqual({ color: '#2563eb', weight: 4, opacity: 0.2 });
+  });
+
+  it('are the plan in dots, further apart the wider the line', () => {
+    expect(dottedLine(style)).toEqual({ ...style, dashArray: '1 9' });
+    expect(dottedLine({ ...style, weight: 8 }).dashArray).toBe('1 18');
   });
 });

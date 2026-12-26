@@ -3,11 +3,12 @@ import { sidebarViewState } from '../lib/sidebarView.js';
 import { state } from './state.js';
 import { apiFetch } from './api.js';
 import { loadMapData, redrawSelectedToursInPlace, renderAllRoutes } from './routes.js';
-import { announce, TOURS_LOADED, TOURS_WANTED, whenAnnounced } from './events.js';
-import { isMobileLayout, listFollowsMap } from './map.js';
+import { announce, LISTS_REDRAWN, TOURS_LOADED, TOURS_WANTED, whenAnnounced } from './events.js';
+import { isMapShown, isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
-import { openCollection, renderCollections, whenCollectionsShown } from './collectionList.js';
-import { collectSelectedButton, newTripButton, tripFromSelectedButton } from './collectionDom.js';
+import { openCollection, renderCollectionsOfTour } from './collectionList.js';
+import { collectSelectedButton, tripFromSelectedButton } from './collectionDom.js';
+import { startIn } from './places.js';
 import { renderTourList } from './tourList.js';
 import { renderSidebarTabs } from './sidebarTabs.js';
 import { consumeDeepLink, syncUrl } from './router.js';
@@ -18,25 +19,22 @@ import { tourKey, withKnownTours } from '../lib/tours.js';
 import {
   focusRowAt,
   setVisible,
-  isHidden,
-  appLayout,
-  detailPanel,
   tourList,
   noToursState,
   tourLoadError,
+  toursOffline,
   tourLoading,
   tourControls,
+  searchScreen,
   selectModeButton,
   inViewToggle,
   lineStyleControl,
   showAllButton,
-  mobileMapButton,
   selectionBar,
   selectionCount,
   listStatus,
   deleteSelectedButton,
   authPrompt,
-  planRouteButton,
 } from './dom.js';
 
 const t = i18n.t;
@@ -53,9 +51,7 @@ async function readTours() {
 async function fetchTours() {
   state.toursLoadFailed = false;
   try {
-    const tours = await readTours();
-    await whenCollectionsShown();
-    state.tours = tours;
+    state.tours = await readTours();
   } catch {
     state.tours = [];
     state.toursLoadFailed = true;
@@ -79,7 +75,7 @@ export async function refreshTours() {
   state.tours = await readTours();
   state.toursLoadFailed = false;
   renderSidebar();
-  const mapShowsTours = !isMobileLayout() && !state.planning && !state.selectedTourId;
+  const mapShowsTours = isMapShown() && !state.planning && !state.selectedTourId;
   if (mapShowsTours) await redrawSelectedToursInPlace();
   else if (listFollowsMap()) await loadMapData();
 }
@@ -93,17 +89,23 @@ async function openDeepLink() {
   // uploaded while the list loaded, that tour's place.
   const isPlannerNext = state.planning || state.awaitedScreen.name === 'planner';
   if (isPlannerNext || state.selectedTourId) return;
-  if (collectionId) await openCollection(collectionId, { dayId, today });
+  if (collectionId) {
+    // Where Back leads from it.
+    startIn('collections');
+    await openCollection(collectionId, { dayId, today });
+  }
   if (!tourId) return;
   if (state.tours.some((tour) => tour.id === tourId)) await selectTour(tourId);
   else syncUrl(); // an unknown or deleted tour leaves the URL
 }
 
 export async function loadTours() {
-  // The phone layout shows the list first and the map only from its button, which loads /map (#580).
+  // The phone layout shows the list first and the map only as a place of its own, which loads /map (#580).
   if (isMobileLayout()) {
     await showFetchedTours();
     announce(TOURS_LOADED);
+    // The place already, from the address or a quick tap: nothing else would draw the routes.
+    if (isMapShown()) renderAllRoutes();
     await openDeepLink();
     return;
   }
@@ -127,19 +129,21 @@ const viewState = () =>
 
 /** Search and sort apply to both lists, the selection to the one that is shown. */
 export function renderListControls() {
+  announce(LISTS_REDRAWN);
   const isPlanned = state.sidebarTab === 'planned';
   const hasPlans = state.plans.length > 0;
   const { hasTours, loading } = viewState();
   const hasRows = isPlanned ? hasPlans : hasTours;
   const { size } = isPlanned ? state.selectedPlanIds : state.selectedIds;
   setVisible(tourControls, loading || hasPlans || hasTours);
+  const hasCollections = state.collections.length + state.trips.length > 0;
+  setVisible(searchScreen, loading || hasPlans || hasTours || hasCollections);
   selectModeButton.disabled = !hasRows;
   selectModeButton.setAttribute('aria-pressed', String(state.selectMode));
   setVisible(selectionBar, hasRows && state.selectMode);
   selectionCount.textContent = t('sidebar.selectedCount', { count: size });
   if (state.selectMode) listStatus.textContent = selectionCount.textContent;
   deleteSelectedButton.disabled = size === 0;
-  setVisible(collectSelectedButton, !isPlanned);
   collectSelectedButton.disabled = size === 0;
   setVisible(tripFromSelectedButton, isPlanned);
   tripFromSelectedButton.disabled = size === 0;
@@ -155,27 +159,21 @@ function renderShowAllButton(hasTours) {
 
 export function renderSidebar() {
   const { signedIn, loading, failed, empty, hasTours } = viewState();
+  const isOffline = Boolean(offline.since());
 
   renderSidebarTabs();
   setVisible(authPrompt, !signedIn);
-  setVisible(planRouteButton, signedIn);
-  setVisible(newTripButton, signedIn);
   setVisible(tourLoading, loading);
-  setVisible(tourLoadError, failed);
+  // Said once, whichever list is open; the trip on this device is among the collections.
+  setVisible(toursOffline, failed && isOffline);
+  setVisible(tourLoadError, failed && !isOffline);
   setVisible(noToursState, empty);
   setVisible(lineStyleControl, hasTours);
   setVisible(tourList, hasTours);
   // Outside its panel, but the done tab's: plans are not on the map.
   setVisible(inViewToggle, hasTours && state.sidebarTab === 'done');
-  // An open tour covers this button without taking it from the keyboard; the expanded map owns it,
-  // and an open collection has its map above it.
-  const listIsShown =
-    isHidden(detailPanel) &&
-    state.openCollectionId === '' &&
-    !appLayout.classList.contains('map-expanded');
-  setVisible(mobileMapButton, hasTours && listIsShown);
   renderShowAllButton(hasTours);
   renderListControls();
-  renderCollections();
+  renderCollectionsOfTour();
   renderTourList({ signedIn, loading, failed, hasTours });
 }

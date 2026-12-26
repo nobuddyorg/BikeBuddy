@@ -1,11 +1,12 @@
-// What was ridden beside what was planned: the figures of a day, and both lines on the map, the planned
-// one dashed.
+// What was ridden beside what was planned: how far the trip is, the figures of a day, and both lines on the
+// map, the planned one dotted.
 import { formatDay, formatDistance } from '../lib/format.js';
-import { riddenHalf } from '../lib/riddenHalf.js';
+import { riddenHalf, tripProgress } from '../lib/riddenHalf.js';
 import { routePointSets } from '../lib/routes.js';
 import { dayDates, dayNumbers } from '../lib/tripDays.js';
 import * as i18n from './i18n.js';
 import { announce, TRIP_CHANGED } from './events.js';
+import { ridesAmong } from './knownRides.js';
 import { askForLines } from './riddenTours.js';
 import { state } from './state.js';
 import { roadWords } from './tripSentences.js';
@@ -80,13 +81,24 @@ export function withRides(lines) {
   const planned = new Set(lines.map(({ id }) => id));
   return [
     ...lines.map((line) =>
-      partsByDay.has(line.id) ? { ...line, dashed: true, ridden: partsByDay.get(line.id) } : line,
+      partsByDay.has(line.id) ? { ...line, ridden: partsByDay.get(line.id) } : line,
     ),
     ...ridden
       .filter(({ day }) => !planned.has(day.dayId))
       .map(({ day, parts }) => createRestLine(day, parts)),
   ];
 }
+
+/** @param {import('../lib/tripDays.js').Day} day */
+export const isRidden = ({ tourIds = [] }) =>
+  ridesAmong(tourIds).some(({ id }) => tourIds.includes(id));
+
+/** How far the open trip is ridden. @param {Known} known */
+export const progressOf = (known) =>
+  tripProgress({
+    trip: known.trip,
+    tours: ridesAmong(known.trip.days.flatMap(({ tourIds = [] }) => tourIds)),
+  });
 
 /** Called on each drawing of the open trip: a phone has to ask for what was ridden first. @param {Known} known */
 export async function fetchRidden(known) {

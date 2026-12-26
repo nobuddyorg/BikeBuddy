@@ -2,7 +2,7 @@
 // open one read and change. Whatever is asked here is about the trip in `state.openCollectionId`.
 import { remember, undoStep } from '../lib/tripHistory.js';
 import { applyOperations, proposed, tripBody } from '../lib/tripOperations.js';
-import { summaryOfTrip } from '../lib/offlineTrip.js';
+import { answerOf, summaryOfTrip } from '../lib/offlineTrip.js';
 import { createDayRoutes } from '../lib/tripRoutes.js';
 import { closureAnswers } from './closureAnswers.js';
 import { state } from './state.js';
@@ -21,9 +21,10 @@ import { learnForecast } from './weatherData.js';
 
 const isOpen = (tripId) => tripId === state.openCollectionId;
 
-function showInList({ id, queue, updatedAt }) {
+function showInList({ id, queue, updatedAt, routes: dayRoutes }) {
   if (isBeingDeleted(id)) return;
-  showSummary(summaryOfTrip({ ...queue.status().document, id, updatedAt }));
+  const document = { ...queue.status().document, id, updatedAt };
+  showSummary(summaryOfTrip(answerOf(document, dayRoutes.routesOf(document))));
 }
 
 /** What this device has of a trip, together with its weather and closed roads. */

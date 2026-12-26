@@ -25,13 +25,18 @@ const TOURS = ['Taunus by night', 'Coastal Run'].map((name, index) =>
 
 staticTest.use({ mockAccount: { tours: TOURS, plans: [ALB, HARZ, TAUNUS] } });
 
-staticTest('a search goes through both lists', async ({ on, page }) => {
+staticTest('selecting goes on in both lists with what a search has found', async ({ on, page }) => {
   const { planCount } = on(page).tabs.locators;
+  const { names, hits } = on(page).search.locators;
   await page.goto('/');
   await on(page).tabs.do.showPlanned();
 
   await on(page).list.do.search('taunus');
+  await expect(names).toHaveText(['Taunus by night', 'Taunus']);
+  await expect(on(page).plans()).toBeHidden();
+  await on(page).list.do.enterSelectMode();
 
+  await expect(hits.first()).toBeHidden();
   await expect(on(page).plans.locators.names).toHaveText(['Taunus']);
   await expect(planCount).toHaveText('1 / 3');
   await expect(on(page).list.locators.count).toHaveText('1 / 2');

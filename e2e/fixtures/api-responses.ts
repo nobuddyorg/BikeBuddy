@@ -109,12 +109,14 @@ export const mockPhoto = ({ id, lat, lon }: { id: string; lat?: number; lon?: nu
   ...(lat !== undefined && lon !== undefined && { lat, lon }),
 });
 
-export const listItem = ({ id, name, description, distance, createdAt }: MockTour) => ({
-  id,
-  name,
-  description,
-  distance,
-  createdAt,
+export const listItem = (tour: MockTour) => ({
+  id: tour.id,
+  name: tour.name,
+  description: tour.description,
+  distance: tour.distance,
+  createdAt: tour.createdAt,
+  elevationGain: tour.elevationGain ?? null,
+  photoCount: tour.images.length,
 });
 
 export const mapEntry = ({ id, heatmapData, segmentStarts, images }: MockTour) => ({
@@ -159,10 +161,11 @@ export const mockPlan = (plan: Pick<MockPlan, 'id' | 'name'> & Partial<MockPlan>
   ...plan,
 });
 
-export const planSummary = ({ id, name, updatedAt, route }: MockPlan) => ({
+export const planSummary = ({ id, name, updatedAt, stops, route }: MockPlan) => ({
   id,
   name,
   updatedAt,
+  places: stops.flatMap((stop) => stop.name ?? []),
   ...(route && { distanceKm: route.distanceKm, durationSeconds: route.durationSeconds }),
 });
 

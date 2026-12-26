@@ -44,12 +44,12 @@ for (const viewport of [
         },
       });
 
-      staticTest('the header and the dialogs', async ({ on, page }) => {
+      staticTest('the bar and the dialogs', async ({ on, page }) => {
         await page.goto('/');
-        const { main, modal } = on(page);
+        const { main, modal, places } = on(page);
         const { upload, profile } = modal;
-        await expect(main.locators.buttons.upload).toBeVisible();
-        expect(await tooSmall([main.locators.buttons.upload])).toEqual([]);
+        await expect(places.locators.buttons.add).toBeVisible();
+        expect(await tooSmall(await places().getByRole('button').all())).toEqual([]);
 
         await main.do.openUpload();
         const uploadButtons = upload.locators.buttons;
@@ -82,9 +82,9 @@ for (const viewport of [
     staticTest('signing in', async ({ on, page }) => {
       await page.goto('/');
       await on(page).main.do.logout();
-      const { login, promptLogin } = on(page).main.locators.buttons;
-      await expect(promptLogin).toBeVisible();
-      expect(await tooSmall([login, promptLogin])).toEqual([]);
+      const { login } = on(page).main.locators.buttons;
+      await expect(login).toBeVisible();
+      expect(await tooSmall([login])).toEqual([]);
     });
   });
 }

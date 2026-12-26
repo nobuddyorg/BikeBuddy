@@ -1,4 +1,4 @@
-import { mapContainer, appLayout, detailPanel } from './dom.js';
+import { mapContainer, appLayout, detailHead, detailPanel, planCard } from './dom.js';
 import { state } from './state.js';
 
 const L = window.L;
@@ -126,6 +126,15 @@ export function isMobileLayout() {
   return window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
 }
 
+/** On a phone it is a place of its own, beside which there is no list. */
+export const isMapShown = () => !isMobileLayout() || state.place === 'map';
+
+/** What the card of an open tour or plan covers of the map's right edge, in pixels. */
+export const coveredByCard = () =>
+  getComputedStyle(detailPanel).position === 'absolute'
+    ? detailPanel.offsetWidth + planCard.offsetWidth
+    : 0;
+
 // Only where the in-view switch is: not on the phone, and not behind the planned tab.
 export function listFollowsMap() {
   return state.filterInView && !isMobileLayout() && state.sidebarTab === 'done';
@@ -140,7 +149,7 @@ export function whenLayoutChanges(callback) {
 export function moveMapIntoDetailPanel() {
   if (mapContainer.classList.contains('in-detail')) return;
   mapContainer.classList.add('in-detail');
-  detailPanel.insertBefore(mapContainer, detailPanel.firstChild);
+  detailHead.after(mapContainer);
   refreshMapSize();
 }
 

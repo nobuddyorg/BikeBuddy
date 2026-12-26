@@ -115,6 +115,8 @@ run "collections_are_partitioned_like_tours" {
       "/stays/*",
       "/ideas/*",
       "/tourIds/*",
+      "/planIds/*",
+      "/itemOrder/*",
       "/highlights/*",
       "/texts/*",
       "/dismissedImages/*",

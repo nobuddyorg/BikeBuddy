@@ -177,12 +177,12 @@ staticTest('a renamed plan ridden after closing it leaves no draft', async ({ on
   await on(page).planner.do.setName('Alb by night');
   await on(page).planner.do.markAsRidden();
   await on(page).planner.do.close();
-  await expect(locators.buttons.open).toHaveText(english['planner.resume']);
+  await expect(locators.offer).toHaveText(english['planner.resume']);
 
   stored.open();
 
   await expect(on(page).main.locators.toasts).toHaveText(english['toast.planDone']);
-  await expect(locators.buttons.open).toHaveText(english['planner.open']);
+  await expect(locators.offer).toHaveText(english['planner.open']);
 });
 
 staticTest('the ride carries the name the plan has now', async ({ on, page }) => {

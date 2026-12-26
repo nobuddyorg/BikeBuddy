@@ -95,6 +95,7 @@ function linesOf() {
         id,
         number,
         ...colours.get(id),
+        isPlanned: true,
         ...pathOf(reading, routed.get(id).route),
         label: names.get(id) || t('trip.day', { number }),
         meta: metaOf(id),

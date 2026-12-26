@@ -14,7 +14,13 @@ const OWNER = 'rider';
 /** Where the worker (sw.js) puts a file that another app shared. */
 export const SHARED_FILE_CACHE = 'bikebuddy-shared-file';
 /** The rider's breakdown and insurance numbers, and the navigation app they chose. */
-const LOCAL_KEYS = ['bb-emergency-numbers', 'bb-navigation-app'];
+/** The last searches (lastSearches.js), and rides that are not the planned route they fit. */
+export const LAST_SEARCHES_KEY = 'bb-last-searches';
+export const NOT_THE_PLAN_KEY = 'bb-not-the-plan';
+const LOCAL_KEYS = [
+  ...['bb-emergency-numbers', 'bb-navigation-app'],
+  ...[LAST_SEARCHES_KEY, NOT_THE_PLAN_KEY],
+];
 // Another tab may be reading; a sign-out does not wait for it for ever.
 const FORGET_LIMIT_MS = 5000;
 

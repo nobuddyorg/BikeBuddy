@@ -1,10 +1,19 @@
-// What an open collection adds to a held document (heldDocuments.js): its tours, photos and rides.
-import { applyOperations, collectionBody, collectionRides } from '../lib/collections.js';
-import { highlightsOf, photoKey, picturesByPhoto, toursOnScreen } from '../lib/collectionView.js';
+// What an open collection adds to a held document (heldDocuments.js): its rides, planned routes and photos.
+import { applyOperations, collectionBody } from '../lib/collections.js';
+import { collectionItems } from '../lib/collectionItems.js';
+import {
+  highlightsOf,
+  photoKey,
+  picturesByPhoto,
+  plansOnScreen,
+  toursOnScreen,
+} from '../lib/collectionView.js';
+import { planKey } from '../lib/plans.js';
 import { tourKey } from '../lib/tours.js';
 import { state } from './state.js';
 import { TOURS_LOADED, whenAnnounced } from './events.js';
 import { pendingKeys } from './undoableAction.js';
+import { loadPlans } from './planData.js';
 import { keptCollections } from './collectionKept.js';
 import { removeSummary, showSummary } from './collectionSummaries.js';
 import { createHolder, isBeingDeleted } from './heldDocuments.js';
@@ -23,21 +32,34 @@ function unlistedIds(tours) {
     .filter((id) => !pending.has(tourKey(id)) && !state.tours.some((tour) => tour.id === id));
 }
 
-const answeredParts = ({ tours, highlights }) => ({
-  tours,
-  unlistedIds: unlistedIds(tours),
-  highlights,
-  pictures: picturesByPhoto(
-    [highlights.chosen, highlights.suggested, highlights.cover ?? []].flat(),
-  ),
-});
+/** One that another device has made or changed since: only the list, read anew, tells it from a deleted one. */
+function followPlans(plans) {
+  const pending = pendingKeys();
+  const isListed = ({ id, updatedAt }) =>
+    pending.has(planKey(id)) ||
+    state.plans.some((plan) => plan.id === id && plan.updatedAt >= updatedAt);
+  if (state.plansLoaded && !plans.every(isListed)) loadPlans();
+}
+
+function answeredParts({ tours, plans, highlights }) {
+  followPlans(plans);
+  return {
+    tours,
+    plans,
+    unlistedIds: unlistedIds(tours),
+    highlights,
+    pictures: picturesByPhoto(
+      [highlights.chosen, highlights.suggested, highlights.cover ?? []].flat(),
+    ),
+  };
+}
 
 function publish({ id, queue, pictures, updatedAt }) {
   if (!isBeingDeleted(id)) {
-    const { kind, name, tourIds, cover } = queue.status().document;
+    const { kind, name, tourIds, planIds, cover } = queue.status().document;
     const coverUrl = cover && pictures.get(photoKey(cover))?.thumbUrl;
-    const tourCount = tourIds.length;
-    showSummary({ id, kind, name, tourCount, tourIds, updatedAt, ...(coverUrl && { coverUrl }) });
+    const held = { tourCount: tourIds.length, tourIds, planIds };
+    showSummary({ id, kind, name, ...held, updatedAt, ...(coverUrl && { coverUrl }) });
   }
   reportChange(id);
 }
@@ -67,7 +89,7 @@ export function learnPictures(entry, pictures) {
   entry.pictures = picturesByPhoto([...entry.pictures.values(), ...pictures]);
 }
 
-/** What the screens show of a collection, with every change, saved or not. */
+/** What the screens show of a collection, with every change, saved or not: `rides` are the items with a tour. */
 export function viewOf(entry) {
   const { document: collection } = entry.queue.status();
   const known = toursOnScreen({
@@ -75,11 +97,19 @@ export function viewOf(entry) {
     listed: state.tours,
     unlistedIds: entry.unlistedIds,
   });
-  const rides = collectionRides({ collection, tours: known });
+  const plans = plansOnScreen({
+    answered: entry.plans,
+    listed: state.plans,
+    isListed: state.plansLoaded,
+  });
+  const items = collectionItems({ collection, tours: known, plans });
+  // They keep the number and the line they have among all it holds.
+  const rides = items.filter(({ tour }) => tour);
   const tours = rides.map(({ tour }) => tour);
   const { highlights: answered, pictures } = entry;
   return {
     collection,
+    items,
     rides,
     tours,
     highlights: highlightsOf({ answered, collection, tours, pictures }),

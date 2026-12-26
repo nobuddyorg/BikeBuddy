@@ -4,14 +4,14 @@ import { setVisible } from './dom.js';
 import * as dom from './collectionDom.js';
 import { editCollection } from './collectionForms.js';
 import { askToDelete } from './collectionRemoval.js';
-import { focusCollectionRow } from './collectionRows.js';
+import { focusCard } from './collectionsPage.js';
 import { dropCollection } from './collectionSaving.js';
 import { wirePanelMenu } from './panelMenu.js';
 
 const t = i18n.t;
 
-export function renderCollectionMenu({ order, tourIds }) {
-  setVisible(dom.sortCollectionButton, order === 'own' && tourIds.length > 1);
+export function renderCollectionMenu({ order, tourIds, planIds }) {
+  setVisible(dom.sortCollectionButton, order === 'own' && tourIds.length + planIds.length > 1);
 }
 
 /**
@@ -34,7 +34,7 @@ export function setupCollectionMenu({ view, change, close }) {
             deleted: t('collection.deleted'),
             close,
             drop: dropCollection,
-            focusRow: focusCollectionRow,
+            focusRow: focusCard,
           }),
       ],
     ],

@@ -1,6 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { boxOf } from '../geometry';
 import { initConfirmModal } from './confirm-modal';
+import { initPlaces } from './places';
 import { touchGesture } from './touch-gesture';
 import { initUploadModal } from './upload-modal';
 
@@ -141,8 +142,9 @@ interface RoutePlanner {
     };
     /** Every button on screen in the panel. */
     visibleButtons: Locator;
+    /** What the menu of the + calls it: "Plan a route", or "Continue planning". */
+    offer: Locator;
     buttons: {
-      open: Locator;
       close: Locator;
       addMapCentre: Locator;
       reverse: Locator;
@@ -219,8 +221,8 @@ export function initRoutePlanner(page: Page): RoutePlanner {
       savedActions: page.locator('#planner-saved-actions'),
     },
     visibleButtons: root.getByRole('button').filter({ visible: true }),
+    offer: page.locator('#btn-plan-route').getByTestId('new-menu-name'),
     buttons: {
-      open: page.locator('#btn-plan-route'),
       close: page.locator('#btn-close-planner'),
       addMapCentre: page.locator('#btn-planner-add-centre'),
       reverse: page.locator('#btn-planner-reverse'),
@@ -261,7 +263,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
 
   const interactions = {
     open: async () => {
-      await locators.buttons.open.click();
+      await initPlaces(page).do.start('planRoute');
       await expect(root).toBeVisible();
     },
     close: async () => locators.buttons.close.click(),

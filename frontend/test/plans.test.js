@@ -7,7 +7,7 @@ import {
   planName,
   planSummary,
   suggestPlanName,
-  visiblePlans,
+  plansInOrder,
   withoutPlan,
   withPlan,
 } from '../src/lib/plans.js';
@@ -178,7 +178,12 @@ describe('hasUnsavedChanges', () => {
 });
 
 describe('planSummary', () => {
-  const listed = { id: SAVED.id, name: SAVED.name, updatedAt: SAVED.updatedAt };
+  const listed = {
+    id: SAVED.id,
+    name: SAVED.name,
+    updatedAt: SAVED.updatedAt,
+    places: ['Frankfurt am Main', 'Rüdesheim am Rhein'],
+  };
 
   it('is the list entry the API sends for the plan', () => {
     const route = { points: [[50, 8]], distanceKm: 80, durationSeconds: 4000, motorwayKm: 3 };
@@ -187,6 +192,10 @@ describe('planSummary', () => {
       distanceKm: 80,
       durationSeconds: 4000,
     });
+  });
+
+  it('leaves out the stops that have no name', () => {
+    expect(planSummary({ ...SAVED, stops: [FRANKFURT, UNNAMED] }).places).toEqual([FRANKFURT.name]);
   });
 
   it('has no figures without a route', () => {
@@ -210,7 +219,7 @@ describe('withoutPlan and withPlan', () => {
   });
 });
 
-describe('visiblePlans', () => {
+describe('plansInOrder', () => {
   const HARZ = { ...summary('harz', '2026-12-20T10:00:00.000Z'), name: 'Harz', distanceKm: 210 };
   const TAUNUS = { ...summary('taunus', '2026-12-19T10:00:00.000Z'), name: 'Taunus' };
   const ALB = {
@@ -219,13 +228,7 @@ describe('visiblePlans', () => {
     distanceKm: 90,
   };
   const show = (view) =>
-    visiblePlans({
-      plans: [TAUNUS, ALB, HARZ],
-      sort: 'date-desc',
-      search: '',
-      locale: 'de',
-      ...view,
-    });
+    plansInOrder([TAUNUS, ALB, HARZ], { sort: 'date-desc', locale: 'de', ...view });
 
   it('lists the plans themselves, the last changed first', () => {
     expect(show({})).toEqual([HARZ, TAUNUS, ALB]);
@@ -235,10 +238,5 @@ describe('visiblePlans', () => {
     expect(show({ sort: 'name-desc' })).toEqual([TAUNUS, ALB, HARZ]);
     expect(show({ sort: 'length-asc' })).toEqual([TAUNUS, ALB, HARZ]);
     expect(show({ sort: 'length-desc' })).toEqual([HARZ, ALB, TAUNUS]);
-  });
-
-  it('leaves only the plans whose name a search matches', () => {
-    expect(show({ search: 'alb' })).toEqual([ALB]);
-    expect(show({ search: 'xyz' })).toEqual([]);
   });
 });

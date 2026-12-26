@@ -126,7 +126,7 @@ staticTest.describe('URL state', () => {
     await expect(on(page).main.locators.userMenu).toBeVisible();
 
     await expect(on(page).list.locators.search).toHaveValue('Alpine');
-    await expect(on(page).list.locators.sort).toHaveValue('name-asc');
+    await expect(page).toHaveURL(/sort=name-asc/);
     await expect(on(page).list.locators.filterInView.toggleInput).toBeChecked();
   });
 });

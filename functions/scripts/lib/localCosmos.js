@@ -56,6 +56,8 @@ const CONTAINERS = [
         { path: '/stays/*' },
         { path: '/ideas/*' },
         { path: '/tourIds/*' },
+        { path: '/planIds/*' },
+        { path: '/itemOrder/*' },
         { path: '/highlights/*' },
         { path: '/texts/*' },
         { path: '/dismissedImages/*' },

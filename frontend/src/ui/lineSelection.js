@@ -11,8 +11,7 @@ import {
 } from './linePicker.js';
 import { map, whenCameraFree } from './map.js';
 import { currentOpenModal } from './modal.js';
-import { clearRouteLayer } from './routes.js';
-import { state } from './state.js';
+import { clearRouteLayer, openCardId } from './routes.js';
 
 const L = window.L;
 
@@ -24,18 +23,22 @@ const DASH = '12 7';
 const SELECTED_PADDING_PX = 48;
 // Not a road yet: from place to place as the crow flies.
 const DOTS = '1 11';
+// Planned, not ridden; in pairs where the colour comes a second time.
+const PLANNED_DOTS = '1 9';
+const PLANNED_PAIRS = '1 9 1 19';
 // Between the middles of two numbers, so that neither touches the other.
 const DISC_ROOM_PX = 30;
 
 /**
  * @typedef {{
  *   id: string, parts: [number, number][][], colour: string, dashed: boolean, number: number,
- *   label: string, meta?: string, draft?: 'old' | 'straight',
+ *   label: string, meta?: string, isPlanned?: boolean, draft?: 'old' | 'straight',
  *   ridden?: [number, number][][],
  * }} MapLine `parts` as routePointSets answers them: between two of them nothing was ridden. A line
  *   without points has none. `meta` is for the chooser, which else looks for a tour with this id.
  *   `draft` for a route that is being calculated: what it was, or straight from place to place.
- *   `ridden` is what became of a plan, drawn over it as one line with it.
+ *   `isPlanned` is dotted, with a ring round its number until `ridden` says what became of it, which is
+ *   drawn over it as one line with it.
  */
 
 /** What is drawn of each line, by its id. */
@@ -56,6 +59,9 @@ function recordLines() {
   const { dataset } = map.getContainer();
   dataset.lines = String(drawn.size);
   dataset.selectedLine = selectedId;
+  dataset.plannedLines = String(
+    [...drawn.values()].filter(({ line }) => isOnlyPlanned(line)).length,
+  );
   dataset.riddenLines = String([...drawn.values()].filter(({ line }) => line.ridden).length);
   // Those without a route: 'old', 'straight' or both.
   dataset.drafts = [...drawn.values()]
@@ -82,21 +88,34 @@ const selectableLines = {
   weight: () => LINE_WEIGHT,
   entry: (id) => {
     const { colour, number, label, meta } = drawn.get(id).line;
-    return { ...tourEntry(id), name: label, colour, number, ...(meta !== undefined && { meta }) };
+    const isPlanned = isOnlyPlanned(drawn.get(id).line);
+    return {
+      ...tourEntry(id),
+      name: label,
+      colour,
+      number,
+      isPlanned,
+      ...(meta !== undefined && { meta }),
+    };
   },
   onPick: pick,
   onMiss: (place) => listeners.onMiss(place),
 };
 
+function strokeOf({ dashed, isPlanned, draft }) {
+  if (draft === 'straight') return { dashArray: DOTS, lineCap: 'round' };
+  if (isPlanned) return { dashArray: dashed ? PLANNED_PAIRS : PLANNED_DOTS, lineCap: 'round' };
+  return dashed ? { dashArray: DASH, lineCap: 'butt' } : {};
+}
+
+/** Nothing became of it yet. */
+const isOnlyPlanned = ({ isPlanned = false, ridden }) => isPlanned && !ridden;
+
 /** The white edge sets a line apart from the map, and from a line it crosses. */
 function drawStrokes(line) {
-  const { parts, colour, dashed, draft, ridden = [] } = line;
+  const { parts, colour, ridden = [] } = line;
   const casing = L.polyline(allParts(line), { color: '#fff', interactive: false });
-  const stroke = L.polyline(parts, {
-    color: colour,
-    ...(dashed && { dashArray: DASH, lineCap: 'butt' }),
-    ...(draft === 'straight' && { dashArray: DOTS, lineCap: 'round' }),
-  });
+  const stroke = L.polyline(parts, { color: colour, ...strokeOf(line) });
   return { casing, stroke, ride: L.polyline(ridden, { color: colour }) };
 }
 
@@ -105,7 +124,7 @@ function drawDisc({ line, spots }) {
   const disc = L.marker(map.unproject(spots[0], 0), {
     icon: L.divIcon({
       className: 'line-disc-marker',
-      html: createLineDisc({ number, colour }),
+      html: createLineDisc({ number, colour, isPlanned: isOnlyPlanned(line) }),
       iconSize: [0, 0],
     }),
     // The list has every line for the keyboard.
@@ -321,7 +340,7 @@ export function showLines({
 // is behind them.
 document.body.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || event.defaultPrevented || !selectedId) return;
-  if (currentOpenModal() || state.selectedTourId !== null) return;
+  if (currentOpenModal() || openCardId() !== '') return;
   event.preventDefault();
   letGo();
 });

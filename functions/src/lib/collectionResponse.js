@@ -4,9 +4,12 @@
 const { imageBlobName, thumbnailBlobName } = require('./blobNames');
 const { toRouteSummary } = require('./dayRoute');
 const { suggestHighlights, coverOf } = require('./highlights');
+const { toPlanOutlineResponse } = require('./plan');
+const { roundToTenth } = require('./plannedRouteResponse');
 const { dayRoutesOf } = require('./routeFingerprint');
 const { isGeotagged, toSignedImage } = require('./tourImages');
 const { tourName } = require('./tourResponse');
+const { readDays } = require('./trip');
 
 /**
  * `signUrl` signs a blob name, always built from the caller's own `userId`, never a stored name.
@@ -23,28 +26,53 @@ const toSavedCollectionResponse = (document) => ({
   ...(document.kind === 'trip' && { dayRoutes: dayRoutesOf(document) }),
 });
 
+/** The rides of each day that is to be ridden; a rest day is none. @param {any} trip @returns {string[][]} */
+function ridesByDay(trip) {
+  const ridesOf = new Map(trip.days.map(({ id, tourIds = [] }) => [id, tourIds]));
+  return readDays(trip)
+    .filter(({ kind }) => kind !== 'rest')
+    .map(({ dayId }) => ridesOf.get(dayId));
+}
+
+/** What a rider may look for: where it starts, its days, stops and hotels. @param {any} trip */
+function placesOf({ start, days, stays }) {
+  const names = [
+    start.name,
+    ...days.flatMap(({ title, stops, end }) => [title, ...stops.map(({ name }) => name), end.name]),
+    ...stays.flatMap(({ name, address }) => [name, address]),
+  ];
+  return [...new Set(names.filter(Boolean))];
+}
+
 // With the fields every row has, so that what counts tours need not ask for the kind.
-const toTripSummary = ({ id, kind, name, startDate, dayCount, dayTourIds, updatedAt }) => ({
-  id,
-  kind,
-  name,
-  ...(startDate && { startDate }),
-  dayCount,
-  tourCount: dayTourIds.length,
-  tourIds: dayTourIds,
-  updatedAt,
-});
+function toTripSummary(trip, distanceKm) {
+  const { id, kind, name, startDate, days, updatedAt } = trip;
+  const tourIds = days.flatMap((day) => day.tourIds ?? []);
+  return {
+    id,
+    kind,
+    name,
+    ...(startDate && { startDate }),
+    dayCount: days.length,
+    ridesByDay: ridesByDay(trip),
+    ...(distanceKm !== undefined && { distanceKm: roundToTenth(distanceKm) }),
+    places: placesOf(trip),
+    tourCount: tourIds.length,
+    tourIds,
+    updatedAt,
+  };
+}
 
 /**
  * A row of the list. The cover is not looked up, so the link of a deleted photo reads nothing.
  *
  * @param {any} row a collection's or a trip's
- * @param {Signing} signing
+ * @param {Signing & { distanceKm?: number }} known `distanceKm` of a trip whose routes are all there
  */
-async function toCollectionSummary(row, signing) {
-  if (row.kind === 'trip') return toTripSummary(row);
-  const { id, kind, name, tourIds, updatedAt, cover } = row;
-  const summary = { id, kind, name, tourCount: tourIds.length, tourIds, updatedAt };
+async function toCollectionSummary(row, { distanceKm, ...signing }) {
+  if (row.kind === 'trip') return toTripSummary(row, distanceKm);
+  const { id, kind, name, tourIds, planIds = [], updatedAt, cover } = row;
+  const summary = { id, kind, name, tourCount: tourIds.length, tourIds, planIds, updatedAt };
   if (!cover) return summary;
   const blobName = imageBlobName({ ...cover, userId: signing.userId });
   return { ...summary, coverUrl: await signing.signUrl(thumbnailBlobName(blobName)) };
@@ -69,9 +97,11 @@ const toCollectionTour = (tour) => ({
   images: (tour.images ?? []).map(toCollectionImage),
 });
 
-// Without what names a tour or photo that is gone, so the next save forgets it.
-function toCollectionResponse(document, tours) {
+// Without what names a tour, plan or photo that is gone, so the next save forgets it.
+function toCollectionResponse(document, { tours, plans }) {
   const tourIds = tours.map(({ id }) => id);
+  const planIds = plans.map(({ id }) => id);
+  const isHeld = (id) => tourIds.includes(id) || planIds.includes(id);
   const exists = ({ tourId, imageId }) =>
     tours.find(({ id }) => id === tourId)?.images?.some(({ id }) => id === imageId);
   return {
@@ -81,6 +111,8 @@ function toCollectionResponse(document, tours) {
     description: document.description,
     order: document.order,
     tourIds,
+    planIds,
+    ...(document.itemOrder && { itemOrder: document.itemOrder.filter(isHeld) }),
     highlights: document.highlights.filter(exists),
     dismissedImages: document.dismissedImages,
     ...(document.cover && exists(document.cover) && { cover: document.cover }),
@@ -92,11 +124,12 @@ function toCollectionResponse(document, tours) {
 }
 
 /**
- * @param {{ document: any, tours: any[] }} stored the tours in the collection's own order
+ * @param {{ document: any, tours: any[], plans: any[] }} stored the tours and the plans each in the
+ *   collection's own order
  * @param {Signing} signing
  */
-async function toCollectionDetailResponse({ document, tours }, { userId, signUrl }) {
-  const collection = toCollectionResponse(document, tours);
+async function toCollectionDetailResponse({ document, tours, plans }, { userId, signUrl }) {
+  const collection = toCollectionResponse(document, { tours, plans });
   const { highlights: chosen, dismissedImages: dismissed } = collection;
   const suggested = suggestHighlights({ tours, chosen, dismissed });
   const cover = coverOf({
@@ -111,6 +144,7 @@ async function toCollectionDetailResponse({ document, tours }, { userId, signUrl
   return {
     collection,
     tours: tours.map(toCollectionTour),
+    plans: plans.map(toPlanOutlineResponse),
     highlights: {
       chosen: await Promise.all(chosen.map(sign)),
       suggested: await Promise.all(suggested.map(sign)),

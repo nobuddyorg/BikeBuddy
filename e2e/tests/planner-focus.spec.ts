@@ -29,7 +29,7 @@ staticTest.use({ mockAccount: { tours: [], plans: [LONG] } });
 // `centred` leaves the places used clear of the bar above the list and of the figures below it.
 for (const { layout, viewport, centred } of [
   { layout: 'a low desktop window', viewport: { width: 1280, height: 600 }, centred: 7 },
-  { layout: 'a phone', viewport: { width: 390, height: 844 }, centred: 6 },
+  { layout: 'a phone', viewport: { width: 390, height: 800 }, centred: 6 },
 ]) {
   staticTest.describe(`a long list of stops in ${layout}`, () => {
     staticTest.use({ viewport });

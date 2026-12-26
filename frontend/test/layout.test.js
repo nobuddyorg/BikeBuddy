@@ -3,7 +3,6 @@ import {
   centeredLeft,
   initialFocusIndex,
   mapExpandControl,
-  mapExpandTransition,
   menuPlace,
   menuTop,
 } from '../src/lib/layout.js';
@@ -39,7 +38,7 @@ describe('menuPlace', () => {
     menuPlace({
       anchor: { top: 100, right: 300, bottom: 144, ...anchor },
       menu: { width: 200, height: 250 },
-      viewport: { top: 50, width: 390, height: 600 },
+      viewport: { width: 390, height: 600 },
       offset: 6,
       margin: 16,
     });
@@ -51,13 +50,13 @@ describe('menuPlace', () => {
   it('is above it where the window ends', () => {
     expect(place({ top: 284, bottom: 328 }).top).toBe(334);
     expect(place({ top: 340, bottom: 384 }).top).toBe(84);
-    expect(place({ top: 285, bottom: 329 }).top).toBe(66);
+    expect(place({ top: 285, bottom: 329 }).top).toBe(29);
   });
 
   it('stays whole at every edge', () => {
     expect(place({ right: 100 }).left).toBe(16);
     expect(place({ right: 385 }).left).toBe(174);
-    expect(place({ top: 270, bottom: 400 }).top).toBe(66);
+    expect(place({ top: 260, bottom: 400 }).top).toBe(16);
   });
 });
 
@@ -70,42 +69,6 @@ describe('initialFocusIndex', () => {
   it('takes the only control, or the dialog itself', () => {
     expect(initialFocusIndex(1)).toBe(0);
     expect(initialFocusIndex(0)).toBe(0);
-  });
-});
-
-describe('mapExpandTransition', () => {
-  it('leaves the panels and the map button hidden while expanded', () => {
-    expect(mapExpandTransition({ expanded: true, tourOpen: true, mobile: true })).toEqual({
-      intoDetail: false,
-      showFab: false,
-    });
-    expect(mapExpandTransition({ expanded: true, tourOpen: false, mobile: true })).toEqual({
-      intoDetail: false,
-      showFab: false,
-    });
-  });
-
-  it('collapses into the preview of the open tour on a phone alone', () => {
-    expect(mapExpandTransition({ expanded: false, tourOpen: true, mobile: true })).toEqual({
-      intoDetail: true,
-      showFab: false,
-    });
-    expect(mapExpandTransition({ expanded: false, tourOpen: true, mobile: false })).toEqual({
-      intoDetail: false,
-      showFab: false,
-    });
-  });
-
-  it('collapses back to the list, showing the map button', () => {
-    expect(mapExpandTransition({ expanded: false, tourOpen: false, mobile: true })).toEqual({
-      intoDetail: false,
-      showFab: true,
-    });
-  });
-
-  it('collapses back to an open collection, which needs no map button', () => {
-    const collection = { expanded: false, tourOpen: false, collectionOpen: true, mobile: true };
-    expect(mapExpandTransition(collection)).toEqual({ intoDetail: false, showFab: false });
   });
 });
 

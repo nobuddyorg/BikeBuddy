@@ -36,7 +36,7 @@ roadTest.beforeEach(async ({ on, page }) => {
 roadTest(
   'without a network the app starts with the trip that runs, and goes on once it is back',
   async ({ collectionApi, network, on, page }) => {
-    const { device, main, trip } = on(page);
+    const { device, main, places, trip } = on(page);
     const optional = () => dayOf(storedTrip(collectionApi, WEEKEND), 3).optional === true;
     await network.cut();
     await device.do.startApp();
@@ -46,13 +46,14 @@ roadTest(
     await expect(on(page).tripDay(3)()).toContainText('°C');
     await on(page).a11y.check('a trip without a network');
 
-    await expect(main.locators.buttons.upload).toHaveAttribute('aria-disabled', 'true');
-    await expect(main.locators.buttons.upload).toHaveAccessibleDescription(
-      english['offline.needsNetwork'],
-    );
-    await main.locators.buttons.upload.press('Enter');
+    const { newItems } = places.locators;
+    await places.do.openNewMenu();
+    await expect(newItems.upload).toHaveAttribute('aria-disabled', 'true');
+    await expect(newItems.upload).toHaveAccessibleDescription(english['offline.needsNetwork']);
+    await newItems.upload.press('Enter');
     await expect(main.locators.toasts).toHaveText(english['offline.needsNetwork']);
     await expect(on(page).modal.upload()).toBeHidden();
+    await page.keyboard.press('Escape');
 
     await on(page).today.do.showPlan();
     await on(page).tripDay(3).do.choose('optional');
@@ -70,14 +71,16 @@ roadTest(
 roadTest(
   'a trip without a network can be closed and opened again',
   async ({ network, on, page }) => {
-    const { device, map, trip, trips } = on(page);
+    const { collections, device, map, trip, trips } = on(page);
     await page.setViewportSize({ width: 1280, height: 720 });
     await network.cut();
     await device.do.startApp();
     await expect(device()).toHaveText(AS_OF);
     await expect(map.locators.loadError).toBeHidden();
     await trip.do.close();
-    await expect(map.locators.loadError).toBeVisible();
+    // Said once, and by nothing else on the page.
+    await expect(collections.locators.offline).toBeVisible();
+    await expect(map.locators.loadError).toBeHidden();
     await trips.row(WEEKEND.name).click();
     await expect(device()).toHaveText(AS_OF);
     await expect(map.locators.loadError).toBeHidden();
@@ -190,17 +193,21 @@ roadTest('another rider is shown nothing of it', async ({ collectionApi, on, pag
 
 roadTest(
   'without the network another rider is not let in either',
-  async ({ network, on, page }) => {
+  async ({ collectionApi, network, on, page }) => {
     const { device } = on(page);
     await network.cut();
     await device.do.startApp();
     await expect(device()).toHaveText(AS_OF);
     await mockMe(page, { id: 'another-rider' });
+    // The server has it for the first rider only.
+    collectionApi.remove(WEEKEND.id);
+    const startsOver = page.waitForEvent('load');
     // Its answer decides, not the copy: the page starts over.
     await network.restore();
+    await startsOver;
     // What is asked while the page starts over gets no answer.
     await expect(async () => {
-      expect(await device.kept()).toMatchObject({ riderId: 'another-rider' });
+      expect(await device.kept()).toMatchObject({ riderId: 'another-rider', trips: 0 });
     }).toPass();
     await expect(on(page).trip()).toBeHidden();
   },

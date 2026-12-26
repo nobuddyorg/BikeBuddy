@@ -27,7 +27,8 @@ import { loadStyles } from './styles.js';
 /**
  * @typedef {{
  *   tour: import('../lib/collections.js').Tour, number: number, colour: string, dashed: boolean,
- * }} Ride
+ *   isPlanned?: boolean,
+ * }} Ride `isPlanned` for a route that nobody has ridden yet, with its line and its length as a tour
  */
 
 const t = i18n.t;
@@ -56,11 +57,12 @@ async function readTracks(rides) {
   return {
     // One that is missing hides nothing, so it stops the picture.
     allLines: isRead ? state.tours.map(trackOf) : [{ id: '', parts: [] }],
-    lines: rides.map(({ tour, number, colour, dashed }) => ({
+    lines: rides.map(({ tour, number, colour, dashed, isPlanned }) => ({
       ...trackOf(toursById.get(tour.id) ?? tour),
       number,
       colour,
       dashed,
+      isPlanned,
     })),
   };
 }
@@ -79,19 +81,24 @@ function photoImage(photoId) {
   );
 }
 
-const hasDate = () => !content.planned || content.planned.startDate !== undefined;
+const ridden = () => content.rides.filter(({ isPlanned }) => !isPlanned);
+
+const hasDate = () =>
+  content.planned ? content.planned.startDate !== undefined : ridden().length > 0;
 
 function dates() {
-  const { rides, planned } = content;
+  const { planned } = content;
   const locale = i18n.intlLocale();
   if (planned) return formatTripDates(planned, locale);
-  const { from, to } = collectionTotals(rides.map(({ tour }) => tour));
+  const { from, to } = collectionTotals(ridden().map(({ tour }) => tour));
   return formatDateRange({ from, to }, locale);
 }
 
-/** The date, and of a trip that nobody has ridden this yet. */
+const plannedWord = () => t(content.planned ? 'planner.gpxName' : 'collection.planned');
+
+/** The date, and that nobody has ridden this yet. */
 const shownDate = ({ showsDate }) =>
-  [content.planned && t('planner.gpxName'), showsDate && hasDate() && dates()]
+  [ridden().length === 0 && plannedWord(), showsDate && hasDate() && dates()]
     .filter(Boolean)
     .join(' · ');
 
@@ -102,8 +109,7 @@ function picturedLines({ allLines, lines }, { hidesHome, radiusKm }) {
 }
 
 function picturedFigures(lines, { hidesHome }) {
-  const tours = content.rides.map(({ tour }) => tour);
-  const figures = hidesHome ? visibleFigures(lines) : wholeFigures(tours);
+  const figures = hidesHome ? visibleFigures(lines) : wholeFigures(content.rides);
   return content.planned ? figuresOfTrip(figures, content.planned.dayCount) : figures;
 }
 
@@ -189,7 +195,7 @@ async function makePicture(request) {
 }
 
 function redraw() {
-  const lines = content.rides.map(({ tour }) => ({ id: tour.id, parts: [] }));
+  const lines = content.rides.map(({ tour, isPlanned }) => ({ id: tour.id, parts: [], isPlanned }));
   const kinds = picturedFigures(lines, chosen()).map(({ kind }) => kind);
   syncChoices({ kinds, hasDate: hasDate() });
   requests += 1;
@@ -216,7 +222,7 @@ function closeShareDialog() {
  * caller could forget a home. Without the map's data no picture may leave the dialog with home hidden.
  *
  * @param {{ title: string, rides: Ride[], photos: Picture[],
- *   planned?: import('../lib/tripPicture.js').Planned }} wanted `rides` as collectionRides answers them, a
+ *   planned?: import('../lib/tripPicture.js').Planned }} wanted `rides` as viewOf (collectionSaving.js) answers them, a
  *   single one without its number on the line, or the days of a trip that is `planned`; `photos` to
  *   choose from, the best first
  */

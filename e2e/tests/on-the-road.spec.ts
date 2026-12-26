@@ -46,7 +46,7 @@ roadTest.describe('without a network', () => {
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
     await network.cut();
     await page.goto('/?again');
-    await expect(on(page).main.locators.buttons.upload).toBeVisible();
+    await expect(on(page).places()).toBeVisible();
     await network.restore();
     await page.goto('/');
     await expect(on(page).list.row(RIDE_THAT_FITS.name)()).toBeVisible();
@@ -57,10 +57,10 @@ roadTest(
   'a trip that was asked for is there once the network answers again',
   async ({ network, on, page }) => {
     await page.goto('/');
-    await on(page).tabs.do.showPlanned();
+    await on(page).places.do.showCollections();
     await expect(on(page).trips.row(WEEKEND.name)).toBeVisible();
     await network.hang();
-    await on(page).trips.row(WEEKEND.name).click();
+    await on(page).trips.do.open(WEEKEND.name);
     await expect(on(page).trip.locators.days).toHaveCount(0);
     await network.restore();
     await expect(on(page).trip.locators.days).toHaveCount(WEEKEND.days.length);

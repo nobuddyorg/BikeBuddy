@@ -1,14 +1,14 @@
-// The dialog that puts tours into collections, one that exists or a new one.
-import { MAX_COLLECTION_TOURS, newCollection } from '../lib/collections.js';
-import { holding } from '../lib/collectionSummaries.js';
-import { undoRemoval } from '../lib/collectionUndo.js';
+// The dialog that puts rides and planned routes into collections, one that exists or a new one.
+import { MAX_COLLECTION_ITEMS } from '../lib/collectionItems.js';
+import { newCollection } from '../lib/collections.js';
+import { holding, idsHeldIn } from '../lib/collectionSummaries.js';
 import * as i18n from './i18n.js';
 import * as dom from './collectionDom.js';
 import { state } from './state.js';
 import { createTextSpan, isHidden, setVisible } from './dom.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
-import { scheduleUndoable } from './undoableAction.js';
 import { addCollection } from './collectionCreation.js';
+import { removeItems } from './collectionItemRemoval.js';
 import {
   changeCollection,
   heldCollection,
@@ -16,14 +16,18 @@ import {
   whenCollectionChanges,
 } from './collectionSaving.js';
 import { showSummary, summaryOf } from './collectionSummaries.js';
-import { createThumb } from './collectionThumb.js';
+import { createPicture } from './collectionThumb.js';
 import { toast } from './toast.js';
 
 const t = i18n.t;
 
 const NOTHING_ADDED = () => {};
+const THUMB_PX = 44;
 
-let tourIds = [];
+/** @typedef {{ tourIds: string[], planIds: string[] }} Chosen rides and planned routes */
+
+/** @type {Chosen} */
+let chosen = { tourIds: [], planIds: [] };
 let onCreated;
 let onAdded = NOTHING_ADDED;
 let hasAdded = false;
@@ -43,37 +47,25 @@ function showProblem(problem) {
   setVisible(dom.collectionPickerError, problem !== '');
 }
 
-const tooMany = () => t('collection.full', { count: MAX_COLLECTION_TOURS });
+const tooMany = () => t('collection.full', { count: MAX_COLLECTION_ITEMS });
 
 function renderTick(checkbox) {
-  const held = holding(summaryOf(checkbox.value) ?? { tourIds: [] }, tourIds);
+  const held = holding(summaryOf(checkbox.value) ?? { tourIds: [] }, chosen);
   checkbox.checked = held === 'all';
   checkbox.indeterminate = held === 'some';
 }
 
-function removeTours(collectionId, chosenIds) {
-  const { document: before } = heldCollection(collectionId).queue.status();
-  const removed = chosenIds.filter((tourId) => before.tourIds.includes(tourId));
-  changeCollection(collectionId, { kind: 'removeRides', tourIds: removed });
-  scheduleUndoable({
-    message: t('collection.removed', { name: before.name }),
-    commit: () => {},
-    revert: () => {
-      undoRemoval(before, removed).forEach((operation) =>
-        changeCollection(collectionId, operation),
-      );
-      renderTicks();
-    },
-  });
+function takeOut(collectionId, taken) {
+  const held = idsHeldIn(heldCollection(collectionId).queue.status().document);
+  const itemIds = idsHeldIn(taken).filter((id) => held.includes(id));
+  removeItems({ collectionId, itemIds, onUndone: renderTicks });
 }
 
 /** @returns {string} the problem, if there is one */
-function addTours(collectionId, chosenIds) {
-  const isAdded = changeCollection(collectionId, { kind: 'addRides', tourIds: chosenIds });
-  return isAdded ? '' : tooMany();
-}
+const putIn = (collectionId, added) =>
+  changeCollection(collectionId, { kind: 'add', ...added }) ? '' : tooMany();
 
-// The dialog may be closed by now, or be about other tours.
+// The dialog may be closed by now, or be about something else.
 function reportAddition({ problem, name, isShown }) {
   if (!isShown) {
     if (problem) toast(t('toast.problemWith', { name, problem }), { type: 'error' });
@@ -91,24 +83,24 @@ function reportAddition({ problem, name, isShown }) {
 /** A tick counts from the press on, however long the collection takes to be read. */
 async function toggle({ checkbox, name }) {
   const { value: collectionId, checked } = checkbox;
-  const chosenIds = tourIds;
-  const isShown = () => isOpen() && tourIds === chosenIds;
+  const wanted = chosen;
+  const isShown = () => isOpen() && chosen === wanted;
   showProblem('');
   const { problem = '' } = heldCollection(collectionId) ? {} : await holdCollection(collectionId);
   if (!state.user) return;
   if (problem || checked) {
     reportAddition({
-      problem: problem || addTours(collectionId, chosenIds),
+      problem: problem || putIn(collectionId, wanted),
       name,
       isShown: isShown(),
     });
   } else {
-    removeTours(collectionId, chosenIds);
+    takeOut(collectionId, wanted);
   }
   if (isShown()) renderTick(checkbox);
 }
 
-function createChoice({ id, name, coverUrl, tourIds: held }) {
+function createChoice({ id, name, coverUrl }) {
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.value = id;
@@ -119,8 +111,8 @@ function createChoice({ id, name, coverUrl, tourIds: held }) {
   label.dataset.testid = 'collection-choice';
   label.append(
     checkbox,
-    createThumb({ coverUrl, tourCount: held.length }),
-    createTextSpan('collection-row-name', name),
+    createPicture({ id, coverUrl, sizePx: THUMB_PX }),
+    createTextSpan('collection-choice-name', name),
   );
   const item = document.createElement('li');
   item.append(label);
@@ -130,12 +122,14 @@ function createChoice({ id, name, coverUrl, tourIds: held }) {
 const renderTicks = () =>
   dom.collectionPickerList.querySelectorAll('input').forEach((checkbox) => renderTick(checkbox));
 
-const isSameChoice = (one, other) =>
-  one.length === other.length && one.every((id) => other.includes(id));
+const isSameChoice = (one, other) => {
+  const [ids, others] = [idsHeldIn(one), idsHeldIn(other)];
+  return ids.length === others.length && ids.every((id) => others.includes(id));
+};
 
 async function create(name) {
-  if (!attempt || !isSameChoice(attempt.tourIds, tourIds)) {
-    attempt = newCollection({ id: crypto.randomUUID(), name, tourIds });
+  if (!attempt || !isSameChoice(attempt, chosen)) {
+    attempt = newCollection({ id: crypto.randomUUID(), name, ...chosen });
   }
   const sent = attempt;
   const { answer, status, problem } = await addCollection(sent);
@@ -153,6 +147,7 @@ async function create(name) {
     name: sent.name,
     tourCount: sent.tourIds.length,
     tourIds: sent.tourIds,
+    planIds: sent.planIds,
     updatedAt: answer.updatedAt,
   });
   if (name !== sent.name && (await holdCollection(id)).answer) {
@@ -180,7 +175,7 @@ async function submitNew(event) {
   event.preventDefault();
   const name = dom.newCollectionNameInput.value.trim();
   if (isCreating || !name) return;
-  if (tourIds.length > MAX_COLLECTION_TOURS) {
+  if (idsHeldIn(chosen).length > MAX_COLLECTION_ITEMS) {
     showProblem(tooMany());
     return;
   }
@@ -203,35 +198,45 @@ function closeCollectionPicker() {
   hasAdded = false;
 }
 
+/** One by its name, several as a number. */
+function chosenText() {
+  const { tourIds, planIds } = chosen;
+  const [name = ''] = [
+    ...state.tours.filter(({ id }) => tourIds.includes(id)),
+    ...state.plans.filter(({ id }) => planIds.includes(id)),
+  ].map((one) => one.name);
+  const count = idsHeldIn(chosen).length;
+  return count === 1 ? name : t('collection.tourCount', { count });
+}
+
 function describe() {
-  const isNew = tourIds.length === 0;
+  const isNew = idsHeldIn(chosen).length === 0;
   dom.collectionPickerTitle.textContent = t(isNew ? 'collection.new' : 'collection.addTours');
   dom.newCollectionLabel.textContent = t(isNew ? 'edit.name' : 'collection.new');
   setVisible(dom.collectionPickerCount, !isNew);
   setVisible(dom.collectionPickerList, !isNew);
-  const [tour] = state.tours.filter(({ id }) => id === tourIds[0]);
-  dom.collectionPickerCount.textContent =
-    tourIds.length === 1
-      ? (tour?.name ?? '')
-      : t('collection.tourCount', { count: tourIds.length });
+  dom.collectionPickerCount.textContent = chosenText();
 }
 
 /**
- * A tick says that all these tours are in a collection, a dash that some are. Each change saves by
- * itself.
+ * A tick says that all that is chosen is in a collection, a dash that some of it is. Each change saves
+ * by itself.
  *
- * @param {{ tourIds: string[], onCreated?: (collectionId: string) => void, onAdded?: () => void }}
- *   choice without a tour only the form for a new collection. `onCreated` takes over from the dialog,
+ * @param {{ tourIds?: string[], planIds?: string[], onCreated?: (collectionId: string) => void, onAdded?: () => void }}
+ *   choice without anything chosen only the form for a new collection. `onCreated` takes over from the dialog,
  *   which else stays; `onAdded` hears that it closed after something was added
  */
 export function openCollectionPicker(choice) {
-  ({ tourIds, onCreated, onAdded = NOTHING_ADDED } = choice);
+  const { tourIds = [], planIds = [] } = choice;
+  chosen = { tourIds, planIds };
+  ({ onCreated, onAdded = NOTHING_ADDED } = choice);
   hasAdded = false;
-  const isListMissing = tourIds.length > 0 && state.collectionsLoadFailed;
-  showProblem(isListMissing ? t('collection.loadListError') : '');
+  const isForAny = idsHeldIn(chosen).length > 0;
+  const isListMissing = isForAny && state.collectionsLoadFailed;
+  showProblem(isListMissing ? t('collections.loadError') : '');
   describe();
   // As they are now: a list that sorted itself anew would move the next line from under the finger.
-  const choices = tourIds.length > 0 ? state.collections.map(createChoice) : [];
+  const choices = isForAny ? state.collections.map(createChoice) : [];
   dom.collectionPickerList.replaceChildren(...choices);
   openModal(dom.collectionPickerModal, closeCollectionPicker);
 }

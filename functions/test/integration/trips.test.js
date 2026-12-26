@@ -68,6 +68,8 @@ describe('a trip', () => {
         name: SAMPLE_TRIP.name,
         startDate: SAMPLE_TRIP.startDate,
         dayCount: 2,
+        ridesByDay: [[], []],
+        places: ['Home', 'Integration Hotel'],
         tourCount: 0,
         tourIds: [],
         updatedAt,

@@ -30,11 +30,10 @@ export function saveTripElsewhere(
   expect(status).toBe(200);
 }
 
-/** From its row in the planned tab, until its days are there. */
+/** From its card among the collections, until its days are there. */
 export async function openTrip(page: Page, { on, trip }: { on: On; trip: MockTrip }) {
   await page.goto('/');
-  await on(page).tabs.do.showPlanned();
-  await on(page).trips.row(trip.name).click();
+  await on(page).trips.do.open(trip.name);
   await expect(on(page).trip.locators.days).toHaveCount(trip.days.length);
 }
 

@@ -2,11 +2,11 @@
 
 import { cutText } from './format.js';
 import { positionKey } from './planner.js';
-import { visibleTours } from './tours.js';
+import { inOrder } from './tours.js';
 
 /** @typedef {import('./planner.js').Stop} Stop */
 /** @typedef {{ name: string, stops: Stop[], motorwayKm: number, curvy: boolean, roundTrip: boolean }} Plan */
-/** @typedef {{ id: string, name: string, updatedAt: string, distanceKm?: number, durationSeconds?: number }} PlanSummary */
+/** @typedef {{ id: string, name: string, updatedAt: string, places: string[], distanceKm?: number, durationSeconds?: number }} PlanSummary `places` are the names of its stops */
 /** @typedef {{ distanceKm: number, durationSeconds: number }} Route */
 
 // The API's limit (functions/src/lib/validation.js); two place names together can pass it.
@@ -67,11 +67,12 @@ export function hasUnsavedChanges(plan, saved) {
   return saved === null || planContent(plan) !== planContent(saved);
 }
 
-/** @param {{ id: string, name: string, updatedAt: string, route?: Route | null }} plan @returns {PlanSummary} */
-export const planSummary = ({ id, name, updatedAt, route }) => ({
+/** As the API lists it. @param {{ id: string, name: string, updatedAt: string, stops: Stop[], route?: Route | null }} plan @returns {PlanSummary} */
+export const planSummary = ({ id, name, updatedAt, stops, route }) => ({
   id,
   name,
   updatedAt,
+  places: stops.flatMap((stop) => stop.name || []),
   ...(route && { distanceKm: route.distanceKm, durationSeconds: route.durationSeconds }),
 });
 
@@ -83,18 +84,17 @@ export const withPlan = (plans, plan) =>
   [...withoutPlan(plans, plan.id), plan].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
 /**
- * The plans a search leaves, in the chosen order, as with tours; a plan's date is its last change.
+ * In the chosen order, as with tours; a plan's date is its last change.
  *
- * @param {{ plans: PlanSummary[], sort: string, search: string, locale: string }} view
- * @returns {PlanSummary[]}
+ * @template {{ name: string, updatedAt?: string, distanceKm?: number }} T
+ * @param {T[]} plans @param {{ sort: string, locale: string }} order
  */
-export const visiblePlans = ({ plans, ...view }) =>
-  visibleTours({
-    ...view,
-    tours: plans.map((plan) => ({
-      plan,
-      name: plan.name,
-      createdAt: plan.updatedAt,
-      distance: plan.distanceKm,
-    })),
-  }).map(({ plan }) => plan);
+export const plansInOrder = (plans, order) =>
+  inOrder(plans, {
+    ...order,
+    keysOf: ({ name, updatedAt: createdAt, distanceKm: distance }) => ({
+      name,
+      createdAt,
+      distance,
+    }),
+  });

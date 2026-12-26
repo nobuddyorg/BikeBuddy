@@ -1,22 +1,12 @@
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import {
-  hideElement,
-  setVisible,
-  signInButton,
-  userMenu,
-  uploadButton,
-  profileButton,
-  signOutButton,
-  pinToggle,
-  detailPanel,
-} from './dom.js';
-import { initials } from '../lib/format.js';
+import { hideElement, signOutButton, pinToggle, detailPanel, searchInput } from './dom.js';
 import { parseErrorMessage } from '../lib/upload.js';
 import { clearRouteLayer } from './routes.js';
 import { clearPins } from './pins.js';
 import { discardPlan, discardSavedPlan, keepUnsavedDraft, mayDropPlan } from './plannerEntry.js';
-import { whenHistorySettled } from './router.js';
+import { renderNav } from './places.js';
+import { syncUrl, whenHistorySettled } from './router.js';
 import { renderSidebar } from './sidebar.js';
 import { clearSelection } from './selectMode.js';
 import { closeAllModals } from './modal.js';
@@ -57,7 +47,7 @@ export function applyProfile(user) {
 // Signing in again would need the user's hand; the next load must not try silently again.
 export function endLapsedSession() {
   forgetSignedIn();
-  renderNavAuth();
+  renderNav();
   offerSignIn();
 }
 
@@ -127,11 +117,21 @@ export async function endLocalSession() {
   }
   // With the account or the token gone, a delete could only fail later on.
   discardAllPending();
+  dropSearch();
   clearSignedInState();
   dropUnsavedWork();
   stopWaiting();
   offline.set(undefined);
   await forgetDevice();
+  // The entry below the dialogs that have just closed names the search too.
+  await whenHistorySettled();
+  syncUrl();
+}
+
+// The next person at this browser does not see what was looked for.
+function dropSearch() {
+  searchInput.form.reset();
+  state.search = '';
 }
 
 // For the next person at this browser, nothing of it stays.
@@ -189,7 +189,7 @@ function clearSignedInState() {
   hideElement(pinToggle);
   hideElement(detailPanel);
   renderSidebar();
-  renderNavAuth();
+  renderNav();
 }
 
 export const signInAction = () => ({ label: t('nav.signIn'), onClick: signIn });
@@ -222,20 +222,6 @@ export async function refreshUser() {
   // Signed out while the answer was on its way.
   if (!state.user) return;
   state.user = { ...state.user, ...profile };
-  renderNavAuth();
+  renderNav();
   applyProfile(state.user);
-}
-
-export function renderNavAuth() {
-  const signedIn = !!state.user;
-  setVisible(signInButton, !signedIn);
-  setVisible(userMenu, signedIn);
-  // Hidden, not disabled: signed out it could only explain itself in a tooltip touch never shows.
-  setVisible(uploadButton, signedIn);
-  if (!signedIn) return;
-  const avatarInitials = initials(state.user.name || state.user.email);
-  profileButton.textContent = avatarInitials;
-  profileButton.setAttribute('aria-label', `${avatarInitials}, ${t('nav.profileAria')}`);
-  profileButton.classList.add('btn-avatar');
-  profileButton.title = state.user.name || state.user.email || t('common.account');
 }

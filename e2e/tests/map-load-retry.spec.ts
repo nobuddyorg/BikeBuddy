@@ -106,7 +106,7 @@ staticTest.describe('when the map data fails to load but the tours do not', () =
     staticTest.use({ viewport: { width: 390, height: 844 } });
 
     staticTest('the retry button loads the routes too', async ({ on, page }) => {
-      await on(page).main.do.openMobileMap();
+      await on(page).places.do.showMap();
       await expect(on(page).map.locators.loadError).toBeVisible();
       mapFailing = false;
 

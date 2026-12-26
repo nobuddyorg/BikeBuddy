@@ -442,7 +442,7 @@ staticTest.describe('leaving the planner', () => {
       await expect(on(page).list()).toBeVisible();
       await expect(locators.pins).toHaveCount(0);
       await expect(on(page).map()).not.toHaveAttribute('data-planned-points');
-      await expect(locators.buttons.open).toBeFocused();
+      await expect(on(page).places.locators.buttons.add).toBeFocused();
 
       await on(page).planner.do.open();
       await expect(locators.stops).toHaveCount(2);
@@ -489,7 +489,7 @@ staticTest.describe('leaving the planner', () => {
 
     await expect(profile()).toBeHidden();
     await expect(on(page).planner()).toBeHidden();
-    await expect(locators.buttons.open).toBeHidden();
+    await expect(on(page).places()).toBeHidden();
     await expect(locators.pins).toHaveCount(0);
 
     await on(page).main.locators.buttons.login.click();

@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { announce, COLLECTIONS_CHANGED, TOURS_CHANGED, whenAnnounced } from './events.js';
 import { hideElement, showElement } from './dom.js';
-import { isMobileLayout, refreshMapSize } from './map.js';
+import { isMapShown, isMobileLayout, refreshMapSize } from './map.js';
 import { redrawSelectedToursInPlace } from './routes.js';
 import { openLayers, pushLayer, releaseLayer, syncUrl, whenHistorySettled } from './router.js';
 
@@ -44,7 +44,7 @@ function close() {
   announce(TOURS_CHANGED);
   refreshMapSize();
   if (isMobileLayout()) window.scrollTo(0, listScrolledTo);
-  else redrawSelectedToursInPlace();
+  if (isMapShown()) redrawSelectedToursInPlace();
   if (hadFocus) frame.focusRow(id);
 }
 

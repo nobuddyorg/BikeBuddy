@@ -25,7 +25,7 @@ staticTest.describe('without any trip', () => {
       const stored = () => collectionApi.storedTrips()[0];
       await answerPlacesOf(page, FOUR_PLACES);
       await page.goto('/');
-      const { moveNight, tabs, trip, tripExport, tripImport, tripNight, trips } = on(page);
+      const { moveNight, places, tabs, trip, tripExport, tripImport, tripNight, trips } = on(page);
       await tabs.do.showPlanned();
       await tripImport.do.open();
       await tripImport.do.pickPlace('Trier');
@@ -54,6 +54,7 @@ staticTest.describe('without any trip', () => {
       await tripExport.do.copyTrip();
       await expect(trip.locators.title).toHaveText('Copy of Trier – Colmar');
       await trip.do.delete();
+      await places.do.showCollections();
       await expect(trips.row('Copy of Trier – Colmar')).toBeHidden();
       await expect(trips.row('Trier – Colmar')).toBeVisible();
     },
@@ -109,7 +110,7 @@ staticTest.describe('the picture to share', () => {
 
   staticTest('has the dates of a trip that is over', async ({ on, page }) => {
     await page.goto('/');
-    await on(page).trips.row(OVER.name).click();
+    await on(page).trips.do.open(OVER.name);
     await expect(on(page).trip.locators.days).toHaveCount(OVER.days.length);
     await on(page).tripExport.do.openPicture();
 

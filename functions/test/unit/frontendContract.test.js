@@ -16,7 +16,7 @@ const { PLACE_KINDS } = require('../../src/lib/nominatimPlaces');
 const { placeLookupSchema } = require('../../src/lib/placeLookupSchema');
 const { MAX_PLANS_PER_USER, planSchema } = require('../../src/lib/plan');
 const {
-  MAX_COLLECTION_TOURS,
+  MAX_COLLECTION_ITEMS,
   MAX_CHOSEN_HIGHLIGHTS,
   MAX_DISMISSED_IMAGES,
 } = require('../../src/lib/collection');
@@ -131,11 +131,11 @@ describe('limits', () => {
   });
 
   test.each([
-    ['MAX_COLLECTION_TOURS', MAX_COLLECTION_TOURS],
-    ['MAX_HIGHLIGHTS', MAX_CHOSEN_HIGHLIGHTS],
-    ['MAX_DISMISSED_IMAGES', MAX_DISMISSED_IMAGES],
-  ])('%s of a collection', (constant, limit) => {
-    const collections = readText(path.join(FRONTEND, 'lib/collections.js'));
+    ['collectionItems', 'MAX_COLLECTION_ITEMS', MAX_COLLECTION_ITEMS],
+    ['collections', 'MAX_HIGHLIGHTS', MAX_CHOSEN_HIGHLIGHTS],
+    ['collections', 'MAX_DISMISSED_IMAGES', MAX_DISMISSED_IMAGES],
+  ])('%s: %s', (file, constant, limit) => {
+    const collections = readText(path.join(FRONTEND, `lib/${file}.js`));
     const [, most] = new RegExp(`const ${constant} = (\\d+);`).exec(collections);
     expect(Number(most)).toBe(limit);
   });

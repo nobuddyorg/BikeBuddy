@@ -93,11 +93,11 @@ export function openUpload() {
 
 /** For files that came from elsewhere than this dialog, as if they were dropped on it. @param {File[]} files */
 export function openUploadWith(files) {
-  openUpload();
+  if (currentOpenModal() !== uploadModal) openUpload();
   selectFiles(files);
 }
 
-/** `onUploaded` runs once the ride is stored, for a batch once all of it is. */
+/** `onUploaded` hears the ids of the stored tours, for a batch once all of it is stored. */
 export function openUploadForPlan({ planId, name, onUploaded }) {
   openUploadFor({ planId, onUploaded, hint: t('upload.replacesPlan', { name }) }, name);
 }
@@ -155,14 +155,25 @@ function showUploadFailure(message) {
 // While an upload runs the dialog can be opened for something else, so both kinds keep what they
 // were started with and leave a form alone that is no longer theirs.
 
-/** Most uploads belong to no trip, and then nothing is loaded for it. @param {string[]} tourIds */
-async function offerToTrips(tourIds) {
-  if (state.trips.length === 0 || tourIds.length === 0) return;
+/**
+ * Most uploads belong to no trip and no collection, and then nothing is loaded for it. The question comes
+ * before the offer of a day, which is gone after a while.
+ *
+ * @param {string[]} tourIds @param {{ isPlanKnown: boolean }} ride whether it was uploaded as a plan
+ */
+async function offerElsewhere(tourIds, { isPlanKnown }) {
+  if (tourIds.length === 0) return;
   try {
-    const { offerUploaded } = await import('./uploadedRides.js');
-    await offerUploaded(tourIds);
+    if (!isPlanKnown && state.collections.some(({ planIds }) => planIds.length > 0)) {
+      const { askAboutUploaded } = await import('./riddenPlans.js');
+      await askAboutUploaded(tourIds);
+    }
+    if (state.trips.length > 0) {
+      const { offerUploaded } = await import('./uploadedRides.js');
+      await offerUploaded(tourIds);
+    }
   } catch (error) {
-    // The rides are stored, and their trip offers them as well once it is open.
+    // The rides are stored, and their trip or collection takes them as well once it is open.
     console.warn(error);
   }
 }
@@ -184,7 +195,7 @@ async function showBatchTours() {
 async function submitBatch() {
   const createdIds = [];
   const entries = batchEntries;
-  const { onUploaded } = ridePlan;
+  const { planId, onUploaded } = ridePlan;
   submitUploadButton.disabled = true;
   hideUploadError();
   // Named from its file, as one file is by default; the backend would use the GPX's own name.
@@ -199,9 +210,10 @@ async function submitBatch() {
   const summary = batchSummary(entries);
   if (entries === batchEntries) showBatchOutcome({ summary, stoppedBy });
   toast(t(summary.key, summary.params), { type: summary.type });
-  if (summary.type === 'success') await onUploaded();
+  const isComplete = summary.type === 'success';
+  if (isComplete) await onUploaded(createdIds);
   await showBatchTours();
-  await offerToTrips(createdIds);
+  await offerElsewhere(createdIds, { isPlanKnown: isComplete && planId !== '' });
 }
 
 function showBatchOutcome({ summary, stoppedBy }) {
@@ -226,7 +238,7 @@ async function submitUpload(event) {
     return;
   }
   const files = selectedFiles;
-  const { onUploaded } = ridePlan;
+  const { planId, onUploaded } = ridePlan;
   const [file] = files;
   if (!file) return;
 
@@ -266,10 +278,10 @@ async function submitUpload(event) {
     closeUpload();
   }
   toast(t('toast.tourUploaded'), { type: 'success' });
-  await onUploaded();
+  await onUploaded([created.id]);
   await loadTours();
   await selectNewTour(created.id);
-  await offerToTrips([created.id]);
+  await offerElsewhere([created.id], { isPlanKnown: planId !== '' });
 }
 
 // No backdrop here: a stray click must not throw typed text away (#778).

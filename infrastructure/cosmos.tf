@@ -154,6 +154,8 @@ resource "azurerm_cosmosdb_sql_container" "collections" {
     excluded_path { path = "/stays/*" }
     excluded_path { path = "/ideas/*" }
     excluded_path { path = "/tourIds/*" }
+    excluded_path { path = "/planIds/*" }
+    excluded_path { path = "/itemOrder/*" }
     excluded_path { path = "/highlights/*" }
     excluded_path { path = "/texts/*" }
     excluded_path { path = "/dismissedImages/*" }

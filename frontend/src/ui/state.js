@@ -1,5 +1,6 @@
 import { DEFAULT_SORT } from '../lib/tours.js';
 import { DEFAULT_TAB } from '../lib/sidebarView.js';
+import { DEFAULT_PLACE } from '../lib/url.js';
 import { loadLineStyle } from './lineStyleStorage.js';
 
 export const state = {
@@ -9,10 +10,11 @@ export const state = {
   plans: [],
   plansLoaded: false,
   plansLoadFailed: false,
-  // As the API lists them: { id, name, tourIds, coverUrl?, updatedAt }, the newest change first.
+  // As the API lists them: { id, name, tourIds, planIds, coverUrl?, updatedAt }, the newest change first.
   collections: [],
-  // From the same answer, kept apart: { id, kind, name, startDate?, dayCount, updatedAt }.
+  // From the same answer, kept apart: { id, kind, name, startDate?, dayCount, ridesByDay, distanceKm?, places, updatedAt }.
   trips: [],
+  collectionsLoaded: false,
   collectionsLoadFailed: false,
   // A collection's or a trip's, also while a tour opened from it lies on top; '' without one.
   openCollectionId: '',
@@ -20,9 +22,13 @@ export const state = {
   openDayId: '',
   // Whether the open trip shows Today instead of its plan.
   todayOpen: false,
+  // 'tours', 'collections' or, on a phone, 'map' (places.js); in the URL.
+  place: DEFAULT_PLACE,
   // View state only: neither stored nor in the URL.
   sidebarTab: DEFAULT_TAB,
   selectedTourId: null,
+  // The saved plan whose card is open beside the lists, with its line once that is there (planCard.js).
+  openPlan: { id: '', points: [] },
   // Photo uploads wait for this; the gallery render it ends with would wipe their tiles.
   detailLoading: Promise.resolve(),
   routeLayer: null,
@@ -35,6 +41,8 @@ export const state = {
   toursLoadFailed: false,
   sort: DEFAULT_SORT,
   search: '',
+  // Rides and plans that the search leaves out of the two lists (searchScreen.js).
+  leftOut: new Set(),
   filterInView: false,
   page: 1,
   // The planner owns the map: tours and pins that finish loading meanwhile are not drawn.

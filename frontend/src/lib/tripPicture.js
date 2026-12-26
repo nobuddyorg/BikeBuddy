@@ -40,7 +40,7 @@ export function tripPicture(trip, { routes, today, dayLabel }) {
         movingSeconds: route.durationSeconds,
         heatmapData: lineOfRoute(/** @type {any} */ (route)).points,
       };
-      return [{ tour, number, .../** @type {object} */ (colours.get(day.id)) }];
+      return [{ tour, number, isPlanned: true, .../** @type {object} */ (colours.get(day.id)) }];
     }),
   };
 }

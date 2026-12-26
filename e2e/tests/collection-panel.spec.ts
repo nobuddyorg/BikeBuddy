@@ -216,7 +216,7 @@ staticTest('is deleted without its tours, and comes back with Undo', async ({ on
 
   await collection.do.delete();
   await expect(collection()).toBeHidden();
-  await expect(collections()).toBeHidden();
+  await expect(collections.locators.rows).toHaveCount(0);
   await expect(list.locators.rows).toHaveCount(4);
   await main.do.undo();
   await expect(collections.row(ALPS.name)).toBeFocused();
@@ -229,7 +229,9 @@ staticTest('is deleted for good once Undo has passed', async ({ on, page, collec
   await expect.poll(() => collectionApi.stored()).toEqual([]);
   await page.reload();
   await expect(on(page).list.locators.rows).toHaveCount(4);
-  await expect(on(page).collections()).toBeHidden();
+  await on(page).places.do.showCollections();
+  await expect(on(page).collections.locators.empty).toBeVisible();
+  await expect(on(page).collections.locators.rows).toHaveCount(0);
 });
 
 staticTest.describe('one that does not open', () => {
@@ -241,7 +243,7 @@ staticTest.describe('one that does not open', () => {
     await page.route('**/api/v1/collections/*', refuse);
     await page.goto('/');
     const { collection, collections } = on(page);
-    await collections.row(ALPS.name).click();
+    await collections.do.open(ALPS.name);
     await expect(collection.locators.loadError).toContainText(english['collection.loadError']);
     await expect(collection.locators.title).toHaveText(ALPS.name);
     await expect(collection.locators.buttons.menu).toBeHidden();
@@ -257,14 +259,15 @@ staticTest.describe('one that does not open', () => {
     'goes off the list if another device deleted it',
     async ({ on, page, collectionApi }) => {
       await page.goto('/');
+      await on(page).places.do.showCollections();
       await expect(on(page).collections.row(ALPS.name)).toBeVisible();
       collectionApi.remove(ALPS.id);
-      await on(page).collections.row(ALPS.name).click();
+      await on(page).collections.do.open(ALPS.name);
       await expect(on(page).main.locators.alerts).toContainText(
         english['errors.collectionNotFound'],
       );
       await expect(on(page).collection()).toBeHidden();
-      await expect(on(page).collections()).toBeHidden();
+      await expect(on(page).collections.locators.rows).toHaveCount(0);
     },
   );
 });

@@ -88,6 +88,7 @@ describe('parseAppUrl', () => {
       search: 'alps',
       inView: true,
       adminPage: false,
+      place: 'tours',
     });
   });
 
@@ -106,7 +107,16 @@ describe('parseAppUrl', () => {
       search: '',
       inView: false,
       adminPage: false,
+      place: 'tours',
     });
+  });
+
+  it('reads the place, and opens the tours for an address that names none', () => {
+    expect(parseAppUrl('', '#/collections')).toMatchObject({ place: 'collections', tourId: '' });
+    expect(parseAppUrl('?q=alps', '#/map')).toMatchObject({ place: 'map', search: 'alps' });
+    for (const hash of ['', '#/tours', '#/collections/a', '#x#/map', '#/collection/map']) {
+      expect(parseAppUrl('', hash).place).toBe('tours');
+    }
   });
 
   it("knows the admin page's address, and only that", () => {
@@ -154,6 +164,15 @@ describe('buildAppUrl', () => {
     expect(buildAppUrl({ tourId: 'abc', collectionId: 'a b' }, path)).toBe(`${path}#/tour/abc`);
   });
 
+  it('names the place as long as nothing is open on top of it', () => {
+    expect(buildAppUrl({ place: 'collections' }, path)).toBe(`${path}#/collections`);
+    expect(buildAppUrl({ place: 'map', search: 'alps' }, path)).toBe(`${path}?q=alps#/map`);
+    expect(buildAppUrl({ place: 'tours' }, path)).toBe(path);
+    expect(buildAppUrl({ place: 'collections', collectionId: 'abc' }, path)).toBe(
+      `${path}#/collection/abc`,
+    );
+  });
+
   it('names the open day behind its trip, encoded, and never alone', () => {
     expect(buildAppUrl({ collectionId: 't1', dayId: 'a b' }, path)).toBe(
       `${path}#/collection/t1/day/a%20b`,
@@ -182,6 +201,7 @@ describe('buildAppUrl', () => {
       collectionId: '',
       dayId: '',
       today: false,
+      place: 'tours',
       ...opened,
       sort: 'length-desc',
       search: 'coast run',

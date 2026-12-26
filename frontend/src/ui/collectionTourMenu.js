@@ -1,5 +1,6 @@
-// The menu of a ride in a collection, at its row or at its line on the map.
+// The menu of a ride or a planned route in a collection, at its row or at its line on the map.
 import * as i18n from './i18n.js';
+import { setVisible } from './dom.js';
 import * as dom from './collectionDom.js';
 import { createRowMenu } from './rowMenu.js';
 
@@ -8,12 +9,12 @@ const menu = createRowMenu({
   elsewhere: () => dom.collectionTitle,
 });
 
-export const isTourMenuOpen = (tourId) => menu.about() === tourId;
+export const isItemMenuOpen = (itemId) => menu.about() === itemId;
 
-export const closeTourMenu = menu.close;
+export const closeItemMenu = menu.close;
 
 /** Which moves are possible; the pressed one gives the focus on where it is not any more. */
-export function renderTourMenu({ index, count }) {
+export function renderPlace({ index, count }) {
   const [earlier, later] = [dom.moveCollectionTourEarlierButton, dom.moveCollectionTourLaterButton];
   const { activeElement } = document;
   earlier.disabled = index === 0;
@@ -22,37 +23,45 @@ export function renderTourMenu({ index, count }) {
   if (activeElement === later && later.disabled) (earlier.disabled ? null : earlier)?.focus();
 }
 
-/** Another device may have taken out the ride it is about. @param {string[]} tourIds those there are */
-export function closeTourMenuWithout(tourIds) {
-  if (!tourIds.includes(menu.about())) closeTourMenu();
+/** Another device may have taken out what it is about. @param {string[]} itemIds those there are */
+export function closeItemMenuWithout(itemIds) {
+  if (!itemIds.includes(menu.about())) closeItemMenu();
 }
 
 /**
  * @param {{
- *   tour: { id: string, name: string },
+ *   item: { id: string, name: string, plan?: object },
  *   place: { index: number, count: number },
+ *   canShare: boolean,
  *   anchor: { top: number, right: number, bottom: number },
  *   opener: () => HTMLElement | null,
  * }} choice `anchor` and `opener` as in rowMenu.js
  */
-export function openTourMenu({ tour, place, anchor, opener }) {
-  renderTourMenu(place);
+export function openItemMenu({ item, place, canShare, anchor, opener }) {
+  const isPlanned = item.plan !== undefined;
+  setVisible(dom.rideCollectionPlanButton, isPlanned);
+  // Texts and photos belong to what was ridden.
+  setVisible(dom.writeCollectionTourButton, !isPlanned);
+  setVisible(dom.shareCollectionTourButton, canShare);
+  renderPlace(place);
   menu.open({
-    about: tour.id,
-    label: i18n.t('collection.tourMenuAria', { name: tour.name }),
+    about: item.id,
+    label: i18n.t('collection.tourMenuAria', { name: item.name }),
     anchor,
     opener,
   });
 }
 
-/** @param {{ [name: string]: (tourId: string) => void }} actions; after a move the menu stays open */
-export function setupTourMenu({ onOpen, onWrite, onShare, onEarlier, onLater, onRemove }) {
+/** @param {{ [name: string]: (itemId: string) => void }} actions after a move the menu stays open */
+export function setupItemMenu(actions) {
   const closing = (action) => () => {
-    const tourId = menu.about();
-    closeTourMenu();
-    action(tourId);
+    const itemId = menu.about();
+    closeItemMenu();
+    action(itemId);
   };
+  const { onOpen, onRidden, onWrite, onShare, onEarlier, onLater, onRemove } = actions;
   dom.openCollectionTourButton.addEventListener('click', closing(onOpen));
+  dom.rideCollectionPlanButton.addEventListener('click', closing(onRidden));
   dom.writeCollectionTourButton.addEventListener('click', closing(onWrite));
   dom.shareCollectionTourButton.addEventListener('click', closing(onShare));
   dom.removeCollectionTourButton.addEventListener('click', closing(onRemove));

@@ -1,5 +1,5 @@
 import type { Route } from '@playwright/test';
-import { expect, json, mockCollection, staticTest } from '../fixtures/api-mocks';
+import { expect, json, mockCollection, mockPlan, staticTest } from '../fixtures/api-mocks';
 import {
   ALPS,
   FOREST,
@@ -11,12 +11,15 @@ import {
   loseAnswersToNewCollections,
   message,
   openAlps,
+  saveElsewhere,
   storedNow,
 } from '../fixtures/collection-journeys';
-import { boxOf } from '../geometry';
-import { gate } from '../fixtures/planner-journeys';
+import { gate, PLAN_URL } from '../fixtures/planner-journeys';
+import { OVER, WEEKEND } from '../fixtures/trips';
 
-// The group on top of the ridden tab, and every way into a collection.
+// The page of collections, and every way into one.
+
+const PLAN = mockPlan({ id: '33333333-3333-4333-8333-333333333333', name: 'Swabian Alb' });
 
 staticTest.describe('an account without a collection', () => {
   staticTest.use({
@@ -29,8 +32,11 @@ staticTest.describe('an account without a collection', () => {
     await expect(on(page).list.locators.count).toHaveText('4');
   });
 
-  staticTest('shows nothing of them', async ({ on, page }) => {
-    await expect(on(page).collections()).toBeHidden();
+  staticTest('says how to make one', async ({ on, page }) => {
+    await on(page).places.do.showCollections();
+    await expect(on(page).collections.locators.empty).toContainText(
+      english['collections.emptyHint'],
+    );
     await expect(on(page).collections.locators.loadError).toBeHidden();
   });
 
@@ -65,8 +71,9 @@ staticTest.describe('an account without a collection', () => {
     ]);
 
     await collection.do.close();
-    await expect(collections.row('Summer')).toContainText('2 tours · 160 km');
     await expect(list.locators.selection.bar).toBeHidden();
+    await on(page).places.do.showCollections();
+    await expect(collections.row('Summer')).toContainText('2 tours · 160 km');
   });
 
   staticTest('makes one from an open tour, which then says so', async ({ on, page }) => {
@@ -114,9 +121,9 @@ staticTest.describe('an account with a collection', () => {
   staticTest(
     'makes an empty one from the heading, and says how to fill it',
     async ({ on, page }) => {
-      const { collections, collection, modal } = on(page);
+      const { collection, modal } = on(page);
       await page.goto('/');
-      await collections.locators.buttons.add.click();
+      await on(page).places.do.start('collection');
       await expect(modal.collection.picker()).toContainText(english['collection.new']);
       await expect(modal.collection.picker.locators.name).toBeFocused();
       await modal.collection.picker.create('Later');
@@ -208,55 +215,37 @@ staticTest.describe('an account with a collection', () => {
     },
   );
 
-  staticTest('is there before the tours, which then stay in place', async ({ on, page }) => {
-    await page.route('**/api/v1/collections', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      await route.fallback();
-    });
-    await page.goto('/');
-    const { collections, list } = on(page);
-    const firstTour = list.locators.rows.first();
-    await firstTour.waitFor();
-    const { y } = await boxOf(firstTour);
-
-    await expect(collections.row(ALPS.name)).toBeVisible();
-    expect((await boxOf(firstTour)).y).toBe(y);
-  });
-
-  staticTest('keeps the tours waiting only so long', async ({ on, page }) => {
+  staticTest('does not keep the tours waiting', async ({ on, page }) => {
     await page.route('**/api/v1/collections', () => {});
     await page.goto('/');
     await expect(on(page).list.locators.rows).toHaveCount(4);
-    await expect(on(page).collections()).toBeHidden();
   });
 
-  staticTest('is listed alone where the API names other kinds too', async ({ on, page }) => {
+  staticTest('is told apart from a trip', async ({ on, page }) => {
     await page.route('**/api/v1/collections', async (route) => {
-      const { id, name, tourIds } = ALPS;
-      const summary = { id, name, tourIds, tourCount: tourIds.length, kind: 'collection' };
+      const { id, name, tourIds, updatedAt } = ALPS;
+      const summary = {
+        id,
+        name,
+        updatedAt,
+        tourIds,
+        tourCount: tourIds.length,
+        kind: 'collection',
+      };
       const trip = { ...summary, id: '99999999-9999-4999-8999-999999999999', name: 'Two weeks' };
       return json(route, { body: { collections: [summary, { ...trip, kind: 'trip' }] } });
     });
-    await page.goto('/');
+    await page.goto('/#/collections');
 
     await expect(on(page).collections.locators.rows).toHaveText([/Vosges and back/]);
   });
 
-  staticTest('is found by its name', async ({ on, page }) => {
-    await page.goto('/');
-    const { collections, list } = on(page);
-    await expect(collections.row(ALPS.name)).toContainText('3 tours · 240 km');
-    await list.do.search('taunus');
-    await expect(collections()).toBeHidden();
-    await list.do.search('vosges and');
-    await expect(collections.row(ALPS.name)).toBeVisible();
-  });
-
   staticTest('counts a tour out that is deleted, until Undo', async ({ on, page }) => {
     await page.goto('/');
-    const { collections, collection, detail, list, main } = on(page);
+    const { collections, collection, detail, list, main, places } = on(page);
     await list.row(FOREST.name).do.click();
     await detail.do.deleteTour();
+    await places.do.showCollections();
     await expect(collections.row(ALPS.name)).toContainText('2 tours · 180 km');
 
     await collections.row(ALPS.name).click();
@@ -279,25 +268,238 @@ staticTest.describe('an account with a collection', () => {
   });
 });
 
-staticTest.describe('many collections', () => {
-  const names = ['One', 'Two', 'Three', 'Four', 'Five'];
+staticTest.describe('the page of collections', () => {
+  const { tours } = account();
+  const over = { ...OVER, name: 'Last year' };
   staticTest.use({
     mockAccount: {
-      tours: account().tours,
-      collections: names.map((name) => mockCollection({ id: `collection-${name}`, name })),
+      tours,
+      plans: [PLAN],
+      collections: [
+        mockCollection({ id: 'c-empty', name: 'Later' }),
+        mockCollection({ id: 'c-ridden', name: 'Rhine', tourIds: [RHINE.id] }),
+        mockCollection({ id: 'c-partly', name: 'Hills', tourIds: [RHINE.id], planIds: [PLAN.id] }),
+      ],
+      trips: [over, WEEKEND],
     },
   });
 
-  staticTest('show the latest three first, and all on request', async ({ on, page }) => {
-    await page.goto('/');
-    const { rows, buttons } = on(page).collections.locators;
-    await expect(rows).toHaveCount(3);
-    await expect(buttons.showAll).toHaveText('Show all 5');
-    await buttons.showAll.click();
-    await expect(rows).toHaveCount(5);
-    await expect(buttons.showAll).toBeHidden();
-    await expect(rows.nth(3)).toBeFocused();
+  staticTest(
+    'has all of them, what comes next first, or in another order',
+    async ({ on, page }) => {
+      await page.goto('/#/collections');
+      const { cards, count } = on(page).collections.locators;
+      await expect(count).toHaveText('5');
+      await expect(cards.first()).toContainText(WEEKEND.name);
+      await expect(cards.first()).toContainText('Planned');
+      await expect(cards.nth(1)).toContainText(/Hills.*2 tours.*1 of 2 ridden/);
+      await expect(cards.filter({ hasText: 'Rhine' })).toContainText('Ridden');
+      await expect(cards.filter({ hasText: over.name })).toBeVisible();
+
+      await on(page).collections.do.sortBy('name');
+      await expect(cards.first()).toContainText('Hills');
+      await on(page).a11y.check('the page of collections');
+    },
+  );
+
+  staticTest.describe('whose other lists are missing', () => {
+    staticTest.use({ allowedConsoleErrors: { matching: [/status of 500/] } });
+
+    staticTest('takes nothing in them for deleted', async ({ on, page }) => {
+      const tours = gate();
+      await page.route('**/api/v1/tours', async (route) => {
+        await tours.opened;
+        await route.fallback();
+      });
+      await page.route('**/api/v1/plans', (route) =>
+        json(route, { status: 500, body: { error: 'errors.unexpected' } }),
+      );
+      await page.goto('/#/collections');
+      const { collections } = on(page);
+      await expect(collections.row('Hills')).toHaveText(/Hills\s*2 tours\s*1 of 2 ridden/);
+      await expect(collections.row('Rhine')).toHaveText(/Rhine\s*1 tour\s*Ridden/);
+
+      tours.open();
+
+      await expect(collections.row('Rhine')).toHaveText(/Rhine\s*1 tour · 100 km\s*Ridden/);
+      await expect(collections.row('Hills')).toHaveText(/Hills\s*2 tours\s*1 of 2 ridden/);
+    });
   });
+});
+
+staticTest.describe('planned routes in a collection', () => {
+  const LAKE = mockPlan({ id: '44444444-4444-4444-8444-444444444444', name: 'Around the lake' });
+  const HILLS = mockCollection({
+    ...ALPS,
+    name: 'Hills',
+    tourIds: [RHINE.id],
+    planIds: [PLAN.id],
+    texts: [],
+  });
+  staticTest.use({
+    mockAccount: { tours: account().tours, plans: [PLAN, LAKE], collections: [HILLS] },
+  });
+
+  staticTest('stand beside the rides, and only these count', async ({ on, page }) => {
+    const { collection, collections, map, planner } = on(page);
+    // Where the planner takes the place of a head and a map that stay on top.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await collections.do.open(HILLS.name);
+    const { dates, figures, progress, tours, tourMenu } = collection.locators;
+    await expect(tours).toHaveText([/Along the Rhine.*ridden/, /Swabian Alb.*planned/]);
+    await expect(figures).toContainText('2 tours');
+    await expect(figures).toContainText(/100 of \d+ km ridden/);
+    await expect(progress).toHaveText('1 of 2 ridden');
+    await expect(dates).toHaveText('1 Jun 2026');
+    await expect(map()).toHaveAttribute('data-lines', '2');
+    await expect(map()).toHaveAttribute('data-planned-lines', '1');
+    await on(page).a11y.check('a collection with a planned route');
+
+    await collection.do.openTourMenu(RHINE.name);
+    await expect(tourMenu.ridden).toBeHidden();
+    await expect(tourMenu.write).toBeVisible();
+    await page.keyboard.press('Escape');
+    await collection.do.openTourMenu(PLAN.name);
+    await expect(tourMenu.ridden).toBeVisible();
+    await expect(tourMenu.write).toBeHidden();
+
+    await tourMenu.open.click();
+    await expect(planner.locators.title).toHaveText(PLAN.name);
+    await planner.do.close();
+    await expect(collection.tour(PLAN.name)).toBeFocused();
+    await expect(map()).toHaveAttribute('data-lines', '2');
+  });
+
+  staticTest(
+    'are there as they were last saved, here or on another device',
+    async ({ on, page, collectionApi, planApi }) => {
+      const { collection, collections, map, planCard, planner } = on(page);
+      await page.goto('/#/collections');
+      await expect(collections.row(HILLS.name)).toBeVisible();
+      const elsewhere = { ...LAKE, id: '55555555-5555-4555-8555-555555555555', name: 'Made later' };
+      planApi.create(elsewhere);
+      saveElsewhere(collectionApi, { planIds: [PLAN.id, elsewhere.id] });
+
+      await collections.do.open(HILLS.name);
+      await expect(collection.locators.tours).toHaveText([/Rhine/, /Made later/, /Alb/]);
+
+      await collection.do.openTourMenu(PLAN.name);
+      await collection.locators.tourMenu.open.click();
+      await planCard.do.edit();
+      // As many points as before, as the lines of any two long routes have.
+      const points = PLAN.route?.points.map(([, lon]) => [RHINE.heatmapData?.[0][0], lon]);
+      await page.route(PLAN_URL, (route) =>
+        json(route, { body: { ...PLAN.route, points, distanceKm: 222 } }),
+      );
+      await planner.locators.curvy.click();
+      await expect(planner()).toContainText('222');
+      const answer = gate();
+      await page.route(`**/api/v1/collections/${HILLS.id}`, async (route) => {
+        await answer.opened;
+        await route.fallback();
+      });
+      await planner.do.save();
+      await planner.do.close();
+      await expect(collection.tour(PLAN.name)).toContainText('222 km');
+      await expect(map()).toHaveAttribute('data-lines', '3');
+      answer.open();
+      // The plan now leads along the ride.
+      const { discs } = map.locators;
+      await expect
+        .poll(async () => {
+          await map.do.settle();
+          const [ride, plan] = [await discs.nth(0).boundingBox(), await discs.nth(2).boundingBox()];
+          return Math.abs((ride?.y ?? 0) - (plan?.y ?? Infinity));
+        })
+        .toBeLessThan(30);
+    },
+  );
+
+  staticTest('are ticked in one dialog with the rides', async ({ on, page, collectionApi }) => {
+    const { collection, collections, main, modal } = on(page);
+    const { items } = modal.collection;
+    await page.goto('/');
+    await collections.do.open(HILLS.name);
+    await collection.locators.buttons.add.click();
+    await expect(items.locators.ridden).toBeFocused();
+    await expect(items.choice(RHINE.name)).toBeChecked();
+    await items.locators.search.fill('forest');
+    await expect(items.locators.choices).toHaveCount(1);
+    await items.choice(FOREST.name).check();
+    await items.locators.search.fill('nowhere');
+    await expect(items.locators.none).toContainText('nowhere');
+    await items.locators.search.clear();
+    await on(page).a11y.check('the rides and plans to add');
+
+    await items.locators.ridden.press('ArrowLeft');
+    await expect(items.locators.planned).toBeFocused();
+    await items.choice(LAKE.name).check();
+    await items.choice(PLAN.name).uncheck();
+    await expect.poll(() => storedNow(collectionApi)?.planIds).toEqual([LAKE.id]);
+    await main.do.undo();
+    await expect(items.choice(PLAN.name)).toBeChecked();
+    await page.keyboard.press('Escape');
+
+    await expect(items()).toBeHidden();
+    await expect(collection.locators.buttons.add).toBeFocused();
+    await expect(collection.locators.tours).toHaveCount(4);
+    await expect(collection.locators.progress).toHaveText('2 of 4 ridden');
+    expect(storedNow(collectionApi)?.tourIds).toEqual([RHINE.id, FOREST.id]);
+  });
+
+  staticTest(
+    'go in from the list and from an open plan, and stand where they are put',
+    async ({ on, page, collectionApi }) => {
+      const { collection, collections, list, main, modal, planCard, plans } = on(page);
+      const { picker } = modal.collection;
+      const { buttons } = collections.locators;
+      await page.goto('/');
+      await plans.do.open(LAKE.name);
+      await buttons.collectPlan.click();
+      await expect(picker()).toContainText(LAKE.name);
+      await picker.collection(HILLS.name).check();
+      await expect.poll(() => storedNow(collectionApi)?.planIds).toEqual([PLAN.id, LAKE.id]);
+      await picker.locators.close.click();
+      await expect(buttons.collectPlan).toBeFocused();
+      await on(page).planner.do.close();
+
+      await list.do.enterSelectMode();
+      await plans.row(LAKE.name).click();
+      await buttons.collectSelected.click();
+      await expect(picker.collection(HILLS.name)).toBeChecked();
+      await picker.locators.close.click();
+
+      await collections.do.open(HILLS.name);
+      const { tours, buttons: own } = collection.locators;
+      await expect(tours).toHaveText([/Rhine/, /lake/, /Alb/]);
+      await collection.do.dragTour({ from: 2, to: 0 });
+      await expect(tours).toHaveText([/Alb/, /Rhine/, /lake/]);
+      await expect
+        .poll(() => storedNow(collectionApi)?.itemOrder)
+        .toEqual([PLAN.id, RHINE.id, LAKE.id]);
+
+      // Its card lies on the map, beside the collection.
+      await collection.do.openTourMenu(PLAN.name);
+      await collection.locators.tourMenu.open.click();
+      await expect(planCard.locators.name).toHaveText(PLAN.name);
+      await planCard.locators.buttons.collect.click();
+      await expect(picker.collection(HILLS.name)).toBeChecked();
+      await picker.locators.close.click();
+      await expect(planCard.locators.buttons.collect).toBeFocused();
+      await planCard.do.close();
+      await expect(collection.tour(PLAN.name)).toBeFocused();
+
+      await collection.do.openTourMenu(PLAN.name);
+      await collection.locators.tourMenu.remove.click();
+      await expect(tours).toHaveText([/Rhine/, /lake/]);
+      await main.do.undo();
+      await expect(tours).toHaveText([/Alb/, /Rhine/, /lake/]);
+      await own.menu.click();
+      await own.sortByDate.click();
+      await expect(tours).toHaveText([/Rhine/, /lake/, /Alb/]);
+    },
+  );
 });
 
 staticTest.describe('collections that do not load', () => {
@@ -313,18 +515,18 @@ staticTest.describe('collections that do not load', () => {
       json(route, { status: 500, body: { error: 'errors.unexpected' } });
     await page.route('**/api/v1/collections', refuse);
     await page.goto('/');
-    const { collections, list, modal } = on(page);
-    await expect(collections.locators.loadError).toContainText(english['collection.loadListError']);
+    const { collections, list, modal, places } = on(page);
     await expect(list.locators.rows).toHaveCount(4);
-    await expect(collections()).toBeHidden();
 
     // Else a rider would take them for gone, and make them anew.
     const { picker } = modal.collection;
     await list.row(TAUNUS.name).do.click();
     await collections.locators.buttons.collectTour.click();
-    await expect(picker.locators.error).toHaveText(english['collection.loadListError']);
+    await expect(picker.locators.error).toHaveText(english['collections.loadError']);
     await picker.locators.close.click();
 
+    await places.do.showCollections();
+    await expect(collections.locators.loadError).toContainText(english['collections.loadError']);
     await page.unroute('**/api/v1/collections', refuse);
     await collections.locators.buttons.retry.click();
     await expect(collections.row(ALPS.name)).toBeVisible();
@@ -338,8 +540,8 @@ staticTest.describe('collections that do not load', () => {
         : route.fallback(),
     );
     await page.goto('/');
-    const { collections, modal } = on(page);
-    await collections.locators.buttons.add.click();
+    const { modal } = on(page);
+    await on(page).places.do.start('collection');
     await modal.collection.picker.create('One too many');
     await expect(modal.collection.picker.locators.error).toHaveText(
       english['errors.collectionLimit'],
@@ -356,10 +558,11 @@ staticTest.describe('collections that do not load', () => {
     const { collection, collections, detail, list, main, map } = on(page);
     await expect(map()).toHaveAttribute('data-route-lines', '4');
     await page.route('**/ui/collectionPanel.js', (route) => route.abort());
-    await collections.row(ALPS.name).click();
+    await collections.do.open(ALPS.name);
     await expect(main.locators.toasts).toHaveCount(1);
     await expect(collection()).toBeHidden();
 
+    await on(page).places.do.showTours();
     await list.row(RHINE.name).do.click();
     await expect(map()).toHaveAttribute('data-route-lines', '1');
     await detail.do.close();

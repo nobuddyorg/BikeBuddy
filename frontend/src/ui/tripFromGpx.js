@@ -60,7 +60,7 @@ function createRow(file) {
   text.append(createTextSpan('trip-plan-name', fileName), createTextSpan('trip-plan-meta', meta));
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn btn-ghost collection-icon-btn';
+  button.className = 'btn btn-ghost icon-btn';
   button.dataset.testid = 'trip-file-remove';
   button.setAttribute('aria-label', t('planner.removeAria', { stop: fileName }));
   button.append(createIcon('close'));

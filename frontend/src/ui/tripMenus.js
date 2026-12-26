@@ -17,7 +17,7 @@ import { changeStart } from './tripPlaces.js';
 import { state } from './state.js';
 import { copyTrip } from './tripCopy.js';
 import { shareTrip } from './shareTrip.js';
-import { focusTripRow } from './tripRows.js';
+import { focusCard } from './collectionsPage.js';
 import { openTripExport } from './tripScreens.js';
 import { findStop, STOP_ACTIONS } from './tripStopActions.js';
 import { placeName } from './tripStopRow.js';
@@ -157,7 +157,7 @@ export function setupTripMenus({ close }) {
       deleted: t('trip.deleted'),
       close,
       drop: dropTrip,
-      focusRow: focusTripRow,
+      focusRow: focusCard,
     });
   wirePanelMenu({
     trigger: dom.tripMenuButton,

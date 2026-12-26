@@ -18,6 +18,12 @@ const TOURS_QUERY =
   'c.durationSeconds, c.movingSeconds, c.images ' +
   'FROM c WHERE c.userId = @userId AND ARRAY_CONTAINS(@tourIds, c.id)';
 
+const PLANS_QUERY =
+  'SELECT c.id, c.name, c.updatedAt, c.route, c.stops, c.points ' +
+  'FROM c WHERE c.userId = @userId AND ARRAY_CONTAINS(@planIds, c.id)';
+
+const inOrderOf = (ids, items) => ids.flatMap((itemId) => items.filter(({ id }) => id === itemId));
+
 // In the caller's partition only: a deleted tour's id, or another rider's, finds nothing there.
 async function readTours(container, { userId, tourIds }) {
   const tours = await db.queryUserItems(container, {
@@ -25,7 +31,18 @@ async function readTours(container, { userId, tourIds }) {
     query: TOURS_QUERY,
     parameters: [{ name: '@tourIds', value: tourIds }],
   });
-  return tourIds.flatMap((tourId) => tours.filter(({ id }) => id === tourId));
+  return inOrderOf(tourIds, tours);
+}
+
+// In the caller's partition only, as above.
+async function readPlans(container, { userId, planIds = [] }) {
+  if (planIds.length === 0) return [];
+  const plans = await db.queryUserItems(container(), {
+    userId,
+    query: PLANS_QUERY,
+    parameters: [{ name: '@planIds', value: planIds }],
+  });
+  return inOrderOf(planIds, plans);
 }
 
 // In the caller's partition only, as above.
@@ -62,6 +79,7 @@ async function getCollection(
     collectionsContainer = db.collectionsContainer,
     collectionRoutesContainer = db.collectionRoutesContainer,
     toursContainer = db.toursContainer,
+    plansContainer = db.plansContainer,
     imagesContainer = blobStorage.imagesContainer,
     rateLimiter = system.mapLoadRateLimiter,
     now = system.currentTime,
@@ -86,11 +104,14 @@ async function getCollection(
     );
     return { status: 200, jsonBody };
   }
-  const tours = await readTours(toursContainer(), { userId, tourIds: document.tourIds });
+  const [tours, plans] = await Promise.all([
+    readTours(toursContainer(), { userId, tourIds: document.tourIds }),
+    readPlans(plansContainer, { userId, planIds: document.planIds }),
+  ]);
   const signUrl = blobStorage.readUrlSigner({ container: imagesContainer, now: requestTime });
   return {
     status: 200,
-    jsonBody: await toCollectionDetailResponse({ document, tours }, { userId, signUrl }),
+    jsonBody: await toCollectionDetailResponse({ document, tours, plans }, { userId, signUrl }),
   };
 }
 

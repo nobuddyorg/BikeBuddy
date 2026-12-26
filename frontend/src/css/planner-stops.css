@@ -125,7 +125,7 @@
 .planner-stops.reordering .dragged {
   position: relative;
   z-index: 1;
-  background: var(--color-surface);
+  background: var(--color-ground);
   outline: 1px solid var(--color-primary-strong);
   box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
   transition: none;
@@ -170,12 +170,12 @@
 /* In view with the selected stop, however far down the list that is. */
 .planner-find.selecting {
   position: sticky;
-  top: -12px;
+  top: 0;
   z-index: 2;
   margin-inline: -16px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-ground);
 }
 
 .planner-find.selecting .planner-places {
@@ -185,14 +185,14 @@
 
 @media (max-width: 768px) {
   .planner-find.selecting {
-    top: var(--navbar-height);
+    top: var(--panel-head-height);
   }
 }
 
 /* Below the map, which stays put from this height on (planner-view.css). */
 @media (max-width: 768px) and (min-height: 480px) {
   .planner-find.selecting {
-    top: calc(var(--navbar-height) + 45vh);
+    top: calc(var(--panel-map-height) + var(--panel-head-height));
   }
 }
 

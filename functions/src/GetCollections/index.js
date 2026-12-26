@@ -7,15 +7,15 @@ const blobStorage = require('../lib/blobStorage');
 const system = require('../lib/system');
 const { isKnownKind } = require('../lib/collection');
 const { toCollectionSummary } = require('../lib/collectionResponse');
+const { readTripDistances } = require('../lib/dayRouteStore');
 const { ERROR_KEYS, unauthorized } = require('../lib/http');
 const { refuseOverRate } = require('../lib/rateLimit');
 
-// The list projection: of what a collection holds, only which tours, for the app to mark them; of a
-// trip, only how many days, and which tours were ridden on them.
+// The list projection: of what a collection holds, only which tours and plans, for the app to mark
+// them; of a trip, what tells its days and their routes (lib/routeFingerprint.js).
 const LIST_QUERY =
-  'SELECT c.id, c.kind, c.name, c.updatedAt, c.cover, c.tourIds, c.startDate, ' +
-  'ARRAY_LENGTH(c.days) AS dayCount, ' +
-  'ARRAY(SELECT VALUE t FROM d IN c.days JOIN t IN d.tourIds) AS dayTourIds ' +
+  'SELECT c.id, c.kind, c.name, c.updatedAt, c.cover, c.tourIds, c.planIds, c.startDate, ' +
+  'c.start, c.defaults, c.days, c.stays ' +
   'FROM c WHERE c.userId = @userId ORDER BY c.updatedAt DESC';
 
 async function getCollections(
@@ -23,6 +23,7 @@ async function getCollections(
   {
     authenticate = authMiddleware.authenticate,
     collectionsContainer = db.collectionsContainer,
+    collectionRoutesContainer = db.collectionRoutesContainer,
     imagesContainer = blobStorage.imagesContainer,
     rateLimiter = system.mapLoadRateLimiter,
     now = system.currentTime,
@@ -40,10 +41,17 @@ async function getCollections(
   });
   if (throttled) return throttled;
 
-  const rows = await db.queryUserItems(collectionsContainer(), { userId, query: LIST_QUERY });
+  const stored = await db.queryUserItems(collectionsContainer(), { userId, query: LIST_QUERY });
+  const rows = stored.filter(isKnownKind);
+  const distances = await readTripDistances(collectionRoutesContainer, {
+    userId,
+    trips: rows.filter(({ kind }) => kind === 'trip'),
+  });
   const signUrl = blobStorage.readUrlSigner({ container: imagesContainer, now: requestTime });
   const collections = await Promise.all(
-    rows.filter(isKnownKind).map((row) => toCollectionSummary(row, { userId, signUrl })),
+    rows.map((row) =>
+      toCollectionSummary(row, { userId, signUrl, distanceKm: distances.get(row.id) }),
+    ),
   );
   return { status: 200, jsonBody: { collections } };
 }

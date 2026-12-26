@@ -36,19 +36,18 @@ for (const { size, tours, plans } of [
   staticTest.describe(`with ${size} lists`, () => {
     staticTest.use({ mockAccount: { tours, plans, collections: [ALPS] } });
 
-    staticTest('both lists end the page, clear of the map button', async ({ on, page }) => {
-      const { list, main, plans: planList, tabs } = on(page);
+    staticTest('both lists end the page, clear of the bar', async ({ on, page }) => {
+      const { list, places, plans: planList, tabs } = on(page);
       await page.goto('/');
 
       await tabs.do.showPlanned();
       await expect(planList.row(plans[0].name)).toBeVisible();
-      await expectEndOfPage(main.locators.sidebar);
+      await expectEndOfPage(places());
       await tabs.do.showDone();
       await expect(list.locators.rows.first()).toBeVisible();
-      await expectEndOfPage(main.locators.sidebar);
+      await expectEndOfPage(places());
       const lastRow = await boxOf(list.locators.rows.last());
-      const mapButton = await boxOf(main.locators.buttons.mobileMapFab);
-      expect(lastRow.y + lastRow.height).toBeLessThanOrEqual(mapButton.y);
+      expect(lastRow.y + lastRow.height).toBeLessThanOrEqual((await boxOf(places())).y);
     });
   });
 }
@@ -58,7 +57,7 @@ staticTest.describe('in a collection', () => {
 
   staticTest('the collection ends the page', async ({ on, page }) => {
     await page.goto('/');
-    await on(page).collections.row(ALPS.name).click();
+    await on(page).collections.do.open(ALPS.name);
     await expect(on(page).collection()).toBeVisible();
 
     await expectEndOfPage(on(page).collection());
@@ -78,7 +77,6 @@ staticTest.describe('in a trip', () => {
 
 staticTest('the questions of a new trip end the page', async ({ on, page }) => {
   await page.goto('/');
-  await on(page).tabs.do.showPlanned();
   await on(page).tripImport.do.open();
   await expect(on(page).tripImport.locators.buttons.fromFile).toBeVisible();
 

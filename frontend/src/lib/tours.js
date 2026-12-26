@@ -13,17 +13,6 @@ export const SORT_OPTIONS = [
 ];
 export const DEFAULT_SORT = 'date-desc';
 
-// An exact name beats a prefix, a word start, a substring, every word apart, then any scattered
-// subsequence.
-const EXACT_SCORE = 1000;
-const PREFIX_SCORE = 900;
-const WORD_START_SCORE = 800;
-const SUBSTRING_SCORE = 600;
-const EVERY_WORD_SCORE = 500;
-const SUBSEQUENCE_CEILING = 400;
-// Pushes a description hit below every name hit, however weak.
-const DESCRIPTION_PENALTY = 1000;
-
 const tourTime = (tour) => new Date(tour.createdAt).getTime() || 0;
 
 function sorters(locale) {
@@ -38,122 +27,20 @@ function sorters(locale) {
   };
 }
 
-// The base letter, small, or a space for what separates the words of a file name. One UTF-16 unit
-// for each, so a position in the folded text is the same one in the original.
-const foldUnit = (unit) =>
-  unit === '_' || unit === '-' ? ' ' : unit.normalize('NFD')[0].toLowerCase();
-
-const fold = (text) => text.split('').map(foldUnit).join('');
-
-const wordsOf = (query) => fold(query).split(/\s/).filter(Boolean);
-
-const NO_MATCH = { matched: false, score: 0, indices: [] };
-const NEUTRAL_MATCH = { matched: true, score: 0, indices: [] };
-
-// Every query character in order; a miss or an empty query highlights nothing.
-export function fuzzyMatchIndices(query, text) {
-  const needle = wordsOf(query).join(' ');
-  const haystack = fold(text || '');
-  const indices = [];
-  for (let position = 0; position < haystack.length; position++) {
-    if (haystack[position] === needle[indices.length]) indices.push(position);
-  }
-  const matched = indices.length === needle.length;
-  return { matched, indices: matched ? indices : [] };
-}
-
-function contiguousScore({ haystack, needle, start }) {
-  if (haystack === needle) return EXACT_SCORE;
-  if (start === 0) return PREFIX_SCORE;
-  if (haystack[start - 1] === ' ') return WORD_START_SCORE;
-  return SUBSTRING_SCORE;
-}
-
-const indexRange = ({ start, length }) => Array.from({ length }, (_, offset) => start + offset);
-
-// The query as one run, or else each of its words that is there, in any order.
-function runsOf(words, haystack) {
-  const needle = words.join(' ');
-  const sought = haystack.includes(needle) ? [needle] : words;
-  return sought
-    .map((run) => ({ start: haystack.indexOf(run), length: run.length }))
-    .filter(({ start }) => start !== -1);
-}
-
-function contiguousMatch({ words, haystack }) {
-  const needle = words.join(' ');
-  const start = haystack.indexOf(needle);
-  const runs = runsOf(words, haystack);
-  const indices = runs.flatMap(indexRange);
-  if (start !== -1) {
-    return { matched: true, score: contiguousScore({ haystack, needle, start }), indices };
-  }
-  const matched = runs.length === words.length;
-  return { matched, score: matched ? EVERY_WORD_SCORE : 0, indices };
-}
-
-// Any contiguous run outranks a scatter, and a tight scatter outranks a sprawling one. The indices
-// are the letters that made the match, so a highlight shows what the ranking used (#774); a miss
-// still marks the words found, as the description may hold the others.
-export function matchScore(query, text) {
-  const words = wordsOf(query);
-  if (words.length === 0) return NEUTRAL_MATCH;
-  const contiguous = contiguousMatch({ words, haystack: fold(text) });
-  if (contiguous.matched) return contiguous;
-  const { matched, indices } = fuzzyMatchIndices(query, text);
-  if (!matched) return contiguous;
-  const span = indices[indices.length - 1] - indices[0] + 1;
-  return { matched: true, score: Math.max(1, SUBSEQUENCE_CEILING - span), indices };
-}
-
-// A description is long enough to hold almost any scatter of letters, so only whole words count.
-export function substringMatch(query, text) {
-  const words = wordsOf(query);
-  if (words.length === 0) return NEUTRAL_MATCH;
-  const match = contiguousMatch({ words, haystack: fold(text) });
-  return match.matched ? match : NO_MATCH;
-}
-
-function relevance({ tour, query }) {
-  const byName = matchScore(query, tour.name || '');
-  if (byName.matched) return [{ tour, score: byName.score }];
-  // Together with the name, which may hold some of the words.
-  const byDescription = substringMatch(query, `${tour.name || ''} ${tour.description || ''}`);
-  if (!byDescription.matched) return [];
-  return [{ tour, score: byDescription.score - DESCRIPTION_PENALTY }];
-}
-
-const EXCERPT_CONTEXT = 30;
-const ELLIPSIS = '…';
-
-// The part of a description around its first hit, so a row listed for its description shows why.
-export function descriptionExcerpt(query, description) {
-  const text = description || '';
-  const runs = runsOf(wordsOf(query), fold(text)).sort((a, b) => a.start - b.start);
-  if (!runs[0]?.length) return { text: '', indices: [] };
-  const [{ start, length }] = runs;
-  const from = Math.max(0, start - EXCERPT_CONTEXT);
-  const to = Math.min(text.length, start + length + EXCERPT_CONTEXT);
-  const prefix = from > 0 ? ELLIPSIS : '';
-  const suffix = to < text.length ? ELLIPSIS : '';
-  return {
-    text: prefix + text.slice(from, to) + suffix,
-    indices: runs
-      .flatMap(indexRange)
-      .filter((index) => index < to)
-      .map((index) => prefix.length + index - from),
-  };
-}
-
-// Relevance first; the chosen sort breaks ties, and is the only order without a query.
-export function visibleTours({ tours, sort, search, locale }) {
+/**
+ * Any list in the order the rider has chosen.
+ *
+ * @template T
+ * @param {T[]} items
+ * @param {{ sort: string, locale: string, keysOf?: (item: any) => { name?: string, createdAt?: string, distance?: number | null } }} order
+ *   an unknown `sort` is the usual one; `keysOf` what of an item it goes by, if not named as in a tour
+ * @returns {T[]}
+ */
+export function inOrder(items, { sort, locale, keysOf = (item) => item }) {
+  /** @type {Record<string, (a: any, b: any) => number>} */
   const byKey = sorters(locale);
-  const sorter = byKey[sort] || byKey[DEFAULT_SORT];
-  // Without a query every tour matches neutrally, so the chosen sort alone decides.
-  return tours
-    .flatMap((tour) => relevance({ tour, query: search || '' }))
-    .sort((a, b) => b.score - a.score || sorter(a.tour, b.tour))
-    .map(({ tour }) => tour);
+  const sorter = byKey[sort] ?? byKey[DEFAULT_SORT];
+  return items.toSorted((one, other) => sorter(keysOf(one), keysOf(other)));
 }
 
 // Per points array: a refetch assigns a new array, so an extent can never go stale.
@@ -211,14 +98,15 @@ export function paginate({ items, page, pageSize }) {
   };
 }
 
-export function tourListView({ tours, sort, search, locale, page, inViewBounds }) {
+/** A page of the tours in view, or of all; a search leaves some of them out. */
+export function tourListView({ tours, leftOut, sort, locale, page, inViewBounds }) {
   const scoped = inViewBounds ? toursInView(tours, inViewBounds) : tours;
-  const visible = visibleTours({ tours: scoped, sort, search, locale });
+  const visible = scoped.filter(({ id }) => !leftOut.has(id));
   return {
-    ...paginate({ items: visible, page, pageSize: PAGE_SIZE }),
+    ...paginate({ items: inOrder(visible, { sort, locale }), page, pageSize: PAGE_SIZE }),
     visibleCount: visible.length,
     totalCount: tours.length,
-    filtered: Boolean(inViewBounds) || search.trim() !== '',
+    filtered: Boolean(inViewBounds) || leftOut.size > 0,
   };
 }
 

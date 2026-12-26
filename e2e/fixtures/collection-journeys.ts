@@ -86,7 +86,7 @@ export function saveElsewhere(collectionApi: CollectionApi, change: Partial<Coll
 
 export async function openAlps(page: Page, on: On) {
   await page.goto('/');
-  await on(page).collections.row(ALPS.name).click();
+  await on(page).collections.do.open(ALPS.name);
   await expect(on(page).collection.locators.tours).toHaveCount(3);
 }
 

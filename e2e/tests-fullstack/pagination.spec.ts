@@ -35,7 +35,7 @@ fullstackTest.describe('tour list pagination', () => {
   });
 
   fullstackTest(
-    'searching resets to page 1 even when results still span pages',
+    'selecting in a search starts on page 1 even when results still span pages',
     async ({ on, page }) => {
       await page.goto('/');
       await expect(on(page).main.locators.userMenu).toBeVisible();
@@ -45,18 +45,20 @@ fullstackTest.describe('tour list pagination', () => {
 
       // Page 2 stays in range for all eleven matches: a reset, not a clamp.
       await on(page).list.do.search('pagination tour');
+      await expect(on(page).search.locators.names).toHaveCount(11);
+      await on(page).list.do.enterSelectMode();
       await expect(on(page).list.locators.names).toHaveCount(10);
       await expect(on(page).list.locators.pager.label).toHaveText('Page 1 of 2');
     },
   );
 
-  fullstackTest('the pager hides once search results fit on one page', async ({ on, page }) => {
+  fullstackTest('what a search finds stands on one page', async ({ on, page }) => {
     await page.goto('/');
     await expect(on(page).main.locators.userMenu).toBeVisible();
 
     await on(page).list.do.nextPage();
     await on(page).list.do.search('zzyzx');
-    await expect(on(page).list.locators.names).toHaveText(['Zzyzx Unique Tour']);
+    await expect(on(page).search.locators.names).toHaveText(['Zzyzx Unique Tour']);
     await expect(on(page).list.locators.pager.container).toBeHidden();
   });
 });

@@ -18,7 +18,7 @@ function createButton({ id, name }) {
 }
 
 /** Names the collections of the open tour, as often as the sidebar is drawn; a press on one is collectionList.js's. */
-export function renderCollectionsOfTour() {
+export function renderNamesOfTour() {
   const collections = state.collections.filter(({ tourIds }) =>
     tourIds.includes(state.selectedTourId),
   );

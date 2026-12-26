@@ -30,7 +30,8 @@ const USER_ID = `query-cost-${randomUUID()}`;
 const TOURS = 150;
 // The list query GET /api/v1/tours runs (GetTours/index.js).
 const LIST_QUERY =
-  'SELECT c.id, c.name, c.description, c.distance, c.createdAt ' +
+  'SELECT c.id, c.name, c.description, c.distance, c.createdAt, c.elevationGain, ' +
+  'ARRAY_LENGTH(c.images) AS photoCount ' +
   'FROM c WHERE c.userId = @userId ORDER BY c.createdAt DESC';
 
 const requests = [];
@@ -204,7 +205,7 @@ describe('hot query guards', () => {
     expectOnlyPartition(requests, USER_ID);
   });
 
-  it("the collection list reads only the caller's partition, in one query", async () => {
+  it("the collection list reads only the caller's partition, the lengths of trips in one more query", async () => {
     requests.length = 0;
     const response = await getCollections({}, handlerCollaborators);
 
@@ -214,7 +215,8 @@ describe('hot query guards', () => {
         expect.objectContaining({ id: TRIP_ID, dayCount: 28 }),
       ]),
     );
-    expect(requests.filter((request) => !request.queryPlan)).toHaveLength(1);
+    const queries = requests.filter((request) => !request.queryPlan);
+    expect(queries.map(({ operation }) => operation)).toEqual(['query', 'query']);
     expectOnlyPartition(requests, USER_ID);
   });
 

@@ -29,7 +29,7 @@ import { closeTripMenus, setupTripMenus } from './tripMenus.js';
 import { removeNotice } from './tripNotice.js';
 import { forgetNews, sayNewDistances, saySelectedDay } from './tripNews.js';
 import { askForRoutes, stopAskingForRoutes } from './tripRoutes.js';
-import { focusTripRow } from './tripRows.js';
+import { focusCard } from './collectionsPage.js';
 import { forgetSelection, selectedInTrip, selectInTrip } from './tripSelection.js';
 import { leaveRoad, showRoad } from './tripRoad.js';
 import { dropTrip, holdTrip, saveNow, saving, trip } from './tripStore.js';
@@ -129,7 +129,7 @@ const frame = createPanelFrame({
     saveNow(tripId);
     resetPanel();
   },
-  focusRow: focusTripRow,
+  focusRow: focusCard,
 });
 const { shownId } = frame;
 

@@ -113,7 +113,7 @@ staticTest.describe('a reload while signed in', () => {
 
     await page.reload();
 
-    await expect(locators.buttons.open).toHaveText(english['planner.resume']);
+    await expect(locators.offer).toHaveText(english['planner.resume']);
     await expect(on(page).planner()).toBeHidden();
     await on(page).planner.do.open();
     await expect(locators.stops).toHaveCount(2);
@@ -126,7 +126,7 @@ staticTest.describe('a reload while signed in', () => {
 
     await expect(on(page).plans.row(ALB.name)).toHaveCount(1);
     await expect(on(page).planner()).toBeHidden();
-    await expect(on(page).planner.locators.buttons.open).toHaveText(english['planner.open']);
+    await expect(on(page).planner.locators.offer).toHaveText(english['planner.open']);
   });
 
   staticTest('shows the plan to no other rider', async ({ on, page }) => {
@@ -141,7 +141,7 @@ staticTest.describe('a reload while signed in', () => {
 
     await expect(on(page).plans.row(ALB.name)).toHaveCount(1);
     await expect(on(page).planner()).toBeHidden();
-    await expect(on(page).planner.locators.buttons.open).toHaveText(english['planner.open']);
+    await expect(on(page).planner.locators.offer).toHaveText(english['planner.open']);
     expect(await keptPlan(page)).toBeNull();
   });
 });
@@ -385,10 +385,10 @@ staticTest('a plan is not shown to the next rider at this browser', async ({ on,
 
   await on(page).main.locators.buttons.login.click();
 
-  await expect(on(page).main.locators.buttons.profile).toHaveText('SE');
+  await expect(on(page).main.locators.userMenu).toBeVisible();
   await expect(on(page).planner()).toBeHidden();
-  await expect(on(page).planner.locators.buttons.open).toHaveText(english['planner.open']);
-  expect(await keptPlan(page)).toBeNull();
+  await expect(on(page).planner.locators.offer).toHaveText(english['planner.open']);
+  await expect.poll(() => keptPlan(page)).toBeNull();
 });
 
 staticTest('a plan dropped while signed out stays dropped', async ({ on, page }) => {
@@ -433,8 +433,9 @@ staticTest(
 
     await on(page).main.locators.buttons.login.click();
     await expect(on(page).planner.locators.stops).toHaveCount(2);
+    const answered = page.waitForResponse('**/api/v1/me');
     profile.open();
-    await expect(on(page).main.locators.buttons.profile).toHaveText('LD');
+    await (await answered).finished();
     await on(page).main.do.logout();
     await on(page).modal.confirm.do.confirm();
 
@@ -546,7 +547,7 @@ staticTest.describe('with a tour open before', () => {
 
       await on(page).main.locators.buttons.login.click();
 
-      await expect(on(page).main.locators.userMenu).toBeVisible();
+      await expect(on(page).main.locators.buttons.login).toBeHidden();
       await expect(on(page).planner.locators.stops).toHaveCount(2);
       await expect(on(page).map()).toBeVisible();
     });

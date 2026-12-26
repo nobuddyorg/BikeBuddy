@@ -13,7 +13,8 @@ const { COLLECTION_SCHEMA_VERSION } = require('./schemaVersion');
 const { tripFields, isConsistentTrip, textsOfTrip } = require('./tripSchema');
 
 const MAX_COLLECTIONS_PER_USER = 100;
-const MAX_COLLECTION_TOURS = 200;
+// Rides and planned routes together.
+const MAX_COLLECTION_ITEMS = 200;
 const MAX_CHOSEN_HIGHLIGHTS = 60;
 const MAX_DISMISSED_IMAGES = 500;
 // The texts of 200 tours, or of a trip's days and stays, at their longest would outgrow both the
@@ -34,7 +35,10 @@ const collectionFields = {
   name: nameSchema,
   description: descriptionSchema,
   order: z.enum(['date', 'own']),
-  tourIds: idListSchema(MAX_COLLECTION_TOURS),
+  tourIds: idListSchema(MAX_COLLECTION_ITEMS),
+  planIds: idListSchema(MAX_COLLECTION_ITEMS).optional(),
+  // The rider's own order of both; an id that names neither says nothing, and does no harm.
+  itemOrder: idListSchema(MAX_COLLECTION_ITEMS).optional(),
   highlights: listWithoutRepeats(pictureSchema, {
     max: MAX_CHOSEN_HIGHLIGHTS,
     keyOf: ({ imageId }) => imageId,
@@ -42,7 +46,7 @@ const collectionFields = {
   dismissedImages: idListSchema(MAX_DISMISSED_IMAGES),
   cover: pictureSchema.optional(),
   texts: listWithoutRepeats(tourTextSchema, {
-    max: MAX_COLLECTION_TOURS,
+    max: MAX_COLLECTION_ITEMS,
     keyOf: ({ tourId }) => tourId,
   }),
 };
@@ -52,6 +56,9 @@ const textsOfCollection = ({ name, description, texts }) => [
   description,
   ...texts.flatMap(({ title, text, quote }) => [title, text, quote]),
 ];
+const hasRoomForItems = (
+  /** @type {{ tourIds: string[], planIds?: string[] }} */ { tourIds, planIds = [] },
+) => tourIds.length + planIds.length <= MAX_COLLECTION_ITEMS;
 const isShortEnough = (/** @type {(string | undefined)[]} */ texts) =>
   texts.join('').length <= MAX_COLLECTION_CHARACTERS;
 
@@ -65,7 +72,10 @@ const schemaWith = (/** @type {z.ZodRawShape} */ idField) =>
   z.discriminatedUnion('kind', [
     z
       .strictObject({ ...idField, ...collectionFields })
-      .refine((collection) => isShortEnough(textsOfCollection(collection)), ONCE_WELL_FORMED),
+      .refine(
+        (collection) => hasRoomForItems(collection) && isShortEnough(textsOfCollection(collection)),
+        ONCE_WELL_FORMED,
+      ),
     z
       .strictObject({ ...idField, ...tripFields })
       .refine(
@@ -103,32 +113,42 @@ const newCollectionDocument = ({ collectionId, userId, collection, createdAt }) 
 });
 
 /**
+ * A page from before planned routes were held names none in its save, and must not take them out.
+ *
+ * @param {{ planIds?: string[], itemOrder?: string[] }} stored @param {Collection} collection
+ */
+function plansLeftAlone({ planIds, itemOrder }, collection) {
+  const isFromBefore = collection.kind === 'collection' && collection.planIds === undefined;
+  if (!isFromBefore || !planIds) return {};
+  return { planIds, ...(itemOrder && { itemOrder }) };
+}
+
+/**
  * @param {{ id: string, userId: string, recentSaveIds: string[], revision: number,
- *   createdAt: string }} stored
+ *   createdAt: string, planIds?: string[], itemOrder?: string[] }} stored
  * @param {{ collection: Collection, saveId: string, updatedAt: Date }} save
  */
-const savedCollectionDocument = (
-  { id, userId, recentSaveIds, revision, createdAt },
-  { collection, saveId, updatedAt },
-) => ({
-  id,
-  userId,
+const savedCollectionDocument = (stored, { collection, saveId, updatedAt }) => ({
+  id: stored.id,
+  userId: stored.userId,
   schemaVersion: COLLECTION_SCHEMA_VERSION,
   ...collection,
-  recentSaveIds: [...recentSaveIds, saveId].slice(-REMEMBERED_SAVES),
-  revision: revision + 1,
-  createdAt,
+  ...plansLeftAlone(stored, collection),
+  recentSaveIds: [...stored.recentSaveIds, saveId].slice(-REMEMBERED_SAVES),
+  revision: stored.revision + 1,
+  createdAt: stored.createdAt,
   updatedAt: updatedAt.toISOString(),
 });
 
 module.exports = {
   MAX_COLLECTIONS_PER_USER,
-  MAX_COLLECTION_TOURS,
+  MAX_COLLECTION_ITEMS,
   MAX_CHOSEN_HIGHLIGHTS,
   MAX_DISMISSED_IMAGES,
   collectionSchema,
   newCollectionSchema,
   collectionSaveSchema,
+  hasRoomForItems,
   isKnownKind,
   newCollectionDocument,
   savedCollectionDocument,

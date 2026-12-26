@@ -9,15 +9,25 @@ export const appLayout = byId('app-layout');
 export const sidebar = byId('sidebar');
 export const toastContainer = byId('toasts');
 
-// Navbar
-export const brandReloadButton = byId('btn-brand-reload');
-export const helpButton = byId('btn-help');
-export const uploadButton = byId('btn-upload');
-export const signInButton = byId('btn-login');
-export const userMenu = byId('user-menu');
+// The rail, on a phone the bar
+export const mainNav = byId('main-nav');
+export const placeButtons = [...mainNav.querySelectorAll('[data-place]')];
+export const newButton = byId('btn-new');
 export const profileButton = byId('btn-profile');
+/** Each of them reloads the page, or opens the help. */
+export const reloadButtons = ['btn-brand-reload', 'btn-reload-profile'].map(byId);
+export const helpButtons = ['btn-help', 'btn-help-profile', 'btn-help-signin'].map(byId);
 
-// Sidebar
+// What the + offers
+export const newMenu = byId('new-menu');
+export const closeNewMenuButton = byId('btn-close-new-menu');
+export const uploadButton = byId('btn-upload');
+export const planRouteButton = byId('btn-plan-route');
+export const planRouteLabel = planRouteButton.querySelector('.new-menu-name');
+
+// The list column and the places in it (places.js)
+export const toursPage = byId('tours-page');
+export const collectionsPage = byId('collections-page');
 export const sidebarTabs = byId('sidebar-tabs');
 export const plannedTab = byId('tab-planned');
 export const doneTab = byId('tab-done');
@@ -28,13 +38,14 @@ export const toursFailedMark = byId('tours-failed');
 export const listStatus = byId('list-status');
 export const selectModeButton = byId('btn-select-mode');
 export const authPrompt = byId('auth-prompt');
-export const sidebarSignInButton = byId('btn-login-sidebar');
+/** On the page of who is not signed in, and in the planner, which the end of a session leaves open. */
+export const signInButtons = ['btn-login-sidebar', 'btn-login-planner'].map(byId);
 export const signedOutLanguageSelect = byId('signed-out-language');
 export const tourLoading = byId('tour-loading');
 export const tourControls = byId('tour-controls');
-export const tourSearchInput = byId('tour-search');
-export const tourSearchClearButton = byId('tour-search-clear');
-export const tourSortSelect = byId('tour-sort');
+export const searchButtons = [...document.querySelectorAll('[data-opens-search]')];
+export const searchScreen = byId('search-screen');
+export const searchInput = byId('search-input');
 export const sortMenu = byId('sort-menu');
 export const sortMenuButton = byId('btn-sort-menu');
 export const sortMenuList = byId('sort-menu-list');
@@ -51,6 +62,7 @@ export const tourPagerNextButton = byId('tour-pager-next');
 export const showAllButton = byId('btn-show-all');
 export const noToursState = byId('no-tours');
 export const sidebarUploadButton = byId('btn-upload-sidebar');
+export const toursOffline = byId('tours-offline');
 export const tourLoadError = byId('tour-load-error');
 export const retryToursButton = byId('btn-retry-tours');
 
@@ -76,10 +88,10 @@ export const mapLoadErrorOverlay = byId('map-load-error');
 export const mapLoadErrorReason = byId('map-load-error-reason');
 export const retryMapButton = byId('btn-retry-map');
 export const mapLoadingOverlay = byId('map-loading');
-export const mobileMapButton = byId('btn-mobile-map-fab');
 
 // Tour detail panel
 export const detailPanel = byId('detail-panel');
+export const detailHead = byId('detail-head');
 export const closeDetailButton = byId('btn-close-detail');
 export const detailName = byId('detail-name');
 export const detailDate = byId('detail-date');
@@ -101,6 +113,18 @@ export const editTourButton = byId('btn-edit-tour');
 export const downloadGpxButton = byId('btn-download-gpx');
 export const deleteTourButton = byId('btn-delete-tour');
 
+// The card of a saved plan
+export const planCard = byId('plan-card');
+export const closePlanCardButton = byId('btn-close-plan-card');
+export const planCardName = byId('plan-card-name');
+export const planCardState = byId('plan-card-state');
+export const planCardFigures = byId('plan-card-figures');
+export const planCardDistance = byId('plan-card-distance');
+export const planCardDuration = byId('plan-card-duration');
+export const planCardPlaces = byId('plan-card-places');
+export const planCardEditButton = byId('btn-edit-plan');
+export const planCardDownloadButton = byId('btn-download-plan');
+
 // Help modal
 export const helpModal = byId('help-modal');
 export const closeHelpButton = byId('btn-close-help');
@@ -112,7 +136,6 @@ export const profileAvatar = byId('profile-avatar');
 export const profileTitle = byId('profile-modal-title');
 export const profileEmail = byId('profile-email');
 export const profileMemberSince = byId('profile-since');
-export const profileSpaceLabel = byId('profile-space-label');
 export const profileSpace = byId('profile-space');
 export const profileSpaceUsed = byId('profile-space-used');
 export const profileSpaceBar = byId('profile-space-bar');
@@ -172,8 +195,8 @@ export const editDescriptionInput = byId('edit-description');
 export const editError = byId('edit-error');
 
 // Route planner
-export const planRouteButton = byId('btn-plan-route');
 export const plannerPanel = byId('planner-panel');
+export const plannerSignedOut = byId('planner-signed-out');
 export const closePlannerButton = byId('btn-close-planner');
 export const plannerTitle = byId('planner-title');
 export const newPlanButton = byId('btn-planner-new');
@@ -307,12 +330,20 @@ export function createTextSpan(className, text) {
 const isRendered = (element) => element.offsetParent !== null;
 const rowContents = (list) => [...list.querySelectorAll('.tour-item-content')];
 
-// Where the focus goes when its row is not in sight: behind the planned tab, or filtered out.
-const selectedTab = () => sidebarTabs.querySelector('[aria-selected="true"]');
+// Where the focus goes when its row is not in sight: behind the planned tab, filtered out, or in another place.
+const elsewhere = () =>
+  [
+    sidebarTabs.querySelector('[aria-selected="true"]'),
+    mainNav.querySelector('[aria-current="page"]'),
+  ].find(isRendered);
 
 export function focusTourRow(tourId) {
-  const row = byId(`tour-item-${tourId}`)?.querySelector('.tour-item-content');
-  (row && isRendered(row) ? row : selectedTab()).focus();
+  const id = CSS.escape(tourId);
+  // In its list, or among what a search has found, which takes the place of the lists.
+  const rows = document.querySelectorAll(
+    `#tour-item-${id} .tour-item-content, .search-row[data-hit-id="${id}"]`,
+  );
+  ([...rows].find(isRendered) ?? elsewhere())?.focus();
 }
 
 /** Where the first of these tours or plans sits in its rendered list, or -1. */
@@ -326,6 +357,6 @@ export function rowIndex(list, ids) {
 // front of them. Not the search: a delete would leave Ctrl+Z to its text.
 export function focusRowAt(list, index) {
   const rows = rowContents(list);
-  const candidates = [rows[index], rows.at(-1), sidebarUploadButton, selectedTab()];
+  const candidates = [rows[index], rows.at(-1), sidebarUploadButton, elsewhere()];
   candidates.find((candidate) => candidate && isRendered(candidate))?.focus();
 }

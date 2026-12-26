@@ -1,6 +1,7 @@
 // @ts-check
 
-import { activeDays } from './tripDays.js';
+import { ridden } from './ridden.js';
+import { activeDays, readDays } from './tripDays.js';
 
 /** @typedef {import('./tripDays.js').Trip} Trip */
 /** @typedef {{ dayId: string, tourIds: string[], plannedKm: number, riddenKm: number }} RiddenDay `plannedKm` is 0 where there is no route */
@@ -26,4 +27,15 @@ export function riddenHalf({ trip, routes, tours }) {
       },
     ];
   });
+}
+
+/**
+ * How far a trip has been ridden: its days with a ride among those to ride, without the days of rest.
+ *
+ * @param {{ trip: Trip, tours: { id: string }[] }} known
+ */
+export function tripProgress({ trip, tours }) {
+  const isKnown = (/** @type {string} */ tourId) => tours.some(({ id }) => id === tourId);
+  const days = readDays(trip).filter(({ kind }) => kind !== 'rest');
+  return ridden(days.map(({ day }) => ({ isRidden: Boolean(day.tourIds?.some(isKnown)) })));
 }
