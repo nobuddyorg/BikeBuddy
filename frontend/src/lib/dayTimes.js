@@ -4,7 +4,7 @@ import { bookingFit, checkInFit } from './bookingFit.js';
 import { dayLoad, medianSeconds } from './dayLoad.js';
 import { daySchedule } from './daySchedule.js';
 import { sunTimes } from './sunTimes.js';
-import { dayDates, inheritedSettings, nightsAt, readDays, stayIdOf } from './tripDays.js';
+import { dayDates, inheritedSettings, nightsAt, readDays } from './tripDays.js';
 
 /** @typedef {import('./tripDays.js').Trip} Trip */
 /** @typedef {import('./tripDays.js').Stay} Stay */

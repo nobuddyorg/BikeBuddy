@@ -1,51 +1,218 @@
-import { formatDistance } from '../lib/format.js';
+// The cards of the days: one that counts, days of rest in a row, and one that is skipped.
+import { formatDistance, formatDuration } from '../lib/format.js';
+import { endPlace } from '../lib/tripNames.js';
 import { formatDay } from '../lib/tripWords.js';
 import * as i18n from './i18n.js';
-import { createTextSpan } from './dom.js';
+import { createIcon, createTextSpan } from './dom.js';
+import * as dom from './tripDom.js';
+import { showItems } from './keyedList.js';
+import { createLineDisc } from './lineDisc.js';
+import { bindDayDrag } from './tripDrag.js';
+import { dayDetails } from './tripDayDetails.js';
+import {
+  createActionButton,
+  createGrip,
+  createGroup,
+  createMenuAction,
+  createParagraph,
+  createTextAction,
+  createWarning,
+} from './tripElements.js';
+import { loadSentences } from './tripLoads.js';
+import { routeStatus } from './tripRoutes.js';
 
 const t = i18n.t;
 
-/** @typedef {ReturnType<typeof import('../lib/tripDays.js').readDays>[number]} Reading */
-/**
- * @typedef {{
- *   trip: import('../lib/tripDays.js').Trip,
- *   routes: Map<string, import('../lib/tripRoutes.js').DayRoute>,
- *   numbers: Map<string, number>,
- *   dates: Map<string, string>,
- *   figures: Map<string, import('../lib/tripFigures.js').Figures>,
- * }} Known what is known of all days, worked out once for the whole list
- */
+/** Of a day without a line on the map; white on it is readable. */
+const NO_COLOUR = '#64748b';
+
+/** @typedef {import('./tripKnown.js').Known} Known */
+
+function figureTexts({ distanceKm, durationSeconds, isEstimate }, state) {
+  const locale = i18n.intlLocale();
+  const texts = [formatDistance(distanceKm, locale), formatDuration(durationSeconds, locale)];
+  if (!isEstimate) return texts;
+  const [distance, duration] = texts.map((value) => t('trip.about', { value }));
+  return [distance, state === 'asking' ? t('trip.calculating') : duration];
+}
+
+function metaOf(day, { dates, figures }) {
+  const date = dates.get(day.id);
+  const figure = figures.get(day.id);
+  return [
+    date && formatDay(date, i18n.intlLocale()),
+    day.end.kind === 'open' && t('trip.noEnd'),
+    ...(figure ? figureTexts(figure, routeStatus(day.id).state) : []),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function nameOf({ day, kind }, { names, numbers }) {
+  if (kind === 'rest' && !day.title) return t('trip.restDay', { count: 1 });
+  if (kind === 'loop' && !day.title) return t('trip.loopDay');
+  return names.get(day.id) || t('trip.day', { number: numbers.get(day.id) });
+}
+
+const tagsOf = ({ transfer, optional, planB }) =>
+  [
+    transfer && t('trip.transferDay'),
+    optional && t('trip.optionalDay'),
+    planB && t('trip.planB'),
+  ].filter(Boolean);
+
+/** Beside the figures it is about; what it means is said in the opened day, and to a screen reader here. */
+function createWarningSign(warnings) {
+  const sign = document.createElement('span');
+  sign.className = 'trip-warning-sign';
+  sign.dataset.testid = 'trip-warning-sign';
+  sign.append(createIcon('warning'), createTextSpan('visually-hidden', warnings.join(' ')));
+  return sign;
+}
+
+function createText({ name, meta, tags = [], warnings = [] }) {
+  const text = document.createElement('span');
+  text.className = 'trip-row-text';
+  // The spaces keep the parts apart in the button's name.
+  text.append(createTextSpan('trip-row-name', name));
+  if (warnings.length > 0) text.lastElementChild.append(' ', createWarningSign(warnings));
+  if (meta) text.append(' ', createTextSpan('trip-row-meta', meta));
+  for (const tag of tags) text.append(' ', createTextSpan('trip-tag', tag));
+  return text;
+}
+
+function createHead({ dayId, isSelected, disc, text }) {
+  const head = createActionButton({
+    action: 'select-day',
+    ids: { dayId },
+    className: 'trip-row-main',
+  });
+  head.dataset.testid = 'trip-day-head';
+  head.setAttribute('aria-expanded', String(isSelected));
+  head.append(createLineDisc(disc), createText(text));
+  return head;
+}
+
+const createDayMenu = ({ dayId, label }) =>
+  createMenuAction({ action: 'day-menu', ids: { dayId }, label, menu: dom.tripDayMenu });
+
+function createCard({ kind, dayIds }) {
+  const card = document.createElement('li');
+  card.className = `trip-day trip-day-${kind}`;
+  card.dataset.testid = 'trip-day';
+  card.dataset.dayIds = dayIds.join(' ');
+  return card;
+}
+
+/** A finger drags by the grip, a mouse anywhere on the head. */
+function createLine({ dayId, card, head, menuLabel }) {
+  const grip = createGrip();
+  head.prepend(grip);
+  bindDayDrag({ dayId, row: card, button: head, grip });
+  return createGroup({ className: 'trip-row' }, [head, createDayMenu({ dayId, label: menuLabel })]);
+}
+
+/** Why the day has no route, with its own way out. */
+function createProblem({ dayId, problem }) {
+  const text = createParagraph({ className: '', text: problem || t('trip.noRoute') });
+  const retry = createTextAction({
+    action: 'retry-route',
+    ids: { dayId },
+    label: t('sidebar.retry'),
+  });
+  return createGroup({ className: 'trip-day-problem' }, [text, retry]);
+}
 
 /**
  * The card of a day: its head selects it, and what belongs to the selected one opens inside.
  *
- * Still to come: names, colours, rest days, the menu button and the opened day (tripDayDetails.js).
- *
- * @param {Reading} reading @param {Known} known
+ * @param {ReturnType<typeof import('../lib/tripDays.js').readDays>[number]} reading
+ * @param {{ known: Known, selection: import('./tripSelection.js').Selection }} drawn
  */
-export function createDayCard({ day }, { numbers, dates, figures }) {
-  const locale = i18n.intlLocale();
-  const date = dates.get(day.id);
-  const figure = figures.get(day.id);
-  const distance = figure && formatDistance(figure.distanceKm, locale);
-  const meta = [
-    date && formatDay(date, locale),
-    distance && (figure.isEstimate ? t('trip.about', { value: distance }) : distance),
+export function dayCard(reading, { known, selection }) {
+  const { day, kind } = reading;
+  const dayId = day.id;
+  // A hotel is selected with the day before it, which then stays closed.
+  const isSelected = selection.dayId === dayId && selection.stayId === '';
+  const number = known.numbers.get(dayId);
+  const { state, problem } = routeStatus(dayId);
+  const warnings = loadSentences(known, dayId);
+  const head = {
+    dayId,
+    isSelected,
+    disc: { number, colour: known.colours.get(dayId)?.colour ?? NO_COLOUR },
+    text: { name: nameOf(reading, known), meta: metaOf(day, known), tags: tagsOf(day), warnings },
+  };
+  const menuLabel = t('trip.dayMenuAria', { number });
+  const itemsOf = (card) => [
+    {
+      key: 'head',
+      look: head,
+      create: () => createLine({ dayId, card, menuLabel, head: createHead(head) }),
+    },
+    ...(isSelected
+      ? warnings.map((text) => ({ key: text, create: () => createWarning(text) }))
+      : []),
+    ...(state === 'failed'
+      ? [{ key: 'problem', look: problem, create: () => createProblem({ dayId, problem }) }]
+      : []),
+    ...(isSelected ? dayDetails(reading, { known, selection }) : []),
   ];
-  const head = document.createElement('button');
-  head.type = 'button';
-  head.className = 'collection-row';
-  head.dataset.testid = 'trip-day-head';
-  head.dataset.action = 'select-day';
-  head.dataset.dayId = day.id;
-  head.append(
-    createTextSpan('collection-row-name', t('trip.day', { number: numbers.get(day.id) })),
-    ' ',
-    createTextSpan('collection-row-meta', meta.filter(Boolean).join(' · ')),
-  );
-  const card = document.createElement('li');
-  card.className = 'trip-day';
-  card.dataset.testid = 'trip-day';
-  card.append(head);
-  return card;
+  return {
+    key: `day ${dayId} ${kind}`,
+    create: () => createCard({ kind, dayIds: [dayId] }),
+    update(card) {
+      card.classList.toggle('selected', isSelected);
+      card.style.setProperty('--line-colour', head.disc.colour);
+      showItems(card, itemsOf(card));
+    },
+  };
+}
+
+function restDates(dayIds, dates) {
+  const shown = [dayIds[0], dayIds.at(-1)].flatMap((id) => dates.get(id) ?? []);
+  return [...new Set(shown)].map((date) => formatDay(date, i18n.intlLocale())).join(' – ');
+}
+
+/** Days of rest in a row as one, "4–6"; a press opens the first. @param {string[]} dayIds @param {{ known: Known }} drawn */
+export function restCard(dayIds, { known: { numbers, dates } }) {
+  const [dayId] = dayIds;
+  const range = [dayId, dayIds.at(-1)].map((id) => numbers.get(id));
+  const head = {
+    dayId,
+    isSelected: false,
+    disc: { number: [...new Set(range)].join('–'), colour: NO_COLOUR },
+    text: { name: t('trip.restDay', { count: dayIds.length }), meta: restDates(dayIds, dates) },
+  };
+  return {
+    key: `rests ${dayId}`,
+    look: [head, dayIds],
+    create() {
+      const card = createCard({ kind: 'rest', dayIds });
+      card.append(createGroup({ className: 'trip-row' }, [createHead(head)]));
+      return card;
+    },
+  };
+}
+
+function skippedName(trip, day) {
+  const places = [day.stops[0], endPlace(trip, day.end)];
+  return day.title || places.find((place) => place?.name)?.name || t('trip.skipped');
+}
+
+/** Out of the trip but not lost: it comes back from its menu. @param {import('../lib/tripDays.js').Day} day @param {{ known: Known }} drawn */
+export function skippedCard(day, { known: { trip } }) {
+  const name = skippedName(trip, day);
+  return {
+    key: `skipped ${day.id}`,
+    look: name,
+    create() {
+      const card = createCard({ kind: 'skipped', dayIds: [day.id] });
+      const meta = name === t('trip.skipped') ? '' : t('trip.skipped');
+      const text = createText({ name, meta });
+      const menu = createDayMenu({ dayId: day.id, label: `${t('trip.skipped')}: ${name}` });
+      card.append(createGroup({ className: 'trip-row' }, [text, menu]));
+      return card;
+    },
+  };
 }

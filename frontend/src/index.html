@@ -958,6 +958,14 @@
                 </li>
                 <li>
                   <button
+                    id="btn-new-trip-idea"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="trip.addIdea"
+                  ></button>
+                </li>
+                <li>
+                  <button
                     id="btn-copy-trip"
                     type="button"
                     class="sort-menu-option"
@@ -1107,20 +1115,12 @@
             data-i18n="collection.moveLater"
           ></button>
         </li>
-        <li>
+        <li class="trip-menu-group">
           <button
-            id="btn-day-reverse"
+            id="btn-day-duplicate"
             type="button"
             class="sort-menu-option"
-            data-i18n="trip.reverseDay"
-          ></button>
-        </li>
-        <li>
-          <button
-            id="btn-day-loop"
-            type="button"
-            class="sort-menu-option"
-            data-i18n="trip.addLoopDay"
+            data-i18n="trip.duplicateDay"
           ></button>
         </li>
         <li>
@@ -1141,10 +1141,18 @@
         </li>
         <li>
           <button
-            id="btn-day-duplicate"
+            id="btn-day-reverse"
             type="button"
             class="sort-menu-option"
-            data-i18n="trip.duplicateDay"
+            data-i18n="trip.reverseDay"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-day-loop"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="trip.addLoopDay"
           ></button>
         </li>
         <li>
@@ -1163,6 +1171,15 @@
             data-i18n="trip.makeMovable"
           ></button>
         </li>
+        <li class="trip-menu-group">
+          <button
+            id="btn-day-optional"
+            type="button"
+            class="sort-menu-option"
+            aria-pressed="false"
+            data-i18n="trip.optionalDay"
+          ></button>
+        </li>
         <li>
           <button
             id="btn-day-transfer"
@@ -1174,15 +1191,6 @@
         </li>
         <li>
           <button
-            id="btn-day-optional"
-            type="button"
-            class="sort-menu-option"
-            aria-pressed="false"
-            data-i18n="trip.optionalDay"
-          ></button>
-        </li>
-        <li>
-          <button
             id="btn-day-skip"
             type="button"
             class="sort-menu-option"
@@ -1190,6 +1198,14 @@
           ></button>
         </li>
         <li>
+          <button
+            id="btn-day-restore"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="trip.restoreDay"
+          ></button>
+        </li>
+        <li class="trip-menu-group">
           <button
             id="btn-day-gpx"
             type="button"
@@ -1205,7 +1221,7 @@
             data-i18n="trip.dayToPlans"
           ></button>
         </li>
-        <li>
+        <li class="trip-menu-group">
           <button
             id="btn-day-delete"
             type="button"
@@ -1229,6 +1245,14 @@
             type="button"
             class="sort-menu-option"
             data-i18n="collection.moveLater"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-stop-visit"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="trip.stopStay"
           ></button>
         </li>
         <li>
@@ -2309,7 +2333,7 @@
         >
           ✕
         </button>
-        <h2 id="trip-day-title" class="profile-name" data-i18n="trip.editNote"></h2>
+        <h2 id="trip-day-title" class="profile-name"></h2>
         <form id="trip-day-form" class="upload-form">
           <label class="field"
             ><span data-i18n="trip.dayTitle"></span
@@ -2366,7 +2390,9 @@
         >
           ✕
         </button>
-        <h2 id="trip-idea-title" class="profile-name" data-i18n="trip.addIdea"></h2>
+        <h2 id="trip-idea-title" class="profile-name"></h2>
+        <div id="trip-idea-search" class="trip-search"></div>
+        <p id="trip-idea-found" class="trip-idea-found" role="status"></p>
         <form id="trip-idea-form" class="upload-form">
           <label class="field"
             ><span data-i18n="edit.name"></span
@@ -2381,6 +2407,12 @@
             type="submit"
             class="btn btn-primary btn-full"
             data-i18n="edit.save"
+          ></button>
+          <button
+            id="btn-remove-trip-idea"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-i18n="trip.removeIdea"
           ></button>
         </form>
       </div>

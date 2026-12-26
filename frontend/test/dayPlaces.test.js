@@ -36,7 +36,7 @@ describe('the middle of a day', () => {
   });
 
   it('is found on the outline as long as the points are missing', () => {
-    const { points: _points, ...summary } = DAY_ROUTE;
+    const summary = { ...DAY_ROUTE, points: undefined };
     const exact = halfwayOf(DAY_ROUTE, day);
     const near = halfwayOf(summary, day);
     expect(near.km).toBe(exact.km);

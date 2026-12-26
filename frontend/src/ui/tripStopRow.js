@@ -1,0 +1,128 @@
+// The places of an opened day, one below the other with the time the rider is there.
+import { formatCoordinates } from '../lib/planner.js';
+import { formatClock } from '../lib/tripWords.js';
+import * as i18n from './i18n.js';
+import { createTextSpan } from './dom.js';
+import * as dom from './tripDom.js';
+import { createStopDrag } from './tripDrag.js';
+import {
+  createActionButton,
+  createGrip,
+  createGroup,
+  createMenuAction,
+  createTextAction,
+  minutesLabel,
+} from './tripElements.js';
+import { showItems } from './keyedList.js';
+
+const t = i18n.t;
+
+/** Its position, as long as nobody knows a name. @param {{ name?: string, lat: number, lon: number }} place */
+export const placeName = (place) => place.name || formatCoordinates(place, i18n.intlLocale());
+
+/** '' where the route is not known yet. @param {number | undefined} minute */
+const clockText = (minute) => (minute === undefined ? '' : formatClock(minute));
+
+const createTime = (minute) => createTextSpan('trip-stop-time', clockText(minute));
+
+function createPlaceText({ name, meta }) {
+  const text = document.createElement('span');
+  text.className = 'trip-row-text';
+  text.append(createTextSpan('trip-stop-name', name));
+  if (meta) text.append(' ', createTextSpan('trip-row-meta', meta));
+  return text;
+}
+
+function visitText({ through, visitMinutes }) {
+  if (through) return t('trip.stopThrough');
+  return visitMinutes ? minutesLabel(visitMinutes) : '';
+}
+
+function createStopRow({ dayId, stop, minute, bindDrag }) {
+  const stopId = stop.id;
+  const ids = { dayId, stopId };
+  const name = placeName(stop);
+  const row = document.createElement('li');
+  row.className = 'trip-stop';
+  row.dataset.testid = 'trip-stop';
+  const button = createActionButton({ action: 'select-stop', ids, className: 'trip-row-main' });
+  const grip = createGrip();
+  button.append(grip, createTime(minute), ' ', createPlaceText({ name, meta: visitText(stop) }));
+  bindDrag({ row, button, grip, stopId });
+  const label = t('trip.stopMenuAria', { name });
+  row.append(button, createMenuAction({ action: 'stop-menu', ids, label, menu: dom.tripStopMenu }));
+  return row;
+}
+
+/** What a list of stops was made with, for the rows it gets later. @type {WeakMap<Element, ReturnType<typeof createStopDrag>>} */
+const drags = new WeakMap();
+
+/** The stops between the two ends, to be put in another order by dragging. */
+export const stopList = ({ day, arrivals, selectedStopId }) => ({
+  key: 'stops',
+  create() {
+    const list = document.createElement('ol');
+    list.className = 'trip-stops';
+    drags.set(list, createStopDrag(list));
+    return list;
+  },
+  update(list) {
+    const bindDrag = drags.get(list);
+    const items = day.stops.map((stop, index) => {
+      const minute = arrivals[index + 1];
+      return {
+        key: stop.id,
+        look: [stop, minute],
+        create: () => createStopRow({ dayId: day.id, stop, minute, bindDrag }),
+        update(row) {
+          const isSelected = stop.id === selectedStopId;
+          row.classList.toggle('selected', isSelected);
+          row.firstElementChild.setAttribute('aria-pressed', String(isSelected));
+        },
+      };
+    });
+    showItems(list, items);
+  },
+});
+
+function createDepartInput(dayId) {
+  const input = document.createElement('input');
+  input.type = 'time';
+  input.required = true;
+  Object.assign(input.dataset, { field: 'departMinute', dayId, testid: 'trip-field-departMinute' });
+  return input;
+}
+
+/** When the day begins: typed here, and set with every change. */
+export const departRow = ({ dayId, departMinute }) => ({
+  key: 'depart',
+  create() {
+    const depart = document.createElement('label');
+    depart.className = 'trip-depart';
+    depart.append(createTextSpan('', t('trip.leaveAt')), ' ', createDepartInput(dayId));
+    return depart;
+  },
+  update(row) {
+    const input = row.querySelector('input');
+    const text = formatClock(departMinute);
+    // Not under the fingers: half a time typed is a time as well.
+    if (input !== document.activeElement && input.value !== text) input.value = text;
+  },
+});
+
+/** Where the day begins or ends. `movedDayId` for an end that is moved from here. */
+export const placeRow = ({ key, name, minute, movedDayId = '' }) => ({
+  key,
+  look: [name, minute, movedDayId],
+  create() {
+    const row = createGroup({ className: 'trip-place' }, [
+      createTime(minute),
+      createTextSpan('trip-stop-name', name),
+    ]);
+    if (movedDayId) {
+      const ids = { dayId: movedDayId };
+      row.append(createTextAction({ action: 'move-night', ids, label: t('trip.moveNight') }));
+    }
+    return row;
+  },
+});

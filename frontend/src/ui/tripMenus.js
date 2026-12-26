@@ -1,23 +1,57 @@
 // The menus of an open trip: of the trip itself, of a day and of a stop.
-import { removeDay } from '../lib/tripBlocks.js';
-import { moveStop } from '../lib/tripChanges.js';
-import { dayNumbers, routedDays } from '../lib/tripDays.js';
+import { dayOffers } from '../lib/dayOffers.js';
+import { routedDays } from '../lib/tripDays.js';
 import { reverseTrip } from '../lib/tripTurning.js';
 import * as i18n from './i18n.js';
+import { setVisible } from './dom.js';
 import * as dom from './tripDom.js';
 import { editCollection } from './collectionForms.js';
 import { askToDelete } from './collectionRemoval.js';
 import { wirePanelMenu } from './panelMenu.js';
 import { createRowMenu } from './rowMenu.js';
-import { askChoice } from './tripChoice.js';
+import { DAY_ACTIONS } from './tripDayActions.js';
+import { openDefaultsDialog, openIdeaDialog } from './tripForms.js';
+import { changeStart } from './tripPlaces.js';
 import { focusTripRow } from './tripRows.js';
 import { openTripExport } from './tripScreens.js';
-import { dropTrip, trip } from './tripStore.js';
+import { findStop, STOP_ACTIONS } from './tripStopActions.js';
+import { placeName } from './tripStopRow.js';
+import { dropTrip, routes, trip } from './tripStore.js';
 import { applyChange } from './tripTalk.js';
 
 const t = i18n.t;
 
 const LABELS = { rename: 'trip.did.name', describe: 'trip.did.description' };
+
+/** By the name of what they do; days and stops offer only some of it. */
+const DAY_ENTRIES = {
+  note: dom.dayNoteButton,
+  earlier: dom.dayEarlierButton,
+  later: dom.dayLaterButton,
+  reverse: dom.dayReverseButton,
+  loop: dom.dayLoopButton,
+  split: dom.daySplitButton,
+  join: dom.dayJoinButton,
+  duplicate: dom.dayDuplicateButton,
+  planB: dom.dayPlanBButton,
+  movable: dom.dayMovableButton,
+  transfer: dom.dayTransferButton,
+  optional: dom.dayOptionalButton,
+  skip: dom.daySkipButton,
+  restore: dom.dayRestoreButton,
+  gpx: dom.dayGpxButton,
+  toPlans: dom.dayToPlansButton,
+  delete: dom.dayDeleteButton,
+};
+const STOP_ENTRIES = {
+  earlier: dom.stopEarlierButton,
+  later: dom.stopLaterButton,
+  visit: dom.stopVisitButton,
+  through: dom.stopThroughButton,
+  toDay: dom.stopToDayButton,
+  toIdeas: dom.stopToIdeasButton,
+  remove: dom.stopRemoveButton,
+};
 
 const elsewhere = () => dom.tripTitle;
 const dayMenu = createRowMenu({ menu: dom.tripDayMenu, elsewhere });
@@ -35,59 +69,66 @@ const buttonLike = ({ dataset: { action, dayId, stopId } }) => {
   return () => dom.tripDays.querySelector(`[data-action="${action}"]${id}`);
 };
 
-/**
- * Still to come: everything but "Delete day", and which entries a day offers.
- *
- * @param {HTMLElement} button with the `data-day-id` it is about
- */
+/** @param {Record<string, HTMLElement>} entries @param {Set<string>} offered */
+function showOffered(entries, offered) {
+  for (const [name, entry] of Object.entries(entries)) setVisible(entry, offered.has(name));
+}
+
+const press = (entry, isOn) => entry.setAttribute('aria-pressed', String(isOn));
+
+/** @param {HTMLElement} button with the `data-day-id` it is about */
 export function openDayMenu(button) {
   const { dayId } = button.dataset;
+  const day = trip().days.find(({ id }) => id === dayId);
+  showOffered(DAY_ENTRIES, dayOffers(trip(), { dayId, route: routes().get(dayId)?.route }));
+  press(dom.dayTransferButton, day.transfer === true);
+  press(dom.dayOptionalButton, day.optional === true);
   dayMenu.open({
     about: dayId,
-    label: t('trip.dayMenuAria', { number: dayNumbers(trip()).get(dayId) }),
+    label: button.getAttribute('aria-label'),
     anchor: button.getBoundingClientRect(),
     opener: buttonLike(button),
   });
 }
 
-/**
- * Still to come: everything but "Move to another day".
- *
- * @param {HTMLElement} button with the `data-day-id` and `data-stop-id` it is about
- */
+/** @returns {Set<string>} what a stop can do where it is */
+function stopOffers({ day, index, stop }) {
+  const isOnlyDay = routedDays(trip()).every(({ id }) => id === day.id);
+  const offers = {
+    earlier: index > 0,
+    later: index < day.stops.length - 1,
+    visit: !stop.through,
+    through: true,
+    toDay: !isOnlyDay,
+    toIdeas: true,
+    remove: true,
+  };
+  return new Set(Object.keys(offers).filter((name) => offers[name]));
+}
+
+/** @param {HTMLElement} button with the `data-day-id` and `data-stop-id` it is about */
 export function openStopMenu(button) {
-  const { dayId, stopId } = button.dataset;
-  const stop = trip()
-    .days.flatMap(({ stops }) => stops)
-    .find(({ id }) => id === stopId);
+  const { stopId } = button.dataset;
+  const found = findStop(stopId);
+  showOffered(STOP_ENTRIES, stopOffers(found));
+  press(dom.stopThroughButton, found.stop.through === true);
   stopMenu.open({
-    about: { dayId, stopId },
-    label: t('trip.stopMenuAria', { name: stop.name }),
+    about: stopId,
+    label: t('trip.stopMenuAria', { name: placeName(found.stop) }),
     anchor: button.getBoundingClientRect(),
     opener: buttonLike(button),
   });
 }
 
-function deleteDay() {
-  const dayId = dayMenu.about();
-  const number = dayNumbers(trip()).get(dayId);
-  dayMenu.close();
-  applyChange(removeDay(trip(), { dayId }), { label: t('trip.did.dayDeleted', { number }) });
-}
-
-async function moveStopToDay() {
-  const { dayId, stopId } = stopMenu.about();
-  stopMenu.close();
-  const numbers = dayNumbers(trip());
-  const toDayId = await askChoice({
-    title: t('trip.whichDay'),
-    choices: routedDays(trip())
-      .filter(({ id }) => id !== dayId)
-      .map(({ id }) => ({ value: id, label: t('trip.day', { number: numbers.get(id) }) })),
-  });
-  if (!toDayId || !trip()) return;
-  const index = trip().days.find(({ id }) => id === toDayId)?.stops.length ?? 0;
-  applyChange(moveStop(trip(), { stopId, toDayId, index }), { label: t('trip.did.stopMoved') });
+/** Each entry closes its menu first, so that a dialog gives the focus back to the row. */
+function wireEntries({ menu, entries, actions }) {
+  for (const [name, entry] of Object.entries(entries)) {
+    entry.addEventListener('click', () => {
+      const about = menu.about();
+      menu.close();
+      actions[name](about);
+    });
+  }
 }
 
 const editTrip = () =>
@@ -115,11 +156,14 @@ export function setupTripMenus({ close }) {
     container: dom.tripMenu,
     actions: [
       [dom.editTripButton, editTrip],
+      [dom.tripStartButton, changeStart],
+      [dom.tripDefaultsButton, openDefaultsDialog],
       [dom.reverseTripButton, turnTrip],
+      [dom.newTripIdeaButton, () => openIdeaDialog()],
       [dom.exportTripButton, openTripExport],
       [dom.deleteTripButton, deleteTrip],
     ],
   });
-  dom.dayDeleteButton.addEventListener('click', deleteDay);
-  dom.stopToDayButton.addEventListener('click', moveStopToDay);
+  wireEntries({ menu: dayMenu, entries: DAY_ENTRIES, actions: DAY_ACTIONS });
+  wireEntries({ menu: stopMenu, entries: STOP_ENTRIES, actions: STOP_ACTIONS });
 }

@@ -24,5 +24,6 @@ export function sayRefusal(code) {
 export function applyChange(operation, step) {
   const { refused } = change(operation, step);
   if (refused) sayRefusal(refused);
+  else say(step.label);
   return refused === '';
 }

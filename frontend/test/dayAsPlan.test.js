@@ -49,7 +49,7 @@ describe('a day as a plan', () => {
   it('starts where the rider wakes up', () => {
     const trip = smallTrip();
     const [first, , , last] = trip.days;
-    const { lineId: _lineId, ...home } = last;
+    const home = { ...last, lineId: undefined };
     const { stops } = planOf(last.id, { trip: { ...trip, days: [first, home] } });
     expect(stops[0]).toEqual({ name: 'Bakery', lat: 48.08, lon: 7.36 });
   });
@@ -61,7 +61,7 @@ describe('a day as a plan', () => {
   });
 
   it('says of its route whether it kept to the limit, where that is known', () => {
-    const { withinMotorwayLimit: _within, ...unlimited } = DAY_ROUTE;
+    const unlimited = { ...DAY_ROUTE, withinMotorwayLimit: undefined };
     expect(planOf(d2, { route: unlimited }).route.withinMotorwayLimit).toBe(true);
     const beyond = { ...DAY_ROUTE, withinMotorwayLimit: false };
     expect(planOf(d2, { route: beyond }).route.withinMotorwayLimit).toBe(false);
