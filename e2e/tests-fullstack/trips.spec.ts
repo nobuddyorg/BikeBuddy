@@ -1,14 +1,15 @@
 import type { Page } from '@playwright/test';
+import { english } from '../fixtures/collection-journeys';
 import { gpxFile, northFrom } from '../fixtures/gpx-files';
 import { answerPlacesOf } from '../fixtures/itineraries';
-import { messagesIn, type On } from '../fixtures/planner-journeys';
+import type { On } from '../fixtures/planner-journeys';
 import { AFTER_UNDO_WINDOW, expect, fullstackTest } from './fullstack-test';
 import { devUserDayRoutes, devUserTrips } from './store';
+import { openNewTrip, storedNights, storedTrip } from './trip-steps';
 
-// One journey per way a trip reaches the store or leaves it; the screens' own rules are static specs.
+// One journey per way a trip reaches the store or leaves it; the screens' own rules are static specs, and
+// what the planning of a trip stores is in the trip-*.spec.ts beside this.
 // Roads and places are stand-ins (fullstack-test.ts), a line of the rider's own goes through the host.
-
-const english = messagesIn('en');
 
 const PLACES = {
   Trier: [['Trier', 49.7596, 6.6439]],
@@ -18,23 +19,6 @@ const PLACES = {
 } satisfies Record<string, [string, number, number][]>;
 const TRIP = 'Trier – Colmar';
 const LINE = northFrom([47, 8], 40);
-
-const storedTrip = async () => {
-  const [trip, ...others] = await devUserTrips();
-  expect(others).toEqual([]);
-  return trip;
-};
-/** Where the days end, by the hotels that are stored. */
-const storedNights = async () => {
-  const { days, stays } = await storedTrip();
-  return days.map(({ end }) => stays.find(({ id }) => id === end.stayId)?.name ?? end.kind);
-};
-
-async function openNewTrip(page: Page, on: On) {
-  await page.goto('/');
-  await on(page).tabs.do.showPlanned();
-  await on(page).tripImport.do.open();
-}
 
 async function makeTrip(page: Page, on: On) {
   await answerPlacesOf(page, { text: '', places: PLACES });

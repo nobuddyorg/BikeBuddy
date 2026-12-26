@@ -131,7 +131,7 @@ export async function mockPlaces(page: Page) {
 }
 
 /** Two other roads between two places. */
-async function mockAlternatives(page: Page) {
+export async function mockAlternatives(page: Page) {
   await page.route('**/api/v1/routes/alternatives', (route) => {
     const { from, to } = route.request().postDataJSON() as { from: Position; to: Position };
     const roads = [mockRoad(from, to, 3), mockRoad(from, to, 4)];
