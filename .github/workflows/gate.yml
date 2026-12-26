@@ -295,7 +295,7 @@ jobs:
     needs: [prek, changes]
     if: needs.changes.outputs.functions == 'true' || needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45 # about 20 on a fast runner, over 30 on a slow one
     strategy:
       fail-fast: false
       matrix:
