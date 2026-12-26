@@ -16,6 +16,8 @@ interface TripExport {
     /** What the button saves on the device, `count` files. */
     save(button: Locator, count?: number): Promise<SavedFile[]>;
     copyTrip(): Promise<void>;
+    /** The dialog itself is `modal.share`. */
+    openPicture(): Promise<void>;
     /** Opens the menu of the day with this number. */
     openDayMenu(number: number): Promise<void>;
   };
@@ -99,6 +101,10 @@ export function initTripExport(page: Page): TripExport {
     copyTrip: async () => {
       await openTripMenu();
       await page.locator('#btn-copy-trip').click();
+    },
+    openPicture: async () => {
+      await openTripMenu();
+      await page.locator('#btn-share-trip').click();
     },
     openDayMenu: (number: number) =>
       page

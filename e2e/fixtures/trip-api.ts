@@ -92,7 +92,7 @@ export interface SentLine {
   heights: number[];
 }
 
-type StoredTrip = TripBody & {
+export type StoredTrip = TripBody & {
   id: string;
   revision: number;
   createdAt: string;
