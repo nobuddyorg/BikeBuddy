@@ -893,6 +893,7 @@
   "confirm.deleteAccountTitle": "Elimina il tuo account",
   "confirm.deleteAccount": "Eliminare definitivamente il tuo account? I tuoi giri, le raccolte, i viaggi, i percorsi pianificati e le foto vengono rimossi immediatamente; il tuo accesso verrà rimosso completamente poco dopo. L'operazione non può essere annullata.",
   "confirm.deleteAccountPhraseHint": "Digita {phrase} per confermare.",
+  "legal.title": "Note legali",
   "privacy.link": "Privacy",
   "privacy.title": "Informativa sulla privacy",
   "privacy.back": "← Torna a BikeBuddy",

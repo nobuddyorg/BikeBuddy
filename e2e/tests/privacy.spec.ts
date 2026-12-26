@@ -48,8 +48,40 @@ staticTest('the sign-in prompt links the notice before anyone signs in', async (
   await on(notice).a11y.check('privacy notice');
 });
 
+const LEGAL_NOTICE = 'https://nobuddy.org/about';
+
+staticTest('help, profile and sign-in prompt link the legal notice', async ({ on, page }) => {
+  await page.goto('/');
+  await expect(on(page).main.locators.userMenu).toBeVisible();
+
+  await on(page).main.do.openHelp();
+  await expect(on(page).modal.help.locators.legalLink).toHaveText('Legal notice');
+  await expect(on(page).modal.help.locators.legalLink).toHaveAttribute('href', LEGAL_NOTICE);
+  await on(page).a11y.check('help with its links');
+  await on(page).modal.help.do.close();
+
+  await on(page).main.do.openProfile();
+  await expect(on(page).modal.profile.locators.legalLink).toBeVisible();
+  await expect(on(page).modal.profile.locators.legalLink).toHaveAttribute('href', LEGAL_NOTICE);
+  await on(page).a11y.check('profile with its links');
+  await on(page).modal.profile.do.close();
+
+  await on(page).main.do.logout();
+  await expect(on(page).main.locators.legalLink).toBeVisible();
+  await expect(on(page).main.locators.legalLink).toHaveAttribute('href', LEGAL_NOTICE);
+  await on(page).a11y.check('sign-in prompt with its links');
+});
+
 staticTest.describe('in German', () => {
   staticTest.use({ locale: 'de-DE' });
+
+  staticTest('the legal notice is called Impressum', async ({ on, page }) => {
+    await page.goto('/');
+    await expect(on(page).main.locators.userMenu).toBeVisible();
+    await on(page).main.do.openProfile();
+
+    await expect(on(page).modal.profile.locators.legalLink).toHaveText('Impressum');
+  });
 
   staticTest('the notice reads in the rider’s language and leads back', async ({ on, page }) => {
     await page.goto('/privacy.html');

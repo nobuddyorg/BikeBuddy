@@ -893,6 +893,7 @@
   "confirm.deleteAccountTitle": "Delete your account",
   "confirm.deleteAccount": "Permanently delete your account? Your tours, collections, trips, plans and photos are removed immediately; your sign-in is fully removed shortly after. This cannot be undone.",
   "confirm.deleteAccountPhraseHint": "Type {phrase} to confirm.",
+  "legal.title": "Legal notice",
   "privacy.link": "Privacy",
   "privacy.title": "Privacy notice",
   "privacy.back": "← Back to BikeBuddy",

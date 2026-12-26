@@ -893,6 +893,7 @@
   "confirm.deleteAccountTitle": "Supprimer ton compte",
   "confirm.deleteAccount": "Supprimer définitivement ton compte ? Tes sorties, collections, voyages, itinéraires planifiés et photos sont supprimés immédiatement ; ta connexion sera entièrement supprimée peu après. Cette action est irréversible.",
   "confirm.deleteAccountPhraseHint": "Tape {phrase} pour confirmer.",
+  "legal.title": "Mentions légales",
   "privacy.link": "Confidentialité",
   "privacy.title": "Politique de confidentialité",
   "privacy.back": "← Retour à BikeBuddy",
