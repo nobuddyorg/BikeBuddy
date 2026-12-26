@@ -161,9 +161,9 @@ staticTest.describe('the trip file', () => {
     await on(page).tripImport.do.pickTripFile(file);
 
     await expect(on(page).trip.locators.title).toHaveText(WEEKEND.name);
-    const copies = collectionApi.storedTrips().filter((trip) => trip.name === WEEKEND.name);
-    expect(copies).toHaveLength(2);
-    expect(copies[1].days.map(({ stops }) => stops.map((stop) => stop.name))).toEqual(
+    const copies = () => collectionApi.storedTrips().filter((trip) => trip.name === WEEKEND.name);
+    await expect.poll(copies).toHaveLength(2);
+    expect(copies()[1].days.map(({ stops }) => stops.map((stop) => stop.name))).toEqual(
       WEEKEND.days.map(({ stops }) => stops.map((stop) => stop.name)),
     );
   });

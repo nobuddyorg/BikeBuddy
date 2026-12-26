@@ -23,7 +23,7 @@ const FIGURES = {
 const kilometres = (km) =>
   new Intl.NumberFormat(i18n.intlLocale(), { style: 'unit', unit: 'kilometer' }).format(km);
 
-const radiusOptions = () =>
+export const radiusOptions = () =>
   HOME_RADII_KM.map(
     (km) => new Option(kilometres(km), String(km), km === USUAL_RADIUS_KM, km === USUAL_RADIUS_KM),
   );

@@ -29,6 +29,10 @@ interface CollectionList {
       /** "Add to collection" below an open plan. */
       collectPlan: Locator;
     };
+    /** "Was that a trip?", for rides that may have been one. */
+    suggestion: { root: Locator; make: Locator; refuse: Locator };
+    /** The cards of the years with rides. */
+    years: Locator;
     /** "In: Alps 2026" in the panel of a tour, whose names are buttons. */
     ofTour: Locator;
     linksOfTour: Locator;
@@ -39,7 +43,7 @@ export function initCollectionList(page: Page): CollectionList {
   const root = page.locator('#collections-page');
   const locators = {
     rows: root.getByTestId('collection-card'),
-    cards: root.getByTestId(/-card$/),
+    cards: root.getByTestId(/^(collection|trip)-card$/),
     count: page.locator('#collections-count'),
     empty: page.locator('#no-collections'),
     offline: page.locator('#collections-offline'),
@@ -50,6 +54,12 @@ export function initCollectionList(page: Page): CollectionList {
       collectTour: page.locator('#btn-collect-tour'),
       collectPlan: page.locator('#btn-collect-plan'),
     },
+    suggestion: {
+      root: page.locator('#trip-suggestion'),
+      make: page.locator('#btn-collect-suggestion'),
+      refuse: page.locator('#btn-refuse-suggestion'),
+    },
+    years: root.getByTestId('year-card'),
     ofTour: page.locator('#detail-collections'),
     linksOfTour: page.locator('#detail-collections').getByTestId('collection-of-tour'),
   };

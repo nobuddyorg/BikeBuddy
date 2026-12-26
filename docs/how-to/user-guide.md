@@ -164,8 +164,8 @@ could not be loaded: open it and click **Try again**. Plans do not count as tour
 up to 100.
 
 On a large screen a plan opens as a card on the map, with **Download GPX** and **Add to
-collection**; its **Edit** button
-opens the planner, which does the rest:
+collection**, and in its menu **Upload recording**, **Mark as ridden** and **Use as a day of a
+trip**; its **Edit** button opens the planner, which does all of it:
 
 - **Change**: open the plan, change it and click **Save plan** again. If you
   changed or deleted it on another device in the meantime, BikeBuddy tells you;
@@ -348,6 +348,53 @@ itself. After an upload of several rides, one button adds all that fit.
   of day 2** uploads them. Until then the browser may delete them, so keep them in your gallery, too.
   At most 30 can wait.
 
+## Look back on a trip
+
+Once a day of a trip is ridden, **Look back** beside **Plan** shows what became of it; a trip that is
+over opens there.
+
+- On top is the first of your photos; a tap on it starts the **slide show**. Go on with a tap, a swipe or
+  an arrow key.
+- The sums count what you rode, and **6 days ridden** only the days with a ride. A day without a ride is there with its plan, dotted on the map and
+  marked as planned, and counts in no sum.
+- **Day by day** has each day with its figures and up to four photos. A day round from
+  one hotel is named by up to two of its stops as well. A tap on a day selects it on the
+  map, a tap on a photo opens it, and from there the others. The pencil lets you write or change the note
+  of the day right there; it is the same one as in the plan.
+- **Records** has the longest day, the highest point and more, as soon as two days or rides can be
+  compared. **Height profile** has all your rides one after the other, each in its colour on the map. A
+  tap on a record or on a part of the profile selects its day.
+- **Play** rides it all again on the map in about 45 seconds and stops for up to 18 of your photos where
+  they were taken. Pause it, or move the slider: arrow keys go by a second, Page Up and Page Down by a
+  ride. If your device is set to reduce motion, nothing moves by itself: the slider goes from ride to
+  ride and shows the photos of each.
+- **Picture to share** makes one [picture](#picture-to-share) of all rides of the trip.
+- **Take along** makes files to keep or to pass on, on your device; nothing is sent anywhere:
+  - **Video**: the ride **Play** shows, upright or square, with your lines and photos but no map. Making it
+    takes as long as it plays, just under a minute: leave the page open and in front. The file is an MP4,
+    or a WebM where the browser cannot make one (Firefox); a browser that can make neither has no such
+    button.
+  - **Photo book**: your browser's print dialog opens with a cover and a page or two for each ridden day
+    and each day of rest you wrote about. Print it, or save it as a PDF. A day has the photos the look back shows of it, at most four.
+  - **Page to pass on**: one file with map, texts and photos that opens in any browser, also without a
+    network.
+  - **All files**: the GPX file and all photos of each ride in a ZIP file, sorted by day. A very large one
+    comes in several parts, each with a button of its own.
+
+  Before it is made, a dialog says what is in it. **Hide home** is on for the video, the book and the page:
+  lines begin and end some kilometres away from both ends of your rides, you choose how many, only the
+  length of what is visible is told, and the place a trip starts at is called "Start", like any place as near
+  to it. A planned route you gave no name has none. Your texts and the names of your rides stay as you
+  wrote them. The GPX files are complete, and the dialog says so. If something cannot be loaded, its name
+  is there; the button then tries only what is missing.
+
+A collection of up to 40 rides has the same as soon as something in it is ridden: cover, buttons, records and
+height profile. A larger one has no height profile.
+
+After five days that you rode as planned, BikeBuddy knows how much longer you usually need, pauses
+included. It says so under **Roads** of a day you still plan, with a button that plans longer or shorter
+breaks for that day. Nothing changes until you tap it.
+
 ## Read a tour's stats
 
 Open a tour (click it) to see its stats in the detail panel: distance,
@@ -432,12 +479,27 @@ change. The sort button also offers the name and the last change alone.
 - **Highlights** are suggested from the photos of the tours. The star keeps a photo;
   opened large, it can also become the cover, or go with **Not this one**.
 - **Picture to share** makes one picture of all its tours.
+- **Fill by a rule** in the collection's menu: choose a year, months, what the map shows at the moment,
+  a length or a word of the name. Every ride that fits comes in by itself, later ones as well; what you
+  add by hand stays too. A ride you take out stays out: it is listed below the rule, with **Put back
+  in**. **Change the rule** also ends it, and then the rides stay.
 - **Rename, describe or delete** the collection in its menu. Deleting it never
   deletes a tour or a photo, and **Undo** brings it back for a few seconds.
 
 Everything saves by itself. Without a connection the app says so and keeps trying;
 if your session ends, the changes are saved after you sign in again in the same tab.
 Changes from another device are put together with yours.
+
+**Was that a trip?** After rides on days in a row, away from home, that are in no collection, the page
+offers to make a collection of them. **Not a trip** ends the question for these rides on this device.
+
+**Your years** below the collections has a card for each year with rides. It opens like a collection,
+with all its rides on the map, the kilometres of each month and the year before beside it. A tap on a line
+names the ride, and a tap on its name opens it. Nothing has to be made or saved for a year. With more than
+40 rides it has no height profile.
+
+On a day on which you rode in an earlier year, the list of tours says so on top: **A year ago today**. A
+tap opens the ride, and ✕ hides the line for today.
 
 ## Choose and change where you sleep on a trip
 

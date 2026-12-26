@@ -59,7 +59,7 @@ export function renderHead({ collection, items, tours }) {
   dom.collectionFigures.replaceChildren(
     ...figuresOf({ tours, progress, length }).map(createFigure),
   );
-  renderProgress(dom.collectionProgress, progress);
+  renderProgress(dom.collectionProgress, { progress, time: '' });
   dom.collectionDescription.textContent = collection.description;
   setVisible(dom.collectionDescription, collection.description !== '');
 }

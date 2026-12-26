@@ -11,6 +11,7 @@ import {
   gpxFileName,
   pictureFileName,
   tripFileName,
+  videoFileName,
   planImageUploads,
   MAX_UPLOAD_BYTES,
   MAX_IMAGE_BATCH,
@@ -161,6 +162,13 @@ describe('pictureFileName', () => {
   it('names a picture after its tour, as far as it has a name', () => {
     expect(pictureFileName('Rüdesheim – Mainz')).toBe('Rüdesheim_Mainz.png');
     expect(pictureFileName('?!')).toBe('bikebuddy.png');
+  });
+});
+
+describe('videoFileName', () => {
+  it('names a video after what it shows and how it was recorded', () => {
+    expect(videoFileName({ name: 'Vosges in June', type: 'video/mp4' })).toBe('Vosges_in_June.mp4');
+    expect(videoFileName({ name: '?!', type: 'video/webm' })).toBe('bikebuddy.webm');
   });
 });
 

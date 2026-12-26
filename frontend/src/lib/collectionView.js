@@ -11,6 +11,11 @@
 /** Names a photo among those of all tours. @param {Photo} photo */
 export const photoKey = ({ tourId, imageId }) => `${tourId}/${imageId}`;
 
+/** Each once, though it may be the cover and in a part as well. @template {Photo} P @param {P[]} photos @returns {P[]} */
+export const uniquePhotos = (photos) => [
+  ...new Map(photos.map((photo) => [photoKey(photo), photo])).values(),
+];
+
 /** The pictures by photo, a later link for the same one in place of an earlier. @param {Picture[]} pictures */
 export const picturesByPhoto = (pictures) =>
   new Map(pictures.map((picture) => [photoKey(picture), picture]));

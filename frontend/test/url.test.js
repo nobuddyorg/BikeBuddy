@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseAppUrl, buildAppUrl } from '../src/lib/url.js';
+import { parseAppUrl, buildAppUrl, isYear } from '../src/lib/url.js';
 
 describe('parseAppUrl', () => {
   it('reads a tour id from the hash', () => {
@@ -40,20 +40,39 @@ describe('parseAppUrl', () => {
     }
   });
 
-  it('knows Today of a trip, and only that', () => {
-    expect(parseAppUrl('', '#/collection/a%20b/today')).toMatchObject({
+  it.each(['today', 'look-back'])('knows the view "%s" of a trip, and only that', (view) => {
+    expect(parseAppUrl('', `#/collection/a%20b/${view}`)).toMatchObject({
       collectionId: 'a b',
       dayId: '',
-      today: true,
+      view,
     });
-    expect(parseAppUrl('', '#/collection/trip-1/day/today')).toMatchObject({
-      dayId: 'today',
-      today: false,
+    expect(parseAppUrl('', `#/collection/trip-1/day/${view}`)).toMatchObject({
+      dayId: view,
+      view: '',
     });
-    const others = ['#/collection/a/today/stops', '#/collection//today', '#x#/collection/a/today'];
+    const others = [
+      `#/collection/a/${view}/stops`,
+      `#/collection//${view}`,
+      `#x#/collection/a/${view}`,
+    ];
     for (const hash of others) {
-      expect(parseAppUrl('', hash)).toMatchObject({ collectionId: '', today: false });
+      expect(parseAppUrl('', hash)).toMatchObject({ collectionId: '', view: '' });
     }
+  });
+
+  it('opens a year like a collection, and nothing else that looks like one', () => {
+    expect(parseAppUrl('', '#/year/2026').collectionId).toBe('2026');
+    for (const hash of [
+      '#/year/',
+      '#/year/202',
+      '#/year/20261',
+      '#/year/2026/map',
+      '#x#/year/2026',
+    ])
+      expect(parseAppUrl('', hash).collectionId).toBe('');
+    expect(isYear('2026')).toBe(true);
+    for (const id of ['', '20261', 'a2026', '202', '1c9a2026-5f0e-4a43-9d0f-0c6f2f1b7a10'])
+      expect(isYear(id)).toBe(false);
   });
 
   it('opens no collection for a malformed escape or a longer hash', () => {
@@ -83,7 +102,7 @@ describe('parseAppUrl', () => {
       tourId: '',
       collectionId: '',
       dayId: '',
-      today: false,
+      view: '',
       sort: 'name-asc',
       search: 'alps',
       inView: true,
@@ -102,7 +121,7 @@ describe('parseAppUrl', () => {
       tourId: 'xyz',
       collectionId: '',
       dayId: '',
-      today: false,
+      view: '',
       sort: 'date-asc',
       search: '',
       inView: false,
@@ -180,27 +199,34 @@ describe('buildAppUrl', () => {
     expect(buildAppUrl({ collectionId: '', dayId: 'd1' }, path)).toBe(path);
   });
 
-  it('names Today in the place of the selected day, and never alone', () => {
-    expect(buildAppUrl({ collectionId: 'a b', dayId: 'd1', today: true }, path)).toBe(
-      `${path}#/collection/a%20b/today`,
+  it('names a view in the place of the selected day, and never alone', () => {
+    const view = 'look-back';
+    expect(buildAppUrl({ collectionId: 'a b', dayId: 'd1', view }, path)).toBe(
+      `${path}#/collection/a%20b/look-back`,
     );
-    expect(buildAppUrl({ tourId: 'abc', collectionId: 't1', today: true }, path)).toBe(
+    expect(buildAppUrl({ tourId: 'abc', collectionId: 't1', view }, path)).toBe(
       `${path}#/tour/abc`,
     );
-    expect(buildAppUrl({ collectionId: '', today: true }, path)).toBe(path);
+    expect(buildAppUrl({ collectionId: '', view }, path)).toBe(path);
+  });
+
+  it('names a year', () => {
+    expect(buildAppUrl({ collectionId: '2026' }, path)).toBe(`${path}#/year/2026`);
   });
 
   it.each([
     ['a tour', { tourId: 'tour-1' }],
     ['a collection', { collectionId: 'collection-1' }],
     ['a day', { collectionId: 'trip-1', dayId: 'day-1' }],
-    ['Today', { collectionId: 'trip-1', today: true }],
+    ['Today', { collectionId: 'trip-1', view: 'today' }],
+    ['a look back', { collectionId: 'trip-1', view: 'look-back' }],
+    ['a year', { collectionId: '2026' }],
   ])('round-trips %s through parseAppUrl', (_name, opened) => {
     const original = {
       tourId: '',
       collectionId: '',
       dayId: '',
-      today: false,
+      view: '',
       place: 'tours',
       ...opened,
       sort: 'length-desc',

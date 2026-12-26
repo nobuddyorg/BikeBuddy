@@ -4,6 +4,7 @@ import * as i18n from './i18n.js';
 import { createIcon, setVisible } from './dom.js';
 import * as dom from './collectionDom.js';
 import { openCollectionPhotos, photoActions } from './collectionPhotos.js';
+import { createThumbnail } from './thumbnail.js';
 
 const t = i18n.t;
 
@@ -15,20 +16,6 @@ export function photoName({ tours }, { tourId, imageId }) {
   const { name, images } = tours.find(({ id }) => id === tourId);
   const number = images.findIndex(({ id }) => id === imageId) + 1;
   return t('memory.photoAria', { number, name });
-}
-
-function createThumbnail({ url, thumbUrl }) {
-  const image = document.createElement('img');
-  image.className = 'image-thumb';
-  image.alt = '';
-  image.loading = 'lazy';
-  image.src = thumbUrl ?? url;
-  image.addEventListener('error', () => {
-    // Photos older than thumbnails have a signed thumbUrl to a missing blob.
-    if (image.getAttribute('src') === url) image.remove();
-    else image.src = url;
-  });
-  return image;
 }
 
 /** A photo as a button; the colour of its ride stays where the photo is gone. */

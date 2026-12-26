@@ -9,6 +9,7 @@ import {
   withPlanRidden,
   withoutItems,
 } from './collectionItems.js';
+import { hasConditions, withRoom } from './collectionRule.js';
 
 /** @typedef {{ tourId: string, imageId: string }} Photo */
 /** @typedef {{ tourId: string, title: string, text: string, quote: string }} RideText */
@@ -17,6 +18,7 @@ import {
  *   kind: string, name: string, description: string, order: 'date' | 'own', tourIds: string[],
  *   planIds: string[], itemOrder?: string[],
  *   highlights: Photo[], dismissedImages: string[], cover?: Photo, texts: RideText[],
+ *   rule?: import('./collectionRule.js').Rule,
  * }} Collection
  */
 /**
@@ -31,6 +33,8 @@ import {
 export const MAX_HIGHLIGHTS = 60;
 // The oldest fall off, and may be suggested again.
 const MAX_DISMISSED_IMAGES = 500;
+// The oldest fall off, and may come in again by the rule.
+const MAX_LEFT_OUT = 200;
 
 /** @param {{ id: string, name: string, tourIds?: string[], planIds?: string[] }} start */
 export const newCollection = ({ id, name, tourIds = [], planIds = [] }) => ({
@@ -59,6 +63,7 @@ export const collectionBody = ({
   dismissedImages,
   cover,
   texts,
+  rule,
 }) => ({
   kind,
   name,
@@ -72,6 +77,8 @@ export const collectionBody = ({
   dismissedImages,
   ...(cover && { cover }),
   texts,
+  // An empty one ends it.
+  ...(rule && { rule }),
 });
 
 /** @param {number} one @param {number} other */
@@ -114,6 +121,28 @@ function withoutCover({ cover, ...collection }, isDropped) {
 
 /** @typedef {(collection: Collection, operation: Operation) => boolean} Condition */
 /** @typedef {(collection: Collection, operation: Operation) => Collection} Change */
+
+/** Which rides stay out of a collection that is filled by a rule. @param {Collection} collection @param {(leftOut: string[]) => string[]} change */
+function withLeftOut(collection, change) {
+  const { rule } = collection;
+  if (!rule || !hasConditions(rule)) return collection;
+  const { leftOut: before = [], ...conditions } = rule;
+  const leftOut = change(before).slice(-MAX_LEFT_OUT);
+  return {
+    ...collection,
+    rule: { ...conditions, ...(leftOut.length > 0 && { leftOut }) },
+  };
+}
+
+/** Without all that was chosen or written about these. @param {Collection} collection @param {string[]} itemIds */
+function withoutAll(collection, itemIds) {
+  const isRemoved = (/** @type {{ tourId: string }} */ { tourId }) => itemIds.includes(tourId);
+  return {
+    ...withoutItems(withoutCover(collection, isRemoved), itemIds),
+    highlights: collection.highlights.filter((photo) => !isRemoved(photo)),
+    texts: collection.texts.filter((text) => !isRemoved(text)),
+  };
+}
 
 const always = () => true;
 /** @type {Condition} */
@@ -163,24 +192,26 @@ const OPERATIONS = {
     },
   },
 
-  /** `{ tourIds, planIds }`, one of them or both: all of them, or none if they are too many */
+  /** `{ tourIds, planIds }`, one of them or both: all of them, or none if they are too many; what was left out of a rule comes back */
   add: {
     isPossible: (collection, { tourIds, planIds }) =>
       itemIdsOf(withItems(collection, { tourIds, planIds })).length <= MAX_COLLECTION_ITEMS,
-    change: (collection, { tourIds, planIds }) => withItems(collection, { tourIds, planIds }),
+    change: (collection, { tourIds = [], planIds }) =>
+      withLeftOut(withItems(collection, { tourIds, planIds }), (leftOut) =>
+        leftOut.filter((id) => !tourIds.includes(id)),
+      ),
   },
 
-  /** `{ itemIds }`: rides, with all that was chosen or written about them, and planned routes */
+  /** `{ itemIds }`: rides, with all that was chosen or written about them, and planned routes; a rule brings none of the rides back */
   remove: {
     isPossible: always,
-    change: (collection, { itemIds }) => {
-      const isRemoved = (/** @type {{ tourId: string }} */ { tourId }) => itemIds.includes(tourId);
-      return {
-        ...withoutItems(withoutCover(collection, isRemoved), itemIds),
-        highlights: collection.highlights.filter((photo) => !isRemoved(photo)),
-        texts: collection.texts.filter((text) => !isRemoved(text)),
-      };
-    },
+    change: (collection, { itemIds }) =>
+      withLeftOut(withoutAll(collection, itemIds), (leftOut) =>
+        withIds(
+          leftOut,
+          collection.tourIds.filter((id) => itemIds.includes(id)),
+        ),
+      ),
   },
 
   /** `{ planId, tourId }`: the ride takes the place of the planned route it was */
@@ -245,6 +276,25 @@ const OPERATIONS = {
         ...collection,
         texts: isEmpty ? others : [...others, { tourId, title, text, quote }],
       };
+    },
+  },
+
+  /** `{ rule, tourIds, goneIds }`, as `ruleChange` (collectionRule.js) makes it: the rides that come in, and those that go */
+  setRule: {
+    isPossible: always,
+    change: (collection, { rule, tourIds, goneIds }) => {
+      const left = withoutAll(collection, goneIds);
+      return { ...withItems(left, { tourIds: withRoom({ collection: left, tourIds }) }), rule };
+    },
+  },
+
+  /** `{ tourIds }`: rides that fit the rule, as many as there is room for; not one that was taken out since */
+  follow: {
+    isPossible: ({ rule }) => hasConditions(rule),
+    change: (collection, { tourIds }) => {
+      const { leftOut } = /** @type {import('./collectionRule.js').Rule} */ (collection.rule);
+      const wanted = tourIds.filter((/** @type {string} */ id) => !leftOut?.includes(id));
+      return withItems(collection, { tourIds: withRoom({ collection, tourIds: wanted }) });
     },
   },
 };

@@ -12,6 +12,7 @@ import { offline } from './offlineState.js';
 import { cardsOf } from './knownRides.js';
 import { focusPlace } from './places.js';
 import { createProgressBar } from './progressLine.js';
+import { lazily } from './screens.js';
 
 const t = i18n.t;
 
@@ -50,7 +51,7 @@ function createCard(card) {
     button.append(
       ' ',
       createProgressBar(progress),
-      createTextSpan('collection-card-state', words.state(progress)),
+      createTextSpan('collection-card-state', words.state(card)),
     );
   }
   const item = document.createElement('li');
@@ -95,6 +96,19 @@ function draw(cards) {
   if (focusedId) focusCard(focusedId);
 }
 
+const loadSuggestions = lazily(() => import('./suggestionBox.js'));
+const loadYears = lazily(() => import('./yearCards.js'));
+
+/** What the rides themselves offer: a trip that has no collection yet, and the years. */
+async function renderOffers() {
+  const [{ renderSuggestion }, { renderYearCards }] = await Promise.all([
+    loadSuggestions(),
+    loadYears(),
+  ]);
+  renderSuggestion();
+  renderYearCards();
+}
+
 export function renderCollectionsPage() {
   const { collectionsLoaded, collectionsLoadFailed } = state;
   const cards = cardsOf([...state.trips, ...state.collections]);
@@ -109,6 +123,7 @@ export function renderCollectionsPage() {
   const isLoading = isEmpty && !collectionsLoaded && !collectionsLoadFailed;
   setVisible(dom.collectionsLoading, isLoading);
   if (isLoading) drawGhosts();
+  renderOffers();
   setVisible(dom.noCollections, isEmpty && collectionsLoaded && !collectionsLoadFailed);
 }
 

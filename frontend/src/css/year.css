@@ -1,0 +1,246 @@
+/* The years, the page of one, and the lines that point back to earlier rides. */
+
+/* The years come below the cards, and all of the page scrolls. */
+#collections-page:has(.years:not(.hidden)) {
+  overflow-y: auto;
+}
+
+#collections-page:has(.years:not(.hidden)) > :is(.top-row, .collection-cards) {
+  flex: none;
+  overflow-y: visible;
+}
+
+.years {
+  flex: none;
+  padding: 8px 16px 16px;
+}
+
+.years .collection-cards {
+  grid-auto-rows: auto;
+  padding: 0;
+  overflow-y: visible;
+}
+
+.year-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.year-card:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .year-card:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+.year-card-name {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.year-card-meta {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+/* "Was that a trip?" */
+.trip-suggestion {
+  flex: none;
+  margin: 4px 16px 12px;
+  padding: 12px 12px 8px;
+  border-radius: 12px;
+  background: var(--color-surface-2);
+}
+
+.trip-suggestion-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.trip-suggestion-answers .btn {
+  min-height: 44px;
+}
+
+.trip-suggestion-answers .btn-secondary {
+  background: var(--color-surface);
+}
+
+.trip-suggestion-answers [aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* "A year ago today: Stelvio" */
+.year-ago {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.year-ago-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 0 8px 16px;
+  border: none;
+  background: none;
+  color: var(--color-primary-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.year-ago-open:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* The page of a year */
+.year-compared {
+  flex: none;
+  padding: 4px 16px 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.year-compared:empty {
+  display: none;
+}
+
+.year-months-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 8px;
+}
+
+.year-legend {
+  display: flex;
+  gap: 12px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  list-style: none;
+}
+
+.year-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.year-months {
+  list-style: none;
+}
+
+.year-month {
+  display: grid;
+  grid-template-columns: 40px 1fr minmax(64px, auto);
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  font-size: 13px;
+}
+
+.year-month-name {
+  color: var(--color-text-muted);
+}
+
+.year-month-km {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.year-month-bars {
+  display: grid;
+  gap: 2px;
+}
+
+.year-bar,
+.year-bar-before {
+  display: block;
+  height: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-primary);
+}
+
+.year-bar-before {
+  height: 4px;
+  background: var(--color-text-muted);
+}
+
+.year-legend :is(.year-bar, .year-bar-before) {
+  width: 16px;
+}
+
+@media (forced-colors: active) {
+  .year-bar {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .year-bar-before {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+}
+
+/* The selected ride, in sight wherever the panel is scrolled to. */
+.year-ride {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  margin-top: auto;
+  padding: 8px 16px;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.year-ride:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.year-ride-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.year-ride-open {
+  flex: none;
+  color: var(--color-primary-text);
+  font-weight: 600;
+}

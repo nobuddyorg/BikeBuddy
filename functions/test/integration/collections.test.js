@@ -150,7 +150,7 @@ describe('POST and GET /api/collections', () => {
   test('a collection with a field the API does not know answers 400 and is not stored', async () => {
     const response = await rider.api.sendJson('/collections', {
       method: 'POST',
-      body: { ...SAMPLE_COLLECTION, id: randomUUID(), rule: { year: 2026 } },
+      body: { ...SAMPLE_COLLECTION, id: randomUUID(), theme: 'dark' },
     });
 
     expect(response.status).toBe(400);
@@ -327,11 +327,45 @@ describe('the planned routes of a collection', () => {
   }, 60_000);
 });
 
+describe('the rule of a collection', () => {
+  test('is read and listed as it was saved, outlives an older app, and ends with an empty one', async () => {
+    const rule = {
+      ...{ year: 2026, months: [6, 7], minKm: 80, name: 'Pass', leftOut: [randomUUID()] },
+      region: { south: 46, west: 9, north: 47.5, east: 12.5 },
+    };
+    const { id } = await rider.api.createCollection({ rule });
+    expect((await read(id)).collection.rule).toEqual(rule);
+    expect((await readList())[0].rule).toEqual(rule);
+
+    // An app from before there were rules names none.
+    expect((await save(id, { revision: 1, name: 'Renamed' })).status).toBe(200);
+    expect((await read(id)).collection).toMatchObject({ name: 'Renamed', rule });
+
+    expect((await save(id, { revision: 2, rule: {} })).status).toBe(200);
+    expect((await read(id)).collection).not.toHaveProperty('rule');
+    expect((await readList())[0]).not.toHaveProperty('rule');
+  }, 60_000);
+
+  test('is refused where its shape or size is wrong', async () => {
+    const { id } = await rider.api.createCollection();
+
+    for (const rule of [{ year: '2026' }, { country: 'IT' }, { minKm: 9, maxKm: 8 }]) {
+      const refused = await save(id, { revision: 1, rule });
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toEqual({ error: 'errors.collectionInvalid' });
+    }
+    expect((await read(id)).collection.revision).toBe(1);
+  }, 60_000);
+});
+
 describe('GET /api/me/export', () => {
   test('holds every collection as it is stored', async () => {
     const tourId = await rider.api.createTour({ name: 'Exported' });
     const plan = await rider.api.createPlan();
-    const held = { tourIds: [tourId], planIds: [plan.id], itemOrder: [plan.id, tourId] };
+    const held = {
+      ...{ tourIds: [tourId], planIds: [plan.id], itemOrder: [plan.id, tourId] },
+      rule: { year: 2026, leftOut: [randomUUID()] },
+    };
     const { id } = await rider.api.createCollection({ ...held, description: 'Mine' });
 
     const { collections } = await rider.api.readJson('/me/export');
@@ -341,7 +375,7 @@ describe('GET /api/me/export', () => {
         ...SAMPLE_COLLECTION,
         id,
         userId: rider.userId,
-        schemaVersion: 4,
+        schemaVersion: 5,
         description: 'Mine',
         ...held,
         recentSaveIds: [],

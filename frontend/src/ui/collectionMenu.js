@@ -1,5 +1,6 @@
 // The menu of an open collection: edit it, sort it, delete it.
 import * as i18n from './i18n.js';
+import { hasConditions } from '../lib/collectionRule.js';
 import { setVisible } from './dom.js';
 import * as dom from './collectionDom.js';
 import { editCollection } from './collectionForms.js';
@@ -7,10 +8,14 @@ import { askToDelete } from './collectionRemoval.js';
 import { focusCard } from './collectionsPage.js';
 import { dropCollection } from './collectionSaving.js';
 import { wirePanelMenu } from './panelMenu.js';
+import { lazily, openOnTap } from './screens.js';
 
 const t = i18n.t;
 
-export function renderCollectionMenu({ order, tourIds, planIds }) {
+const loadRuleDialog = lazily(() => import('./ruleDialog.js'));
+
+export function renderCollectionMenu({ order, tourIds, planIds, rule }) {
+  dom.collectionRuleButton.textContent = t(hasConditions(rule) ? 'rule.change' : 'rule.open');
   setVisible(dom.sortCollectionButton, order === 'own' && tourIds.length + planIds.length > 1);
 }
 
@@ -24,6 +29,15 @@ export function setupCollectionMenu({ view, change, close }) {
     container: dom.collectionMenu,
     actions: [
       [dom.editCollectionButton, () => editCollection({ collection: view().collection, change })],
+      [
+        dom.collectionRuleButton,
+        () =>
+          openOnTap({
+            name: 'collectionRule',
+            load: loadRuleDialog,
+            open: ({ openRuleDialog }) => openRuleDialog({ view, change }),
+          }),
+      ],
       [dom.sortCollectionButton, () => change({ kind: 'sortByDate' })],
       [
         dom.deleteCollectionButton,

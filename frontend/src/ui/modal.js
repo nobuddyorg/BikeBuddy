@@ -5,6 +5,8 @@ import { pushLayer, releaseLayer } from './router.js';
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])';
 
+const isShown = (element) => element.offsetParent !== null;
+
 // Topmost last: Escape and the focus trap act on the dialog on top, and each level returns focus
 // to its own opener and takes back its own history entry.
 const openModals = [];
@@ -21,8 +23,9 @@ export function openModal(modal, onHistoryClose = () => closeModal(modal)) {
   document.body.classList.add('modal-open');
   shieldPage();
   showElement(modal);
-  const focusables = modal.querySelectorAll(FOCUSABLE);
-  (focusables[initialFocusIndex(focusables.length)] || modal).focus();
+  const focusables = [...modal.querySelectorAll(FOCUSABLE)];
+  const preferred = focusables.slice(initialFocusIndex(focusables.length));
+  (preferred.find(isShown) ?? focusables.find(isShown) ?? modal).focus();
   pushLayer(onHistoryClose);
 }
 
@@ -52,9 +55,7 @@ export const currentOpenModal = () => openModals.at(-1)?.modal ?? null;
 
 export function trapFocus(event, modal) {
   if (event.key !== 'Tab') return;
-  const focusables = [...modal.querySelectorAll(FOCUSABLE)].filter(
-    (element) => element.offsetParent !== null,
-  );
+  const focusables = [...modal.querySelectorAll(FOCUSABLE)].filter(isShown);
   if (focusables.length === 0) return;
   const first = focusables[0];
   const last = focusables[focusables.length - 1];

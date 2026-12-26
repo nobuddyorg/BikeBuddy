@@ -10,6 +10,7 @@ const {
   idListSchema,
 } = require('./validation');
 const { COLLECTION_SCHEMA_VERSION } = require('./schemaVersion');
+const { ruleSchema, ruleAfter } = require('./collectionRule');
 const { tripFields, isConsistentTrip, textsOfTrip } = require('./tripSchema');
 
 const MAX_COLLECTIONS_PER_USER = 100;
@@ -49,6 +50,7 @@ const collectionFields = {
     max: MAX_COLLECTION_ITEMS,
     keyOf: ({ tourId }) => tourId,
   }),
+  rule: ruleSchema.optional(),
 };
 
 const textsOfCollection = ({ name, description, texts }) => [
@@ -98,6 +100,13 @@ const collectionSaveSchema = z.strictObject({
 /** Whether this version can read the document: a later release may store further kinds beside it. */
 const isKnownKind = ({ kind }) => COLLECTION_KINDS.includes(kind);
 
+/** @param {{ rule?: import('./collectionRule').Rule }} stored @param {Collection} collection */
+function withRuleAfter(stored, collection) {
+  if (collection.kind !== 'collection') return collection;
+  const { rule, ...withoutRule } = collection;
+  return { ...withoutRule, ...ruleAfter(stored, { rule }) };
+}
+
 /**
  * @param {{ collectionId: string, userId: string, collection: Collection, createdAt: Date }} creation
  */
@@ -105,7 +114,7 @@ const newCollectionDocument = ({ collectionId, userId, collection, createdAt }) 
   id: collectionId,
   userId,
   schemaVersion: COLLECTION_SCHEMA_VERSION,
-  ...collection,
+  ...withRuleAfter({}, collection),
   recentSaveIds: [],
   revision: 1,
   createdAt: createdAt.toISOString(),
@@ -125,14 +134,15 @@ function plansLeftAlone({ planIds, itemOrder }, collection) {
 
 /**
  * @param {{ id: string, userId: string, recentSaveIds: string[], revision: number,
- *   createdAt: string, planIds?: string[], itemOrder?: string[] }} stored
+ *   createdAt: string, planIds?: string[], itemOrder?: string[],
+ *   rule?: import('./collectionRule').Rule }} stored
  * @param {{ collection: Collection, saveId: string, updatedAt: Date }} save
  */
 const savedCollectionDocument = (stored, { collection, saveId, updatedAt }) => ({
   id: stored.id,
   userId: stored.userId,
   schemaVersion: COLLECTION_SCHEMA_VERSION,
-  ...collection,
+  ...withRuleAfter(stored, collection),
   ...plansLeftAlone(stored, collection),
   recentSaveIds: [...stored.recentSaveIds, saveId].slice(-REMEMBERED_SAVES),
   revision: stored.revision + 1,

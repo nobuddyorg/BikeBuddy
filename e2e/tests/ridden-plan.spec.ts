@@ -133,6 +133,9 @@ staticTest(
     await expect(choice.locators.fitting).toHaveCount(0);
     await expect(choice.locators.others).toHaveText([/Next day/, /Morning ride/, /the Rhine/]);
     await a11y.check('the choice of a ride for a planned route');
+    await choice.locators.search.fill('rhine');
+    await expect(choice.locators.others).toHaveText([/the Rhine/]);
+    await choice.locators.search.fill('next');
     await choice.ride(NEXT_DAY.name).click();
     await expect(collection.tour(NEXT_DAY.name)).toBeFocused();
     await expect

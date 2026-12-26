@@ -54,7 +54,7 @@ export function defaultTourName(fileName) {
 }
 
 /** What every system takes as the name of a file, or the fallback. */
-function fileBase(/** @type {{ name: string, fallback: string }} */ { name, fallback }) {
+export function fileBase(/** @type {{ name: string, fallback: string }} */ { name, fallback }) {
   const base = name.replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '_');
   return /[\p{L}\p{N}]/u.test(base) ? base : fallback;
 }
@@ -70,6 +70,10 @@ export const calendarFileName = (name) => `${fileBase({ name, fallback: 'bikebud
 
 /** A picture to share. @param {string} name */
 export const pictureFileName = (name) => `${fileBase({ name, fallback: 'bikebuddy' })}.png`;
+
+/** A video to share. @param {{ name: string, type: string }} video `type` as the browser recorded it, 'video/mp4' */
+export const videoFileName = ({ name, type }) =>
+  `${fileBase({ name, fallback: 'bikebuddy' })}.${type.replace('video/', '')}`;
 
 // The tour's photo cap counts only the files accepted before this one.
 export function planImageUploads({ files, existingCount }) {

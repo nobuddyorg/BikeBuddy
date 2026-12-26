@@ -163,3 +163,13 @@
   gap: 8px;
   font-size: 13px;
 }
+
+/* How long this rider usually needs, and what can be done about it. */
+.trip-pace {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}

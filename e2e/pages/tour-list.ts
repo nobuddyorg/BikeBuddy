@@ -28,6 +28,8 @@ interface TourList {
     /** The row content of the tour that is open, if any. */
     current: Locator;
     count: Locator;
+    /** The ride of a year ago today, on top of the list on such a day. */
+    yearAgo: { root: Locator; open: Locator; hide: Locator };
     empty: Locator;
     loadError: Locator;
     /** Says, without a network, that only the saved trip opens. */
@@ -70,6 +72,11 @@ export function initTourList(page: Page): TourList {
     names: container.getByTestId('tour-item-name'),
     current: container.getByTestId('tour-item-content').and(page.locator('[aria-current="true"]')),
     count: page.locator('#tour-count'),
+    yearAgo: {
+      root: page.locator('#year-ago'),
+      open: page.locator('#btn-year-ago'),
+      hide: page.locator('#btn-hide-year-ago'),
+    },
     empty: page.locator('#no-tours'),
     loadError: page.locator('#tour-load-error'),
     offline: page.locator('#tours-offline'),

@@ -16,14 +16,14 @@ export function createProgressBar({ ridden, total }) {
   return bar;
 }
 
-/** Fills the line in the head of a panel; without anything to ride there is none. @param {HTMLElement} line @param {Progress} progress */
-export function renderProgress(line, progress) {
+/** Fills the line in the head of a panel; without anything to ride there is none. @param {HTMLElement} line @param {Pick<import('../lib/ridden.js').Card, 'progress' | 'time'>} shown */
+export function renderProgress(line, { progress, time }) {
   const isEmpty = progress.total === 0;
   setVisible(line, !isEmpty);
   if (isEmpty) return;
   const words = collectionWords({ t: i18n.t, locale: i18n.intlLocale() });
   line.replaceChildren(
     createProgressBar(progress),
-    createTextSpan('panel-progress-state', words.state(progress)),
+    createTextSpan('panel-progress-state', words.state({ progress, time })),
   );
 }

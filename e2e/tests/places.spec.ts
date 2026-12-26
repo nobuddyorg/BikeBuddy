@@ -44,7 +44,7 @@ staticTest.describe('beside the lists of a desktop', () => {
 
   staticTest('what is open is a card, and its line stands out', async ({ on, page }) => {
     await page.goto('/');
-    const { a11y, detail, list, map, planCard, planner, plans } = on(page);
+    const { a11y, detail, list, map, modal, planCard, planner, plans } = on(page);
     const { buttons, name, places: through } = planCard.locators;
     const others = String(account().tours.length - 1);
     await expect(map()).toHaveAttribute('data-route-lines', String(account().tours.length));
@@ -68,6 +68,19 @@ staticTest.describe('beside the lists of a desktop', () => {
     const download = page.waitForEvent('download');
     await buttons.downloadGpx.click();
     expect((await download).suggestedFilename()).toBe('To_the_lakes.gpx');
+    await buttons.menu.click();
+    await expect(buttons.uploadRide).toBeVisible();
+    await expect(buttons.useAsDay).toBeVisible();
+    await a11y.check('the menu of a plan beside its list');
+    await buttons.markDone.click();
+    await expect(modal.confirm()).toContainText(LAKES.name);
+    // Escape takes the question first, and only then the card.
+    await page.keyboard.press('Escape');
+    await expect(modal.confirm()).toBeHidden();
+    await expect(planCard()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(planCard()).toBeHidden();
+    await plans.do.pick(LAKES.name);
 
     await page.goBack();
     await expect(planCard()).toBeHidden();

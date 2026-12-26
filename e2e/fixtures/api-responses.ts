@@ -32,6 +32,8 @@ export interface MockTour extends Partial<TourStats> {
   /** Where each GPX segment after the first begins in heatmapData (#552). */
   segmentStarts: number[];
   images: MockPhoto[];
+  /** Its signed link, for the specs that read the file. */
+  gpxFileUrl?: string;
 }
 
 interface PlannedRoute {

@@ -17,9 +17,11 @@ export const SHARED_FILE_CACHE = 'bikebuddy-shared-file';
 /** The last searches (lastSearches.js), and rides that are not the planned route they fit. */
 export const LAST_SEARCHES_KEY = 'bb-last-searches';
 export const NOT_THE_PLAN_KEY = 'bb-not-the-plan';
+export const NOT_A_TRIP_KEY = 'bb-not-a-trip';
+export const YEAR_AGO_HIDDEN_KEY = 'bb-year-ago-hidden';
 const LOCAL_KEYS = [
   ...['bb-emergency-numbers', 'bb-navigation-app'],
-  ...[LAST_SEARCHES_KEY, NOT_THE_PLAN_KEY],
+  ...[LAST_SEARCHES_KEY, NOT_THE_PLAN_KEY, NOT_A_TRIP_KEY, YEAR_AGO_HIDDEN_KEY],
 ];
 // Another tab may be reading; a sign-out does not wait for it for ever.
 const FORGET_LIMIT_MS = 5000;

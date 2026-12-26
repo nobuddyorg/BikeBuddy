@@ -43,7 +43,7 @@ import { setupListControls } from './ui/listControls.js';
 import { setupSidebarTabs } from './ui/sidebarTabs.js';
 import { setupCollections } from './ui/collectionList.js';
 import { shareTourButton } from './ui/collectionDom.js';
-import { setupPlaces } from './ui/places.js';
+import { leavePlace, setupPlaces } from './ui/places.js';
 import { loadPlanCard, showPlan } from './ui/planCardEntry.js';
 import { escapePlanner, loadPlanner, setupPlannerEntry } from './ui/plannerEntry.js';
 import { loadProfile } from './ui/profileEntry.js';
@@ -61,7 +61,7 @@ import {
   wirePageDrop,
 } from './ui/modal.js';
 import { toast } from './ui/toast.js';
-import { readInitialUrl, initHistory } from './ui/router.js';
+import { readInitialUrl, initHistory, openLayers } from './ui/router.js';
 
 const t = i18n.t;
 
@@ -225,16 +225,25 @@ function wireNewMenu() {
   );
 }
 
-function handleEscape(openModalElement) {
-  if (!openModalElement && isPhoneMapOpen()) return collapseMap();
-  if (!openModalElement) return escapePlanner();
-  return closeTopModal();
+// Such a field has an Escape of its own: a search empties, a date closes its calendar.
+const FIELDS = 'input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea';
+
+/** What stands over or in place of the lists goes as its close button takes it, but a place stays. */
+function escapePanel({ target }) {
+  const close = openLayers().at(-1);
+  if (close && close !== leavePlace && !target.matches(FIELDS)) close();
+}
+
+function handleEscape(event, openModalElement) {
+  if (openModalElement) return closeTopModal();
+  if (isPhoneMapOpen()) return collapseMap();
+  return state.planning ? escapePlanner() : escapePanel(event);
 }
 
 function handleModalKey(event) {
   const openModalElement = currentOpenModal();
   if (event.defaultPrevented) return;
-  if (event.key === 'Escape') return handleEscape(openModalElement);
+  if (event.key === 'Escape') return handleEscape(event, openModalElement);
   if (!openModalElement) return;
   if (openModalElement === dom.lightboxModal && event.key === 'ArrowLeft')
     return showPreviousPhoto();

@@ -23,6 +23,7 @@ import { clearHead, renderHead, renderName } from './collectionHead.js';
 import { renderHighlights } from './collectionHighlights.js';
 import { removeItems } from './collectionItemRemoval.js';
 import { clearItems, drawItems, forgetFit, showItems } from './collectionMap.js';
+import { forgetLookBack, renderLookBack, renderRule } from './collectionLookBack.js';
 import { renderCollectionMenu, setupCollectionMenu } from './collectionMenu.js';
 import {
   describeItem,
@@ -30,6 +31,7 @@ import {
   focusRideAt,
   indexOfItem,
   markItem,
+  markRow,
   renderRows,
 } from './collectionRides.js';
 import { focusCard } from './collectionsPage.js';
@@ -74,12 +76,15 @@ function say(text) {
 }
 
 /** Marks a row in the list and its line on the map; '' lets go. */
-function selectItem(itemId) {
+function selectItem(itemId, mark = markItem) {
   selectedId = itemId;
-  markItem(itemId);
+  mark(itemId);
   selectLine(itemId);
   say(itemId ? describeItem(itemOf(itemId)) : '');
 }
+
+/** From below the list, which the rider goes on reading. */
+const selectFromBelow = (itemId) => selectItem(itemId, markRow);
 
 async function openItem(itemId) {
   // The enlarged map hides the panel it opens in.
@@ -198,7 +203,13 @@ async function askForAdded() {
   await readAgain();
   if (shownId() !== collectionId || !isLoaded()) return;
   render();
-  showItems(shownOnMap());
+  showMap();
+}
+
+/** The lines come later than the figures, and there is no replay without them. */
+async function showMap() {
+  await showItems(shownOnMap());
+  if (isLoaded()) renderLookBack({ view: view(), onSelect: selectFromBelow });
 }
 
 function render() {
@@ -209,14 +220,14 @@ function render() {
   renderHead(shown);
   renderCollectionMenu(collection);
   setVisible(dom.collectionEmpty, items.length === 0);
-  setVisible(dom.collectionContent, items.length > 0);
-  showElement(dom.collectionActions);
-  setVisible(dom.shareCollectionButton, items.some(isPicturable));
+  showElement(dom.collectionContent);
+  renderLookBack({ view: shown, onSelect: selectFromBelow });
   renderHighlights({ collectionId: shownId(), view: shown });
   renderRows({ items, texts: collection.texts, onMove: moveItem });
   menu.closeItemMenuWithout(items.map(({ id }) => id));
   drawItems(shownOnMap());
   if (selectedId) markSelected();
+  renderRule(shownId());
   const { queue, mergeKey } = heldCollection(shownId());
   saveStatus.render({ ...queue.status(), mergeKey });
   askForAdded();
@@ -232,14 +243,16 @@ const ofLoaded = [
   dom.collectionContent,
   dom.collectionEmpty,
   dom.collectionHighlights,
-  dom.collectionActions,
+  dom.collectionRule,
 ];
 
 function showLoading({ loading, failed }) {
   setVisible(dom.collectionLoading, loading);
   setVisible(dom.collectionLoadError, failed);
   setVisible(dom.collectionMenu, !loading && !failed);
-  if (loading || failed) ofLoaded.forEach(hideElement);
+  if (!loading && !failed) return;
+  ofLoaded.forEach(hideElement);
+  forgetLookBack();
 }
 
 async function load() {
@@ -252,7 +265,7 @@ async function load() {
   if (answer || known) {
     showLoading({ loading: false, failed: false });
     render();
-    await showItems(shownOnMap());
+    await showMap();
   } else if (status === NOT_FOUND) {
     toast(t('errors.collectionNotFound'), { type: 'error' });
     dropCollection(collectionId);
@@ -263,6 +276,7 @@ async function load() {
 
 function resetPanel() {
   menu.closeItemMenu();
+  forgetLookBack();
   saveStatus.clear();
   clearHead();
   say('');
@@ -306,7 +320,7 @@ async function addItems() {
     onAdded() {
       if (!isLoaded()) return;
       forgetFit();
-      showItems(shownOnMap());
+      showMap();
     },
   });
 }
@@ -338,7 +352,7 @@ function renderBesideCard() {
 whenAnnounced(TOURS_CHANGED, renderBesideCard);
 whenAnnounced(PLANS_CHANGED, renderBesideCard);
 whenAnnounced(TOURS_LOADED, () => {
-  if (isLoaded()) showItems(shownOnMap());
+  if (isLoaded()) showMap();
 });
 
 /** A card or the planner lay over it and has closed. */
@@ -348,7 +362,7 @@ function takeBack() {
   forgetFit();
   clearItems();
   render();
-  showItems(shownOnMap());
+  showMap();
   if (dom.collectionPanel.contains(document.activeElement) || currentOpenModal()) return;
   if (!focusRide(openedId)) dom.collectionTitle.focus();
 }
@@ -377,7 +391,3 @@ dom.collectionTourList.addEventListener('click', pressRow);
 dom.closeCollectionButton.addEventListener('click', frame.close);
 dom.addItemsButton.addEventListener('click', addItems);
 dom.chooseHighlightsButton.addEventListener('click', chooseHighlights);
-dom.shareCollectionButton.addEventListener('click', () => {
-  const { items, collection, highlights } = view();
-  shareItems({ items: items.filter(isPicturable), title: collection.name, highlights });
-});

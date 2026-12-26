@@ -1,0 +1,125 @@
+/* The bar of the replay, at the lower edge of the map like the controls of the rain map. */
+.replay {
+  position: absolute;
+  right: 12px;
+  /* Leaves the credit of the map in sight. */
+  bottom: 28px;
+  left: 12px;
+  z-index: 1002;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.35;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.replay-text {
+  /* As high for a long name as for a short one: the controls would jump from day to day. */
+  display: flex;
+  align-items: center;
+  min-height: 2.7em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.replay-pictures {
+  display: flex;
+  gap: 8px;
+  /* As high for a ride without a picture. */
+  min-height: 76px;
+  margin-block: 6px;
+}
+
+.replay-pictures img {
+  flex: 0 1 100px;
+  min-width: 0;
+  height: 76px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.replay-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.replay-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+/* Over the lines of the map (400), below its numbers (600). */
+.leaflet-container .leaflet-replay-pane {
+  z-index: 450;
+}
+
+/* What is still to come, or is no part of it. */
+.replaying .leaflet-overlay-pane {
+  opacity: 0.35;
+}
+
+.replaying :is(.photo-pin, .line-disc-marker) {
+  visibility: hidden;
+}
+
+/* Its middle is the place; Leaflet gives the marker around it no size. */
+.replay-rider {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--line-colour);
+  box-shadow: 0 0 0 2px #111827;
+  translate: -50% -50%;
+}
+
+/* As strong as Leaflet's own rule, which would leave it its width. */
+.leaflet-container .leaflet-marker-pane .replay-photo img {
+  width: 144px;
+  height: 144px;
+  border: 4px solid #fff;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* Its point is where the picture was taken. */
+.replay-photo::after {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  border: 10px solid transparent;
+  border-top-color: #fff;
+  border-bottom: none;
+  content: '';
+  translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .replay-photo img {
+    animation: replay-photo-appears 0.25s ease-out;
+  }
+}
+
+@keyframes replay-photo-appears {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@media (forced-colors: active) {
+  .replay-rider {
+    forced-color-adjust: none;
+  }
+}

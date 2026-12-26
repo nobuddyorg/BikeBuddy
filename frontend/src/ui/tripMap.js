@@ -159,7 +159,12 @@ function moveStopTo({ stopId, place }) {
   applyChange(changeStop(trip(), { stopId, changes }), { label: t('trip.did.stopMoved') });
 }
 
-const drawPins = () =>
+/** The hotels and stops of the plan; what was ridden has none. */
+function drawPins() {
+  if (isLookingBack()) {
+    clearTripPins();
+    return;
+  }
   drawTripPins({
     onHotel: tapHotel,
     onStop: selectOnMap,
@@ -167,27 +172,43 @@ const drawPins = () =>
     onHotelMoved: ({ dayId, place }) => moveNight({ dayId, place: { name: '', ...place } }),
     onStopMoved: moveStopTo,
   });
+}
 
 function showWholeTrip() {
   const { start, stays, days } = trip();
   const slept = stays.filter(({ id }) => days.some(({ end }) => end.stayId === id));
-  const parts = linesOf().flatMap((line) => line.parts);
+  const parts = withRides(linesOf()).flatMap(({ parts: planned, ridden = [] }) => [
+    ...planned,
+    ...ridden,
+  ]);
   fitToPoints([...parts, [start, ...slept].map(pointOf)], ALL_TOURS_PADDING_PX);
 }
+
+const isLookingBack = () => state.tripView === 'look-back';
+
+/** What became of a day in the place of its plan, which stays where nothing was ridden. @param {import('./lineSelection.js').MapLine[]} lines */
+const onlyRidden = (lines) =>
+  lines.map(({ ridden, ...line }) =>
+    ridden ? { ...line, parts: ridden, isPlanned: false, draft: undefined } : line,
+  );
+
+/** What a tap means: looked back on, nothing of the trip is changed on the map. */
+const listening = () =>
+  isLookingBack() ? { onMenu: () => {} } : { onMenu: openMenuOfDay, onMiss: useFreeSpot };
 
 /** Draws the days as they are now, and shows the whole trip the first time. */
 export function drawTrip() {
   if (state.planning || state.selectedTourId) return;
   [mapEmptyOverlay, mapLoadErrorOverlay].forEach(hideElement);
   nameNewPlaces();
-  checkRoadChooser(selectedInTrip().dayId);
+  if (isLookingBack()) closeRoadChooser();
+  else checkRoadChooser(selectedInTrip().dayId);
   showLines({
-    lines: withRides(linesOf()),
+    lines: isLookingBack() ? onlyRidden(withRides(linesOf())) : withRides(linesOf()),
     selected: selectedInTrip().dayId,
     closestZoom: CLOSEST_ZOOM,
     onSelect: (dayId) => selectOnMap({ dayId }),
-    onMenu: openMenuOfDay,
-    onMiss: useFreeSpot,
+    ...listening(),
   });
   drawPins();
   if (isFitted) return;

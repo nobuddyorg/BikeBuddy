@@ -54,6 +54,9 @@ export const selectionBar = byId('selection-bar');
 export const selectionCount = byId('selection-count');
 export const deleteSelectedButton = byId('btn-delete-selected');
 export const cancelSelectButton = byId('btn-cancel-select');
+export const yearAgo = byId('year-ago');
+export const yearAgoButton = byId('btn-year-ago');
+export const hideYearAgoButton = byId('btn-hide-year-ago');
 export const tourList = byId('tour-list');
 export const tourPager = byId('tour-pager');
 export const tourPagerPreviousButton = byId('tour-pager-prev');
@@ -124,6 +127,12 @@ export const planCardDuration = byId('plan-card-duration');
 export const planCardPlaces = byId('plan-card-places');
 export const planCardEditButton = byId('btn-edit-plan');
 export const planCardDownloadButton = byId('btn-download-plan');
+export const planCardMenu = byId('plan-card-menu');
+export const planCardMenuButton = byId('btn-plan-card-menu');
+export const planCardMenuList = byId('plan-card-menu-list');
+export const planCardUploadRideButton = byId('btn-plan-card-upload-ride');
+export const planCardMarkDoneButton = byId('btn-plan-card-mark-done');
+export const planCardAsDayButton = byId('btn-plan-card-as-day');
 
 // Help modal
 export const helpModal = byId('help-modal');

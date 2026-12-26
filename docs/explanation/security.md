@@ -139,6 +139,13 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   It is drawn in the browser, and no part of it is sent to the API. **What is left:**
   the title and the photo are shown as they are; the dialog cannot know what they
   tell (design-decisions.md, "Picture to share").
+- The video, the photo book and the page made of a look back follow the same rule, and
+  call the place a trip starts at "Start", without its town, and so each place of the trip
+  within the chosen distance of it. They leave out the name of a planned route that is made
+  of its two ends. The page has no script and its own Content-Security-Policy, which lets it
+  load nothing; every name and text in it is escaped. **What is left:** the texts of the
+  rider and the names they gave rides and routes stay as they are, and **All files** holds
+  the GPX files as they were recorded, which the dialog says.
 - Changes to a collection that are not saved yet wait in `sessionStorage`, for this
   tab and this rider only, like an unsaved plan. Signing out asks first, and removes
   them. Those of a trip also wait in IndexedDB, for this rider in this browser.

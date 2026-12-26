@@ -203,3 +203,30 @@
 .new-trip [role='status']:empty {
   display: none;
 }
+
+/* Today, the plan or what was ridden (ui/tripView.js). */
+.trip-view {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 8px 16px 0;
+}
+
+.trip-view-btn {
+  flex: 1;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.trip-view-btn[aria-pressed='true'],
+.trip-view-btn[aria-pressed='true']:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-chosen);
+}
+
+@media (forced-colors: active) {
+  .trip-view-btn[aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}

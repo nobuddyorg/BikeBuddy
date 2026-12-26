@@ -59,7 +59,7 @@ function show(place) {
 }
 
 // Back leads from any place to the tours, and from there out of the app.
-function leavePlace() {
+export function leavePlace() {
   const { activeElement } = document;
   show(DEFAULT_PLACE);
   if (activeElement === document.body || collectionsPage.contains(activeElement)) focusPlace();

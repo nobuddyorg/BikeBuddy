@@ -110,7 +110,8 @@ describe('collectionSchema', () => {
     ['a highlight without its image', { highlights: [{ tourId: TOUR_ID }] }],
     ['a cover without its image', { cover: { tourId: TOUR_ID } }],
     ['a text without its tour', { texts: [{ ...TEXT, tourId: undefined }] }],
-    ['a field it does not know', { rule: { year: 2026 } }],
+    ['a field it does not know', { theme: 'dark' }],
+    ['a rule that is none', { rule: { year: '2026' } }],
     ['a field it does not know in a highlight', { highlights: [{ ...PICTURE, url: 'x' }] }],
     ['a field it does not know in a text', { texts: [{ ...TEXT, html: 'x' }] }],
   ])('refuses %s', (_title, change) => {
@@ -256,6 +257,21 @@ describe('newCollectionDocument', () => {
   });
 });
 
+describe('newCollectionDocument of a collection filled by a rule', () => {
+  const create = (rule) =>
+    newCollectionDocument({
+      collectionId: COLLECTION_ID,
+      userId: 'u1',
+      collection: { ...COLLECTION_BODY, rule },
+      createdAt: NOW,
+    });
+
+  it('stores the rule, and an empty one not at all', () => {
+    expect(create({ name: 'Alps' }).rule).toEqual({ name: 'Alps' });
+    expect(create({})).not.toHaveProperty('rule');
+  });
+});
+
 describe('savedCollectionDocument', () => {
   const save = (stored) =>
     savedCollectionDocument(stored, {
@@ -324,13 +340,31 @@ describe('savedCollectionDocument', () => {
   });
 
   it('adds nothing of a collection to a trip', () => {
-    const saved = savedCollectionDocument(tripDocument({ planIds: [PLAN_ID] }), {
-      collection: TRIP_BODY,
-      saveId: SAVE_ID,
-      updatedAt: NOW,
-    });
+    const saved = savedCollectionDocument(
+      tripDocument({ planIds: [PLAN_ID], rule: { year: 2026 } }),
+      {
+        collection: TRIP_BODY,
+        saveId: SAVE_ID,
+        updatedAt: NOW,
+      },
+    );
 
     expect(saved).not.toHaveProperty('planIds');
+    expect(saved).not.toHaveProperty('rule');
+  });
+
+  it('ends a rule with an empty one, and leaves it to a page that knows of none', () => {
+    const RULE = { year: 2026, leftOut: [TOUR_ID] };
+    const saveWith = (rule) =>
+      savedCollectionDocument(collectionDocument({ rule: RULE }), {
+        collection: { ...COLLECTION_BODY, ...rule },
+        saveId: SAVE_ID,
+        updatedAt: NOW,
+      });
+
+    expect(saveWith({}).rule).toEqual(RULE);
+    expect(saveWith({ rule: { minKm: 100 } }).rule).toEqual({ minKm: 100 });
+    expect(saveWith({ rule: {} })).not.toHaveProperty('rule');
   });
 
   it('remembers the last ten saves', () => {

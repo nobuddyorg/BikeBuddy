@@ -1,0 +1,315 @@
+/* The story of a trip, the records and the heights of a look back. */
+
+.story {
+  margin: 8px -16px 0;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.story > li {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.story-line {
+  display: flex;
+  align-items: center;
+  padding-right: 5px;
+}
+
+.story-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 0 8px 16px;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.story-main:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .story-main:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+.story-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.story-name {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.story-facts {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.story-fact {
+  white-space: nowrap;
+}
+
+.story-rest {
+  padding: 12px 16px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.story-written {
+  padding: 0 16px 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* The bar at the edge is what tells it apart without colours. */
+.story-day.selected {
+  position: relative;
+  background: var(--color-surface-2);
+}
+
+.story-day.selected::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 4px solid var(--color-primary-strong);
+}
+
+.story-field {
+  gap: 8px;
+  margin: 0;
+  padding: 0 16px 12px;
+}
+
+.story-field textarea {
+  field-sizing: content;
+  min-height: 96px;
+  line-height: 1.55;
+}
+
+.story-field-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.story-field-buttons .btn {
+  min-width: 96px;
+  min-height: 44px;
+}
+
+/* As many beside each other as there are, so that no row has a hole. */
+.story-pictures {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 0 16px 16px;
+  list-style: none;
+}
+
+.story-picture {
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.story-pictures > :first-child:nth-last-child(2) .story-picture,
+.story-pictures > :nth-child(2):last-child .story-picture {
+  aspect-ratio: 3 / 2;
+}
+
+.story-pictures > :only-child .story-picture {
+  aspect-ratio: 2 / 1;
+}
+
+.story-picture .image-thumb {
+  height: 100%;
+  border-radius: 0;
+}
+
+/* Records */
+
+.record-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  list-style: none;
+}
+
+/* An odd one takes the whole row, so that there is no hole. */
+.record-list > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.record {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 64px;
+  padding: 8px 10px 8px 12px;
+  border: none;
+  border-radius: 12px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.record:focus-visible,
+.heights-band:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+  .record {
+    border: 1px solid ButtonBorder;
+  }
+}
+
+@media (hover: hover) {
+  .record:hover {
+    background: var(--color-chosen-row);
+  }
+}
+
+.record-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.record-name {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.record-value {
+  display: block;
+  font-size: 13px;
+  text-wrap: balance;
+}
+
+.record-value strong {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Heights: each band is as wide as its ride is long. */
+
+.heights-chart {
+  display: flex;
+  gap: 2px;
+  height: 132px;
+  margin-top: 8px;
+}
+
+.heights-band {
+  --band: var(--band-colour);
+
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  container-type: inline-size;
+}
+
+@media (prefers-color-scheme: dark) {
+  .heights-band {
+    --band: var(--band-colour-dark);
+  }
+}
+
+.heights-band svg {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border-bottom: 1px solid var(--color-control);
+}
+
+.heights-band path {
+  fill: var(--band);
+}
+
+.has-selected .heights-band[aria-pressed='false'] path {
+  opacity: 0.35;
+}
+
+/* Too narrow for a number, a band has its name still. In a year no number stands on the map. */
+:is(.is-dense, #year-panel .heights-band) .line-disc {
+  display: none;
+}
+
+#year-panel .record .line-disc {
+  min-width: 14px;
+  height: 14px;
+  padding: 0;
+  font-size: 0;
+}
+
+@container (max-width: 25px) {
+  .heights-band .line-disc {
+    visibility: hidden;
+  }
+}
+
+.heights-text,
+.heights-status {
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.heights-text:empty,
+.heights-status:empty {
+  display: none;
+}
+
+#look-back-more {
+  padding-bottom: 24px;
+}
+
+/* A tap on the slide show goes on, instead of closing it. */
+.lightbox.slide-show :is(.lightbox-stage, .lightbox-stage img) {
+  cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .heights-band path {
+    fill: CanvasText;
+  }
+
+  .heights-band[aria-pressed='true'] path {
+    fill: Highlight;
+  }
+}

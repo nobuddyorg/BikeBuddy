@@ -83,10 +83,13 @@ describe('URL state (properties)', () => {
   const opened = fc.oneof(
     fc.record({ tourId: id }),
     fc.record({ collectionId: fc.string({ minLength: 1 }), dayId: id }),
-    fc.record({ collectionId: fc.string({ minLength: 1 }), today: fc.constant(true) }),
+    fc.record({
+      collectionId: fc.string({ minLength: 1 }),
+      view: fc.constantFrom('today', 'look-back'),
+    }),
     fc.record({ place: fc.constantFrom('tours', 'collections', 'map') }),
   );
-  const nothingOpened = { tourId: '', collectionId: '', dayId: '', today: false, place: 'tours' };
+  const nothingOpened = { tourId: '', collectionId: '', dayId: '', view: '', place: 'tours' };
   const filters = fc.record({
     sort: fc.constantFrom('', 'date-asc', 'name-asc', 'name-desc', 'length-desc', 'length-asc'),
     search: fc.option(fc.string({ minLength: 1 }), { nil: '' }),

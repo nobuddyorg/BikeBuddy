@@ -65,6 +65,8 @@ export interface CollectionDocument {
   itemOrder?: string[];
   highlights: { tourId: string; imageId: string }[];
   texts: { tourId: string; title: string; text: string; quote: string }[];
+  /** What fills it by itself, and what was taken out of it by hand. */
+  rule?: { months?: number[]; name?: string; leftOut?: string[] };
   revision: number;
 }
 

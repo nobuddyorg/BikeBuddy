@@ -1,20 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { collectionWords } from '../src/lib/collectionWords.js';
-import { SUPPORTED_LOCALES, translate } from '../src/lib/i18n.js';
+import { languageOf, plain } from './language.setup.js';
 
-const wordsIn = (code) => {
-  const { intlLocale: locale } = SUPPORTED_LOCALES.find((supported) => supported.code === code);
-  const messages = JSON.parse(
-    readFileSync(new URL(`../src/locales/${code}.json`, import.meta.url), 'utf8'),
-  );
-  return collectionWords({
-    t: (key, params) => translate({ messages, key, params, locale }),
-    locale,
-  });
-};
-/** With the spaces of numbers and units as a reader sees them. */
-const plain = (text) => text.replace(/[\u00a0\u202f\u2009]/g, ' ');
+const wordsIn = (code) => collectionWords(languageOf(code));
 const english = wordsIn('en');
 const partly = { state: 'partly', ridden: 2, total: 5 };
 
@@ -34,10 +22,19 @@ describe('what a card says', () => {
   });
 
   it('has the state in words, and none for an empty one', () => {
-    expect(english.state(partly)).toBe('2 of 5 ridden');
-    expect(english.state({ state: 'planned', ridden: 0, total: 5 })).toBe('Planned');
-    expect(english.state({ state: 'ridden', ridden: 5, total: 5 })).toBe('Ridden');
-    expect(english.state({ state: 'empty', ridden: 0, total: 0 })).toBe('');
+    const said = (state, time) => english.state({ progress: { ...partly, state }, time });
+    expect(said('partly', 'now')).toBe('2 of 5 ridden');
+    expect(said('planned', '')).toBe('Planned');
+    expect(said('planned', 'ahead')).toBe('Planned');
+    expect(said('ridden', '')).toBe('Ridden');
+    expect(said('empty', 'over')).toBe('');
+  });
+
+  it('says of a trip whose days are all past what was ridden of it, else only that it is over', () => {
+    const said = (state) => english.state({ progress: { ...partly, state }, time: 'over' });
+    expect(said('planned')).toBe('Over');
+    expect(said('partly')).toBe('2 of 5 ridden');
+    expect(said('ridden')).toBe('Ridden');
   });
 
   it('says how much of the way was ridden, the unit once', () => {
@@ -53,7 +50,7 @@ describe('what a card says', () => {
     ['pt', 'Feito: 2 de 5', 'Feito: 335 de 800 km'],
   ])('fits rides, days and kilometres alike in %s', (code, state, ridden) => {
     const words = wordsIn(code);
-    expect(words.state(partly)).toBe(state);
+    expect(plain(words.state({ progress: partly, time: '' }))).toBe(state);
     expect(plain(words.ridden({ riddenKm: 335, km: 800 }))).toBe(ridden);
   });
 });

@@ -4,7 +4,7 @@ import { parseAppUrl, buildAppUrl } from '../lib/url.js';
 // One entry per pushState, so popstate knows how many layers to close to reach its depth.
 const layerStack = [];
 const layerListeners = [];
-const NO_DEEP_LINK = { tourId: '', collectionId: '', dayId: '', today: false };
+const NO_DEEP_LINK = { tourId: '', collectionId: '', dayId: '', view: '' };
 let deepLink = NO_DEEP_LINK;
 let adminPageAsked = false;
 // A step back of our own lands only later: its popstate must close nothing, and an entry
@@ -24,7 +24,7 @@ function currentUrl() {
       tourId: state.selectedTourId,
       collectionId: state.openCollectionId,
       dayId: state.openDayId,
-      today: state.todayOpen,
+      view: state.tripView,
       adminPage: state.adminPage,
       place: state.place,
     },
@@ -56,12 +56,12 @@ export function readInitialUrl() {
   if (parsed.search) state.search = parsed.search;
   if (parsed.inView) state.filterInView = true;
   state.place = parsed.place;
-  const { tourId, collectionId, dayId, today } = parsed;
-  deepLink = { tourId, collectionId, dayId, today };
+  const { tourId, collectionId, dayId, view } = parsed;
+  deepLink = { tourId, collectionId, dayId, view };
   adminPageAsked = parsed.adminPage;
 }
 
-/** The tour, or the collection or trip with its day or Today, to open: only the first time. */
+/** The tour, or the collection or trip with its day or view, to open: only the first time. */
 export function consumeDeepLink() {
   const link = deepLink;
   deepLink = NO_DEEP_LINK;

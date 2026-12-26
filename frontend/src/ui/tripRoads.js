@@ -2,6 +2,7 @@
 import { inheritedSettings } from '../lib/tripDays.js';
 import * as i18n from './i18n.js';
 import { createIcon, createTextSpan } from './dom.js';
+import { askForPace, createPaceHints, paceOffer } from './paceHint.js';
 import {
   choicesWith,
   createGroup,
@@ -65,15 +66,20 @@ function motorwaySettings({ dayId, motorwayKm, motorwayAt }) {
   return [limit, side];
 }
 
-function createRoads(settings) {
-  const { dayId, breakMinutes, transfer, hasStops, avoided, isOwn } = settings;
+/** @param {Record<string, any>} settings @param {import('./tripKnown.js').Known} known */
+function createRoads(settings, known) {
+  const { dayId, breakMinutes, transfer, hasStops, avoided, isOwn, pace, isRidden } = settings;
   const roads = document.createElement('details');
   roads.className = 'trip-roads';
   roads.dataset.testid = 'trip-roads';
   roads.open = dayId === unfoldedDayId;
   roads.addEventListener('toggle', () => {
-    if (roads.open) unfoldedDayId = dayId;
-    else if (unfoldedDayId === dayId) unfoldedDayId = '';
+    if (roads.open) {
+      unfoldedDayId = dayId;
+      if (!isRidden) askForPace(known);
+    } else if (unfoldedDayId === dayId) {
+      unfoldedDayId = '';
+    }
   });
   const summary = document.createElement('summary');
   summary.append(createTextSpan('', t('trip.settings')), createIcon('chevron-right'));
@@ -83,6 +89,7 @@ function createRoads(settings) {
       value: breakMinutes,
       options: breakOptions(breakMinutes),
     }),
+    ...createPaceHints(dayId, pace),
     // A transfer day takes any motorway.
     ...(transfer ? [] : motorwaySettings(settings)),
     ...(transfer || hasStops ? [] : [createCurvy(settings)]),
@@ -105,17 +112,22 @@ function createRoads(settings) {
 }
 
 /** @param {import('../lib/tripDays.js').Day} day @param {import('./tripKnown.js').Known} known */
-export function roadSettings(day, { trip }) {
+export function roadSettings(day, known) {
+  const { trip } = known;
   const { breakMinutes, motorwayKm, motorwayAt, curvy } = {
     ...inheritedSettings(trip, day.id),
     ...day,
   };
+  // What was ridden needs no other plan.
+  const isRidden = Boolean(day.tourIds?.length);
   const settings = {
     ...{ dayId: day.id, breakMinutes, motorwayKm, motorwayAt, curvy },
     transfer: day.transfer === true,
     hasStops: day.stops.length > 0,
     avoided: day.avoid?.length ?? 0,
+    isRidden,
+    pace: isRidden ? undefined : paceOffer(known, breakMinutes),
     isOwn: ROAD_FIELDS.some((field) => day[field] !== undefined),
   };
-  return { key: 'roads', look: settings, create: () => createRoads(settings) };
+  return { key: 'roads', look: settings, create: () => createRoads(settings, known) };
 }

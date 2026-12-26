@@ -50,6 +50,8 @@
     <link rel="stylesheet" href="css/collections.css" data-screen="collection" disabled />
     <link rel="stylesheet" href="css/collection-tours.css" data-screen="collection" disabled />
     <link rel="stylesheet" href="css/collection-dialogs.css" data-screen="collection" disabled />
+    <link rel="stylesheet" href="css/look-back.css" data-screen="lookBack" disabled />
+    <link rel="stylesheet" href="css/story.css" data-screen="lookBack" disabled />
     <link rel="stylesheet" href="css/ridden.css" data-screen="ridden" disabled />
     <link rel="stylesheet" href="css/trips.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/trip-days.css" data-screen="trip" disabled />
@@ -65,6 +67,10 @@
     <link rel="stylesheet" href="css/waiting.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/today.css" data-screen="today" disabled />
     <link rel="stylesheet" href="css/rain-map.css" data-screen="rain" disabled />
+    <link rel="stylesheet" href="css/replay.css" data-screen="replay" disabled />
+    <link rel="stylesheet" href="css/take-along.css" data-screen="takeAlong" disabled />
+    <link rel="stylesheet" href="css/photo-book.css" data-screen="takeAlong" disabled />
+    <link rel="stylesheet" href="css/year.css" data-screen="year" disabled />
     <link rel="stylesheet" href="css/share.css" data-screen="share" disabled />
     <link rel="stylesheet" href="css/profile.css" />
     <link rel="stylesheet" href="css/you.css" />
@@ -485,6 +491,19 @@
               <span data-i18n="sidebar.loading"></span>
             </div>
 
+            <!-- "A year ago today", on such a day (ui/yearAgo.js). -->
+            <div id="year-ago" class="year-ago hidden">
+              <button id="btn-year-ago" type="button" class="year-ago-open"></button>
+              <button
+                id="btn-hide-year-ago"
+                type="button"
+                class="btn btn-ghost icon-btn"
+                data-i18n-aria-label="yearAgo.putAway"
+                data-i18n-title="yearAgo.putAway"
+              >
+                <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+              </button>
+            </div>
             <ul id="tour-list" class="tour-list hidden"></ul>
 
             <div id="tour-pager" class="tour-pager hidden">
@@ -587,7 +606,29 @@
             <p data-i18n="collections.empty"></p>
             <p data-i18n="collections.emptyHint"></p>
           </div>
+          <!-- Rides that may have been a trip (ui/suggestionBox.js), and the years (ui/yearCards.js). -->
+          <div id="trip-suggestion" class="trip-suggestion hidden">
+            <p id="trip-suggestion-text"></p>
+            <div class="trip-suggestion-answers">
+              <button
+                id="btn-collect-suggestion"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n="suggestion.make"
+              ></button>
+              <button
+                id="btn-refuse-suggestion"
+                type="button"
+                class="btn btn-ghost"
+                data-i18n="suggestion.no"
+              ></button>
+            </div>
+          </div>
           <ul id="collection-cards" class="collection-cards"></ul>
+          <section id="years" class="years hidden" aria-labelledby="years-title">
+            <h3 id="years-title" class="images-title" data-i18n="year.heading"></h3>
+            <ul id="year-cards" class="collection-cards"></ul>
+          </section>
         </section>
       </div>
 
@@ -893,6 +934,9 @@
                 ></button>
               </li>
               <li>
+                <button id="btn-collection-rule" type="button" class="sort-menu-option"></button>
+              </li>
+              <li>
                 <button
                   id="btn-delete-collection"
                   type="button"
@@ -903,10 +947,19 @@
             </ul>
           </div>
         </div>
+        <div data-look-back="cover"></div>
         <p id="collection-dates" class="collection-dates"></p>
         <ul id="collection-figures" class="collection-figures"></ul>
         <p id="collection-progress" class="panel-progress hidden"></p>
         <p id="collection-description" class="detail-description collection-description"></p>
+        <!-- What fills it by itself (ui/ruleBox.js). -->
+        <div id="collection-rule" class="collection-rule hidden">
+          <p id="collection-rule-text"></p>
+          <details id="collection-rule-left-out" class="rule-left-out hidden">
+            <summary id="collection-rule-left-out-count"></summary>
+            <ul id="collection-rule-left-out-list"></ul>
+          </details>
+        </div>
         <!-- Which tour is selected, and what a move or a removal did. -->
         <p id="collection-status" class="visually-hidden" role="status"></p>
         <div id="collection-loading" class="tour-loading hidden">
@@ -926,6 +979,7 @@
           <p data-i18n="collection.empty"></p>
           <p data-i18n="collection.emptyHint"></p>
         </div>
+        <div data-look-back="actions"></div>
         <section
           id="collection-highlights"
           class="collection-section hidden"
@@ -946,31 +1000,117 @@
           </div>
           <ul id="collection-highlight-list" class="collection-highlight-list"></ul>
         </section>
-        <div id="collection-actions" class="panel-actions hidden">
-          <button
-            id="btn-add-items"
-            type="button"
-            class="btn btn-secondary"
-            data-i18n="collection.addItems"
-          ></button>
-          <button
-            id="btn-share-collection"
-            type="button"
-            class="btn btn-secondary hidden"
-            data-i18n="share.picture"
-          ></button>
-        </div>
         <section
           id="collection-content"
           class="collection-section hidden"
           aria-labelledby="collection-tours-title"
         >
-          <h3 id="collection-tours-title" class="images-title" data-i18n="collection.tours"></h3>
+          <div class="collection-section-head">
+            <h3 id="collection-tours-title" class="images-title" data-i18n="collection.tours"></h3>
+            <button
+              id="btn-add-items"
+              type="button"
+              class="btn btn-ghost"
+              data-i18n="collection.addItems"
+            ></button>
+          </div>
           <ol id="collection-tour-list" class="collection-tour-list"></ol>
         </section>
+        <div data-look-back="more"></div>
         <!-- What saving has to say; it stays in place while it is empty. -->
         <p id="collection-save-status" class="collection-save-status" role="status"></p>
       </section>
+      <!-- A year is worked out from the rides and stored nowhere (ui/yearPage.js). -->
+      <section id="year-panel" class="collection-panel hidden" aria-labelledby="year-title">
+        <div class="panel-head">
+          <button
+            id="btn-close-year"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#back" /></svg>
+          </button>
+          <h2 id="year-title" class="detail-title" tabindex="-1"></h2>
+        </div>
+        <div data-look-back="cover"></div>
+        <ul id="year-figures" class="collection-figures"></ul>
+        <p id="year-compared" class="year-compared"></p>
+        <p id="year-none" class="empty-state hidden" data-i18n="year.none"></p>
+        <div data-look-back="actions"></div>
+        <section
+          id="year-months"
+          class="collection-section hidden"
+          aria-labelledby="year-months-title"
+        >
+          <div class="year-months-head">
+            <h3 id="year-months-title" class="images-title" data-i18n="year.months"></h3>
+            <ul id="year-legend" class="year-legend hidden"></ul>
+          </div>
+          <ol id="year-month-list" class="year-months"></ol>
+        </section>
+        <div data-look-back="more"></div>
+        <!-- The ride that is selected on the map: a year has no list to mark it in. -->
+        <p id="year-status" class="visually-hidden" role="status"></p>
+        <button
+          id="btn-year-ride"
+          type="button"
+          class="year-ride hidden"
+          data-i18n-title="collection.openTour"
+        >
+          <span id="year-ride-text" class="year-ride-text"></span>
+          <span class="year-ride-open" data-i18n="collection.openTour"></span>
+        </button>
+      </section>
+
+      <!-- What every look back has, once: ui/lookBack.js moves it into the slots of the open panel. -->
+      <div class="hidden">
+        <button id="btn-slide-show" type="button" class="look-back-cover hidden">
+          <span id="look-back-picture" class="look-back-picture"></span>
+          <span class="look-back-pill"
+            ><svg aria-hidden="true"><use href="icons.svg#play" /></svg
+            ><span data-i18n="slides.open"></span
+          ></span>
+        </button>
+        <div id="look-back-actions" class="panel-actions">
+          <button
+            id="btn-replay"
+            type="button"
+            class="btn btn-primary look-back-play hidden"
+            data-i18n-aria-label="replay.aria"
+            data-i18n-title="replay.aria"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#play" /></svg
+            ><span data-i18n="replay.open"></span>
+          </button>
+          <button
+            id="btn-share-look-back"
+            type="button"
+            class="btn btn-secondary hidden"
+            data-i18n="share.picture"
+          ></button>
+          <button
+            id="btn-take-along"
+            type="button"
+            class="btn btn-secondary hidden"
+            data-i18n="takeAlong.open"
+          ></button>
+        </div>
+        <div id="look-back-more">
+          <section id="records" class="collection-section hidden" aria-labelledby="records-title">
+            <h3 id="records-title" class="images-title" data-i18n="records.title"></h3>
+            <ul id="record-list" class="record-list"></ul>
+          </section>
+          <section id="heights" class="collection-section hidden" aria-labelledby="heights-title">
+            <h3 id="heights-title" class="images-title" data-i18n="profile.title"></h3>
+            <div id="heights-chart" class="heights-chart"></div>
+            <p id="heights-text" class="heights-text"></p>
+            <p id="heights-status" class="heights-status" role="status"></p>
+          </section>
+        </div>
+      </div>
+
       <!-- One menu for every row, placed at the row that opened it. -->
       <ul id="collection-tour-menu" class="sort-menu-list hidden">
         <li>
@@ -1181,7 +1321,7 @@
           <button
             id="btn-trip-today"
             type="button"
-            class="btn btn-secondary trip-view-btn"
+            class="btn btn-secondary trip-view-btn hidden"
             aria-pressed="false"
             data-i18n="today.open"
           ></button>
@@ -1191,6 +1331,13 @@
             class="btn btn-secondary trip-view-btn"
             aria-pressed="true"
             data-i18n="today.plan"
+          ></button>
+          <button
+            id="btn-trip-look-back"
+            type="button"
+            class="btn btn-secondary trip-view-btn hidden"
+            aria-pressed="false"
+            data-i18n="lookBack.open"
           ></button>
         </div>
         <div id="trip-loading" class="tour-loading hidden">
@@ -1205,6 +1352,21 @@
             data-i18n="sidebar.retry"
           ></button>
         </div>
+        <!-- What was ridden of it (ui/lookBackEntry.js); the slots are filled by ui/lookBack.js. -->
+        <section id="trip-look-back" class="look-back hidden" aria-labelledby="btn-trip-look-back">
+          <div data-look-back="cover"></div>
+          <p id="trip-look-back-dates" class="collection-dates"></p>
+          <ul id="trip-look-back-figures" class="collection-figures"></ul>
+          <p id="trip-look-back-description" class="detail-description collection-description"></p>
+          <div data-look-back="actions"></div>
+          <!-- That the rides are being read, or that some could not be. -->
+          <p id="trip-look-back-status" class="look-back-status" role="status"></p>
+          <section class="collection-section" aria-labelledby="trip-story-title">
+            <h3 id="trip-story-title" class="images-title" data-i18n="lookBack.days"></h3>
+            <ol id="trip-story" class="story"></ol>
+          </section>
+          <div data-look-back="more"></div>
+        </section>
         <section id="today" class="today hidden" aria-labelledby="today-title">
           <h3 id="today-title" class="today-title" tabindex="-1"></h3>
           <p id="today-day" class="today-day"></p>
@@ -1806,6 +1968,40 @@
             ></a>
           </div>
         </section>
+        <!-- The rides played one after the other (ui/replay.js), at the lower edge like the rain map, which only a plan has. -->
+        <section id="replay" class="replay hidden" data-i18n-aria-label="replay.aria">
+          <p id="replay-text" class="replay-text"></p>
+          <!-- Without movement: those of the whole day, which else come up on the map one by one. -->
+          <div id="replay-pictures" class="replay-pictures"></div>
+          <div class="replay-row">
+            <button
+              id="btn-replay-play"
+              type="button"
+              class="btn btn-secondary icon-btn hidden"
+              data-i18n-aria-label="replay.open"
+              data-i18n-title="replay.open"
+            >
+              <svg aria-hidden="true"><use id="replay-play-icon" href="icons.svg#play" /></svg>
+            </button>
+            <input
+              id="replay-place"
+              type="range"
+              min="0"
+              data-i18n-aria-label="replay.sliderAria"
+            />
+            <button
+              id="btn-close-replay"
+              type="button"
+              class="btn btn-ghost icon-btn"
+              data-i18n-aria-label="common.close"
+              data-i18n-title="common.close"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+            </button>
+          </div>
+          <!-- Each day once, not each second. -->
+          <p id="replay-status" class="visually-hidden" role="status"></p>
+        </section>
         <div id="map-toolbar" class="map-top-controls">
           <button
             id="btn-rain-map"
@@ -2029,6 +2225,48 @@
           >
             <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
+          <div id="plan-card-menu" class="collection-menu">
+            <button
+              id="btn-plan-card-menu"
+              type="button"
+              class="btn btn-ghost icon-btn"
+              aria-expanded="false"
+              data-i18n-aria-label="planner.menuAria"
+              data-i18n-title="planner.menuAria"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#more" /></svg>
+            </button>
+            <ul
+              id="plan-card-menu-list"
+              class="sort-menu-list hidden"
+              data-i18n-aria-label="planner.menuAria"
+            >
+              <li>
+                <button
+                  id="btn-plan-card-upload-ride"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="planner.uploadRide"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-plan-card-mark-done"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="planner.markDone"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-plan-card-as-day"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="trip.planAsDay"
+                ></button>
+              </li>
+            </ul>
+          </div>
           <h2 id="plan-card-name" class="detail-title" tabindex="-1"></h2>
         </header>
         <p id="plan-card-state" class="detail-date"></p>
@@ -2179,6 +2417,10 @@
           <div id="help-collections">
             <h3 data-i18n="help.q10"></h3>
             <p data-i18n-html="help.a10"></p>
+          </div>
+          <div id="help-look-back">
+            <h3 data-i18n="help.q14"></h3>
+            <p data-i18n-html="help.a14"></p>
           </div>
           <h3 class="help-mobile" data-i18n="help.q8"></h3>
           <p class="help-mobile" data-i18n="help.a8"></p>
@@ -2727,6 +2969,186 @@
             data-i18n="edit.save"
           ></button>
         </form>
+      </div>
+    </div>
+
+    <!-- Which rides come into a collection by themselves (ui/ruleDialog.js). -->
+    <div
+      id="rule-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rule-title"
+      aria-describedby="rule-text"
+    >
+      <div class="modal">
+        <button id="btn-close-rule" class="modal-close" data-i18n-aria-label="common.close">
+          ✕
+        </button>
+        <h2 id="rule-title" class="profile-name" data-i18n="rule.title"></h2>
+        <p id="rule-text" class="planner-hint" data-i18n="rule.text"></p>
+        <form id="rule-form" class="upload-form">
+          <label class="field">
+            <span data-i18n="rule.year"></span>
+            <select id="rule-year"></select>
+          </label>
+          <fieldset class="field rule-months">
+            <legend data-i18n="rule.months"></legend>
+            <div id="rule-months" class="rule-month-grid"></div>
+          </fieldset>
+          <label class="field">
+            <span data-i18n="rule.region"></span>
+            <select id="rule-region">
+              <option value="" data-i18n="rule.anywhere"></option>
+              <option id="rule-region-map" value="map" data-i18n="rule.mapView"></option>
+              <option id="rule-region-before" value="before" data-i18n="rule.sameRegion"></option>
+            </select>
+          </label>
+          <div class="rule-lengths">
+            <label class="field">
+              <span data-i18n="rule.minKm"></span>
+              <input id="rule-min-km" type="number" min="0" max="100000" step="any" />
+            </label>
+            <label class="field">
+              <span data-i18n="rule.maxKm"></span>
+              <input id="rule-max-km" type="number" min="0" max="100000" step="any" />
+            </label>
+          </div>
+          <label class="field">
+            <span data-i18n="rule.name"></span>
+            <input id="rule-name" type="text" maxlength="200" autocomplete="off" />
+          </label>
+          <p id="rule-fitting" class="rule-fitting" role="status"></p>
+          <button
+            id="btn-save-rule"
+            type="submit"
+            class="btn btn-primary btn-full"
+            data-i18n="edit.save"
+          ></button>
+          <button
+            id="btn-end-rule"
+            type="button"
+            class="btn btn-ghost btn-full hidden"
+            data-i18n="rule.end"
+          ></button>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="take-along-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="take-along-title"
+      aria-describedby="take-along-text"
+    >
+      <div class="modal">
+        <button id="btn-close-take-along" class="modal-close" data-i18n-aria-label="common.close">
+          ✕
+        </button>
+        <h2 id="take-along-title" class="profile-name" data-i18n="takeAlong.open"></h2>
+        <p id="take-along-text" class="planner-hint" data-i18n="takeAlong.text"></p>
+        <ul class="take-along-choices">
+          <!-- Not in every browser (ui/lookBack.js). -->
+          <li id="take-video" class="hidden">
+            <button id="btn-take-video" type="button" class="take-along-choice">
+              <span data-i18n="takeAlong.video"></span>
+              <span class="take-along-hint" data-i18n="takeAlong.videoHint"></span>
+            </button>
+          </li>
+          <li>
+            <button id="btn-take-book" type="button" class="take-along-choice">
+              <span data-i18n="takeAlong.book"></span>
+              <span class="take-along-hint" data-i18n="takeAlong.bookHint"></span>
+            </button>
+          </li>
+          <li>
+            <button id="btn-take-page" type="button" class="take-along-choice">
+              <span data-i18n="takeAlong.page"></span>
+              <span class="take-along-hint" data-i18n="takeAlong.pageHint"></span>
+            </button>
+          </li>
+          <li>
+            <button id="btn-take-zip" type="button" class="take-along-choice">
+              <span data-i18n="takeAlong.zip"></span>
+              <span class="take-along-hint" data-i18n="takeAlong.zipHint"></span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- What each entry opens (ui/makeDialog.js): what is in it, whether the home is, and how far it is. -->
+    <div
+      id="make-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="make-title"
+      aria-describedby="make-text"
+    >
+      <div class="modal">
+        <button id="btn-close-make" class="modal-close" data-i18n-aria-label="common.close">
+          ✕
+        </button>
+        <h2 id="make-title" class="profile-name"></h2>
+        <p id="make-text" class="planner-hint"></p>
+        <ul id="make-content" class="make-content"></ul>
+        <form id="make-form" class="share-form">
+          <fieldset id="make-formats" class="share-choices">
+            <legend class="visually-hidden" data-i18n="share.format"></legend>
+            <div class="share-formats">
+              <label>
+                <input type="radio" name="video-format" value="story" checked />
+                <span data-i18n="share.formatStory"></span>
+              </label>
+              <label>
+                <input type="radio" name="video-format" value="square" />
+                <span data-i18n="share.formatSquare"></span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="share-home">
+            <label id="make-home" class="planner-check">
+              <input
+                id="make-hide-home"
+                type="checkbox"
+                checked
+                aria-describedby="make-home-hint"
+              />
+              <span data-i18n="share.hideHome"></span>
+            </label>
+            <label id="make-home-radius-field">
+              <span class="visually-hidden" data-i18n="share.homeRadius"></span>
+              <select id="make-home-radius"></select>
+            </label>
+            <p id="make-home-hint" class="planner-hint" aria-live="polite"></p>
+          </div>
+          <button id="btn-make" type="submit" class="btn btn-primary btn-full"></button>
+        </form>
+        <canvas id="make-canvas" class="make-canvas hidden" aria-hidden="true"></canvas>
+        <div id="make-progress" class="make-progress hidden">
+          <div
+            id="make-progress-bar"
+            class="progress"
+            role="progressbar"
+            aria-labelledby="make-title"
+          >
+            <div id="make-progress-done" class="progress-bar"></div>
+          </div>
+          <p id="make-progress-text" class="make-progress-text"></p>
+          <p id="make-keep-open" class="planner-hint" data-i18n="video.keepOpen"></p>
+          <button
+            id="btn-cancel-make"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-i18n="common.cancel"
+          ></button>
+        </div>
+        <p id="make-error" class="upload-error hidden" role="alert"></p>
+        <p id="make-status" class="planner-hint" role="status"></p>
+        <div id="make-files" class="make-files"></div>
       </div>
     </div>
 
@@ -4163,9 +4585,17 @@
           ✕
         </button>
         <h2 id="choose-ride-title" class="profile-name"></h2>
-        <p id="choose-ride-none" class="hidden" data-i18n="stats.noRides"></p>
         <p id="choose-ride-text" data-i18n="ridden.takesPlace"></p>
         <ul id="choose-ride-collections" class="ridden-collections"></ul>
+        <input
+          id="choose-ride-search"
+          type="search"
+          class="tour-search"
+          data-i18n-placeholder="search.placeholder"
+          data-i18n-aria-label="ridden.searchAria"
+          autocomplete="off"
+        />
+        <p id="choose-ride-none" class="hidden" role="status"></p>
         <section id="choose-ride-fitting" aria-labelledby="choose-ride-fitting-title">
           <h3 id="choose-ride-fitting-title" data-i18n="rides.offers"></h3>
           <ul id="choose-ride-fitting-list" class="ridden-list"></ul>
@@ -4178,6 +4608,7 @@
     </div>
 
     <div id="trip-road-book" class="road-book"></div>
+    <div id="photo-book" class="photo-book"></div>
 
     <script type="module" src="app.js"></script>
   </body>

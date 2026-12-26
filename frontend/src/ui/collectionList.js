@@ -1,4 +1,5 @@
 // Every way to the collections and trips: their page, one of them, and a new one.
+import { isYear } from '../lib/url.js';
 import { state } from './state.js';
 import {
   COLLECTIONS_CHANGED,
@@ -62,7 +63,7 @@ async function loadScreens(screens, store) {
 
 /** Opens the panel of a collection. */
 async function loadCollectionPanel() {
-  await loadScreens(['collection'], loadSaving);
+  await loadScreens(['collection', 'lookBack'], loadSaving);
   const { openCollectionPanel } = await import('./collectionPanel.js');
   return openCollectionPanel;
 }
@@ -74,10 +75,16 @@ async function loadTripPanel() {
   return openTripPanel;
 }
 
-const PANELS = { collection: loadCollectionPanel, trip: loadTripPanel };
+/** Opens the panel of a year. */
+async function loadYearPanel() {
+  await loadScreens(['collection', 'lookBack', 'year'], () => {});
+  const { openYearPanel } = await import('./yearPage.js');
+  return openYearPanel;
+}
 
-/** 'collection' or 'trip', '' for one there is not. */
+/** 'collection', 'trip' or 'year', '' for one there is not. */
 async function kindOf(id) {
+  if (isYear(id)) return 'year';
   const listed = [...state.collections, ...state.trips].find((one) => one.id === id);
   if (listed || !state.collectionsLoadFailed) return listed?.kind ?? '';
   const { answer } = await fetchCollection(id);
@@ -88,10 +95,12 @@ async function kindOf(id) {
 function leaveLink() {
   state.openCollectionId = '';
   state.openDayId = '';
-  state.todayOpen = false;
+  state.tripView = '';
   syncUrl();
   if (isMapShown()) renderSelectedToursRoutes();
 }
+
+const PANELS = { collection: loadCollectionPanel, trip: loadTripPanel, year: loadYearPanel };
 
 async function loadPanel(collectionId) {
   try {
@@ -109,15 +118,15 @@ async function loadPanel(collectionId) {
  * leaves the URL.
  *
  * @param {string} collectionId
- * @param {{ dayId?: string, today?: boolean }} [selected] a day of the trip, or Today
+ * @param {{ dayId?: string, view?: string }} [selected] a day of the trip, or one of its views (tripView.js)
  */
-export async function openCollection(collectionId, { dayId = '', today = false } = {}) {
+export async function openCollection(collectionId, { dayId = '', view = '' } = {}) {
   const { selectedTourId } = state;
   state.awaitedScreen = { name: '' };
   // At once, or the tours would be drawn on the map meanwhile.
   state.openCollectionId = collectionId;
   state.openDayId = dayId;
-  state.todayOpen = today;
+  state.tripView = view;
   opening = collectionId;
   await whenCollectionsListed();
   const openPanel = await loadPanel(collectionId);
@@ -205,6 +214,7 @@ export function setupCollections(planner) {
   whenAnnounced(PLACE_CHANGED, stopOpening);
   whenAnnounced(TRIP_WANTED, reopen);
   dom.collectionCards.addEventListener('click', openPressed);
+  dom.yearCards.addEventListener('click', openPressed);
   dom.tourCollections.addEventListener('click', openPressed);
   dom.retryCollectionButton.addEventListener('click', reopen);
   dom.newCollectionButton.addEventListener('click', startCollection);

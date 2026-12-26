@@ -20,8 +20,8 @@ export const state = {
   openCollectionId: '',
   // The selected day of the open trip; '' for none.
   openDayId: '',
-  // Whether the open trip shows Today instead of its plan.
-  todayOpen: false,
+  // What the open trip shows: '' for its plan, 'today' or 'look-back' (tripView.js); in the URL.
+  tripView: '',
   // 'tours', 'collections' or, on a phone, 'map' (places.js); in the URL.
   place: DEFAULT_PLACE,
   // View state only: neither stored nor in the URL.

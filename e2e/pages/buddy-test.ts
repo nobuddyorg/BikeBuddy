@@ -11,6 +11,7 @@ import { initPlanList } from './plan-list';
 import { initCollectionList } from './collection-list';
 import { initCollectionPanel } from './collection-panel';
 import { initCollectionDialogs } from './collection-dialogs';
+import { initCollectionRule } from './collection-rule';
 import { initTripList } from './trip-list';
 import { initTripPanel } from './trip-panel';
 import { initTripDay, initTripNight } from './trip-day';
@@ -18,6 +19,7 @@ import { initThisDevice } from './this-device';
 import { initTripRides } from './trip-rides';
 import { initTripWeather } from './trip-weather';
 import { initTodayView } from './today-view';
+import { initLookBack } from './look-back';
 import { initTripMap } from './trip-map';
 import { initClosedRoad } from './closed-road';
 import { initRainMap } from './rain-map';
@@ -93,6 +95,9 @@ function createPageTree(page: Page) {
     get collection() {
       return initCollectionPanel(page);
     },
+    get collectionRule() {
+      return initCollectionRule(page);
+    },
     get trips() {
       return initTripList(page);
     },
@@ -112,6 +117,9 @@ function createPageTree(page: Page) {
     },
     get today() {
       return initTodayView(page);
+    },
+    get lookBack() {
+      return initLookBack(page);
     },
     get tripMap() {
       return initTripMap(page);

@@ -154,6 +154,24 @@ describe('locale files', () => {
     }
   });
 
+  it.each(others)('%s fills in the same values as en', (code) => {
+    const messages = load(code);
+    const placeholders = (text) => [...new Set(text.match(/\{\w+\}/g))].sort();
+    const differing = Object.keys(en).filter(
+      (key) => placeholders(messages[key]).join() !== placeholders(en[key]).join(),
+    );
+    expect(differing).toEqual([]);
+  });
+
+  // Else a line can begin with the mark (docs/how-to/adding-a-language.md).
+  it('French keeps ? ! : ; and what « » hold on the line of the word before', () => {
+    const withoutLinks = (text) => text.replace(/https?:|&\w+;|\d:\d/g, '');
+    const loose = Object.entries(load('fr')).filter(([, text]) =>
+      /(?<!\u00a0)[?!:;»]|«(?!\u00a0)/.test(withoutLinks(text)),
+    );
+    expect(loose).toEqual([]);
+  });
+
   // TOUR_META_ERROR_KEYS in functions/src/lib/validation.js; only this test ties the two deployables.
   const API_ERROR_KEYS = [
     'errors.tourName',

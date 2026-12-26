@@ -36,13 +36,18 @@ export function focusRide(itemId) {
 
 export const indexOfItem = (itemId) => rows().findIndex((row) => row.dataset.itemId === itemId);
 
-/** Marks the selected row and shows all that is written about it. @param {string} itemId '' for none */
-export function markItem(itemId) {
+/** Marks the selected row, wherever the list is scrolled to. @param {string} itemId '' for none */
+export function markRow(itemId) {
   for (const row of rows()) {
     const isSelected = row.dataset.itemId === itemId;
     row.classList.toggle('selected', isSelected);
     mainButton(row).setAttribute('aria-pressed', String(isSelected));
   }
+}
+
+/** And brings it into view, with all that is written about it. @param {string} itemId '' for none */
+export function markItem(itemId) {
+  markRow(itemId);
   rowOf(itemId)?.scrollIntoView({ block: 'nearest' });
 }
 

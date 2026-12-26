@@ -16,7 +16,7 @@ import { homeShift } from './shareShift.js';
 import {
   canShareFiles,
   drawSharePicture,
-  handOverPicture,
+  handOverFile,
   loadPhoto,
   loadTitleFont,
   pictureFile,
@@ -243,7 +243,7 @@ async function handOver() {
     return;
   }
   try {
-    await handOverPicture(chosenFile);
+    await handOverFile(chosenFile);
   } catch (error) {
     console.error(error);
     report({ error: 'share.failed', status: '' });

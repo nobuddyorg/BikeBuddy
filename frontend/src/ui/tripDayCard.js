@@ -1,5 +1,6 @@
 // The cards of the days: one that counts, days of rest in a row, and one that is skipped.
 import { formatDay, formatDistance, formatDuration } from '../lib/format.js';
+import { REST_COLOUR } from '../lib/lineColours.js';
 import { endPlace } from '../lib/tripNames.js';
 import * as i18n from './i18n.js';
 import { createIcon, createTextSpan } from './dom.js';
@@ -7,7 +8,7 @@ import * as dom from './tripDom.js';
 import { showItems } from './keyedList.js';
 import { createLineDisc } from './lineDisc.js';
 import { dayRides } from './dayRides.js';
-import { isRidden, NO_COLOUR, riddenText } from './plannedVsRidden.js';
+import { isRidden, riddenText } from './plannedVsRidden.js';
 import { bindDayDrag } from './tripDrag.js';
 import { dayDetails } from './tripDayDetails.js';
 import { createWeather, weatherOfDay } from './tripDayWeather.js';
@@ -172,7 +173,7 @@ export function dayCard(reading, { known, selection }) {
     isSelected,
     disc: {
       number,
-      colour: known.colours.get(dayId)?.colour ?? NO_COLOUR,
+      colour: known.colours.get(dayId)?.colour ?? REST_COLOUR,
       isPlanned: kind !== 'rest' && !isRidden(day),
     },
     text: {
@@ -223,7 +224,7 @@ export function restCard(dayIds, { known }) {
   const head = {
     dayId,
     isSelected: false,
-    disc: { number: [...new Set(range)].join('–'), colour: NO_COLOUR },
+    disc: { number: [...new Set(range)].join('–'), colour: REST_COLOUR },
     text: { name: t('trip.restDay', { count: dayIds.length }), meta: restDates(dayIds, dates) },
     // Several days have no weather in common.
     weather: dayIds.length === 1 ? weatherOfDay(readings.get(dayId), known) : { warnings: [] },

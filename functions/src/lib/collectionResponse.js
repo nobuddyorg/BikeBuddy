@@ -71,8 +71,11 @@ function toTripSummary(trip, distanceKm) {
  */
 async function toCollectionSummary(row, { distanceKm, ...signing }) {
   if (row.kind === 'trip') return toTripSummary(row, distanceKm);
-  const { id, kind, name, tourIds, planIds = [], updatedAt, cover } = row;
-  const summary = { id, kind, name, tourCount: tourIds.length, tourIds, planIds, updatedAt };
+  const { id, kind, name, tourIds, planIds = [], updatedAt, cover, rule } = row;
+  const summary = {
+    ...{ id, kind, name, tourCount: tourIds.length, tourIds, planIds, updatedAt },
+    ...(rule && { rule }),
+  };
   if (!cover) return summary;
   const blobName = imageBlobName({ ...cover, userId: signing.userId });
   return { ...summary, coverUrl: await signing.signUrl(thumbnailBlobName(blobName)) };
@@ -117,6 +120,7 @@ function toCollectionResponse(document, { tours, plans }) {
     dismissedImages: document.dismissedImages,
     ...(document.cover && exists(document.cover) && { cover: document.cover }),
     texts: document.texts.filter(({ tourId }) => tourIds.includes(tourId)),
+    ...(document.rule && { rule: document.rule }),
     revision: document.revision,
     createdAt: document.createdAt,
     updatedAt: document.updatedAt,

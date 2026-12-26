@@ -219,6 +219,7 @@ describe('limits', () => {
       'planner-name',
       'planner-search-input',
       'profile-name-input',
+      'rule-name',
       'stay-address',
       'stay-name',
       'stay-note',
