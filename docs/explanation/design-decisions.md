@@ -1146,7 +1146,7 @@ page can link it. It uses the app's i18n, so every sentence is in all seven
 locales. The header links it (on screens wider than 480 px), as do the help,
 the sign-in prompt and the profile. The controller's name and email address
 are not translated: they sit in the page itself and match nobuddy.org's About
-page, which gives no postal address. That page is also BikeBuddy's legal notice, as
+page, which also gives the postal address. That page is also BikeBuddy's legal notice, as
 both are served from nobuddy.org: help, sign-in prompt and profile link it. A change
 to what the app collects, whom it sends data to, or how long it keeps it updates the
 notice in the same change.
