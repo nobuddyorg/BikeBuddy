@@ -71,6 +71,21 @@ describe('linesNear', () => {
     ]);
   });
 
+  it('keeps the order of the lines where they are one road, there and back', () => {
+    const road = [
+      { x: 0, y: 0 },
+      { x: 7, y: 3 },
+      { x: 19, y: 4 },
+    ];
+    const lines = [
+      { id: 'there', sections: sectionsOf(road) },
+      { id: 'back', sections: sectionsOf(road.toReversed()) },
+    ];
+    const hits = linesNear({ lines, point: { x: 2, y: 1 }, reachPx: 8 });
+    expect(hits[1].distancePx).toBeLessThan(hits[0].distancePx);
+    expect(hits.map(({ id }) => id)).toEqual(['there', 'back']);
+  });
+
   it('is the nearest alone when the others are clearly farther', () => {
     expect(idsNear([levelLine('far', 7), levelLine('near', 1)])).toEqual(['near']);
   });

@@ -71,9 +71,12 @@ export function linesNear({ lines, point, reachPx, pxPerUnit = 1 }) {
       id,
       distancePx: pxPerUnit * distanceToSections(point, sections.filter(isNear)),
     }))
-    .filter(({ distancePx }) => distancePx <= reachPx)
-    .sort((one, other) => one.distancePx - other.distancePx);
-  return hits.filter(({ distancePx }) => distancePx - hits[0].distancePx <= OVERLAP_PX);
+    .filter(({ distancePx }) => distancePx <= reachPx);
+  const nearestPx = Math.min(...hits.map(({ distancePx }) => distancePx));
+  // In whole pixels: there and back on one road are in the order of the lines, not of rounding errors.
+  return hits
+    .filter(({ distancePx }) => distancePx - nearestPx <= OVERLAP_PX)
+    .sort((one, other) => Math.round(one.distancePx) - Math.round(other.distancePx));
 }
 
 /** What the chooser lists, and how many more there are. @param {{ hits: Hit[], most?: number }} choice */
