@@ -123,6 +123,7 @@
   "planner.searchFound.one": "{count} lieu trouvé",
   "planner.searchFound.other": "{count} lieux trouvés",
   "planner.searchNone": "Aucun lieu trouvé. Ajoute la ville ou le département, ou touche la carte.",
+  "planner.searchNoneHere": "Aucun lieu trouvé. Ajoute la ville ou le département.",
   "planner.placeKind.castle": "Château",
   "planner.placeKind.mountain": "Montagne",
   "planner.placeKind.pass": "Col",

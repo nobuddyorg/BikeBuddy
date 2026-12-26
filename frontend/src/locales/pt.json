@@ -123,6 +123,7 @@
   "planner.searchFound.one": "{count} local encontrado",
   "planner.searchFound.other": "{count} locais encontrados",
   "planner.searchNone": "Nenhum local encontrado. Acrescenta a localidade ou o concelho, ou toca no mapa.",
+  "planner.searchNoneHere": "Nenhum local encontrado. Acrescenta a localidade ou o concelho.",
   "planner.placeKind.castle": "Castelo",
   "planner.placeKind.mountain": "Montanha",
   "planner.placeKind.pass": "Passo de montanha",

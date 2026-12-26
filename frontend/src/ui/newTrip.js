@@ -223,6 +223,7 @@ export function setup() {
   search = createPlaceField({
     container: dom.newTripSearch,
     label: t('planner.searchLabel'),
+    noneKey: 'planner.searchNone',
     onPick: takeAndShow,
   });
   dom.closeNewTripButton.addEventListener('click', frame.close);

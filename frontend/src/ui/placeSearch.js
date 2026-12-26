@@ -45,9 +45,10 @@ export function createPlaceRow(place, { onPick, describe = saysNothing }) {
  * @param {{
  *   form: HTMLFormElement, input: HTMLInputElement, button: HTMLButtonElement, status: HTMLElement,
  *   list: HTMLElement, isWaiting: () => boolean, onPick: (place: object) => void,
- *   describe?: (place: object) => string, near?: () => { lat: number, lon: number },
+ *   describe?: (place: object) => string, near?: () => { lat: number, lon: number }, noneKey?: string,
  * }} parts `isWaiting`: whether the rider still looks at the search when the answer comes; `near`: what
- *   places of the same name are preferred by, else the middle of the map
+ *   places of the same name are preferred by, else the middle of the map; `noneKey`: what is said when
+ *   nothing is found, if the map is not there to be tapped
  * @returns {{ clear: () => boolean, setEnabled: (enabled: boolean) => void }} `clear` answers whether
  *   there was anything to clear
  */
@@ -61,6 +62,7 @@ export function createPlaceSearch({
   onPick,
   describe,
   near = () => positionOf(map.getCenter()),
+  noneKey = 'planner.searchNone',
 }) {
   // The text being looked up; an answer to any other one is dropped.
   let pendingText = '';
@@ -88,7 +90,7 @@ export function createPlaceSearch({
 
   function showPlaces(places) {
     if (places.length === 0) {
-      showStatus(t('planner.searchNone'));
+      showStatus(t(noneKey));
       return;
     }
     const goesToPlaces = isMobileLayout() && isWaiting();

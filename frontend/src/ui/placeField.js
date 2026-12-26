@@ -34,8 +34,9 @@ function createStatus() {
  *
  * @param {{ container: HTMLElement, label: string, onPick: (place: { name: string, detail: string,
  *   lat: number, lon: number }) => void, describe?: (place: object) => string,
- *   near?: () => { lat: number, lon: number } }} field `label` is ready to show; `onPick` hears of the tap
- *   on one that was found, which stays listed until `clear`; `describe` and `near` as for placeSearch.js
+ *   near?: () => { lat: number, lon: number }, noneKey?: string }} field `label` is ready to show;
+ *   `onPick` hears of the tap on one that was found, which stays listed until `clear`; the others as for
+ *   placeSearch.js, but most fields are in a dialog, which covers the map
  * @returns {{ input: HTMLInputElement, clear: () => boolean }}
  */
 export function createPlaceField({ container, label, ...answers }) {
@@ -58,7 +59,7 @@ export function createPlaceField({ container, label, ...answers }) {
   container.replaceChildren(form, status, list);
 
   const { clear } = createPlaceSearch({
-    ...{ form, input, button, status, list, ...answers },
+    ...{ form, input, button, status, list, noneKey: 'planner.searchNoneHere', ...answers },
     isWaiting: () => form.contains(document.activeElement),
   });
   return { input, clear };

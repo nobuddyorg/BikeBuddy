@@ -123,6 +123,7 @@
   "planner.searchFound.one": "{count} luogo trovato",
   "planner.searchFound.other": "{count} luoghi trovati",
   "planner.searchNone": "Nessun luogo trovato. Aggiungi la città o la provincia, oppure tocca la mappa.",
+  "planner.searchNoneHere": "Nessun luogo trovato. Aggiungi la città o la provincia.",
   "planner.placeKind.castle": "Castello",
   "planner.placeKind.mountain": "Montagna",
   "planner.placeKind.pass": "Passo di montagna",

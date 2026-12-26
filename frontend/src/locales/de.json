@@ -123,6 +123,7 @@
   "planner.searchFound.one": "{count} Ort gefunden",
   "planner.searchFound.other": "{count} Orte gefunden",
   "planner.searchNone": "Kein Ort gefunden. Ergänze die Stadt oder den Landkreis oder tippe auf die Karte.",
+  "planner.searchNoneHere": "Kein Ort gefunden. Ergänze die Stadt oder den Landkreis.",
   "planner.placeKind.castle": "Burg/Schloss",
   "planner.placeKind.mountain": "Berg",
   "planner.placeKind.pass": "Pass",

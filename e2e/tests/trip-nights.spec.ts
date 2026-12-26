@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, json, staticTest } from '../fixtures/api-mocks';
-import { PLACES_UNAVAILABLE } from '../fixtures/api-responses';
+import { placesAnswer, PLACES_UNAVAILABLE } from '../fixtures/api-responses';
 import { english, message } from '../fixtures/collection-journeys';
 import type { On } from '../fixtures/planner-journeys';
 import { accountWith, dayOf, openTrip, storedTrip } from '../fixtures/trip-journeys';
@@ -194,6 +194,18 @@ staticTest('a dialog that is closed changes nothing', async ({ on, page }) => {
   await expect(on(page).trip.locators.nights.first()).toContainText(GATE.name);
   await expect(on(page).trip.locators.buttons.undo).toBeDisabled();
 });
+
+staticTest(
+  'nothing found does not send the rider to a map that is covered',
+  async ({ on, page }) => {
+    await page.route('**/api/v1/places/lookup', (route) => json(route, { body: placesAnswer([]) }));
+    await openTrip(page, { on, trip: WEEKEND });
+    const { moveNight } = on(page);
+    await moveNight.do.open(1);
+    await moveNight.do.searchFor('Rüdeshiem');
+    await expect(moveNight.locators.searchStatus).toHaveText(english['planner.searchNoneHere']);
+  },
+);
 
 staticTest.describe('without an answer from the search', () => {
   staticTest.use({ allowedConsoleErrors: { matching: [/status of 503/] } });
