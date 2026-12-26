@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { json, mockPlaces, PLANNED_ROUTE } from '../fixtures/api-mocks';
+import { json, mockAlternatives, mockPlaces, PLANNED_ROUTE } from '../fixtures/api-mocks';
 import { PLAN_URL } from '../fixtures/planner-journeys';
 import { createRouteStore, type SentLine } from '../fixtures/trip-api';
 import { buddyTest } from '../pages/buddy-test';
@@ -37,6 +37,7 @@ export const fullstackTest = buddyTest.extend<{ seed: Seeder; mockedPlannerServe
     async ({ page }, use) => {
       await page.route(PLAN_URL, (route) => json(route, { body: PLANNED_ROUTE }));
       await mockPlaces(page);
+      await mockAlternatives(page);
       await mockDayRoutes(page);
       await use();
     },

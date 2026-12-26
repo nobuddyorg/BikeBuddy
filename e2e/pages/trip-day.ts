@@ -64,8 +64,12 @@ interface TripDay {
     removePlanB: Locator;
     makeMovable: Locator;
     motorway: Locator;
+    motorwayAt: Locator;
+    curvy: Locator;
     breaks: Locator;
     roadsAsTrip: Locator;
+    /** Forgets the closed roads of the day. */
+    openAllRoads: Locator;
   };
 }
 
@@ -91,8 +95,11 @@ export function initTripDay(page: Page, number: number): TripDay {
     removePlanB: root.getByTestId('trip-remove-plan-b'),
     makeMovable: root.getByTestId('trip-make-movable'),
     motorway: root.getByTestId('trip-field-motorwayKm'),
+    motorwayAt: root.getByTestId('trip-field-motorwayAt'),
+    curvy: root.getByTestId('trip-field-curvy'),
     breaks: root.getByTestId('trip-field-breakMinutes'),
     roadsAsTrip: root.getByTestId('trip-roads-as-trip'),
+    openAllRoads: root.getByTestId('trip-open-roads'),
   };
   const stop = (name: string) => root.getByTestId('trip-stop').filter({ hasText: name });
   const entry = (name: DayEntry) => page.locator(`#btn-day-${name}`);
