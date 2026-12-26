@@ -98,6 +98,15 @@ function addDaysAt(trip, { dayId, newDayIds }) {
   });
 }
 
+/** One more day behind all others, whose night is still open. @param {Trip} trip @param {{ newDayId: string }} addition */
+export const addDay = (trip, { newDayId }) =>
+  proposed(trip, {
+    kind: 'insertDays',
+    afterDayId: trip.days.at(-1)?.id,
+    days: [emptyDay({ id: newDayId, end: { kind: 'open' } })],
+    stays: [],
+  });
+
 /** Takes the last days of rest at this stay out, but none the rider has written something for. @param {Trip} trip @param {{ dayId: string, count: number }} change */
 export function takeRestDays(trip, { dayId, count }) {
   const written = trip.days.filter(({ title, note }) => title.trim() || note.trim());

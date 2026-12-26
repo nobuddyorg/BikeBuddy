@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  addDay,
   addLoopDay,
   joinDays,
   makeMovable,
@@ -569,5 +570,11 @@ describe('days inserted', () => {
 
     expect(added.stops).toEqual([stop(X, 'Pass')]);
     expect(added.planB.stops).toEqual([stop(Y, 'Abbey')]);
+  });
+});
+
+it('one more day goes behind all others, with its night still open', () => {
+  expect(applied(TRIP_BODY, addDay(TRIP_BODY, { newDayId: N })).days.at(-1)).toEqual({
+    ...{ id: N, title: '', note: '', stops: [], end: { kind: 'open' } },
   });
 });
