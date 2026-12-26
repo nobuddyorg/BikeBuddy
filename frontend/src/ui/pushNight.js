@@ -15,7 +15,8 @@ const t = i18n.t;
 
 /** @type {{ before: any, after: any, dayIds: string[] } | undefined} the two routes with their points */
 let road;
-let isAsked = false;
+/** What was asked for last, as an answer may come when another night is about to be pushed. */
+let asked = {};
 
 const daysBeside = ({ before, after }) => [before?.dayId, after?.dayId];
 const routeOf = (dayId) => routes().get(dayId)?.route;
@@ -29,7 +30,7 @@ export function canPush(night) {
 }
 
 export function hidePush() {
-  isAsked = false;
+  asked = {};
   road = undefined;
   hideElement(dom.pushNight);
 }
@@ -63,11 +64,11 @@ async function withPoints(dayId) {
 /** @param {Night} night one that `canPush` */
 export async function startPush(night) {
   hidePush();
-  isAsked = true;
+  const asking = asked;
   const dayIds = daysBeside(night);
   dom.hotelsStatus.textContent = t('trip.calculating');
   const [before, after] = await Promise.all(dayIds.map(withPoints));
-  if (!isAsked || !trip()) return;
+  if (asked !== asking || !trip()) return;
   const problem = before.problem ?? after.problem ?? '';
   dom.hotelsStatus.textContent = problem;
   if (problem) return;

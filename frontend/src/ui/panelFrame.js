@@ -35,6 +35,8 @@ function close() {
   const hadFocus = activeElement === document.body || frame.panel.contains(activeElement);
   leave();
   releaseLayer(close);
+  // What was tapped in the panel and still loads would open over the list.
+  state.awaitedScreen = { name: '' };
   state.openCollectionId = '';
   state.openDayId = '';
   syncUrl();

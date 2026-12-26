@@ -3,6 +3,7 @@ import { dayNumbers, routedDays } from '../lib/tripDays.js';
 import { tripPicture } from '../lib/tripPicture.js';
 import * as i18n from './i18n.js';
 import { localToday } from './localToday.js';
+import { currentOpenModal } from './modal.js';
 import { openShareDialog } from './shareDialog.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
@@ -21,7 +22,8 @@ export async function shareTrip() {
     isEnough: isKnown,
     isWanted,
   });
-  if (!isWanted()) return;
+  // Calculating takes its time: by now a dialog may be open.
+  if (!isWanted() || currentOpenModal()) return;
   const picture = tripPicture(trip(), { routes: found, today: localToday(), dayLabel });
   if (problem || picture.rides.length === 0) {
     toast(problem || t('trip.noRoute'), { type: 'error' });
