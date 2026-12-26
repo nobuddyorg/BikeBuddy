@@ -11,13 +11,15 @@ const SHORT_LINE = 1000;
 
 /** On a flat map true to shape around the start: enough to compare distances. @param {LatLon[]} points @returns {Point[]} */
 function flat(points) {
-  const width = Math.cos((points[0][0] * Math.PI) / 180);
-  return points.map(([lat, lon]) => ({ x: lon * width, y: lat }));
+  return points.map(([lat, lon], _, [[startLat]]) => ({
+    x: lon * Math.cos((startLat * Math.PI) / 180),
+    y: lat,
+  }));
 }
 
-/** The point farthest from the straight line between two others. @param {Point[]} points @param {number} start @param {number} end */
+/** The point farthest from the straight line between two others, always one between them. @param {Point[]} points @param {number} start @param {number} end */
 function farthest(points, start, end) {
-  let index = start;
+  let index = start + 1;
   let distance = -1;
   for (let candidate = start + 1; candidate < end; candidate += 1) {
     const candidateDistance = distanceToSegment(points[candidate], points[start], points[end]);
@@ -73,10 +75,8 @@ function shapeWithin(points, { most, pieceLength }) {
  * @returns {number[]} their places in `points`, in its order
  */
 export function shapeIndexes(points, most) {
-  if (points.length <= most) return points.map((_, index) => index);
-  if (points.length <= SHORT_LINE) return shapeWithin(points, { most, pieceLength: SHORT_LINE });
   const enough = Math.max(most, SHORT_LINE, (2 * points.length) / PIECE_LENGTH);
   const kept = shapeWithin(points, { most: enough, pieceLength: PIECE_LENGTH });
   const line = kept.map((index) => points[index]);
-  return shapeIndexes(line, most).map((index) => kept[index]);
+  return shapeWithin(line, { most, pieceLength: line.length }).map((index) => kept[index]);
 }

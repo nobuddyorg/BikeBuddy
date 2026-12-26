@@ -2,7 +2,8 @@
 
 // A local stand-in for Valhalla: one motorway due north, or leaning towards where a leg ends, with a
 // junction every 4 km, over hills whose heights it knows, and two destinations that make it fail. A
-// side road runs along it, for whoever wants an alternative or avoids a position in between.
+// side road runs along it, for whoever wants an alternative or avoids a position in between. Further north
+// a pass is closed in winter: a longer road leads round it, and none to a place upon it.
 
 const { once } = require('node:events');
 const { createServer } = require('node:http');
@@ -20,6 +21,12 @@ const PLANNABLE_STOPS = [START, stopAt(5600 + PLANNED_KM)];
 const UNREACHABLE_STOPS = [START, { lat: 0, lon: 0 }];
 const OUTAGE_STOPS = [START, { lat: 1, lon: 0 }];
 
+const PASS = { from: stopAt(5700), to: stopAt(5710) };
+const PASS_DETOUR_KM = 25;
+const WINTER_MONTHS = ['11', '12', '01', '02', '03', '04'];
+const OVER_THE_PASS = [stopAt(5690), stopAt(5720)];
+const UP_THE_PASS = [stopAt(5690), stopAt(5705)];
+
 const endsAt = (locations, [, destination]) => locations.at(-1).lat === destination.lat;
 
 const junctionFrom = (km, { northward }) =>
@@ -28,10 +35,11 @@ const junctionFrom = (km, { northward }) =>
     ? Math.floor(km / JUNCTION_SPACING_KM + 0.01) + 1
     : Math.ceil(km / JUNCTION_SPACING_KM - 0.01) - 1);
 
-const toManeuver = ({ motorway, km, seconds, points }) => ({
+const toManeuver = ({ motorway, timeRestricted, km, seconds, points }) => ({
   length: km,
   time: seconds,
   points,
+  ...(timeRestricted && { has_time_restrictions: true }),
   ...(motorway && { highway: true, toll: true }),
 });
 
@@ -57,6 +65,15 @@ const leantTowards =
 const liesBetween = ({ lat }, { from, to }) =>
   lat > Math.min(from.lat, to.lat) && lat < Math.max(from.lat, to.lat);
 
+const leadsOverPass = ({ from, to }) =>
+  Math.min(from.lat, to.lat) < PASS.to.lat && Math.max(from.lat, to.lat) > PASS.from.lat;
+const isOnPass = (place) => liesBetween(place, PASS);
+/** Without a time it counts as open, and says that it is not always. */
+const isWinter = (time) => time !== undefined && WINTER_MONTHS.includes(time.value.slice(5, 7));
+
+const roundPass = (stretch) => ({ ...onSideRoad(stretch), km: stretch.km + PASS_DETOUR_KM });
+const overPass = (stretch) => ({ ...stretch, timeRestricted: true });
+
 // At every interval, and the last one at the end of the leg.
 function heightsBetween({ from, to }, intervalMeters) {
   const [fromKm, toKm] = [kmAt(from.lat), kmAt(to.lat)];
@@ -74,6 +91,7 @@ function plannedTrip(
     costing_options: { motorcycle },
     exclude_locations: avoided = [],
     elevation_interval: interval,
+    date_time: time,
   },
   { bySideRoad },
 ) {
@@ -82,7 +100,10 @@ function plannedTrip(
     legs: locations.slice(1).map((to, index) => {
       const ends = { from: locations[index], to };
       const isBlocked = avoided.some((position) => liesBetween(position, ends));
-      const stretches = rideBetween({ ...ends, motorways, junctionFrom });
+      const onPass = isWinter(time) ? roundPass : overPass;
+      const stretches = rideBetween({ ...ends, motorways, junctionFrom }).map((stretch) =>
+        leadsOverPass(ends) ? onPass(stretch) : stretch,
+      );
       return {
         ...valhallaLeg(
           (bySideRoad || isBlocked ? stretches.map(onSideRoad) : stretches)
@@ -110,7 +131,10 @@ async function answer(request, response) {
     response.writeHead(502, { 'Content-Type': 'text/html' }).end('<html>Bad gateway</html>');
     return;
   }
-  const [status, document] = endsAt(body.locations, UNREACHABLE_STOPS)
+  const isCutOff =
+    endsAt(body.locations, UNREACHABLE_STOPS) ||
+    (isWinter(body.date_time) && body.locations.some(isOnPass));
+  const [status, document] = isCutOff
     ? [400, { error_code: 442, error: 'No path could be found for input' }]
     : [200, plannedAnswer(body)];
   response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(document));
@@ -138,5 +162,8 @@ module.exports = {
   PLANNABLE_STOPS,
   UNREACHABLE_STOPS,
   OUTAGE_STOPS,
+  PASS_DETOUR_KM,
+  OVER_THE_PASS,
+  UP_THE_PASS,
   startRoutingStub,
 };

@@ -1,6 +1,12 @@
 'use strict';
 
-const { decodePolyline, hopBetween, curviness, sharedPart } = require('./routeGeometry');
+const {
+  decodePolyline,
+  hopBetween,
+  curviness,
+  sharedPart,
+  placesApart,
+} = require('./routeGeometry');
 
 const METERS_PER_DEGREE = 111320;
 const degrees = (meters) => meters / METERS_PER_DEGREE;
@@ -199,5 +205,32 @@ describe('sharedPart', () => {
     expect(sharedPart([start], roadNorth())).toBe(0);
     expect(sharedPart([start, start], roadNorth())).toBe(0);
     expect(sharedPart(roadNorth(), [])).toBe(0);
+  });
+});
+
+describe('placesApart', () => {
+  const WAY = [
+    [47, 8],
+    [47.03, 8],
+  ];
+
+  it('are where the other line goes elsewhere, in riding order and evenly dense', () => {
+    const [first, ...others] = placesApart(WAY, [
+      [47, 8],
+      [47.01, 8],
+    ]);
+
+    // Within a cell beside the end of the other line it still counts as the same road.
+    expect(first[0]).toBeGreaterThan(47.01);
+    expect(first[0]).toBeLessThan(47.014);
+    expect(others.at(-1)[0]).toBeGreaterThan(47.029);
+    const steps = others.map(([latitude], index) => latitude - [first, ...others][index][0]);
+    expect(Math.max(...steps)).toBeLessThan(0.0005);
+    expect(Math.min(...steps)).toBeGreaterThan(0);
+  });
+
+  it('are none along the same road, and all of it beside no other', () => {
+    expect(placesApart(WAY, WAY.toReversed())).toEqual([]);
+    expect(placesApart(WAY, [])[0]).toEqual([47, 8]);
   });
 });

@@ -2,7 +2,7 @@
 import { addIdea, changeIdea, removeIdea, setDefaults, setStartDate } from '../lib/tripChanges.js';
 import { setDaySettings } from '../lib/tripBlocks.js';
 import { dayNumbers } from '../lib/tripDays.js';
-import { formatClock } from '../lib/tripWords.js';
+import { formatClock } from '../lib/format.js';
 import * as i18n from './i18n.js';
 import { setVisible } from './dom.js';
 import * as dom from './tripDom.js';

@@ -3,13 +3,15 @@
 // the map. All of them draw on TRIP_CHANGED and TRIP_SELECTED only.
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { TRIP_CHANGED, TRIP_SELECTED, whenAnnounced } from './events.js';
+import { TRIP_CHANGED, TRIP_SELECTED, WEATHER_CHANGED, whenAnnounced } from './events.js';
 import { hideElement, setVisible } from './dom.js';
 import * as dom from './tripDom.js';
 import { closeAllModals } from './modal.js';
 import { createPanelFrame } from './panelFrame.js';
+import { leaveRainMap, offerRainMap } from './rainMapEntry.js';
 import { createSaveStatus } from './saveStatus.js';
 import { summaryOf } from './collectionSummaries.js';
+import { askForClosures, leaveClosures } from './tripClosures.js';
 import { addDayAtEnd } from './tripDayActions.js';
 import { renderDays, setupDays, showSelection } from './tripDays.js';
 import { clearHead, renderHead, renderName, setupHead } from './tripHead.js';
@@ -24,6 +26,7 @@ import { askForRoutes, stopAskingForRoutes } from './tripRoutes.js';
 import { focusTripRow } from './tripRows.js';
 import { forgetSelection, selectedInTrip, selectInTrip } from './tripSelection.js';
 import { dropTrip, holdTrip, saveNow, saving, trip } from './tripStore.js';
+import { leaveWeather, showWeather } from './tripWeather.js';
 import { toast } from './toast.js';
 
 const t = i18n.t;
@@ -34,6 +37,12 @@ const saveStatus = createSaveStatus(dom.tripSaveStatus);
 
 const isLoaded = () => shownId() !== '' && trip() !== undefined;
 
+/** What lies beside the days: weather, and rain on the map. @param {import('./tripKnown.js').Known} known */
+function showFound(known) {
+  showWeather(known);
+  offerRainMap(known);
+}
+
 function render() {
   const known = readTrip();
   renderHead(known);
@@ -43,6 +52,8 @@ function render() {
   sayNewDistances(known);
   drawTrip();
   askForRoutes();
+  askForClosures(known);
+  showFound(known);
   saveStatus.render(saving());
 }
 
@@ -88,6 +99,9 @@ async function load() {
 
 function resetPanel() {
   stopAskingForRoutes();
+  leaveWeather();
+  leaveClosures();
+  leaveRainMap();
   clearTripMap();
   closeTripMenus();
   saveStatus.clear();
@@ -134,7 +148,17 @@ whenAnnounced(TRIP_SELECTED, () => {
   askForRoutes();
   showSelection();
   markSelectedOnMap();
-  saySelectedDay(readTrip());
+  const known = readTrip();
+  askForClosures(known);
+  offerRainMap(known);
+  saySelectedDay(known);
+});
+whenAnnounced(WEATHER_CHANGED, () => {
+  if (!isLoaded()) return;
+  const known = readTrip();
+  renderHints(known);
+  renderDays();
+  showFound(known);
 });
 
 setupHead();

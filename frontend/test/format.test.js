@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
   cutText,
   formatBytes,
+  formatClock,
   formatChange,
   formatCount,
   formatDate,
   formatDateRange,
+  formatDay,
   formatDistance,
   formatElevation,
   formatDuration,
@@ -210,5 +212,18 @@ describe('formatChange', () => {
   it('has no sign where nothing is left of it', () => {
     expect(formatChange(0.4, kilometres)).toBe('0 km');
     expect(formatChange(-0.4, kilometres)).toBe('0 km');
+  });
+});
+
+describe('times and days', () => {
+  it('are written as on the spot, also after midnight', () => {
+    expect([545, 0, 1439, 1440, 1505].map(formatClock)).toEqual([
+      '09:05',
+      '00:00',
+      '23:59',
+      '00:00',
+      '01:05',
+    ]);
+    expect(formatDay('2027-06-04', 'en-GB')).toBe('Fri 4 Jun');
   });
 });

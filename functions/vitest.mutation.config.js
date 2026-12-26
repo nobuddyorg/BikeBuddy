@@ -21,6 +21,7 @@ export default defineConfig({
       'test/unit/productionCspPage.test.js',
       'test/unit/e2eMockContract.test.js',
       'test/unit/e2eTripMockContract.test.js',
+      'test/unit/e2eWeatherMockContract.test.js',
       '**/node_modules/**',
     ],
     setupFiles: ['test/fast-check.setup.js'],

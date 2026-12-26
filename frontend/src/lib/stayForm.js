@@ -3,7 +3,7 @@
 import { bookingFit } from './bookingFit.js';
 import { isSafeLink } from './safeLink.js';
 import { nightsAt } from './tripDays.js';
-import { formatClock } from './tripWords.js';
+import { formatClock } from './format.js';
 
 /** @typedef {import('./tripDays.js').Trip} Trip */
 /** @typedef {import('./tripDays.js').Stay} Stay */

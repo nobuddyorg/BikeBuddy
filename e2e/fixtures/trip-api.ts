@@ -99,6 +99,9 @@ export type StoredTrip = TripBody & {
   updatedAt: string;
 };
 
+/** A road over it is not always open. */
+export const TIMED_PASS: Place = { name: 'Stelvio pass', lat: 46.5286, lon: 10.4531 };
+
 const POINTS_A_LEG = 60;
 const OUTLINE_STEP = 6;
 const KM_PER_DEGREE = 111.32;
@@ -232,7 +235,7 @@ function calculated(places: Position[]) {
     withinMotorwayLimit: true,
     hasToll: false,
     hasFerry: false,
-    hasTimeRestrictions: false,
+    hasTimeRestrictions: places.some(({ lat }) => lat === TIMED_PASS.lat),
   };
   const stopIndexes = places.map((_, index) => index * POINTS_A_LEG);
   return measured({ points, stopIndexes, speed: KM_PER_HOUR }, facts);

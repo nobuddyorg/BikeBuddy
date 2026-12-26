@@ -47,8 +47,8 @@ const LETTERS = new Intl.Segmenter();
 /** @param {string} text @param {(text: string) => boolean} fits */
 function longestStart(text, fits) {
   const letters = Array.from(LETTERS.segment(text), ({ segment }) => segment);
-  while (!fits(letters.join(''))) letters.pop();
-  return letters.join('');
+  const starts = letters.map((_, cut) => letters.slice(0, letters.length - cut).join(''));
+  return starts.find(fits) ?? '';
 }
 
 const cutShort = (/** @type {string} */ text, /** @type {(text: string) => boolean} */ fits) =>

@@ -46,6 +46,7 @@ const ERROR_KEYS = Object.freeze({
   dayNotFound: 'errors.dayNotFound',
   dayIncomplete: 'errors.dayIncomplete',
   dayLineMissing: 'errors.dayLineMissing',
+  dayUndated: 'errors.dayUndated',
   placeInvalid: 'errors.placeInvalid',
   placeRateLimited: 'errors.placeRateLimited',
   placesUnavailable: 'errors.placesUnavailable',

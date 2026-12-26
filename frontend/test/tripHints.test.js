@@ -250,3 +250,67 @@ it('the most pressing comes first', () => {
     ...['afterCheckIn', 'tooFewNights', 'long', 'openNight', 'toCancel', 'uneven'],
   ]);
 });
+
+describe('what weather and closed roads have to say', () => {
+  const showDay = (kind, dayId) => ({ kind, dayId, dialog: 'showDay' });
+  const leaveAt = (dayId, departMinute) => changeDay(dayId, { departMinute });
+  const kindsOf = (known) => hintsOf(FREE, known).map(({ kind }) => kind);
+
+  it('stands among the other hints by how pressing it is', () => {
+    const trip = withStays(
+      { [T]: { status: 'toCancel' } },
+      withDays({ [d1]: { curvy: true, stops: [] }, [d5]: { end: { kind: 'open' } } }),
+    );
+    const loads = [
+      [d1, [{ kind: 'uneven', seconds: 1, medianSeconds: 1 }]],
+      [d4, [{ kind: 'long', seconds: 1 }]],
+    ];
+    const found = [
+      { kind: 'dryOrder', dayId: d3, operation: { kind: 'orderDays', dayIds: [d4, d3], ends: [] } },
+      { kind: 'dryStart', operation: { kind: 'setStartDate', date: '2027-06-04' } },
+      { kind: 'rain', dayId: d2, operation: leaveAt(d2, 780) },
+      showDay('slippery', d1),
+      showDay('ice', d2),
+      showDay('thunderstorm', d3),
+      showDay('storm', d5),
+      showDay('noWayRound', d6),
+      { kind: 'closedRoad', dayId: d4, operation: changeDay(d4, { avoid: [{ lat: 1, lon: 1 }] }) },
+    ];
+
+    const hints = hintsOf(trip, { loads, found, today: '2027-06-01' });
+
+    expect(hints.map(({ kind }) => kind)).toEqual([
+      ...['tooFewNights', 'closedRoad', 'noWayRound', 'long'],
+      ...['storm', 'thunderstorm', 'ice', 'slippery'],
+      ...['openNight', 'toCancel', 'rain', 'dryStart', 'dryOrder', 'uneven'],
+    ]);
+  });
+
+  it('puts frost behind a slippery pass, and before the rain', () => {
+    const rain = { kind: 'rain', dayId: d3, operation: leaveAt(d3, 780) };
+    expect(kindsOf({ found: [rain, showDay('frost', d1), showDay('slippery', d2)] })).toEqual([
+      ...['slippery', 'frost', 'rain'],
+    ]);
+  });
+
+  it('is said once for a day where the way out is the same', () => {
+    expect(kindsOf({ found: [showDay('ice', d1), showDay('storm', d1)] })).toEqual(['storm']);
+    expect(
+      kindsOf({
+        loads: [[d1, [{ kind: 'afterCheckIn', minutes: 30 }]]],
+        found: [{ kind: 'rain', dayId: d1, operation: leaveAt(d1, 510) }],
+      }),
+    ).toEqual(['afterCheckIn']);
+  });
+
+  it('is left out once the day is over or where the page cannot settle it', () => {
+    const today = '2027-06-04';
+
+    expect(kindsOf({ today, found: [showDay('storm', d1), showDay('storm', d2)] })).toEqual([
+      'storm',
+    ]);
+    expect(
+      kindsOf({ found: [{ kind: 'closedRoad', dayId: d1, operation: { refused: 'gone' } }] }),
+    ).toEqual([]);
+  });
+});

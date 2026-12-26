@@ -11,11 +11,23 @@ import { proposed } from './tripOperations.js';
 /** @typedef {import('./dayLoad.js').Load} Load */
 /** @typedef {ReturnType<typeof import('./bookingFit.js').bookingFit>} BookingFit */
 /** @typedef {{ stayId: string, dayId: string, booking: BookingFit }} Fit `dayId` is the day the stay is reached, '' without one */
-/** @typedef {{ kind: string, dayId?: string, stayId?: string, operation?: Operation | { refused: string }, dialog?: string }} Hint */
+/**
+ * `values` are what weather and closed roads found, raw, for the sentence (weatherWords.js).
+ *
+ * @typedef {{
+ *   kind: string, dayId?: string, stayId?: string, operation?: Operation | { refused: string },
+ *   dialog?: string, values?: import('./weatherWords.js').WeatherValues,
+ * }} Hint
+ */
 
 const LATE_BOOKING_DAYS = 14;
 const EARLIEST_START_MINUTE = 6 * 60;
 const QUARTER_MINUTES = 15;
+
+/** What is found outside the trip, by how pressing it is. */
+const CLOSED = ['closedRoad', 'noWayRound'];
+const DANGEROUS = ['storm', 'thunderstorm', 'ice', 'slippery', 'frost'];
+const UNPLEASANT = ['rain', 'dryStart', 'dryOrder'];
 
 /** @param {Trip} trip @param {string} dayId @returns {any} */
 const dayOf = (trip, dayId) => trip.days.find(({ id }) => id === dayId);
@@ -90,11 +102,12 @@ const newStatus = (trip, { kind, stayId, status }) => ({
  * names the dialog that does; what the page cannot settle is not said. Days that are over are left out.
  *
  * @param {{
- *   trip: Trip, loads: Map<string, Load[]>, fits: Fit[], today: string, features: string[],
- * }} known `today` is the rider's 'YYYY-MM-DD', `features` the dialogs this page has
+ *   trip: Trip, loads: Map<string, Load[]>, fits: Fit[], today: string, features: string[], found?: Hint[],
+ * }} known `today` is the rider's 'YYYY-MM-DD', `features` the dialogs this page has, `found` what
+ *   weather and closed roads have to say, in any order
  * @returns {Hint[]}
  */
-export function tripHints({ trip, loads, fits, today, features }) {
+export function tripHints({ trip, loads, fits, today, features, found = [] }) {
   const dates = dayDates(trip);
   const isAhead = (/** @type {string} */ dayId) => (dates.get(dayId) ?? today) >= today;
   const ahead = fits.filter(({ dayId }) => isAhead(dayId));
@@ -106,12 +119,18 @@ export function tripHints({ trip, loads, fits, today, features }) {
         .filter((load) => load.kind === kind && isAhead(dayId))
         .map((load) => ({ kind, dayId, operation: wayOut(trip, { ...load, dayId }) })),
     );
+  const foundOf = (/** @type {string[]} */ kinds) =>
+    kinds.flatMap((wanted) =>
+      found.filter(({ kind, dayId }) => kind === wanted && isAhead(String(dayId))),
+    );
 
   const hints = [
     ...ofLoad('afterCheckIn', inTime),
     ...otherDates(trip, { fits: ahead, today }),
     ...missingNights(trip, ahead),
+    ...foundOf(CLOSED),
     ...ofLoad('long', (_trip, { dayId }) => shorterRide(trip, dayId)),
+    ...foundOf(DANGEROUS),
     ...openNights(trip, { today, features }).filter(({ dayId }) => isAhead(String(dayId))),
     ...fits
       .filter(({ booking }) => booking.kind === 'unused')
@@ -119,14 +138,13 @@ export function tripHints({ trip, loads, fits, today, features }) {
     ...trip.stays
       .filter(({ status }) => status === 'toCancel')
       .map(({ id }) => newStatus(trip, { kind: 'toCancel', stayId: id, status: 'cancelled' })),
+    ...foundOf(UNPLEASANT),
     ...ofLoad('uneven', (_trip, { dayId }) => lessCurvy(trip, dayId)),
   ];
-  const isFirstToSay = (/** @type {Hint} */ { operation, dayId }, /** @type {number} */ index) =>
-    index ===
-    hints.findIndex(
-      (hint) =>
-        hint.dayId === dayId && JSON.stringify(hint.operation) === JSON.stringify(operation),
-    );
+  const wayOutOf = (/** @type {Hint} */ { dayId, dialog, operation }) =>
+    JSON.stringify([dayId, dialog, operation]);
+  const isFirstToSay = (/** @type {Hint} */ hint, /** @type {number} */ index) =>
+    index === hints.findIndex((other) => wayOutOf(other) === wayOutOf(hint));
   return hints
     .filter(({ operation }) => !operation || !('refused' in operation))
     .filter(isFirstToSay);

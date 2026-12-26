@@ -1,8 +1,9 @@
 // @ts-check
 
-import { formatDistance, formatDuration } from './format.js';
+import { formatClock, formatDay, formatDistance, formatDuration } from './format.js';
 import { dayNumbers } from './tripDays.js';
 import { endPlace } from './tripNames.js';
+import { createWeatherWords } from './weatherWords.js';
 
 /** @typedef {import('./tripDays.js').Trip} Trip */
 /** @typedef {import('./dayLoad.js').Load} Load */
@@ -16,8 +17,6 @@ import { endPlace } from './tripNames.js';
  *   | { kind: 'pointsLeftOut', dayId: string, kept: number, of: number }} Notice
  */
 
-const MINUTES_PER_HOUR = 60;
-const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const SECONDS_PER_MINUTE = 60;
 
 const ARRIVAL_KEYS = {
@@ -44,20 +43,8 @@ const isOtherStart = ({ changes, unset }) =>
 /** @param {{ days: { id: string }[] }} trip @param {string} [dayId] @returns {any} */
 const dayOf = (trip, dayId) => trip.days.find(({ id }) => id === dayId);
 
-/** The clock at the place, also past midnight. @param {number} minute */
-export const formatClock = (minute) =>
-  [Math.floor((minute % MINUTES_PER_DAY) / MINUTES_PER_HOUR), minute % MINUTES_PER_HOUR]
-    .map((part) => String(part).padStart(2, '0'))
-    .join(':');
-
-/** "Fri 4 Jun", for a day as text. @param {string} date @param {string} locale */
-export const formatDay = (date, locale) =>
-  new Date(date).toLocaleDateString(locale, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  });
+/** @param {Trip} trip @param {string} [dayId] */
+const numberOf = (trip, dayId) => Number(dayNumbers(trip).get(String(dayId)));
 
 /**
  * Turns what the rules of a trip answer into sentences.
@@ -69,6 +56,7 @@ export function createTripWords({ translate, locale }) {
   const minutesLong = (/** @type {number} */ minutes) =>
     formatDuration(minutes * SECONDS_PER_MINUTE, locale);
   const day = (/** @type {string} */ date) => formatDay(date, locale);
+  const weather = createWeatherWords({ translate, locale });
 
   /** What a booking and the trip do not agree on. @param {any} [booking] @returns {Values} */
   const bookingValues = ({ bookedFrom, arrives, booked, needed } = {}) => ({
@@ -83,6 +71,7 @@ export function createTripWords({ translate, locale }) {
     if (kind === 'removeDays') {
       return translate('trip.hintDo.fewerRestDays', { count: dayIds.length });
     }
+    if (kind === 'orderDays') return translate('trip.hintDo.order');
     if (kind === 'changeStay') {
       return translate(changes.status === 'toCancel' ? 'trip.hintDo.toCancel' : 'stay.isCancelled');
     }
@@ -90,8 +79,15 @@ export function createTripWords({ translate, locale }) {
       const { departMinute = trip.defaults.departMinute } = changes;
       return translate('trip.hintDo.leaveAt', { time: formatClock(departMinute) });
     }
+    if (changes.avoid) return translate('trip.hintDo.goRound');
     return translate(changes.transfer ? 'trip.hintDo.transfer' : 'trip.hintDo.lessCurvy');
   }
+
+  /** @param {{ dialog: string, dayId?: string }} hint @param {Trip} trip */
+  const openingOf = ({ dialog, dayId }, trip) =>
+    dialog === 'showDay'
+      ? translate('trip.hintDo.showDay', { number: numberOf(trip, dayId) })
+      : translate('trip.chooseNight');
 
   return {
     /** @param {string} code of any `{ refused }` */
@@ -105,7 +101,7 @@ export function createTripWords({ translate, locale }) {
     notice({ kind, dayId, ...values }, trip) {
       const { km, ...others } = /** @type {any} */ (values);
       return translate(`trip.notice.${kind}`, {
-        number: Number(dayNumbers(trip).get(dayId)),
+        number: numberOf(trip, dayId),
         distance: formatDistance(km, locale),
         ...others,
       });
@@ -118,20 +114,24 @@ export function createTripWords({ translate, locale }) {
      * @param {{ trip: Trip, loads: Map<string, Load[]>, fits: Fit[] }} known as `tripHints` took it
      * @returns {{ text: string, action: string }}
      */
-    hint({ kind, dayId, stayId, operation, dialog }, { trip, loads, fits }) {
-      const end = stayId ? { kind: 'stay', stayId } : dayOf(trip, dayId).end;
+    hint({ kind, dayId, stayId, operation, dialog, values = {} }, { trip, loads, fits }) {
+      const end = stayId ? { kind: 'stay', stayId } : dayOf(trip, dayId)?.end;
       /** @type {any} */
       const load = loads.get(String(dayId))?.find((one) => one.kind === kind);
       const booking = fits.find((fit) => fit.stayId === stayId)?.booking;
       const text = translate(`trip.hint.${kind}`, {
-        place: endPlace(trip, end)?.name || translate('stay.unnamed'),
-        number: Number(dayNumbers(trip).get(String(dayId))),
+        ...(end && { place: endPlace(trip, end)?.name || translate('stay.unnamed') }),
+        ...(dayId && { number: numberOf(trip, dayId) }),
         ...(load && {
           duration: load.seconds ? formatDuration(load.seconds, locale) : minutesLong(load.minutes),
         }),
         ...bookingValues(booking),
+        ...weather.values(values),
       });
-      return { text, action: dialog ? translate('trip.chooseNight') : actionOf(trip, operation) };
+      return {
+        text,
+        action: dialog ? openingOf({ dialog, dayId }, trip) : actionOf(trip, operation),
+      };
     },
 
     /** When the rider gets to the hotel, beside its check-in. @param {CheckInFit} fit @param {number} arriveMinute */

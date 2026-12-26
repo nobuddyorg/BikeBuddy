@@ -5,7 +5,7 @@ const seed = process.env.FC_SEED ? Number(process.env.FC_SEED) : undefined;
 const path = process.env.FC_PATH || undefined;
 
 fc.configureGlobal({
-  numRuns: 200,
+  numRuns: Number(process.env.FC_RUNS || 200),
   ...(seed !== undefined && { seed }),
   ...(path && { path, endOnFailure: true }),
 });

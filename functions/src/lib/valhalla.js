@@ -16,6 +16,8 @@ const ALTERNATIVES = 2;
 const HEADING_TOLERANCE_DEGREES = 45;
 // Fine enough for a pass; a leg names its heights at every such step and at its end.
 const HEIGHT_INTERVAL_METERS = 100;
+// `date_time.type`: departure at the clock of the first place; the server moves it on along the way.
+const DEPART_AT = 1;
 // Valhalla's "unknown", and more than any road reaches.
 const NO_HEIGHT_METERS = -500;
 const MAX_HEIGHT_METERS = 9000;
@@ -33,7 +35,7 @@ const toLocation = ({ lat, lon, heading }) => ({
 });
 
 /** @param {import('./planRoute').RouteRequest} request */
-function requestBody({ stops, motorways, alternatives, avoid = [], heights = false }) {
+function requestBody({ stops, motorways, alternatives, avoid = [], heights = false, departAt }) {
   return {
     locations: stops.map(toLocation),
     costing: 'motorcycle',
@@ -43,6 +45,7 @@ function requestBody({ stops, motorways, alternatives, avoid = [], heights = fal
     ...(alternatives && stops.length === 2 && { alternates: ALTERNATIVES }),
     ...(avoid.length > 0 && { exclude_locations: avoid.map(toLocation) }),
     ...(heights && { elevation_interval: HEIGHT_INTERVAL_METERS }),
+    ...(departAt && { date_time: { type: DEPART_AT, value: departAt } }),
   };
 }
 

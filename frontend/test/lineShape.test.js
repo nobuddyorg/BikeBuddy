@@ -21,11 +21,17 @@ const bentCorner = (legLength) => {
 describe('shapeIndexes', () => {
   it('keeps every point of a line that is short enough', () => {
     expect(shapeIndexes(corner(4), 8)).toEqual(numbersTo(8));
+    expect(shapeIndexes([], 8)).toEqual([]);
   });
 
   it('keeps both ends and the corner', () => {
     expect(shapeIndexes(corner(400), 3)).toEqual([0, 400, 799]);
     expect(shapeIndexes(corner(400), 2)).toEqual([0, 799]);
+  });
+
+  it('comes to an end with a point that is nowhere', () => {
+    const nowhere = Array.from({ length: 6 }, () => [NaN, NaN]);
+    expect(shapeIndexes(nowhere, 3)).toHaveLength(3);
   });
 
   it('finds the corner of a line too long to be looked at as a whole', () => {

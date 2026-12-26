@@ -392,7 +392,8 @@ them sign up first and then switch on **Pause new riders**.
 ## The free services you depend on
 
 The map, the routes and the place search come from volunteers who pay for the
-servers with donations. They may block a site that breaks their rules, and your
+servers with donations, the weather from a small company and a public authority. They
+may block a site that breaks their rules, and your
 copy is a site of its own that has to keep them. **Read them before you open it
 to others:**
 
@@ -401,6 +402,8 @@ to others:**
 | Map pictures, OpenStreetMap Foundation       | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/)                                    | Keep "© OpenStreetMap contributors" visible on the map; never load tiles in advance or for offline use                                                                                                                           |
 | Place search, Nominatim, the same foundation | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)                           | At most 1 request a second for the whole site; no search while typing; a User-Agent that names your site; a moderate number of users                                                                                             |
 | Routes, Valhalla run by FOSSGIS e.V.         | [Terms of use](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) (English further down) | At most 1 request a second; an email address of the operator that is easy to find; a User-Agent that names your site; a link to [report map errors](https://www.openstreetmap.org/fixthemap); no commercial site built around it |
+| Forecast, Open-Meteo                         | [Terms](https://open-meteo.com/en/terms)                                                                     | **Non-commercial use only**: a site with advertising or subscriptions must [take the weather out](#take-out-the-weather). Keep "Weather data by Open-Meteo.com" with its link beside the data                                    |
+| Rain map, Deutscher Wetterdienst             | [Legal notice](https://www.dwd.de/EN/service/legal_notice/legal_notice.html)                                 | Keep the source "Deutscher Wetterdienst" beside the pictures                                                                                                                                                                     |
 
 BikeBuddy shows the credits, spaces its requests a second apart (each of the at
 most two servers for itself, so two a second are possible for a moment) and names
@@ -415,6 +418,22 @@ addresses of the map (`frontend/src/ui/map.js`, and the security policy in
 (`functions/src/lib/routingUrl.js`) are in the code. GitHub Pages has
 [limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
 too, and is not meant for running a business.
+
+### Take out the weather
+
+Open-Meteo counts a site as commercial if it has advertising or subscriptions. Such a
+copy takes its forecast out. The rain map may stay: the Deutscher Wetterdienst allows
+it to any site that names the source.
+
+1. In `frontend/src/ui/weatherData.js`, set `SHOWS_WEATHER` to `false`. Then
+   no forecast is asked for, and the app shows no weather and no advice about it.
+2. In `frontend/src/index.html`, delete `https://api.open-meteo.com` from the security
+   policy, so that no page can ask it, and the help entry `help-weather`.
+3. In `frontend/src/privacy.html`, delete the item `privacy.recipientsWeather`.
+
+The tests of the forecast fail after that: `trip-weather.spec.ts`, two in
+`rain-map.spec.ts` that compare it with the pictures, and one of the security policy in
+`productionCspPage.test.js`. Delete them too.
 
 ## Keep it running
 

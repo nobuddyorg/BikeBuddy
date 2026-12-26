@@ -1,7 +1,7 @@
 'use strict';
 
 const fc = require('fast-check');
-const { decodePolyline } = require('./routeGeometry');
+const { decodePolyline, placesApart, sharedPart } = require('./routeGeometry');
 const { encodePolyline } = require('../../test/fixtures/valhallaAnswers');
 
 const microdegrees = (limit) =>
@@ -15,6 +15,27 @@ describe('decodePolyline (properties)', () => {
         const decoded = decodePolyline(encodePolyline(points));
         // Adding zero turns -0, which the format cannot carry, into 0.
         expect(decoded).toEqual(points.map((point) => point.map((value) => value + 0)));
+      }),
+    );
+  });
+});
+
+describe('placesApart (properties)', () => {
+  const road = fc.array(
+    fc
+      .tuple(fc.integer({ min: 0, max: 40 }), fc.integer({ min: 0, max: 40 }))
+      .map(([north, east]) => [47 + north / 1000, 8 + east / 1000]),
+    { minLength: 2, maxLength: 8 },
+  );
+
+  it('are the rest of what two roads share, and none beside itself', () => {
+    fc.assert(
+      fc.property(road, road, (points, other) => {
+        const apart = placesApart(points, other);
+        const all = placesApart(points, []);
+        fc.pre(all.length > 0);
+        expect(sharedPart(points, other)).toBeCloseTo(1 - apart.length / all.length, 9);
+        expect(placesApart(points, points)).toEqual([]);
       }),
     );
   });

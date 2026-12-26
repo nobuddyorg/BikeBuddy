@@ -29,7 +29,7 @@ export function bookingFit({ stay, runs }) {
 }
 
 /** An end after midnight: not behind the start, or in the small hours where no start is known. @param {number} untilMinute @param {number} [fromMinute] */
-function lastMinute(untilMinute, fromMinute) {
+export function lastMinute(untilMinute, fromMinute) {
   const isNextDay = fromMinute === undefined ? untilMinute < NOON : untilMinute <= fromMinute;
   return isNextDay ? untilMinute + DAY_MINUTES : untilMinute;
 }

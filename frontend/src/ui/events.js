@@ -13,6 +13,8 @@ export const TRIP_CHANGED = 'trip-changed';
 export const TRIP_WANTED = 'trip-wanted';
 // What is selected in the open trip (tripSelection.js).
 export const TRIP_SELECTED = 'trip-selected';
+// The weather or a closed road of the open trip (tripWeather.js, tripClosures.js).
+export const WEATHER_CHANGED = 'weather-changed';
 // The panel of a tour has closed: what lay under it has the map again.
 export const TOUR_CLOSED = 'tour-closed';
 // Before the answer: an older search must not hide the new plan, a newer one stays.

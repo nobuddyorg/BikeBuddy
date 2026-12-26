@@ -1,7 +1,7 @@
 // Trips as riders plan them. No Playwright here: functions/test/unit/e2eTripMockContract.test.js sends
 // them to the real handlers, which refuse what no rider could have stored.
 import { mockTrip, type MockTrip } from './collection-api';
-import type { Place, TripDay, TripStay } from './trip-api';
+import { TIMED_PASS, type Place, type TripDay, type TripStay } from './trip-api';
 
 /** A day: where it ends, over what, and what is particular about the day or its hotel. */
 interface Stage {
@@ -185,6 +185,18 @@ export const FOUR_WEEKS = buildTrip({
     { to: place('Kempten', 47.7286, 10.3158) },
     { to: 'home' },
   ],
+});
+
+const BORMIO = place('Bormio', 46.4686, 10.3747);
+
+/** Two days in June 2090, the first over a pass that is not always open. */
+export const OVER_A_PASS = buildTrip({
+  group: 50,
+  name: 'Over the Stelvio',
+  start: BORMIO,
+  startDate: '2090-06-02',
+  updatedAt: '2026-07-04T00:00:00.000Z',
+  stages: [{ to: place('Prato', 46.6186, 10.5903), via: [TIMED_PASS] }, { to: 'home' }],
 });
 
 /** Over since long: its group is on top of the ridden tab. */

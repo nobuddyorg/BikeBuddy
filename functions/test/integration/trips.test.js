@@ -3,7 +3,14 @@
 const { randomUUID } = require('node:crypto');
 const { ISO_TIMESTAMP_PATTERN, SAMPLE_COLLECTION, SAMPLE_TRIP } = require('./api');
 const { connectHarness } = require('./harness');
-const { PLANNED_KM, OUTAGE_STOPS, UNREACHABLE_STOPS } = require('./routingStub');
+const {
+  PLANNED_KM,
+  OUTAGE_STOPS,
+  UNREACHABLE_STOPS,
+  PASS_DETOUR_KM,
+  OVER_THE_PASS,
+  UP_THE_PASS,
+} = require('./routingStub');
 const { heightAt, stopAt } = require('../fixtures/stretches');
 
 const [WAY_THERE, WAY_HOME] = SAMPLE_TRIP.days;
@@ -233,5 +240,71 @@ describe('POST /api/collections/{collectionId}/routes', () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual(refusal('collectionNotFound'));
+  });
+});
+
+describe('POST /api/collections/{collectionId}/closures', () => {
+  const JANUARY = '2027-01-15';
+  const askForClosures = (id, body = { dayId: WAY_THERE.id }) =>
+    rider.api.sendJson(`/collections/${id}/closures`, { method: 'POST', body });
+
+  /** A trip of one day between two places, with its route. */
+  async function rideBetween([from, to], startDate) {
+    const { id } = await rider.api.createTrip({
+      startDate,
+      start: { name: '', ...from },
+      days: [{ ...WAY_THERE, motorwayKm: 0, end: { kind: 'place', name: '', ...to } }],
+    });
+    const route = await rider.api.createRoute(id, { dayId: WAY_THERE.id });
+    expect(route.hasTimeRestrictions).toBe(true);
+    return id;
+  }
+
+  test('finds a pass that is closed in winter, on the date that is stored', async () => {
+    const id = await rideBetween(OVER_THE_PASS, JANUARY);
+
+    const response = await askForClosures(id);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      closed: true,
+      at: { lat: expect.any(Number), lon: expect.any(Number) },
+      detourKm: PASS_DETOUR_KM,
+      detourSeconds: 0,
+    });
+    expect(await exportedRoutes()).toHaveLength(1);
+  });
+
+  test('says that no way leads to a hotel upon it, and knows of nothing in July', async () => {
+    const winter = await askForClosures(await rideBetween(UP_THE_PASS, JANUARY));
+    const summer = await askForClosures(await rideBetween(UP_THE_PASS, '2027-07-15'));
+
+    expect(await winter.json()).toEqual({
+      closed: true,
+      at: { lat: expect.any(Number), lon: expect.any(Number) },
+    });
+    expect(await summer.json()).toEqual({ closed: false });
+  });
+
+  test('checks nothing before the route of the day is there', async () => {
+    const { id } = await rider.api.createTrip();
+
+    const response = await askForClosures(id);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ closed: false, unchecked: true });
+  });
+
+  test.each([
+    ['a day the trip has not', { dayId: randomUUID() }, 404, 'dayNotFound'],
+    ['a day without a date', undefined, 400, 'dayUndated'],
+    ['a date of its own', { dayId: WAY_THERE.id, date: JANUARY }, 400, 'collectionInvalid'],
+  ])('refuses %s', async (_title, body, status, key) => {
+    const { id } = await rider.api.createTrip({ startDate: undefined });
+
+    const response = await askForClosures(id, body);
+
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual(refusal(key));
   });
 });

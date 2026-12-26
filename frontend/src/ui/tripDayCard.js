@@ -1,7 +1,6 @@
 // The cards of the days: one that counts, days of rest in a row, and one that is skipped.
-import { formatDistance, formatDuration } from '../lib/format.js';
+import { formatDay, formatDistance, formatDuration } from '../lib/format.js';
 import { endPlace } from '../lib/tripNames.js';
-import { formatDay } from '../lib/tripWords.js';
 import * as i18n from './i18n.js';
 import { createIcon, createTextSpan } from './dom.js';
 import * as dom from './tripDom.js';
@@ -9,6 +8,7 @@ import { showItems } from './keyedList.js';
 import { createLineDisc } from './lineDisc.js';
 import { bindDayDrag } from './tripDrag.js';
 import { dayDetails } from './tripDayDetails.js';
+import { createWeather, weatherOfDay } from './tripDayWeather.js';
 import {
   createActionButton,
   createGrip,
@@ -87,7 +87,20 @@ function createText({ name, meta, tags = [], warnings = [] }) {
   return text;
 }
 
-function createHead({ dayId, isSelected, disc, text }) {
+/** Days more than a week ahead say so, as nobody knows them well. @param {ReturnType<typeof weatherOfDay>} weather */
+function createDayWeather({ look, isTrend }) {
+  const weather = document.createElement('span');
+  weather.className = 'trip-day-weather';
+  weather.dataset.testid = 'trip-day-weather';
+  weather.append(createWeather(look));
+  if (!isTrend) return weather;
+  const trend = createTextSpan('trip-day-trend', t('weather.trend'));
+  trend.dataset.testid = 'trip-day-trend';
+  weather.append(' ', trend);
+  return weather;
+}
+
+function createHead({ dayId, isSelected, disc, text, weather }) {
   const head = createActionButton({
     action: 'select-day',
     ids: { dayId },
@@ -99,6 +112,7 @@ function createHead({ dayId, isSelected, disc, text }) {
   number.className = 'trip-number';
   number.append(createLineDisc(disc));
   head.append(number, createText(text));
+  if (weather.look) head.append(' ', createDayWeather(weather));
   return head;
 }
 
@@ -146,11 +160,18 @@ export function dayCard(reading, { known, selection }) {
   const number = known.numbers.get(dayId);
   const { state, problem } = routeStatus(dayId);
   const warnings = loadSentences(known, dayId);
+  const weather = weatherOfDay(reading, known);
   const head = {
     dayId,
     isSelected,
     disc: { number, colour: known.colours.get(dayId)?.colour ?? NO_COLOUR },
-    text: { name: nameOf(reading, known), meta: metaOf(day, known), tags: tagsOf(day), warnings },
+    text: {
+      name: nameOf(reading, known),
+      meta: metaOf(day, known),
+      tags: tagsOf(day),
+      warnings: [...warnings, ...weather.warnings],
+    },
+    weather,
   };
   const menuLabel = t('trip.dayMenuAria', { number });
   const itemsOf = (card) => [
@@ -184,7 +205,8 @@ function restDates(dayIds, dates) {
 }
 
 /** Days of rest in a row as one, "4–6"; a press opens the first. @param {string[]} dayIds @param {{ known: Known }} drawn */
-export function restCard(dayIds, { known: { numbers, dates } }) {
+export function restCard(dayIds, { known }) {
+  const { numbers, dates, readings } = known;
   const [dayId] = dayIds;
   const range = [dayId, dayIds.at(-1)].map((id) => numbers.get(id));
   const head = {
@@ -192,6 +214,8 @@ export function restCard(dayIds, { known: { numbers, dates } }) {
     isSelected: false,
     disc: { number: [...new Set(range)].join('–'), colour: NO_COLOUR },
     text: { name: t('trip.restDay', { count: dayIds.length }), meta: restDates(dayIds, dates) },
+    // Several days have no weather in common.
+    weather: dayIds.length === 1 ? weatherOfDay(readings.get(dayId), known) : { warnings: [] },
   };
   return {
     key: `rests ${dayId}`,

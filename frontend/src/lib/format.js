@@ -3,6 +3,7 @@
 const UNKNOWN = '—';
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 // Below this, a distance keeps one decimal; a short ride's tenths matter.
 const WHOLE_KILOMETRES_FROM = 10;
 const BYTES_PER_KILOBYTE = 1024;
@@ -29,6 +30,21 @@ export function formatDate(iso, locale) {
 /** Says only once what both have in common. @param {{ from: string, to: string }} days */
 export const formatDateRange = ({ from, to }, locale) =>
   new Intl.DateTimeFormat(locale, DATE_PARTS).formatRange(new Date(from), new Date(to));
+
+/** The clock at the place, also past midnight. @param {number} minute */
+export const formatClock = (minute) =>
+  [Math.floor((minute % MINUTES_PER_DAY) / MINUTES_PER_HOUR), minute % MINUTES_PER_HOUR]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':');
+
+/** "Fri 4 Jun", for a day as text. @param {string} date @param {string} locale */
+export const formatDay = (date, locale) =>
+  new Date(date).toLocaleDateString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
 
 export function formatCount(count, locale) {
   return new Intl.NumberFormat(locale).format(count);

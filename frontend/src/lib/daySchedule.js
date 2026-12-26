@@ -81,19 +81,32 @@ export function kmAt({ parts }, minute) {
   return fromKm + (toKm - fromKm) * Math.max(0, (minute - fromMinute) / (toMinute - fromMinute));
 }
 
-/** The place on the line so many kilometres from the start. @param {{ points: LatLon[], checkpoints: Checkpoint[] }} route @param {number} km @returns {LatLon} */
-export function pointAtKm({ points, checkpoints }, km) {
-  const reached = checkpoints.findIndex((checkpoint) => km < checkpoint.km);
-  if (reached === -1) return points[points.length - 1];
-  if (reached === 0) return points[0];
-  const [from, to] = [checkpoints[reached - 1], checkpoints[reached]];
-  const section = points.slice(from.pointIndex, to.pointIndex + 1);
-  const along = kilometresAlong(section);
-  // The line is simplified and a little shorter than the road the kilometres are of.
-  const wanted = ((km - from.km) * along[along.length - 1]) / (to.km - from.km);
-  const next = along.findIndex((length) => length > wanted);
-  if (next === -1) return points[to.pointIndex];
-  const [start, end] = [section[next - 1], section[next]];
-  const share = (wanted - along[next - 1]) / (along[next] - along[next - 1]);
-  return [start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * share];
+/**
+ * Finds the place on the line so many kilometres from the start: for many of them on one line.
+ *
+ * @param {{ points: LatLon[], checkpoints: Checkpoint[] }} route
+ * @returns {(km: number) => LatLon}
+ */
+export function placesAlong({ points, checkpoints }) {
+  const sections = checkpoints.slice(1).map((to, index) => {
+    const from = checkpoints[index];
+    const section = points.slice(from.pointIndex, to.pointIndex + 1);
+    return { from, to, section, along: kilometresAlong(section) };
+  });
+  return (km) => {
+    if (km < checkpoints[0].km) return points[0];
+    const reached = sections.find(({ to }) => km < to.km);
+    if (!reached) return points[points.length - 1];
+    const { from, to, section, along } = reached;
+    // The line is simplified and a little shorter than the road the kilometres are of.
+    const wanted = ((km - from.km) * along[along.length - 1]) / (to.km - from.km);
+    const next = along.findIndex((length) => length > wanted);
+    if (next === -1) return points[to.pointIndex];
+    const [start, end] = [section[next - 1], section[next]];
+    const share = (wanted - along[next - 1]) / (along[next] - along[next - 1]);
+    return [start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * share];
+  };
 }
+
+/** One place on the line. @param {{ points: LatLon[], checkpoints: Checkpoint[] }} route @param {number} km */
+export const pointAtKm = (route, km) => placesAlong(route)(km);

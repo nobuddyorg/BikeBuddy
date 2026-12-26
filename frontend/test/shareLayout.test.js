@@ -234,6 +234,11 @@ describe('the title', () => {
     expect(titleOf(accent.repeat(40))).toEqual([accent.repeat(15), `${accent.repeat(14)}…`]);
   });
 
+  it('is an ellipsis where not even a letter fits', () => {
+    const { title } = layout({ measure: (_text, { face }) => (face === 'title' ? 2000 : 10) });
+    expect(title.map(({ text }) => text)).toEqual(['', '…']);
+  });
+
   it('ends after the second line with an ellipsis', () => {
     expect(titleOf(`${'a'.repeat(30)} ${'b'.repeat(31)}`)).toEqual([
       'a'.repeat(30),

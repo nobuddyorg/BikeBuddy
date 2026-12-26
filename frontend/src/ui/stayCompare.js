@@ -1,8 +1,7 @@
 // A hotel beside its alternatives: price, times, and what each does to the days before and after.
-import { formatCount } from '../lib/format.js';
+import { formatClock, formatCount } from '../lib/format.js';
 import { nightOf } from '../lib/nightMoves.js';
 import { nightsFor } from '../lib/stayForm.js';
-import { formatClock } from '../lib/tripWords.js';
 import * as i18n from './i18n.js';
 import * as dom from './stayDom.js';
 import { createTextSpan, isHidden } from './dom.js';

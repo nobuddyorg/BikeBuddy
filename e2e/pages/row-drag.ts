@@ -17,7 +17,8 @@ const middleOf = async (locator: Locator) => {
 };
 
 async function dragPath({ grip, target }: RowDrag) {
-  await grip.scrollIntoViewIfNeeded();
+  // The row may be drawn anew just then, by a route that comes in.
+  await expect(() => grip.scrollIntoViewIfNeeded()).toPass();
   return { start: await middleOf(grip), end: await middleOf(target) };
 }
 
