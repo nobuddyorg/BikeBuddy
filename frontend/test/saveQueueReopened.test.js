@@ -86,6 +86,8 @@ describe('a page loaded anew with unsaved changes', () => {
       state: 'saved',
       problem: '',
       document: server.stored(),
+      revision: 3,
+      unsaved: 0,
     });
     expect(wordsOf(after.queue)).toEqual(['mine', 'theirs']);
   });
@@ -249,5 +251,75 @@ describe('whatever happens on the way', () => {
         },
       ),
     );
+  });
+});
+
+describe('without a network', () => {
+  it('sends nothing, and all of it once the network is back', async () => {
+    const { queue, network, server, send, delayMs, elapse, states } = setUp();
+    network.isOffline = true;
+    queue.change(add('one'));
+    await elapse();
+    queue.change(add('two'));
+    expect(queue.status()).toMatchObject({ state: 'waiting', unsaved: 2 });
+    expect(states.at(-1)).toBe('waiting');
+    expect(delayMs()).toBeUndefined();
+    expect(await queue.flush()).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+
+    network.isOffline = false;
+    expect(await queue.flush()).toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(server.stored()).toEqual({ words: ['one', 'two'], revision: 2 });
+    expect(queue.status()).toMatchObject({ state: 'saved', unsaved: 0, revision: 2 });
+  });
+
+  it('gives up a save under way, and knows it again later', async () => {
+    const { queue, network, server, send, delayMs, elapse } = setUp();
+    let isAnswerLost = true;
+    send.mockImplementation(async (save) => {
+      const answer = server.put(save);
+      network.isOffline = isAnswerLost;
+      return isAnswerLost ? NO_CONNECTION : answer;
+    });
+    queue.change(add('one'));
+    await elapse();
+    expect(queue.status()).toMatchObject({ state: 'waiting', unsaved: 1, revision: 1 });
+    expect(delayMs()).toBeUndefined();
+    queue.change(add('two'));
+
+    [isAnswerLost, network.isOffline] = [false, false];
+    await queue.flush();
+    expect(server.stored()).toEqual({ words: ['one', 'two'], revision: 3 });
+  });
+
+  it('says of a refusal what it says at any time', async () => {
+    const { queue, network, send, elapse } = setUp();
+    send.mockImplementation(async () => {
+      network.isOffline = true;
+      return { status: 400, problem: 'too long' };
+    });
+    queue.change(add('one'));
+    await elapse();
+    expect(queue.status()).toMatchObject({ state: 'refused', problem: 'too long' });
+  });
+
+  it('holds what a page before had not saved, and merges it once it is back', async () => {
+    const server = createServer();
+    const before = setUp({ server });
+    before.network.isOffline = true;
+    before.queue.change(add('one'));
+    await before.elapse();
+    const after = setUp({ server });
+    after.network.isOffline = true;
+    await after.queue.resume(before.kept.at(-1));
+    expect(wordsOf(after.queue)).toEqual(['one']);
+    expect(after.queue.status().state).toBe('waiting');
+    server.changeElsewhere((words) => [...words, 'other']);
+
+    after.network.isOffline = false;
+    await after.queue.flush();
+    expect(server.stored().words).toEqual(['other', 'one']);
+    expect(after.onMerge).toHaveBeenCalledWith({ skipped: [] });
   });
 });

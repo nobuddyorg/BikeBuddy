@@ -5,7 +5,16 @@ const NETWORK_ERROR_CODES = new Set([
   'no_network_connectivity',
   'post_request_failed',
   'get_request_failed',
+  'network_error',
+  // The tenant's metadata could not be read, which MSAL asks for before any token.
+  'endpoints_resolution_error',
 ]);
+
+/** @param {unknown} error */
+const codeOf = (error) => /** @type {{ errorCode?: unknown } | undefined} */ (error)?.errorCode;
+
+/** Whether the identity provider was not reached at all. @param {unknown} error */
+export const isUnreachable = (error) => NETWORK_ERROR_CODES.has(String(codeOf(error)));
 
 /**
  * Whether only a sign-in gives a token again. Every MSAL error counts (an expired refresh token, a
@@ -14,8 +23,7 @@ const NETWORK_ERROR_CODES = new Set([
  * @param {unknown} error
  */
 export function needsSignIn(error) {
-  const code = /** @type {{ errorCode?: unknown } | undefined} */ (error)?.errorCode;
-  return typeof code === 'string' && !NETWORK_ERROR_CODES.has(code);
+  return typeof codeOf(error) === 'string' && !isUnreachable(error);
 }
 
 // With an errorCode like MSAL's own, so needsSignIn counts it.
@@ -80,15 +88,22 @@ export function hasAuthResponse({ search, hash }) {
 }
 
 /**
+ * What this browser knows of a rider's session: 'none' without an account in it, 'unreachable' while
+ * nothing answers that could tell, neither yes nor no.
+ *
+ * @typedef {'usable' | 'lapsed' | 'none' | 'unreachable'} Session
+ */
+
+/**
  * What a page load does once any redirect answer is handled. One silent (prompt=none) redirect
  * per tab renews a session the 24-hour refresh token, or a browser restart, has ended.
  *
- * @param {{ hasAccount: boolean, sessionUsable: boolean, wasSignedIn: boolean,
- *   silentSignInTried: boolean }} facts
- * @returns {'restore' | 'silent-sign-in' | 'session-ended' | 'signed-out'}
+ * @param {{ session: Session, wasSignedIn: boolean, silentSignInTried: boolean }} facts
+ * @returns {'restore' | 'wait' | 'silent-sign-in' | 'session-ended' | 'signed-out'} 'wait' for a network
  */
-export function startupStep({ hasAccount, sessionUsable, wasSignedIn, silentSignInTried }) {
-  if (hasAccount && sessionUsable) return 'restore';
+export function startupStep({ session, wasSignedIn, silentSignInTried }) {
+  if (session === 'usable') return 'restore';
+  if (session === 'unreachable') return 'wait';
   if (wasSignedIn && !silentSignInTried) return 'silent-sign-in';
-  return wasSignedIn || hasAccount ? 'session-ended' : 'signed-out';
+  return wasSignedIn || session === 'lapsed' ? 'session-ended' : 'signed-out';
 }

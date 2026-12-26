@@ -13,7 +13,7 @@
  * @typedef {{ answer?: any, status?: number, problem?: string, retryAfterMs?: number }} Outcome an answer,
  *   or the status and the message of a refusal; neither without a connection. Never a rejection.
  */
-/** @typedef {'saved' | 'open' | 'saving' | 'retrying' | 'signedOut' | 'refused' | 'gone'} State */
+/** @typedef {'saved' | 'open' | 'saving' | 'retrying' | 'waiting' | 'signedOut' | 'refused' | 'gone'} State 'waiting' for a network, until `flush` */
 
 const SAVE_DELAY_MS = 800;
 const FIRST_RETRY_MS = 2000;
@@ -51,10 +51,12 @@ const retryDelayMs = (/** @type {number} */ failures) =>
  *   applyOperations: (document: D, operations: O[]) => { document: D, skipped: O[] },
  *   schedule: (callback: () => void, delayMs: number) => () => void,
  *   newSaveId: () => string,
+ *   isOffline: () => boolean,
  *   keep: (unsaved: Unsaved<O> | null) => void,
  *   onChange: () => void,
  *   onMerge: (merge: { skipped: O[] }) => void,
- * }} options `document` as loaded; `reload` answers it anew; `schedule` answers how to cancel; `keep`
+ * }} options `document` as loaded; `reload` answers it anew; `schedule` answers how to cancel;
+ *   while it `isOffline` nothing is sent, and `flush` is due once it is not; `keep`
  *   holds what a page that goes away must not lose, null for nothing; `onMerge` hears that another
  *   device had changed it, and which operations no longer fitted
  */
@@ -65,6 +67,7 @@ export function createSaveQueue({
   applyOperations,
   schedule,
   newSaveId,
+  isOffline,
   keep,
   onChange,
   onMerge,
@@ -152,6 +155,7 @@ export function createSaveQueue({
     // Sent anew as a whole with the next change, which may be what puts it right.
     if (next === 'refused') [open, sending] = [allOperations(), null];
     if (next === 'gone') [open, sending] = [[], null];
+    if (next === 'retrying' && isOffline()) return show('waiting');
     show(next, outcome.problem);
     if (next === 'retrying') {
       failures += 1;
@@ -167,6 +171,10 @@ export function createSaveQueue({
   function save() {
     cancelTimer();
     if (isStopped || !isUnsaved()) return Promise.resolve();
+    if (!running && isOffline()) {
+      show('waiting');
+      return Promise.resolve();
+    }
     running ??= exchange().finally(() => {
       running = null;
     });
@@ -184,7 +192,7 @@ export function createSaveQueue({
         show('open');
         saveIn(SAVE_DELAY_MS);
       } else {
-        // It goes with the next save: after this one, the next try, or the sign-in.
+        // It goes with the next save: after this one, the next try, the network or the sign-in.
         show(state, problem);
       }
       return true;
@@ -213,6 +221,10 @@ export function createSaveQueue({
       cancelTimer();
     },
 
-    status: () => ({ state, problem, document: current }),
+    /** `revision` is that of the last version saved, and `unsaved` how many changes came since. */
+    status: () => ({
+      ...{ state, problem, document: current, revision },
+      unsaved: allOperations().length,
+    }),
   };
 }

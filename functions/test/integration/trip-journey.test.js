@@ -131,6 +131,7 @@ async function openTrip(id) {
     applyOperations: app.applyOperations,
     schedule,
     newSaveId: randomUUID,
+    isOffline: () => false,
     keep: () => {},
     onChange: () => {},
     onMerge: () => {},

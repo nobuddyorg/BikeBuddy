@@ -43,6 +43,7 @@ export const NO_CONNECTION = { problem: 'no connection' };
 
 export function setUp({ server = createServer(), send, reload } = {}) {
   let timer = null;
+  const network = { isOffline: false };
   const kept = [];
   const states = [];
   const options = {
@@ -59,6 +60,7 @@ export function setUp({ server = createServer(), send, reload } = {}) {
       };
     }),
     newSaveId: server.newSaveId,
+    isOffline: () => network.isOffline,
     keep: (unsaved) => kept.push(structuredClone(unsaved)),
     onChange: () => states.push(queue.status().state),
     onMerge: vi.fn(),
@@ -66,6 +68,7 @@ export function setUp({ server = createServer(), send, reload } = {}) {
   const queue = createSaveQueue(options);
   return {
     queue,
+    network,
     server,
     kept,
     states,

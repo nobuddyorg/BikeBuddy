@@ -28,7 +28,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     // Without the film strip, which costs a fifth of the run; the page can still be looked at step by step.
     trace: { mode: 'retain-on-failure', screenshots: false, snapshots: true, sources: true },
-    // page.route cannot see a service worker's fetches; the worker itself is unit-tested (frontend/test/sw.test.js).
+    // page.route cannot see a service worker's fetches. Its rules are unit-tested (frontend/test/sw.test.js);
+    // what opens without a network allows it and mocks the whole context (fixtures/road-test.ts).
     serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

@@ -1,0 +1,117 @@
+// @ts-check
+
+import { activeDays, dayDates } from './tripDays.js';
+import { addDays } from './localDates.js';
+
+/** @typedef {import('./tripDays.js').Trip} Trip */
+/** @typedef {import('./tripRoutes.js').Route} Route */
+/** @typedef {Trip & { id: string, revision: number, updatedAt: string }} StoredTrip */
+/** @typedef {{ collection: StoredTrip, dayRoutes: { dayId: string, routeId: string }[], routes: Route[] }} Answer as the API answers a trip */
+/** @typedef {{ answer: Answer, copiedAt: Date }} Copy */
+/** @typedef {import('./saveQueue.js').Unsaved<any>} Unsaved */
+
+const DAYS_BEFORE = 7;
+const DAYS_AFTER = 7;
+
+/**
+ * Whether a trip that begins on `startDate` is near enough to be kept for the road: from 7 days before
+ * its first day until 7 days after its last. One without a date is not.
+ *
+ * @param {{ startDate?: string, dayCount: number }} trip @param {string} today where the rider is, 'YYYY-MM-DD'
+ */
+export const isNear = ({ startDate, dayCount }, today) =>
+  startDate !== undefined &&
+  today >= addDays(startDate, -DAYS_BEFORE) &&
+  today <= addDays(startDate, dayCount - 1 + DAYS_AFTER);
+
+/**
+ * Whether this device holds a copy of the trip.
+ *
+ * @param {{ trip: Trip, today: string }} known `today` where the rider is, 'YYYY-MM-DD'
+ */
+export const isKeptOffline = ({ trip, today }) =>
+  isNear({ startDate: trip.startDate, dayCount: activeDays(trip).length }, today);
+
+/** How the list of trips names it. @param {StoredTrip} trip */
+export function summaryOfTrip({ id, kind, name, startDate, days, updatedAt }) {
+  const tourIds = days.flatMap((day) => day.tourIds ?? []);
+  return {
+    id,
+    kind,
+    name,
+    ...(startDate && { startDate }),
+    dayCount: days.length,
+    tourCount: tourIds.length,
+    tourIds,
+    updatedAt,
+  };
+}
+
+/**
+ * The trip with all that is known of its routes, in the shape of an answer of the API, so that it is
+ * read like one.
+ *
+ * @param {StoredTrip} trip @param {Map<string, import('./tripRoutes.js').DayRoute>} dayRoutes
+ * @returns {Answer}
+ */
+export function answerOf(trip, dayRoutes) {
+  const known = [...dayRoutes].flatMap(([dayId, { routeId, route }]) =>
+    route ? [{ dayId, routeId, route }] : [],
+  );
+  return {
+    collection: trip,
+    dayRoutes: known.map(({ dayId, routeId }) => ({ dayId, routeId })),
+    routes: known.map(({ route }) => route),
+  };
+}
+
+/** The answer with the points that an older one knew of the same routes. @param {Answer} answer @param {Route[]} known @returns {Answer} */
+export function withKnownPoints(answer, known) {
+  const pointsById = new Map(known.map(({ routeId, points }) => [routeId, points]));
+  return {
+    ...answer,
+    routes: answer.routes.map((route) => {
+      const points = route.points ?? pointsById.get(route.routeId);
+      return points ? { ...route, points } : route;
+    }),
+  };
+}
+
+/**
+ * The days still to be ridden whose line is only an outline: a GPX file for the road needs all of it.
+ *
+ * @param {Answer} answer @param {string} today
+ */
+export function daysWithoutPoints({ collection, dayRoutes, routes }, today) {
+  const dates = dayDates(collection);
+  const outlined = routes.filter(({ points }) => !points).map(({ routeId }) => routeId);
+  return dayRoutes
+    .filter(({ dayId, routeId }) => outlined.includes(routeId) && String(dates.get(dayId)) >= today)
+    .map(({ dayId }) => dayId);
+}
+
+const isOver = (/** @type {Copy} */ { answer: { collection } }, /** @type {string} */ today) =>
+  String([...dayDates(collection).values()].at(-1)) < today;
+
+const startOf = (/** @type {Copy} */ { answer: { collection } }) => String(collection.startDate);
+
+/**
+ * The trip a rider without a network wants to see: the one that runs, else the next, else the last.
+ *
+ * @template {Copy} C @param {C[]} copies at least one @param {string} today @returns {C}
+ */
+export function copyToOpen(copies, today) {
+  const inOrder = copies.toSorted((one, other) => startOf(one).localeCompare(startOf(other)));
+  return inOrder.find((copy) => !isOver(copy, today)) ?? inOrder[inOrder.length - 1];
+}
+
+/**
+ * What several pages that are gone had not saved of one trip, in their order, as one: only the first
+ * save under way keeps its id, by which the API knows it again.
+ *
+ * @param {Unsaved[]} kept at least one @returns {Unsaved}
+ */
+export function joinUnsaved([first, ...others]) {
+  const later = others.flatMap(({ sending, open }) => [...(sending?.operations ?? []), ...open]);
+  return { sending: first.sending, open: [...first.open, ...later] };
+}

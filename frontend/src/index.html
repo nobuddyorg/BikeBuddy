@@ -55,6 +55,10 @@
     <link rel="stylesheet" href="css/weather.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/line-selection.css" />
     <link rel="stylesheet" href="css/trip-map.css" data-screen="trip" disabled />
+    <link rel="stylesheet" href="css/offline.css" data-screen="trip" disabled />
+    <link rel="stylesheet" href="css/rides.css" data-screen="trip" disabled />
+    <link rel="stylesheet" href="css/waiting.css" data-screen="trip" disabled />
+    <link rel="stylesheet" href="css/today.css" data-screen="today" disabled />
     <link rel="stylesheet" href="css/rain-map.css" data-screen="rain" disabled />
     <link rel="stylesheet" href="css/share.css" data-screen="share" disabled />
     <link rel="stylesheet" href="css/profile.css" />
@@ -1058,6 +1062,24 @@
         <p id="trip-description" class="detail-description collection-description"></p>
         <!-- What is selected, and what a change did. -->
         <p id="trip-status" class="visually-hidden" role="status"></p>
+        <!-- From when the copy on this device is, or that the trip is shown from it. -->
+        <p id="trip-offline" class="trip-offline hidden" role="status"></p>
+        <div id="trip-view" class="trip-view hidden" role="group" aria-labelledby="trip-title">
+          <button
+            id="btn-trip-today"
+            type="button"
+            class="btn btn-secondary trip-view-btn"
+            aria-pressed="false"
+            data-i18n="today.open"
+          ></button>
+          <button
+            id="btn-trip-plan"
+            type="button"
+            class="btn btn-secondary trip-view-btn"
+            aria-pressed="true"
+            data-i18n="today.plan"
+          ></button>
+        </div>
         <div id="trip-loading" class="tour-loading hidden">
           <span class="spinner" aria-hidden="true"></span><span data-i18n="trip.loading"></span>
         </div>
@@ -1070,6 +1092,126 @@
             data-i18n="sidebar.retry"
           ></button>
         </div>
+        <section id="today" class="today hidden" aria-labelledby="today-title">
+          <h3 id="today-title" class="today-title" tabindex="-1"></h3>
+          <p id="today-day" class="today-day"></p>
+          <!-- Rest day, last day, a trip that is over or not begun, or a night that is still open. -->
+          <p id="today-message" class="today-message hidden"></p>
+          <div id="today-next" class="today-next hidden">
+            <p id="today-next-label" class="today-next-label"></p>
+            <p id="today-next-name" class="today-next-name"></p>
+            <p id="today-next-figures" class="today-next-figures"></p>
+            <p id="today-estimate" class="planner-hint hidden" data-i18n="today.straightLine"></p>
+          </div>
+          <div id="today-navigate" class="today-navigate hidden">
+            <!-- To the app that was chosen before; without one, or with the GPX file, the button. -->
+            <a
+              id="navigate-link"
+              class="btn btn-primary today-btn hidden"
+              target="_blank"
+              rel="noopener"
+              ><span data-i18n="navigate.open"></span>
+              <span id="navigate-link-app" class="today-btn-app"></span
+            ></a>
+            <button id="btn-navigate" type="button" class="btn btn-primary today-btn">
+              <span data-i18n="navigate.open"></span>
+              <span id="navigate-button-app" class="today-btn-app"></span>
+            </button>
+            <button
+              id="btn-change-navigation"
+              type="button"
+              class="btn btn-secondary today-btn today-icon-btn hidden"
+              data-i18n-aria-label="navigate.change"
+              data-i18n-title="navigate.change"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#more" /></svg>
+            </button>
+          </div>
+          <p id="today-navigate-hint" class="planner-hint hidden"></p>
+          <button
+            id="btn-straight-to-end"
+            type="button"
+            class="btn btn-secondary today-btn hidden"
+          ></button>
+          <button
+            id="btn-put-stops-back"
+            type="button"
+            class="btn btn-secondary today-btn hidden"
+            data-i18n="today.putBack"
+          ></button>
+          <!-- Rain on the way and a closed road, one line each. -->
+          <ul id="today-warnings" class="today-warnings"></ul>
+          <div id="today-hotel" class="today-hotel hidden">
+            <div>
+              <p id="today-hotel-name" class="today-hotel-name"></p>
+              <p id="today-hotel-check-in"></p>
+              <p id="today-hotel-arrival"></p>
+            </div>
+            <a
+              id="today-hotel-call"
+              class="btn btn-secondary today-btn hidden"
+              data-i18n="today.call"
+            ></a>
+          </div>
+          <!-- A tick and "Skip" for each. -->
+          <ul id="today-stops" class="today-stops" data-i18n-aria-label="today.stops"></ul>
+          <div class="today-more">
+            <button
+              id="btn-find-position"
+              type="button"
+              class="btn btn-ghost today-more-btn"
+              aria-describedby="position-hint"
+              data-i18n="position.find"
+            ></button>
+            <button
+              id="btn-today-note"
+              type="button"
+              class="btn btn-ghost today-more-btn"
+              data-i18n="note.open"
+            ></button>
+            <button
+              id="btn-today-photo"
+              type="button"
+              class="btn btn-ghost today-more-btn"
+              data-i18n="waiting.take"
+            ></button>
+            <button
+              id="btn-tell"
+              type="button"
+              class="btn btn-ghost today-more-btn"
+              data-i18n="tell.open"
+            ></button>
+            <button
+              id="btn-emergency"
+              type="button"
+              class="btn btn-danger-quiet today-more-btn"
+              data-i18n="emergency.open"
+            ></button>
+            <button
+              id="btn-today-end-here"
+              type="button"
+              class="btn btn-ghost today-more-btn"
+              data-i18n="today.endHere"
+            ></button>
+          </div>
+          <p id="position-hint" class="planner-hint" data-i18n="position.hint"></p>
+          <p id="today-position" class="today-position" role="status"></p>
+        </section>
+        <!-- Rides that may belong to a day; ui/matchTours.js fills the list. -->
+        <section id="ride-offers" class="trip-more hidden" aria-labelledby="ride-offers-title">
+          <h3 id="ride-offers-title" class="images-title" data-i18n="rides.offers"></h3>
+          <ul id="ride-offer-list" class="ride-offer-list"></ul>
+          <button id="btn-add-all-rides" type="button" class="btn btn-secondary hidden"></button>
+        </section>
+        <!-- Photos that wait on this device for the ride of their day; one row for each day. -->
+        <section
+          id="waiting-photos"
+          class="trip-more waiting-photos hidden"
+          aria-describedby="waiting-hint"
+        >
+          <ul id="waiting-list" class="waiting-list"></ul>
+          <p id="waiting-hint" class="planner-hint" data-i18n="waiting.hint"></p>
+        </section>
         <div id="trip-content" class="hidden">
           <!-- Why routes are missing, once for all days. -->
           <p id="trip-route-status" class="trip-route-status" role="status"></p>
@@ -1096,6 +1238,14 @@
               data-i18n="weather.credit"
             ></a>
           </div>
+          <input
+            id="waiting-photo-input"
+            type="file"
+            accept="image/*"
+            class="hidden"
+            multiple
+            data-i18n-aria-label="waiting.take"
+          />
           <ol id="trip-days" class="trip-days"></ol>
           <button
             id="btn-add-trip-day"
@@ -1237,6 +1387,30 @@
             type="button"
             class="sort-menu-option"
             data-i18n="trip.skipDay"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-day-choose-ride"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="rides.choose"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-day-mark"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="rides.mark"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-day-end-here"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="today.endHere"
           ></button>
         </li>
         <li>
@@ -1772,6 +1946,10 @@
           <div id="help-weather">
             <h3 data-i18n="help.q12"></h3>
             <p data-i18n-html="help.a12"></p>
+          </div>
+          <div id="help-road">
+            <h3 data-i18n="help.q13"></h3>
+            <p data-i18n-html="help.a13"></p>
           </div>
           <h3 data-i18n="help.q7"></h3>
           <p data-i18n-html="help.a7"></p>
@@ -3208,6 +3386,204 @@
         <h2 id="trip-choice-title" class="profile-name"></h2>
         <p id="trip-choice-message" class="trip-choice-message"></p>
         <ul id="trip-choice-list" class="trip-choice-list"></ul>
+      </div>
+    </div>
+
+    <div
+      id="navigate-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="navigate-title"
+    >
+      <div class="modal today-dialog">
+        <button
+          id="btn-close-navigate"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="navigate-title" class="profile-name" data-i18n="navigate.title"></h2>
+        <div class="today-choices">
+          <a
+            id="btn-navigate-google"
+            class="btn btn-secondary btn-full today-btn"
+            target="_blank"
+            rel="noopener"
+            data-i18n="navigate.google"
+          ></a>
+          <a
+            id="btn-navigate-apple"
+            class="btn btn-secondary btn-full today-btn hidden"
+            target="_blank"
+            rel="noopener"
+            data-i18n="navigate.apple"
+          ></a>
+          <button
+            id="btn-navigate-gpx"
+            type="button"
+            class="btn btn-secondary btn-full today-btn"
+            data-i18n="navigate.gpx"
+          ></button>
+        </div>
+        <!-- How many stops fit into the link, and once whose roads the app takes. -->
+        <p id="navigate-hint" class="planner-hint" role="status"></p>
+        <p class="planner-hint" data-i18n="navigate.remembered"></p>
+      </div>
+    </div>
+
+    <div
+      id="emergency-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="emergency-title"
+    >
+      <div class="modal today-dialog">
+        <button
+          id="btn-close-emergency"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="emergency-title" class="profile-name" data-i18n="emergency.open"></h2>
+        <a
+          id="emergency-call"
+          class="btn btn-danger btn-full today-btn"
+          href="tel:112"
+          data-i18n="emergency.call"
+        ></a>
+        <p class="planner-hint" data-i18n="emergency.callHint"></p>
+        <!-- The rider's own numbers, a link each. -->
+        <ul id="emergency-numbers" class="today-choices"></ul>
+        <button
+          id="btn-edit-emergency-numbers"
+          type="button"
+          class="btn btn-ghost emergency-edit"
+        ></button>
+        <form id="emergency-form" class="upload-form hidden">
+          <label class="field"
+            ><span data-i18n="emergency.breakdown"></span
+            ><input id="emergency-breakdown" type="tel" maxlength="40" autocomplete="off"
+          /></label>
+          <label class="field"
+            ><span data-i18n="emergency.insurance"></span
+            ><input id="emergency-insurance" type="tel" maxlength="40" autocomplete="off"
+          /></label>
+          <p class="planner-hint" data-i18n="emergency.numbersHint"></p>
+          <p id="emergency-error" class="upload-error hidden" role="alert"></p>
+          <button
+            type="submit"
+            class="btn btn-primary btn-full today-btn"
+            data-i18n="emergency.save"
+          ></button>
+        </form>
+        <h3 class="images-title" data-i18n="emergency.position"></h3>
+        <p id="emergency-position" class="emergency-position" role="status"></p>
+        <button
+          id="btn-emergency-position"
+          type="button"
+          class="btn btn-secondary btn-full today-btn"
+          data-i18n="position.find"
+          aria-describedby="emergency-position-hint"
+        ></button>
+        <p id="emergency-position-hint" class="planner-hint" data-i18n="position.hint"></p>
+      </div>
+    </div>
+
+    <div
+      id="tell-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tell-title"
+    >
+      <div class="modal today-dialog">
+        <button
+          id="btn-close-tell"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="tell-title" class="profile-name" data-i18n="tell.open"></h2>
+        <div class="today-choices">
+          <button
+            id="btn-tell-arrival"
+            type="button"
+            class="btn btn-secondary btn-full today-btn"
+            data-i18n="tell.arrival"
+          ></button>
+          <button
+            id="btn-tell-position"
+            type="button"
+            class="btn btn-secondary btn-full today-btn"
+            data-i18n="tell.position"
+            aria-describedby="tell-position-hint"
+          ></button>
+        </div>
+        <p id="tell-position-hint" class="planner-hint" data-i18n="tell.positionHint"></p>
+        <p id="tell-status" class="planner-hint" role="status"></p>
+        <!-- What could be neither shared nor copied, to be marked by hand. -->
+        <p id="tell-message" class="tell-message hidden"></p>
+      </div>
+    </div>
+
+    <div
+      id="note-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="note-title"
+    >
+      <div class="modal">
+        <button
+          id="btn-close-note"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="note-title" class="profile-name"></h2>
+        <form id="note-form" class="upload-form">
+          <label class="field"
+            ><span data-i18n="note.label"></span
+            ><textarea id="note-text" rows="4" maxlength="2000" required></textarea>
+          </label>
+          <button
+            type="submit"
+            class="btn btn-primary btn-full today-btn"
+            data-i18n="note.save"
+          ></button>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="day-rides-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="day-rides-title"
+    >
+      <div class="modal">
+        <button
+          id="btn-close-day-rides"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="day-rides-title" class="profile-name" data-i18n="rides.choose"></h2>
+        <p id="day-rides-none" class="planner-hint hidden" data-i18n="rides.none"></p>
+        <ul id="day-ride-list" class="ride-offer-list"></ul>
       </div>
     </div>
 

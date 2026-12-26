@@ -81,13 +81,11 @@ describe('URL state (properties)', () => {
   const id = fc.option(fc.string({ minLength: 1 }), { nil: '' });
   // A tour opened from a collection hides it in the address.
   const opened = fc.oneof(
-    fc.record({ tourId: id, collectionId: fc.constant(''), dayId: fc.constant('') }),
-    fc.record({
-      tourId: fc.constant(''),
-      collectionId: fc.string({ minLength: 1 }),
-      dayId: id,
-    }),
+    fc.record({ tourId: id }),
+    fc.record({ collectionId: fc.string({ minLength: 1 }), dayId: id }),
+    fc.record({ collectionId: fc.string({ minLength: 1 }), today: fc.constant(true) }),
   );
+  const nothingOpened = { tourId: '', collectionId: '', dayId: '', today: false };
   const filters = fc.record({
     sort: fc.constantFrom('', 'date-asc', 'name-asc', 'name-desc', 'length-desc', 'length-asc'),
     search: fc.option(fc.string({ minLength: 1 }), { nil: '' }),
@@ -95,7 +93,9 @@ describe('URL state (properties)', () => {
     // Open, it takes the tour's place in the address (url.test.js).
     adminPage: fc.constant(false),
   });
-  const state = fc.tuple(opened, filters).map(([ids, rest]) => ({ ...ids, ...rest }));
+  const state = fc
+    .tuple(opened, filters)
+    .map(([ids, rest]) => ({ ...nothingOpened, ...ids, ...rest }));
 
   it('buildAppUrl -> parseAppUrl round-trips every state', () => {
     fc.assert(

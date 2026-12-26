@@ -276,7 +276,7 @@ describe('GET /api/me/export', () => {
         ...SAMPLE_COLLECTION,
         id,
         userId: rider.userId,
-        schemaVersion: 2,
+        schemaVersion: 3,
         description: 'Mine',
         tourIds: [tourId],
         recentSaveIds: [],

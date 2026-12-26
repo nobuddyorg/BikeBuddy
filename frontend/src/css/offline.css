@@ -1,0 +1,25 @@
+/* The copy of a trip on this device: one quiet line above its days. */
+.trip-offline {
+  padding: 8px 16px 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+
+  &.is-offline {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+}
+
+/* As .btn:disabled, but still there for the keyboard, with the reason. */
+.needs-network {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .needs-network {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
+  }
+}

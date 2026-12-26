@@ -40,6 +40,18 @@ async function deleteTourOnServer(tour) {
   }
 }
 
+/** The open trip would go on counting them; the API leaves them out of the others by itself. */
+async function takeOffTheirDays(tours) {
+  if (!state.openCollectionId || tours.length === 0) return;
+  try {
+    const { removeFromDays } = await import('./deletedRides.js');
+    removeFromDays(tours.map(({ id }) => id));
+  } catch (error) {
+    // The ride is deleted all the same, and what failed to be deleted has to be put back.
+    console.warn(error);
+  }
+}
+
 async function deleteOnServer(tours) {
   const outcomes = await runWithConcurrency({
     items: tours,
@@ -47,9 +59,11 @@ async function deleteOnServer(tours) {
     worker: deleteTourOnServer,
   });
   const failures = outcomes.filter((outcome) => outcome.status === 'rejected');
+  const failed = failures.map((failure) => failure.item);
+  await takeOffTheirDays(tours.filter((tour) => !failed.includes(tour)));
   if (failures.length === 0) return;
   failures.forEach((failure) => console.error(failure.reason));
-  await putBack(failures.map((failure) => failure.item));
+  await putBack(failed);
   const message = deletionFailureMessage({
     succeededCount: tours.length - failures.length,
     totalCount: tours.length,

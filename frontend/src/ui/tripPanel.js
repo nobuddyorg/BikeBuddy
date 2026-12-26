@@ -1,9 +1,15 @@
 // An open trip: its panel in the place of the list. Who draws what of it: tripHead.js the name, dates
 // and sums, tripDays.js the days and nights, tripHintBox.js and tripIdeas.js what is around them, tripMap.js
-// the map. All of them draw on TRIP_CHANGED and TRIP_SELECTED only.
+// the map. All of them draw only on what is announced below.
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { TRIP_CHANGED, TRIP_SELECTED, WEATHER_CHANGED, whenAnnounced } from './events.js';
+import {
+  OFFLINE_CHANGED,
+  TRIP_CHANGED,
+  TRIP_SELECTED,
+  WEATHER_CHANGED,
+  whenAnnounced,
+} from './events.js';
 import { hideElement, setVisible } from './dom.js';
 import * as dom from './tripDom.js';
 import { closeAllModals } from './modal.js';
@@ -25,6 +31,7 @@ import { forgetNews, sayNewDistances, saySelectedDay } from './tripNews.js';
 import { askForRoutes, stopAskingForRoutes } from './tripRoutes.js';
 import { focusTripRow } from './tripRows.js';
 import { forgetSelection, selectedInTrip, selectInTrip } from './tripSelection.js';
+import { leaveRoad, showRoad } from './tripRoad.js';
 import { dropTrip, holdTrip, saveNow, saving, trip } from './tripStore.js';
 import { leaveWeather, showWeather } from './tripWeather.js';
 import { toast } from './toast.js';
@@ -54,6 +61,7 @@ function render() {
   askForRoutes();
   askForClosures(known);
   showFound(known);
+  showRoad(known);
   saveStatus.render(saving());
 }
 
@@ -102,6 +110,7 @@ function resetPanel() {
   leaveWeather();
   leaveClosures();
   leaveRainMap();
+  leaveRoad();
   clearTripMap();
   closeTripMenus();
   saveStatus.clear();
@@ -151,7 +160,10 @@ whenAnnounced(TRIP_SELECTED, () => {
   const known = readTrip();
   askForClosures(known);
   offerRainMap(known);
+  // What the rain map had shown of the day before counts no more.
+  renderHints(known);
   saySelectedDay(known);
+  showRoad(known);
 });
 whenAnnounced(WEATHER_CHANGED, () => {
   if (!isLoaded()) return;
@@ -159,6 +171,10 @@ whenAnnounced(WEATHER_CHANGED, () => {
   renderHints(known);
   renderDays();
   showFound(known);
+  showRoad(known);
+});
+whenAnnounced(OFFLINE_CHANGED, () => {
+  if (isLoaded()) showLoaded();
 });
 
 setupHead();

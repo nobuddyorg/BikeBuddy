@@ -47,6 +47,8 @@ interface TripPanel {
     /** What a screen reader hears of a selection or a change. */
     status: Locator;
     loadError: Locator;
+    /** Says that the trip is shown from its copy on this device. */
+    offline: Locator;
     days: Locator;
     nights: Locator;
     hints: Locator;
@@ -116,6 +118,7 @@ export function initTripPanel(page: Page): TripPanel {
     saveStatus: page.locator('#trip-save-status'),
     status: page.locator('#trip-status'),
     loadError: page.locator('#trip-load-error'),
+    offline: page.locator('#trip-offline'),
     days: root.getByTestId('trip-day'),
     nights: root.getByTestId('trip-night'),
     hints: page.locator('#trip-hint-list').getByTestId('trip-hint'),

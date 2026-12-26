@@ -1,0 +1,31 @@
+/* Photos that wait on this device for the ride of their day. */
+.waiting-photos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.waiting-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  list-style: none;
+}
+
+.waiting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.waiting-btn {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.waiting-btn[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}

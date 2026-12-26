@@ -37,6 +37,19 @@ function tourMetaError(zodError) {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isUuid = (value) => typeof value === 'string' && UUID_PATTERN.test(value);
 
+/**
+ * @template {z.ZodType} T
+ * @param {T} itemSchema
+ * @param {{ max: number, keyOf: (item: z.infer<T>) => unknown }} list
+ */
+const listWithoutRepeats = (itemSchema, { max, keyOf }) =>
+  z
+    .array(itemSchema)
+    .max(max)
+    .refine((items) => new Set(items.map(keyOf)).size === items.length);
+/** @param {number} max */
+const idListSchema = (max) => listWithoutRepeats(z.uuid(), { max, keyOf: (id) => id });
+
 /** @param {Record<string, unknown>} params @returns {string[]} names of the non-UUID params */
 function invalidIdParams(params) {
   return Object.entries(params)
@@ -75,6 +88,8 @@ module.exports = {
   tourMetaSchema,
   tourMetaError,
   isUuid,
+  listWithoutRepeats,
+  idListSchema,
   invalidIdParams,
   isImageContentType,
   languageSchema,

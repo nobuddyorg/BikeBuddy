@@ -31,9 +31,11 @@ const DISC_ROOM_PX = 30;
  * @typedef {{
  *   id: string, parts: [number, number][][], colour: string, dashed: boolean, number: number,
  *   label: string, meta?: string, draft?: 'old' | 'straight',
+ *   ridden?: [number, number][][],
  * }} MapLine `parts` as routePointSets answers them: between two of them nothing was ridden. A line
  *   without points has none. `meta` is for the chooser, which else looks for a tour with this id.
  *   `draft` for a route that is being calculated: what it was, or straight from place to place.
+ *   `ridden` is what became of a plan, drawn over it as one line with it.
  */
 
 /** What is drawn of each line, by its id. */
@@ -54,6 +56,7 @@ function recordLines() {
   const { dataset } = map.getContainer();
   dataset.lines = String(drawn.size);
   dataset.selectedLine = selectedId;
+  dataset.riddenLines = String([...drawn.values()].filter(({ line }) => line.ridden).length);
   // Those without a route: 'old', 'straight' or both.
   dataset.drafts = [...drawn.values()]
     .map(({ line: { draft = '' } }) => draft)
@@ -70,10 +73,12 @@ function pick({ id, x, y }) {
   listeners.onSelect(id);
 }
 
+const allParts = ({ parts, ridden = [] }) => [...parts, ...ridden];
+
 const letGo = () => listeners.onSelect('');
 
 const selectableLines = {
-  lines: () => [...drawn].map(([id, { line }]) => ({ id, parts: line.parts })),
+  lines: () => [...drawn].map(([id, { line }]) => ({ id, parts: allParts(line) })),
   weight: () => LINE_WEIGHT,
   entry: (id) => {
     const { colour, number, label, meta } = drawn.get(id).line;
@@ -84,14 +89,15 @@ const selectableLines = {
 };
 
 /** The white edge sets a line apart from the map, and from a line it crosses. */
-function drawStrokes({ parts, colour, dashed, draft }) {
-  const casing = L.polyline(parts, { color: '#fff', interactive: false });
+function drawStrokes(line) {
+  const { parts, colour, dashed, draft, ridden = [] } = line;
+  const casing = L.polyline(allParts(line), { color: '#fff', interactive: false });
   const stroke = L.polyline(parts, {
     color: colour,
     ...(dashed && { dashArray: DASH, lineCap: 'butt' }),
     ...(draft === 'straight' && { dashArray: DOTS, lineCap: 'round' }),
   });
-  return { casing, stroke };
+  return { casing, stroke, ride: L.polyline(ridden, { color: colour }) };
 }
 
 function drawDisc({ line, spots }) {
@@ -153,13 +159,14 @@ export const numberPlaces = () =>
       .map((disc) => toWorld(disc.getLatLng())),
   );
 
-function styleLine({ line, casing, stroke, discs }, { selected, dimmed }) {
+function styleLine({ line, casing, stroke, ride, discs }, { selected, dimmed }) {
   const weight = selected ? SELECTED_WEIGHT : LINE_WEIGHT;
   const opacity = dimmed || line.draft === 'old' ? DIMMED_OPACITY : 1;
   // Dots on a white band would look like a road.
   const casingOpacity = line.draft === 'straight' ? 0 : opacity;
   casing.setStyle({ weight: weight + 2 * CASING_PX, opacity: casingOpacity });
   stroke.setStyle({ weight, opacity });
+  ride.setStyle({ weight, opacity });
   for (const disc of discs) {
     const { classList } = disc.getElement();
     classList.toggle('selected', selected);
@@ -169,6 +176,7 @@ function styleLine({ line, casing, stroke, discs }, { selected, dimmed }) {
   if (!selected) return;
   casing.bringToFront();
   stroke.bringToFront();
+  ride.bringToFront();
 }
 
 const SELECTED_PADDING = L.point(SELECTED_PADDING_PX, SELECTED_PADDING_PX);
@@ -228,10 +236,11 @@ export function liftLine(id) {
 export function selectLine(id) {
   const isTapped = id === tappedId;
   liftLine(id);
-  if (selectedId && !isTapped) bringIntoView(drawn.get(id).line.parts.flat());
+  if (selectedId && !isTapped) bringIntoView(allParts(drawn.get(id).line).flat());
 }
 
-const lookOf = (line) => JSON.stringify({ ...line, parts: undefined, meta: undefined });
+const lookOf = (line) =>
+  JSON.stringify({ ...line, parts: undefined, ridden: undefined, meta: undefined });
 
 const isSamePart = (one, other) =>
   one === other ||
@@ -242,7 +251,8 @@ const isSamePart = (one, other) =>
 const looksSame = (one, other) =>
   lookOf(one) === lookOf(other) &&
   one.parts.length === other.parts.length &&
-  one.parts.every((part, index) => isSamePart(part, other.parts[index]));
+  one.ridden?.length === other.ridden?.length &&
+  allParts(one).every((part, index) => isSamePart(part, allParts(other)[index]));
 
 /** Draws what is new, and leaves alone what is there: a tap or the chooser may be about it. */
 function updateDrawn(lines) {
@@ -258,7 +268,7 @@ function updateDrawn(lines) {
         ];
       }),
   );
-  const layersOf = ({ casing, stroke, discs }) => [casing, stroke, ...discs];
+  const layersOf = ({ casing, stroke, ride, discs }) => [casing, stroke, ride, ...discs];
   const shown = new Set([...drawn.values()].flatMap(layersOf));
   for (const old of [...before.values()].flatMap(layersOf)) {
     if (!shown.has(old)) layer.removeLayer(old);

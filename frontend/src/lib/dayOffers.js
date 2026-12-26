@@ -1,7 +1,8 @@
 // @ts-check
 
 import { joinDays, moveDay } from './tripBlocks.js';
-import { activeDays, dayKind, runDayIds } from './tripDays.js';
+import { activeDays, dayDates, dayKind, runDayIds } from './tripDays.js';
+import { MAX_DAY_TOURS } from './tripLimits.js';
 
 /** @typedef {import('./tripDays.js').Trip} Trip */
 /** @typedef {import('./tripDays.js').Day} Day */
@@ -55,8 +56,22 @@ function canJoin(trip, dayId) {
   return !('refused' in operation) || operation.refused === 'tooManyStops';
 }
 
-/** @param {Trip} trip @param {{ day: Day, route?: Route }} about @returns {Record<string, boolean>} */
-function offersOf(trip, { day, route }) {
+/** Only on the road: while a trip is planned, its later days are skipped or deleted. @param {Trip} trip @param {{ dayId: string, today: string }} about */
+const canEndHere = (trip, { dayId, today }) =>
+  Boolean(trip.startDate && trip.startDate <= today) && activeDays(trip).at(-1)?.id !== dayId;
+
+/** A day that is over or runs can have rides. @param {Trip} trip @param {{ day: Day, route?: Route, today: string }} about */
+function rideOffers(trip, { day: { id, tourIds = [] }, route, today }) {
+  const hasCome = [...dayDates(trip)].some(([dayId, date]) => dayId === id && date <= today);
+  return {
+    chooseRide: hasCome && tourIds.length < MAX_DAY_TOURS,
+    // Beside a recording it would count the day twice.
+    mark: hasCome && route !== undefined && tourIds.length === 0,
+  };
+}
+
+/** @param {Trip} trip @param {{ day: Day, route?: Route, today: string }} about @returns {Record<string, boolean>} */
+function offersOf(trip, { day, route, today }) {
   const dayId = day.id;
   const kind = dayKind(trip, dayId);
   const isRidden = kind !== 'rest';
@@ -64,6 +79,7 @@ function offersOf(trip, { day, route }) {
   const isOneOfMany = activeDays(trip).length > 1;
   return {
     note: true,
+    ...rideOffers(trip, { day, route, today }),
     earlier: isPossible(dayStep(trip, { dayId, step: -1 })),
     later: isPossible(dayStep(trip, { dayId, step: 1 })),
     reverse: day.stops.length > 1,
@@ -76,6 +92,7 @@ function offersOf(trip, { day, route }) {
     transfer: isFree,
     optional: isRidden,
     skip: isRidden && isOneOfMany,
+    endHere: canEndHere(trip, { dayId, today }),
     gpx: route !== undefined,
     toPlans: isFree && kind !== 'open',
     delete: isOneOfMany,
@@ -85,13 +102,13 @@ function offersOf(trip, { day, route }) {
 /**
  * What the menu of a day offers, by name; a skipped day comes back or goes for good.
  *
- * @param {Trip} trip @param {{ dayId: string, route?: Route }} about
+ * @param {Trip} trip @param {{ dayId: string, route?: Route, today: string }} about `today` where the rider is
  * @returns {Set<string>}
  */
-export function dayOffers(trip, { dayId, route }) {
+export function dayOffers(trip, { dayId, route, today }) {
   const day = dayOf(trip, dayId);
   if (!day) return new Set();
   if (day.skipped) return new Set(['restore', 'delete']);
-  const offers = Object.entries(offersOf(trip, { day, route }));
+  const offers = Object.entries(offersOf(trip, { day, route, today }));
   return new Set(offers.flatMap(([name, isOffered]) => (isOffered ? [name] : [])));
 }

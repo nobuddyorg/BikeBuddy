@@ -39,6 +39,7 @@ export const json = (route: Route, { status = 200, body }: { status?: number; bo
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
 export async function mockApi(page: Page, tours: MockTour[]) {
+  await page.route('**/api/v1/health', (route) => json(route, { body: { status: 'ok' } }));
   await page.route('**/api/v1/me', (route) => json(route, { body: DEV_USER }));
   await page.route('**/api/v1/map', (route) => json(route, { body: tours.map(mapEntry) }));
   await page.route('**/api/v1/tours', (route) => json(route, { body: tours.map(listItem) }));

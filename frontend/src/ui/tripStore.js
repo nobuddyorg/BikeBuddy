@@ -2,12 +2,19 @@
 // open one read and change. Whatever is asked here is about the trip in `state.openCollectionId`.
 import { remember, undoStep } from '../lib/tripHistory.js';
 import { applyOperations, proposed, tripBody } from '../lib/tripOperations.js';
+import { summaryOfTrip } from '../lib/offlineTrip.js';
 import { createDayRoutes } from '../lib/tripRoutes.js';
+import { closureAnswers } from './closureAnswers.js';
 import { state } from './state.js';
 import { announce, TRIP_CHANGED } from './events.js';
 import { keptTrips } from './collectionKept.js';
 import { removeSummary, showSummary } from './collectionSummaries.js';
 import { createHolder, isBeingDeleted } from './heldDocuments.js';
+import { offlineStore } from './offlineStore.js';
+import { riderId } from './rider.js';
+import { dropCopy } from './tripCopies.js';
+import { dropPhotosOfTrip } from './waitingKept.js';
+import { learnForecast } from './weatherData.js';
 
 /** @typedef {import('../lib/tripOperations.js').Operation} Operation */
 /** @typedef {import('../lib/tripOperations.js').Refusal} Refusal */
@@ -16,21 +23,26 @@ const isOpen = (tripId) => tripId === state.openCollectionId;
 
 function showInList({ id, queue, updatedAt }) {
   if (isBeingDeleted(id)) return;
-  const { kind, name, startDate, days } = queue.status().document;
-  showSummary({
-    id,
-    kind,
-    name,
-    ...(startDate && { startDate }),
-    dayCount: days.length,
-    tourCount: 0,
-    tourIds: [],
-    updatedAt,
-  });
+  showSummary(summaryOfTrip({ ...queue.status().document, id, updatedAt }));
+}
+
+/** What this device has of a trip, together with its weather and closed roads. */
+async function copyOf(tripId) {
+  try {
+    const copies = await offlineStore.trips.of(riderId());
+    const copy = copies.find(({ id }) => id === tripId);
+    if (copy?.forecast) learnForecast(copy.forecast);
+    copy?.closures.forEach(([key, closure]) => closureAnswers.set(key, closure));
+    return copy;
+  } catch (error) {
+    console.warn(error); // blocked: nothing was kept
+    return undefined;
+  }
 }
 
 const holder = createHolder({
   kept: keptTrips,
+  copyOf,
   bodyOf: tripBody,
   applyOperations,
   partsOf: () => ({}),
@@ -45,6 +57,7 @@ const holder = createHolder({
   },
   dropped(tripId) {
     removeSummary(tripId);
+    Promise.all([dropCopy(tripId), dropPhotosOfTrip(tripId)]).catch((error) => console.warn(error));
     if (isOpen(tripId)) announce(TRIP_CHANGED);
   },
   // Read again as it was left, it keeps its Undo and the routes with their points.
@@ -72,13 +85,23 @@ export function routes() {
   return entry ? entry.routes.routesOf(trip()) : new Map();
 }
 
+/** When the API last told how the open trip is. */
+export const asOf = () => openEntry().asOf;
+
+/** The open trip as it is stored, for the copy on this device; undefined while a change waits for its save. */
+export function storedTrip() {
+  const { id, queue, updatedAt } = openEntry();
+  const { state: saved, document, revision } = queue.status();
+  return saved === 'saved' ? { ...document, id, revision, updatedAt } : undefined;
+}
+
 /** A route that was asked for, whichever trip is open by now. @param {string} tripId @param {import('../lib/tripRoutes.js').Route} route */
 export function learnRoute(tripId, route) {
   holder.held(tripId)?.routes.learnRoute(route);
   if (isOpen(tripId)) announce(TRIP_CHANGED);
 }
 
-/** @returns {{ state: import('../lib/saveQueue.js').State, problem: string, mergeKey: string }} what saving has to say */
+/** @returns {{ state: import('../lib/saveQueue.js').State, problem: string, unsaved: number, mergeKey: string }} what saving has to say */
 export function saving() {
   const { queue, mergeKey } = openEntry();
   return { ...queue.status(), mergeKey };

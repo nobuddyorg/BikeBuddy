@@ -7,6 +7,7 @@ import { tripListRows } from '../lib/tripListRows.js';
 import * as i18n from './i18n.js';
 import * as dom from './tripDom.js';
 import { showItems } from './keyedList.js';
+import { openRide, removeRide } from './dayRides.js';
 import { goRound } from './tripClosures.js';
 import { leaveAt } from './tripDayAdvice.js';
 import { dayCard, restCard, skippedCard } from './tripDayCard.js';
@@ -84,11 +85,20 @@ const ACTIONS = {
   'roads-as-trip': ({ dataset: { dayId } }) => roadsAsTrip(dayId),
   'leave-at': leaveAt,
   'go-round': goRound,
+  'open-ride': openRide,
+  'remove-ride': removeRide,
 };
 
 /** What a button is about, by which it is found again after the list was drawn anew. */
-const matching = ({ action, field, dayId, stayId, stopId }) =>
-  Object.entries({ action, field, 'day-id': dayId, 'stay-id': stayId, 'stop-id': stopId })
+const matching = ({ action, field, dayId, stayId, stopId, tourId }) =>
+  Object.entries({
+    action,
+    field,
+    'day-id': dayId,
+    'stay-id': stayId,
+    'stop-id': stopId,
+    'tour-id': tourId,
+  })
     .filter(([, value]) => value)
     .map(([name, value]) => `[data-${name}="${value}"]`)
     .join('');

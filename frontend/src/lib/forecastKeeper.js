@@ -8,8 +8,11 @@ import { placeKey } from './weatherHours.js';
 const MINUTE_MS = 60_000;
 /** The service has new values a few times a day, and so have the pictures of the rain map. */
 export const FRESH_MS = 120 * MINUTE_MS;
-/** What is older says nothing any more, also while the service is down. */
-const KEPT_MS = 12 * 60 * MINUTE_MS;
+/**
+ * What is older says nothing any more. Until then it is there while the service is down, and for a rider
+ * who read it in the evening and opens the trip in the morning without a network.
+ */
+const KEPT_MS = 24 * 60 * MINUTE_MS;
 export const PAUSE_MS = 15 * MINUTE_MS;
 /** So that the address stays well under what servers take. */
 export const MOST_PLACES = 60;
@@ -83,6 +86,17 @@ export function createForecastKeeper({ ask, now, schedule, onChange }) {
       wanted = [...new Set(places.map(placeKey))];
       goOn();
       if (wanted.join(' ') !== before && known().length > 0) onChange();
+    },
+
+    /**
+     * Takes up what a page before this one was answered; what is known here is newer.
+     *
+     * @param {Forecast} older @param {number} olderAskedAtMs
+     */
+    learn(older, olderAskedAtMs) {
+      const unknown = [...older].filter(([key]) => !askedAtMs.has(key));
+      for (const [key] of unknown) askedAtMs.set(key, olderAskedAtMs);
+      forecast = new Map([...unknown, ...forecast]);
     },
 
     /** Asks at once, also in a pause. */

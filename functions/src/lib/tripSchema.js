@@ -9,6 +9,7 @@ const {
   titleSchema,
   descriptionSchema,
   stopSchema,
+  idListSchema,
 } = require('./validation');
 const { routeDays } = require('./trip');
 
@@ -17,6 +18,7 @@ const MAX_TRIP_DAYS = 42;
 const MAX_ROUTE_DAYS = 28;
 // With both ends as many places as the routing server takes in one request.
 const MAX_DAY_STOPS = 8;
+const MAX_DAY_TOURS = 5;
 const MAX_TRIP_STAYS = 60;
 const MAX_TRIP_IDEAS = 60;
 const MAX_AVOIDED = 5;
@@ -74,6 +76,8 @@ const rideFields = {
   curvy: z.boolean().optional(),
   avoid: z.array(positionSchema).min(1).max(MAX_AVOIDED).optional(),
 };
+// Of both variants; one that names a stop that is gone says nothing any more, and does no harm.
+const stopIdsSchema = idListSchema(2 * MAX_DAY_STOPS);
 const daySchema = z.strictObject({
   id: z.uuid(),
   title: titleSchema,
@@ -87,6 +91,10 @@ const daySchema = z.strictObject({
   skipped: flagSchema,
   planB: z.strictObject(rideFields).optional(),
   lineId: z.uuid().optional(),
+  // The recorded rides of the day, and which of its stops were ticked off or left out on the way.
+  tourIds: idListSchema(MAX_DAY_TOURS).optional(),
+  done: stopIdsSchema.optional(),
+  skippedStops: stopIdsSchema.optional(),
 });
 const staySchema = z.strictObject({
   id: z.uuid(),
@@ -164,6 +172,12 @@ function namesItsOwnStays({ days, stays }) {
   );
 }
 
+/** @param {Trip} trip whether no ride was ridden on two of its days */
+function usesToursOnce({ days }) {
+  const tourIds = days.flatMap((day) => day.tourIds ?? []);
+  return new Set(tourIds).size === tourIds.length;
+}
+
 const comeTogether = (one, other) => (one === undefined) === (other === undefined);
 
 /** @param {Trip} trip */
@@ -181,6 +195,7 @@ const isPlainLine = ({ lineId, stops, transfer, curvy, motorwayKm, motorwayAt, a
 // In this order: a trip is read only once its stays are known to be there.
 const RULES = [
   hasUniqueIds,
+  usesToursOnce,
   namesItsOwnStays,
   isWhole,
   (/** @type {Trip} */ { days }) => days.every(isPlainLine),
@@ -216,6 +231,7 @@ module.exports = {
   MAX_TRIP_DAYS,
   MAX_ROUTE_DAYS,
   MAX_DAY_STOPS,
+  MAX_DAY_TOURS,
   MAX_TRIP_STAYS,
   MAX_TRIP_IDEAS,
   MAX_AVOIDED,

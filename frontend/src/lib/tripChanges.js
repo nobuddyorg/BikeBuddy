@@ -28,6 +28,23 @@ export const setDefaults = proposing('setDefaults');
 /** `{ calendarSequence }` */
 export const setCalendarSequence = proposing('setCalendarSequence');
 
+/** `{ stopId }`: reached */
+export const tickStop = proposing('tickStop');
+/** `{ stopId }` */
+export const untickStop = proposing('untickStop');
+/** `{ dayId, stopIds }`: left out on the way, and still planned */
+export const skipStops = proposing('skipStops');
+/** `{ dayId, stopIds }` */
+export const putStopsBack = proposing('putStopsBack');
+/** `{ dayId, tourIds }`: recorded rides, away from any other day of the trip */
+export const addTours = proposing('addTours');
+/** `{ tourIds }` */
+export const removeTours = proposing('removeTours');
+/** `{ dayId, text }`: a line at the end of the day's note */
+export const addNote = proposing('addNote');
+/** `{ dayId }`, the last day that is ridden */
+export const endTrip = proposing('endTrip');
+
 /** `{ idea }` */
 export const addIdea = proposing('addIdea');
 /** `{ ideaId, changes, unset }` */

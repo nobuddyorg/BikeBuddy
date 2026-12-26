@@ -13,7 +13,10 @@ import {
 describe('createSaveQueue', () => {
   it('has nothing to save at first', async () => {
     const { queue, send, server } = setUp();
-    expect(queue.status()).toEqual({ state: 'saved', problem: '', document: server.stored() });
+    expect(queue.status()).toEqual({
+      ...{ state: 'saved', problem: '', document: server.stored() },
+      ...{ revision: 1, unsaved: 0 },
+    });
     expect(await queue.flush()).toBe(true);
     expect(send).not.toHaveBeenCalled();
   });

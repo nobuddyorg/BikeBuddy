@@ -75,11 +75,11 @@ describe('toTripDetailResponse', () => {
   it('answers the trip without what stays on the server, and its routes by day', () => {
     const { collection, dayRoutes, routes } = toTripDetailResponse(
       { ...tripDocument(), _etag: '"1"' },
-      [STORED],
+      { routes: [STORED], ownTourIds: [] },
     );
 
     const { userId, schemaVersion, recentSaveIds, ...shown } = tripDocument();
-    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 2, []]);
+    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 3, []]);
     expect(collection).toStrictEqual(shown);
     expect(dayRoutes).toEqual(dayRoutesOf(TRIP_BODY));
     expect(routes).toMatchObject([{ routeId, distanceKm: DAY_ROUTE.distanceKm }]);
@@ -87,9 +87,42 @@ describe('toTripDetailResponse', () => {
   });
 
   it('names no date where the trip has none', () => {
-    const { collection } = toTripDetailResponse(tripDocument({ startDate: undefined }), []);
+    const { collection } = toTripDetailResponse(tripDocument({ startDate: undefined }), {
+      routes: [],
+      ownTourIds: [],
+    });
 
     expect(collection).not.toHaveProperty('startDate');
+  });
+});
+
+describe('the rides of a trip', () => {
+  const [first, second, ...others] = TRIP_BODY.days;
+  const documentWith = (rides) =>
+    tripDocument({ days: [{ ...first, ...rides }, second, ...others] });
+  const daysOf = (document, ownTourIds) =>
+    toTripDetailResponse(document, { routes: [], ownTourIds }).collection.days;
+
+  it('are those the caller has, in the order of the day', () => {
+    const [day, next] = daysOf(documentWith({ tourIds: [OTHER_TOUR_ID, 'gone', TOUR_ID] }), [
+      TOUR_ID,
+      OTHER_TOUR_ID,
+    ]);
+
+    expect(day.tourIds).toEqual([OTHER_TOUR_ID, TOUR_ID]);
+    expect(next).toStrictEqual(second);
+  });
+
+  it('leave a day without any as one that was never ridden', () => {
+    const [day] = daysOf(documentWith({ tourIds: ['gone'] }), [TOUR_ID]);
+
+    expect(day).toStrictEqual(first);
+  });
+
+  it('stand beside the ticks, which are answered as they are', () => {
+    const marks = { done: [first.stops[0].id], skippedStops: [] };
+
+    expect(daysOf(documentWith(marks), [])[0]).toStrictEqual({ ...first, ...marks });
   });
 });
 

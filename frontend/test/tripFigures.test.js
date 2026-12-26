@@ -33,7 +33,7 @@ describe('the figures of the days', () => {
     ).get('d1');
 
     expect(isEstimate).toBe(true);
-    expect(distanceKm).toBeCloseTo(144.6 * 1.5, 0);
+    expect(distanceKm).toBeCloseTo(150.1 * 1.5, 0);
     expect(durationSeconds / 3600).toBeCloseTo(distanceKm / 55, 5);
   });
 });

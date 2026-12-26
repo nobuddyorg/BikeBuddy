@@ -36,7 +36,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const DATE = /^2\d{3}-\d{2}-\d{2}$/;
 const FIELDS = {
   trip: 'kind name description startDate start defaults days stays ideas calendarSequence',
-  day: 'id title note stops end departMinute breakMinutes motorwayKm motorwayAt curvy transfer optional skipped avoid planB lineId',
+  day: 'id title note stops end departMinute breakMinutes motorwayKm motorwayAt curvy transfer optional skipped avoid planB lineId tourIds done skippedStops',
   variant: 'stops motorwayKm motorwayAt curvy avoid',
   stop: 'id name lat lon visitMinutes through',
   stay: 'id name address lat lon note status bookedFrom bookedNights phone website checkInFromMinute checkInUntilMinute checkOutUntilMinute price alternativeTo wakeUpAt',
@@ -46,6 +46,8 @@ const END_FIELDS = { stay: 'kind stayId', start: 'kind', place: 'kind name lat l
 
 const variantsOf = (day) => [day, ...(day.planB ? [day.planB] : [])];
 const stopsOf = (day) => variantsOf(day).flatMap(({ stops }) => stops);
+const toursOf = (trip) => trip.days.flatMap(({ tourIds = [] }) => tourIds);
+const marksOf = ({ done = [], skippedStops = [] }) => [...done, ...skippedStops];
 const unknownFields = (what, items, fields) =>
   items.flatMap((item) =>
     Object.entries(item)
@@ -93,6 +95,14 @@ export function broken(trip) {
     'closed points': trip.days
       .flatMap(variantsOf)
       .every(({ avoid }) => !avoid || (avoid.length >= 1 && avoid.length <= 5)),
+    'rides of a day': trip.days.every(({ tourIds = [] }) => tourIds.length <= 5),
+    'a ride on two days': new Set(toursOf(trip)).size === toursOf(trip).length,
+    'a mark at no stop of the day': trip.days.every((day) =>
+      marksOf(day).every((id) => stopsOf(day).some((stop) => stop.id === id)),
+    ),
+    'a stop marked twice': trip.days.every(
+      (day) => new Set(marksOf(day)).size === marksOf(day).length,
+    ),
     'a long text': [...trip.days, ...trip.stays, ...trip.ideas].every(
       ({ note, name = '', title = '' }) =>
         note.length <= 2000 && name.length <= 200 && title.length <= 200,

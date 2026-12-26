@@ -270,12 +270,12 @@ describe('a service that does not answer', () => {
     expect(state()).toBe('there');
   });
 
-  it('leaves what is known for half a day, however long it is down', async () => {
+  it('leaves what is known for a day, however long it is down', async () => {
     const { keeper, answer, pass, state, known } = setUp();
     keeper.want([COLMAR]);
     await answer();
 
-    pass(12 * HOUR_MS - PAUSE_MS);
+    pass(24 * HOUR_MS - PAUSE_MS);
     keeper.want([COLMAR]);
     await answer(REFUSED);
     expect(state()).toBe('down');
@@ -285,5 +285,43 @@ describe('a service that does not answer', () => {
     pass(1);
     expect(known()).toEqual([]);
     expect(keeper.status()).toMatchObject({ state: 'asking', askedAtMs: undefined });
+  });
+});
+
+describe('the forecast that a page before this one had', () => {
+  const kept = (...keys) => new Map(keys.map((key) => [key, `kept of ${key}`]));
+
+  it('is there without asking, and as old as it is', () => {
+    const { keeper, asked } = setUp();
+    keeper.learn(kept(IN_COLMAR), START_MS - HOUR_MS);
+    keeper.want([COLMAR]);
+    expect(asked()).toEqual([]);
+    expect(keeper.status()).toEqual({
+      ...{ state: 'there', isAsking: false, askedAtMs: START_MS - HOUR_MS },
+      forecast: kept(IN_COLMAR),
+    });
+  });
+
+  it('is asked for again when it is old, and there meanwhile', async () => {
+    const { keeper, asked, answer, known } = setUp();
+    keeper.learn(kept(IN_COLMAR), START_MS - 2 * HOUR_MS);
+    keeper.want([COLMAR]);
+    expect(asked()).toEqual([[IN_COLMAR]]);
+    expect(known()).toEqual([IN_COLMAR]);
+    await answer();
+    expect(keeper.status().askedAtMs).toBe(START_MS);
+  });
+
+  it('takes the place of nothing this page was answered', async () => {
+    const { keeper, answer } = setUp();
+    keeper.want([COLMAR]);
+    await answer();
+    keeper.learn(kept(IN_COLMAR, IN_BELFORT), START_MS - HOUR_MS);
+    keeper.want([COLMAR]);
+    expect(keeper.status().forecast.get(IN_COLMAR)).toBe(`of ${IN_COLMAR}`);
+    expect(keeper.status().askedAtMs).toBe(START_MS);
+    keeper.want([COLMAR, BELFORT]);
+    expect(keeper.status().forecast.get(IN_BELFORT)).toBe(`kept of ${IN_BELFORT}`);
+    expect(keeper.status().askedAtMs).toBe(START_MS - HOUR_MS);
   });
 });

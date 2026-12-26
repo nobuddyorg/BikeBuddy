@@ -55,8 +55,8 @@ const STORED_ROUTE = newDayRouteDocument({
   createdAt: new Date(0),
 });
 
-function setUp({ authenticate = signedInAs('u1'), capacity = 10 } = {}) {
-  const collections = fakeCollectionsContainer([COLLECTION, tripDocument(), FOREIGN_COLLECTION]);
+function setUp({ authenticate = signedInAs('u1'), capacity = 10, trip = tripDocument() } = {}) {
+  const collections = fakeCollectionsContainer([COLLECTION, trip, FOREIGN_COLLECTION]);
   const routes = fakeCollectionRoutesContainer([STORED_ROUTE]);
   const tours = fakeToursContainer(TOURS);
   const images = fakeImagesContainer();
@@ -142,6 +142,22 @@ describe('GET /api/collections/{collectionId}', () => {
     expect(routes.calls).toHaveLength(1);
     expect(routes.calls[0].spec.query).not.toMatch(/c\.points|\*/);
     expect([...tours.calls, ...images.calls]).toEqual([]);
+  });
+
+  it("names of a trip's rides only the caller's own, asked for by id alone", async () => {
+    const [first, ...others] = TRIP_BODY.days;
+    const tourIds = [DELETED_TOUR_ID, TOUR_ID, FOREIGN_TOUR_ID];
+    const { tours, run } = setUp({
+      trip: tripDocument({ days: [{ ...first, tourIds }, ...others] }),
+    });
+
+    const { jsonBody } = await run(TRIP_ID);
+
+    expect(jsonBody.collection.days).toEqual([{ ...first, tourIds: [TOUR_ID] }, ...others]);
+    expect(tours.calls).toHaveLength(1);
+    const [{ spec, options }] = tours.calls;
+    expect(options.partitionKey).toBe('u1');
+    expect(spec.query).toMatch(/^SELECT c\.id FROM/);
   });
 
   it('writes nothing: what is gone is forgotten by the next save', async () => {

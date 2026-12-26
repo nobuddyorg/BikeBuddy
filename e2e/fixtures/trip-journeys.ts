@@ -37,3 +37,9 @@ export async function openTrip(page: Page, { on, trip }: { on: On; trip: MockTri
   await on(page).trips.row(trip.name).click();
   await expect(on(page).trip.locators.days).toHaveCount(trip.days.length);
 }
+
+/** A trip that runs opens on Today; this goes on to its days, with today's unfolded. */
+export async function openPlan(page: Page, { on, trip }: { on: On; trip: MockTrip }) {
+  await openTrip(page, { on, trip });
+  await on(page).today.do.showPlan();
+}

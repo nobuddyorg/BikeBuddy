@@ -105,6 +105,7 @@ async function kindOf(id) {
 function leaveLink() {
   state.openCollectionId = '';
   state.openDayId = '';
+  state.todayOpen = false;
   syncUrl();
   if (!isMobileLayout()) renderSelectedToursRoutes();
 }
@@ -125,14 +126,15 @@ async function loadPanel(collectionId) {
  * leaves the URL.
  *
  * @param {string} collectionId
- * @param {{ dayId?: string }} [selected] a day of the trip
+ * @param {{ dayId?: string, today?: boolean }} [selected] a day of the trip, or Today
  */
-export async function openCollection(collectionId, { dayId = '' } = {}) {
+export async function openCollection(collectionId, { dayId = '', today = false } = {}) {
   const { selectedTourId } = state;
   state.awaitedScreen = { name: '' };
   // At once, or the tours would be drawn on the map meanwhile.
   state.openCollectionId = collectionId;
   state.openDayId = dayId;
+  state.todayOpen = today;
   await whenCollectionsListed();
   const openPanel = await loadPanel(collectionId);
   // Signed out, or on to another collection.

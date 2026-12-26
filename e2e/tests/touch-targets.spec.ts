@@ -48,6 +48,7 @@ for (const viewport of [
         await page.goto('/');
         const { main, modal } = on(page);
         const { upload, profile } = modal;
+        await expect(main.locators.buttons.upload).toBeVisible();
         expect(await tooSmall([main.locators.buttons.upload])).toEqual([]);
 
         await main.do.openUpload();

@@ -41,6 +41,12 @@ describe('the rows of a trip', () => {
     expect(told(rests)).toHaveLength(8);
   });
 
+  it('stand alone once something was ridden on them', () => {
+    const rests = withDays({ [d3]: { tourIds: ['ride'] }, [d4]: { stops: [] } });
+    expect(told(rests)).toContain(`rests ${d4}`);
+    expect(told(rests)).toContain(`day ${d3} rest`);
+  });
+
   it('open the selected day of rest, and keep the others together', () => {
     const rests = withDays({ [d4]: { stops: [] }, [d5]: { end: at(C) } });
     expect(told(rests, d4).slice(4, 7)).toEqual([`rests ${d3}`, `day ${d4} rest`, `rests ${d5}`]);

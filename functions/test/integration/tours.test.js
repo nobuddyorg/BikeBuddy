@@ -136,6 +136,25 @@ describe('tours HTTP lifecycle', () => {
     expect((await rider.api.readJson(`/tours/${tourId}`)).images).toHaveLength(20);
   }, 60_000);
 
+  it('stores a photo once, however often the page sends it', async () => {
+    const tourId = await rider.api.createTour({ name: `Sent again ${randomUUID()}` });
+    const imageId = randomUUID();
+    const photo = { tourId, jpeg: await plainJpeg(), query: `?imageId=${imageId}` };
+
+    const atOnce = await Promise.all([
+      rider.api.uploadImage(photo),
+      rider.api.uploadImage(photo),
+      rider.api.uploadImage(photo),
+    ]);
+    const later = await rider.api.uploadImage(photo);
+
+    expect([...atOnce, later].map(({ status }) => status)).toEqual([201, 201, 201, 201]);
+    const { images } = await rider.api.readJson(`/tours/${tourId}`);
+    expect(images.map(({ id }) => id)).toEqual([imageId]);
+    expect((await fetch(images[0].url)).status).toBe(200);
+    expect((await fetch(images[0].thumbUrl)).status).toBe(200);
+  });
+
   it('refuses a photo that was cut off on the way with its own text, and keeps the tour as it was', async () => {
     const tourId = await rider.api.createTour({ name: `Cut off ${randomUUID()}` });
     const background = { r: 1, g: 2, b: 3 };

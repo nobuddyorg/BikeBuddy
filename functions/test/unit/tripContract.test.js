@@ -137,6 +137,14 @@ test('what every builder makes of the example passes', async () => {
     ['splitDay', { dayId: d2, at: { stopId: b }, newDayId: id(1), newStayId: id(2) }],
     ['joinDays', day(d1)],
     ['duplicateDay', { dayId: d5, newId: () => id(1) }],
+    ['tickStop', { stopId: a }],
+    ['untickStop', { stopId: a }, withDay(0, { done: [a] })],
+    ['skipStops', { dayId: d1, stopIds: [a] }],
+    ['putStopsBack', { dayId: d1, stopIds: [a] }, withDay(0, { skippedStops: [a] })],
+    ['addTours', { dayId: d1, tourIds: [id(1)] }],
+    ['removeTours', { tourIds: [id(1)] }, withDay(0, { tourIds: [id(1)] })],
+    ['addNote', { dayId: d1, text: 'Fog on the pass' }],
+    ['endTrip', day(d1)],
     ['reverseTrip', undefined],
     ['reverseTrip', undefined, withDay(5, { end: { kind: 'stay', stayId: T } })],
   ];
@@ -329,7 +337,7 @@ describe('a trip in a file from somebody else', () => {
 
 test('the limits are the same', async () => {
   const { MAX_TRIP_DAYS, MAX_ROUTE_DAYS, MAX_DAY_STOPS, MAX_TRIP_STAYS } = tripSchema;
-  const { MAX_TRIP_IDEAS, MAX_AVOIDED } = tripSchema;
+  const { MAX_TRIP_IDEAS, MAX_AVOIDED, MAX_DAY_TOURS } = tripSchema;
   const limits = { ...(await rules('tripLimits')) };
   const longestTexts = (length) =>
     problemsOf({
@@ -346,6 +354,7 @@ test('the limits are the same', async () => {
   expect(limits).toEqual({
     ...{ MAX_TRIP_DAYS, MAX_ROUTE_DAYS, MAX_DAY_STOPS, MAX_TRIP_STAYS, MAX_TRIP_IDEAS },
     MAX_AVOIDED,
+    MAX_DAY_TOURS,
     MAX_LINE_POINTS: MAX_ROUTE_POINTS,
     MAX_NAME_LENGTH: NAME_MAX_LENGTH,
     MAX_NOTE_LENGTH: DESCRIPTION_MAX_LENGTH,

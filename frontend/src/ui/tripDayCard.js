@@ -6,6 +6,8 @@ import { createIcon, createTextSpan } from './dom.js';
 import * as dom from './tripDom.js';
 import { showItems } from './keyedList.js';
 import { createLineDisc } from './lineDisc.js';
+import { dayRides } from './dayRides.js';
+import { NO_COLOUR, riddenText } from './plannedVsRidden.js';
 import { bindDayDrag } from './tripDrag.js';
 import { dayDetails } from './tripDayDetails.js';
 import { createWeather, weatherOfDay } from './tripDayWeather.js';
@@ -23,9 +25,6 @@ import { routeStatus } from './tripRoutes.js';
 
 const t = i18n.t;
 
-/** Of a day without a line on the map; white on it is readable. */
-const NO_COLOUR = '#64748b';
-
 /** @typedef {import('./tripKnown.js').Known} Known */
 
 function figureTexts({ distanceKm, durationSeconds, isEstimate }, state) {
@@ -39,16 +38,23 @@ function figureTexts({ distanceKm, durationSeconds, isEstimate }, state) {
 /** So that a line ends between two figures, never within one. @param {string} text */
 const inOnePiece = (text) => text.replaceAll(' ', '\u00a0');
 
-function metaOf(day, { dates, figures }) {
+/** "Planned 212 km, ridden 231 km" may still break at the comma, on a narrow screen. @param {Known} known @param {string} dayId */
+const riddenFigures = (known, dayId) =>
+  riddenText(known, dayId).split(', ').map(inOnePiece).join(', ');
+
+function metaOf(day, known) {
+  const { dates, figures } = known;
   const date = dates.get(day.id);
   const figure = figures.get(day.id);
+  const ridden = riddenFigures(known, day.id);
   return [
     date && formatDay(date, i18n.intlLocale()),
     day.end.kind === 'open' && t('trip.noEnd'),
-    ...(figure ? figureTexts(figure, routeStatus(day.id).state) : []),
+    ...(figure && !ridden ? figureTexts(figure, routeStatus(day.id).state) : []),
   ]
     .filter(Boolean)
     .map(inOnePiece)
+    .concat(ridden || [])
     .join(' · ');
 }
 
@@ -186,6 +192,7 @@ export function dayCard(reading, { known, selection }) {
     ...(state === 'failed'
       ? [{ key: 'problem', look: problem, create: () => createProblem({ dayId, problem }) }]
       : []),
+    ...(isSelected ? dayRides(known, dayId) : []),
     ...(isSelected ? dayDetails(reading, { known, selection }) : []),
   ];
   return {

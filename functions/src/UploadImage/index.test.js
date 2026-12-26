@@ -57,9 +57,9 @@ function setUp({
 } = {}) {
   const { tours, collaborators } = riderStores({ users, tours: documents });
   const images = fakeImagesContainer();
-  const run = (tourId = TOUR_ID, options = {}) =>
+  const run = (tourId = TOUR_ID, { query = {}, ...options } = {}) =>
     uploadImage(
-      { params: { tourId } },
+      { params: { tourId }, query: new URLSearchParams(query) },
       {
         authenticate,
         usersContainer: collaborators.usersContainer,
@@ -441,6 +441,76 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
     expect(parseFile).not.toHaveBeenCalled();
   });
 
+  describe('a photo sent again, as the first answer got lost', () => {
+    const SENT_ID = '33333333-3333-4333-8333-333333333333';
+    const SENT_BLOBS = [`u1/${TOUR_ID}/${SENT_ID}.jpg`, `u1/${TOUR_ID}/${SENT_ID}_thumb.jpg`];
+    const SENT_ENTRY = { id: SENT_ID, blobName: SENT_BLOBS[0], lat: 48.1, lon: 11.5 };
+    const send = { query: { imageId: SENT_ID } };
+
+    it('stores the photo under the id the page gave it', async () => {
+      const { images, run, storedImages } = setUp();
+
+      const response = await run(TOUR_ID, send);
+
+      expect(response.jsonBody.id).toBe(SENT_ID);
+      expect(images.names()).toEqual(SENT_BLOBS);
+      expect(storedImages()).toEqual([{ ...STORED_ENTRY, id: SENT_ID, blobName: SENT_BLOBS[0] }]);
+    });
+
+    it('answers what is stored, also in a full tour, and reads no upload', async () => {
+      const others = Array.from({ length: 19 }, (_, index) => ({ id: `image-${index}` }));
+      const parseFile = vi.fn(fileOf(JPEG));
+      const { images, run, storedImages } = setUp({
+        documents: [{ ...TOUR, images: [...others, SENT_ENTRY] }],
+        parseFile,
+      });
+
+      const response = await run(TOUR_ID, send);
+
+      expect(response.status).toBe(201);
+      expect(response.jsonBody).toMatchObject({ id: SENT_ID, lat: 48.1, lon: 11.5 });
+      expect(signedUrlParts(response.jsonBody.url)).toMatchObject({
+        path: `/tour-images/${SENT_BLOBS[0]}`,
+        expiresOn: SAS_EXPIRES_AT,
+      });
+      expect(parseFile).not.toHaveBeenCalled();
+      expect(images.calls.filter(({ operation }) => operation !== 'sign')).toEqual([]);
+      expect(storedImages()).toHaveLength(20);
+    });
+
+    it('records it once and keeps its blobs when both requests run at once', async () => {
+      const { tours, images, run, storedImages } = setUp();
+      tours.beforeNext('patch', () => tours.seed({ ...TOUR, images: [SENT_ENTRY] }));
+
+      const response = await run(TOUR_ID, send);
+
+      expect(response.status).toBe(201);
+      expect(response.jsonBody.id).toBe(SENT_ID);
+      expect(storedImages()).toEqual([SENT_ENTRY]);
+      expect(images.names()).toEqual(SENT_BLOBS);
+    });
+
+    it('leaves the blobs of the one that was recorded when the other one fails', async () => {
+      const { tours, images, run } = setUp();
+      tours.beforeNext('patch', () => tours.seed({ ...TOUR, images: [SENT_ENTRY] }));
+      tours.failOn('patch', { error: cosmosError(503, 'service unavailable') });
+
+      await expect(run(TOUR_ID, send)).rejects.toThrow('service unavailable');
+
+      expect(images.names()).toEqual(SENT_BLOBS);
+    });
+
+    it('refuses an id that is none before any read', async () => {
+      const { tours, images, run } = setUp();
+
+      const response = await run(TOUR_ID, { query: { imageId: '../other' } });
+
+      expect(response).toEqual({ status: 400, jsonBody: { error: 'errors.invalidId' } });
+      expect(tours.calls).toEqual([]);
+      expect(images.calls).toEqual([]);
+    });
+  });
+
   describe('limits (#549)', () => {
     const GIGABYTE = 1024 ** 3;
 
@@ -492,7 +562,7 @@ describe('POST /api/v1/tours/{tourId}/images', () => {
       });
       const { images, run, storedImages } = setUp({
         byteLimiters: limitersWith(byteLimiter),
-        newId: idsInOrder(IMAGE_ID, OTHER_TOUR_ID),
+        newId: idsInOrder(IMAGE_ID, OTHER_TOUR_ID, TOUR_ID),
       });
       expect((await run()).status).toBe(201);
       expect((await run()).status).toBe(201);

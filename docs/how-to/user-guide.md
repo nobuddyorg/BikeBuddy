@@ -42,6 +42,10 @@ are refused up front; one failure does not stop the rest. If you hit the upload
 rate, tour or storage limit, the batch stops and says how many files were not
 uploaded; press **Upload** again later to send only those.
 
+On an Android phone you can add BikeBuddy to the home screen (in Chrome: menu, **Add to home
+screen**). Then your recording app can **share** a GPX file with BikeBuddy, which opens this dialog
+with the file in it.
+
 ## Find a tour
 
 The sidebar has two tabs: **Planned** holds your [saved plans](#open-change-or-finish-a-saved-plan),
@@ -270,6 +274,53 @@ the evening before.
   says so. **The two forecasts do not agree** means that rain is forecast where the
   pictures have none.
 - Another day, the cross or **Esc** ends it.
+
+## Ride a trip
+
+On its days, an open trip shows **Today**; **Plan** beside it leads back to all days.
+Today has your next stop with its distance, the time and the weather there, then your
+hotel, the stops of the day, and what you may need on the way.
+
+- **Tick a stop** when you have been there, or **Skip** it. The next one moves up.
+- **Straight to the hotel** skips all that is left. **Put the skipped stops back** undoes it
+  at any time.
+- **Navigate** hands the way over to Google Maps, Apple Maps or, as a GPX file, to any other
+  app. Your device remembers which. Both map apps choose their own roads; the GPX file has yours.
+- **Where am I** shows your position on the map. BikeBuddy does not send or save it; only the
+  map around it is loaded from OpenStreetMap.
+- **Tell someone** makes a message with your arrival or your position. You choose who gets it.
+- **Emergency** calls 112 and has room for your breakdown service and your insurance. Both
+  numbers stay on this device, and signing out deletes them.
+- **Note** adds a line to the day. **Photo** keeps photos for the [ride of the day](#put-your-rides-into-a-trip).
+- **End the trip here** makes this the last day.
+
+### Without a network
+
+Open a trip once with a network in the week before it starts, on the device you take along. When it
+says **Also opens without a network**, it is there with its days, hotels, routes and the last forecast.
+
+- What you change on the way is kept on the device and saved once you are back online. At the
+  bottom of the trip you see how much is waiting.
+- The map shows your route, and of the streets only what your browser still has: OpenStreetMap does not allow
+  loading maps in advance. Take the GPX file along in your navigation app.
+- What needs a network is grey and says so: new routes, the place search, uploads.
+- Seven days after the trip, the copy is gone. Signing out deletes it at once, with everything
+  that has not been saved yet.
+
+## Put your rides into a trip
+
+[Upload](#upload-a-tour) the rides you recorded. If one fits a day of a trip, the trip offers it under
+**Rides that fit**: **Add to day 2** puts it there, **Not now** leaves it out. Nothing is added by
+itself. After an upload of several rides, one button adds all that fit.
+
+- **Choose a ride** in the menu of a day takes any other one, up to five for a day.
+- **Mark as ridden** makes a ride of the planned line, for a day without a recording. It counts in your
+  statistics, and its description says that it is no recording.
+- A ridden day shows what was planned and what you rode. The cross beside a ride takes it off the day; the
+  ride itself stays.
+- **Photos** you took under Today wait on your device until the day has a ride. Then **Add 2 photos to the ride
+  of day 2** uploads them. Until then the browser may delete them, so keep them in your gallery, too.
+  At most 30 can wait.
 
 ## Read a tour's stats
 

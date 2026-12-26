@@ -184,3 +184,18 @@
     max-height: 50vh;
   }
 }
+
+/* On a phone the next stop and "Navigate" are there without scrolling, also below the bar of a browser.
+   The rain map needs the height. */
+@media (max-width: 768px) {
+  .app-layout:has(.shows-today:not(.hidden)):not(.map-expanded):not(:has(.rain-map:not(.hidden)))
+    > .map-container:not(.in-detail) {
+    height: 26vh;
+  }
+}
+
+@media (max-width: 768px) and (min-height: 480px) {
+  html:has(.shows-today:not(.hidden)):not(:has(.rain-map:not(.hidden))) {
+    scroll-padding-top: calc(var(--navbar-height) + 26vh);
+  }
+}

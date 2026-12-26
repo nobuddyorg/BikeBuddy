@@ -201,12 +201,12 @@ describe('limits', () => {
         id: /id="([^"]+)"/.exec(tag)?.[1],
         maxLength: /maxlength="(\d+)"/.exec(tag)?.[1],
       }))
-      // The question to copy never reaches the API; the others here have limits of their own.
+      // The question to copy and the emergency numbers never reach the API; the others here have limits of their own.
       .filter(
         ({ id, maxLength }) =>
-          maxLength && !/^trip-question-|^stay-(?:currency|phone|website)$/.test(id),
+          maxLength && !/^trip-question-|^emergency-|^stay-(?:currency|phone|website)$/.test(id),
       );
-    const isLongText = (id) => /-(?:description|body|quote|note)$/.test(id);
+    const isLongText = (id) => /-(?:description|body|quote|note)$|^note-text$/.test(id);
     const expected = (id) => (isLongText(id) ? DESCRIPTION_MAX_LENGTH : NAME_MAX_LENGTH);
 
     expect(fields.map(({ id }) => id).sort()).toEqual([
@@ -215,6 +215,7 @@ describe('limits', () => {
       'collection-picker-name',
       'edit-description',
       'edit-name',
+      'note-text',
       'planner-name',
       'planner-search-input',
       'profile-name-input',

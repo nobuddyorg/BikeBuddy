@@ -58,7 +58,7 @@ const deleteVariants = (container, blobName) =>
   );
 
 // Both uploads settle before a failure is reported, so the rollback races no upload.
-async function storeVariants(container, { blobName, variants }) {
+async function storeVariants(container, { blobName, variants, rollback }) {
   const upload = (name, data) =>
     blobStorage.uploadBlob(container, {
       blobName: name,
@@ -72,9 +72,11 @@ async function storeVariants(container, { blobName, variants }) {
         [upload(blobName, variants.full), upload(thumbnailBlobName(blobName), variants.thumbnail)],
         `Uploading the blobs of ${blobName} failed`,
       ),
-    () => deleteVariants(container, blobName),
+    rollback,
   );
 }
+
+const findImage = (tour, imageId) => tour?.images?.find(({ id }) => id === imageId);
 
 // Each 412 means another write landed first; a user's own edits cannot hold an upload forever.
 const MAX_APPEND_ATTEMPTS = 10;
@@ -87,6 +89,8 @@ const appendOperation = (tour, image) =>
 
 async function tryAppend(container, { current, tourId, userId, image }) {
   if (!current) return 'gone';
+  // Sent twice, as the first answer got lost: the other request was faster.
+  if (findImage(current, image.id)) return 'appended';
   if ((current.images?.length ?? 0) >= MAX_TOUR_IMAGES) return 'full';
   try {
     await db.patchItem(container, {
@@ -138,6 +142,11 @@ async function recordImage(container, { tour, userId, image, rollback }) {
   return { response: REFUSALS[outcome]() };
 }
 
+async function answerWith(image, { tourId, userId, imagesContainer, now }) {
+  const signUrl = blobStorage.readUrlSigner({ container: imagesContainer, now: now() });
+  return { status: 201, jsonBody: await toSignedImage(image, { userId, tourId, signUrl }) };
+}
+
 async function uploadImage(
   request,
   {
@@ -155,12 +164,22 @@ async function uploadImage(
     now = system.currentTime,
   } = {},
 ) {
-  const guard = await loadOwnedTour(request, { authenticate, toursContainer });
+  // The page's own id for the photo, so that it can send it again after an answer that got lost.
+  const imageId = request.query.get('imageId') ?? newId();
+  const guard = await loadOwnedTour(request, {
+    authenticate,
+    toursContainer,
+    otherIdParams: { imageId },
+  });
   if (guard.response) return guard.response;
   const { tour } = guard;
   const { userId } = guard.user;
   const throttled = refuseOverRate(rateLimiter, { userId, now: now() });
   if (throttled) return throttled;
+
+  const created = { tourId: tour.id, userId, imagesContainer, now };
+  const stored = findImage(tour, imageId);
+  if (stored) return answerWith(stored, created);
 
   if (tour.images?.length >= MAX_TOUR_IMAGES) return error(400, ERROR_KEYS.tourImageLimit);
   const upload = await readImageUpload(request, parseFile);
@@ -181,26 +200,23 @@ async function uploadImage(
     now,
   });
   if (overAllowance) return overAllowance;
-  const imageId = newId();
   const blobName = imageBlobName({ userId, tourId: tour.id, imageId });
   const container = await imagesContainer();
-  await storeVariants(container, { blobName, variants });
+  // Not the blobs of a photo that the same request, sent twice, has recorded meanwhile.
+  const rollback = async () => {
+    const current = await db.readItem(toursContainer(), { id: tour.id, partitionKey: userId });
+    if (!findImage(current, imageId)) await deleteVariants(container, blobName);
+  };
+  await storeVariants(container, { blobName, variants, rollback });
 
   const image = { id: imageId, blobName, bytes, ...exif, ...facts };
   const recorded = await recordImage(toursContainer(), {
     tour,
     userId,
     image,
-    rollback: () => deleteVariants(container, blobName),
+    rollback,
   });
-  if (recorded.response) return recorded.response;
-
-  const requestTime = now();
-  const signUrl = (name) => blobStorage.readSasUrl(container, { blobName: name, now: requestTime });
-  return {
-    status: 201,
-    jsonBody: await toSignedImage(image, { userId, tourId: tour.id, signUrl }),
-  };
+  return recorded.response ?? answerWith(image, created);
 }
 
 apiRoute('UploadImage', {

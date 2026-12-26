@@ -66,15 +66,42 @@ function hideImageError() {
   hideElement(photosHostingLink);
 }
 
+async function sendPhoto({ path, file, onProgress }) {
+  // Per attempt: a retry minutes later must not reuse an expired token.
+  const token = await getAccessToken();
+  return xhrUpload({ url: API_BASE + path, file, token, onProgress });
+}
+
+function showNewPhoto({ tour, image }) {
+  if (tour.images?.some(({ id }) => id === image.id)) return;
+  tour.images = [...(tour.images || []), image];
+  renderPins();
+  if (state.selectedTourId !== tour.id) return;
+  imageGrid.appendChild(createImageTile(image));
+  labelThumbnails();
+}
+
+/**
+ * Adds a photo that waited on this device to a ride. Sent again with the same `imageId`, it is there once.
+ * Rejects with the key of what the API says, or of what went wrong on the way.
+ *
+ * @param {{ file: File, tourId: string, imageId: string }} photo
+ */
+export async function addPhotoToRide({ file, tourId, imageId }) {
+  const path = `/api/v1/tours/${tourId}/images?imageId=${imageId}`;
+  const image = await sendPhoto({ path, file, onProgress: () => {} });
+  // The gallery renders once the detail loads; a tile added before then would be wiped.
+  await state.detailLoading;
+  const tour = state.tours.find(({ id }) => id === tourId);
+  if (tour) showNewPhoto({ tour, image });
+}
+
 async function uploadOne({ job, tour }) {
   job.tile.showPending();
   try {
-    // Per attempt: a retry minutes later must not reuse an expired token.
-    const token = await getAccessToken();
-    const image = await xhrUpload({
-      url: `${API_BASE}/api/v1/tours/${tour.id}/images`,
+    const image = await sendPhoto({
+      path: `/api/v1/tours/${tour.id}/images`,
       file: job.file,
-      token,
       onProgress: job.tile.setProgress,
     });
     tour.images = [...(tour.images || []), image];

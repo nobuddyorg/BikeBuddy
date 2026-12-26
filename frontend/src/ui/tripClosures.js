@@ -5,6 +5,8 @@ import { closureHint, closureKey, goingRound } from '../lib/closedRoads.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
 import { announce, WEATHER_CHANGED } from './events.js';
+import { closureAnswers } from './closureAnswers.js';
+import { offline } from './offlineState.js';
 import { localToday } from './localToday.js';
 import { createGroup, createParagraph, createTextAction, createWarning } from './tripElements.js';
 import { readTrip } from './tripKnown.js';
@@ -24,8 +26,6 @@ const NOT_ANSWERED = Object.freeze({ closed: false, unchecked: true });
 // It shares its allowance with the routes, which gives one every 30 seconds once it is used up.
 const REST_MS = 30_000;
 
-/** @type {Map<string, Closure>} by all an answer depends on, for the session */
-const answers = new Map();
 let isAsking = false;
 /** The question that was given up; asked again once the day is opened again. */
 let failedKey = '';
@@ -35,7 +35,7 @@ const keyOf = (known, dayId) => closureKey(known, { dayId, today: localToday() }
 /** What is known of a day; `undefined` while it is not, or where there is nothing to ask. */
 const closureOf = (known, dayId) => {
   const key = keyOf(known, dayId);
-  return key && key === failedKey ? NOT_ANSWERED : answers.get(key);
+  return key && key === failedKey ? NOT_ANSWERED : closureAnswers.get(key);
 };
 
 const selectedKey = () => (trip() ? keyOf(readTrip(), selectedInTrip().dayId) : '');
@@ -49,25 +49,27 @@ async function ask({ key, dayId }) {
   isAsking = true;
   await askInTurn([key], {
     ask: () => requestClosures(tripId, { dayId }),
-    learn: (_, answer) => answers.set(key, answer),
+    learn: (_, answer) => closureAnswers.set(key, answer),
     pause: (delayMs) => new Promise((resolve) => setTimeout(resolve, delayMs)),
     restMs: REST_MS,
     // The day was changed or closed meanwhile, or the trip.
     isWanted: () => selectedKey() === key,
   });
   isAsking = false;
-  if (!trip()) return;
-  if (!answers.has(key) && selectedKey() === key) failedKey = key;
+  // Lost with the network, it is asked again once that is back.
+  if (!trip() || offline.since()) return;
+  if (!closureAnswers.has(key) && selectedKey() === key) failedKey = key;
   announce(WEATHER_CHANGED);
   askForClosures(readTrip());
 }
 
 /** Asks for the selected day, if it has a date and a road that is not always open. @param {Known} known */
 export function askForClosures(known) {
+  if (offline.since()) return;
   const { dayId } = selectedInTrip();
   const key = keyOf(known, dayId);
   if (key !== failedKey) failedKey = '';
-  if (key === '' || key === failedKey || answers.has(key)) return;
+  if (key === '' || key === failedKey || closureAnswers.has(key)) return;
   // The API knows only what is saved.
   if (isAsking || saving().state !== 'saved' || !areRoutesDone(known)) return;
   ask({ key, dayId });

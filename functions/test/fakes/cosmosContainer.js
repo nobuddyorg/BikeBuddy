@@ -18,11 +18,13 @@ function applyPatch(document, { op, path, value }) {
   document[field] = value;
 }
 
-// SELECT VALUE COUNT(1) FROM c WHERE ... | SELECT [TOP n] <* | c.a, ARRAY_LENGTH(c.b) AS n, ARRAY(SELECT VALUE i.x FROM i IN c.b) AS n, ...> FROM c
+// SELECT VALUE COUNT(1) FROM c WHERE ... | SELECT [TOP n] <* | c.a, ARRAY_LENGTH(c.b) AS n, ARRAY(SELECT VALUE i.x FROM i IN c.b) AS n,
+//   ARRAY(SELECT VALUE t FROM d IN c.b JOIN t IN d.x) AS n, ...> FROM c
 // [WHERE c.x = @x [AND c.y < @y | AND IS_DEFINED(c.y) | AND ARRAY_CONTAINS(@ids, c.id) ...]]
 // [ORDER BY c.y [ASC|DESC]] [OFFSET @offset LIMIT @limit]
 const VALUES_OF_ITEMS = String.raw`ARRAY\(SELECT VALUE i\.\w+ FROM i IN c\.\w+\) AS \w+`;
-const FIELD = String.raw`(?:c\.\w+|ARRAY_LENGTH\(c\.\w+\) AS \w+|${VALUES_OF_ITEMS})`;
+const LISTS_OF_ITEMS = String.raw`ARRAY\(SELECT VALUE t FROM d IN c\.\w+ JOIN t IN d\.\w+\) AS \w+`;
+const FIELD = String.raw`(?:c\.\w+|ARRAY_LENGTH\(c\.\w+\) AS \w+|${VALUES_OF_ITEMS}|${LISTS_OF_ITEMS})`;
 const QUERY_PATTERN = new RegExp(
   String.raw`^SELECT (?:TOP (?<top>\d+) )?(?<fields>\*|VALUE COUNT\(1\)|${FIELD}(?:, ${FIELD})*) FROM c(?: WHERE (?<where>.+?))?` +
     String.raw`(?: ORDER BY c\.(?<orderBy>\w+)(?: (?<direction>ASC|DESC))?)?` +
@@ -58,6 +60,15 @@ function projectionOf(field) {
           .map((item) => item[property])
           .filter((value) => value !== undefined),
       ],
+    ];
+  }
+  const lists = /^ARRAY\(SELECT VALUE t FROM d IN c\.(\w+) JOIN t IN d\.(\w+)\) AS (\w+)$/.exec(
+    field,
+  );
+  if (lists) {
+    const [, source, property, alias] = lists;
+    return (document) => [
+      [alias, (document[source] ?? []).flatMap((item) => item[property] ?? [])],
     ];
   }
   const name = field.slice(2);

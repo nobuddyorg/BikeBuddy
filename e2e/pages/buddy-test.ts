@@ -12,7 +12,10 @@ import { initCollectionDialogs } from './collection-dialogs';
 import { initTripList } from './trip-list';
 import { initTripPanel } from './trip-panel';
 import { initTripDay, initTripNight } from './trip-day';
+import { initThisDevice } from './this-device';
+import { initTripRides } from './trip-rides';
 import { initTripWeather } from './trip-weather';
+import { initTodayView } from './today-view';
 import { initTripMap } from './trip-map';
 import { initClosedRoad } from './closed-road';
 import { initRainMap } from './rain-map';
@@ -23,6 +26,7 @@ import { initTripExport } from './trip-export';
 import { initLineChooser } from './line-chooser';
 import { initShareDialog } from './share-dialog';
 import { initSidebarTabs } from './sidebar-tabs';
+import { initRoadNote } from './road-note';
 import { initRoutePlanner } from './route-planner';
 import { initUploadModal } from './upload-modal';
 import { initProfileModal } from './profile-modal';
@@ -42,7 +46,8 @@ const BLANK_TILE = Buffer.from(
 );
 
 /** The free services a rider's own browser asks; a test that reached one would use up their patience. */
-const REAL_SERVICES = /^https:\/\/(api\.open-meteo\.com|maps\.dwd\.de)\//;
+const REAL_SERVICES =
+  /^https:\/\/(api\.open-meteo\.com|maps\.dwd\.de|(www|maps)\.google\.com|maps\.app\.goo\.gl|maps\.apple\.com|www\.openstreetmap\.org)\//;
 
 // Lazy getters: only the page objects a test actually touches get constructed.
 function createPageTree(page: Page) {
@@ -83,8 +88,17 @@ function createPageTree(page: Page) {
     },
     tripDay: (number: number) => initTripDay(page, number),
     tripNight: (number: number) => initTripNight(page, number),
+    get device() {
+      return initThisDevice(page);
+    },
+    get tripRides() {
+      return initTripRides(page);
+    },
     get tripWeather() {
       return initTripWeather(page);
+    },
+    get today() {
+      return initTodayView(page);
     },
     get tripMap() {
       return initTripMap(page);
@@ -94,6 +108,9 @@ function createPageTree(page: Page) {
     },
     get rainMap() {
       return initRainMap(page);
+    },
+    get roadNote() {
+      return initRoadNote(page);
     },
     get moveNight() {
       return initMoveNight(page);
@@ -163,7 +180,7 @@ interface BuddyFixtures {
   allowedConsoleErrors: { matching: RegExp[] };
   jsCoverage: void;
   offlineBasemap: void;
-  noRealWeather: void;
+  noRealServices: void;
   failOnPageErrors: void;
 }
 
@@ -195,8 +212,8 @@ export const buddyTest = test.extend<BuddyFixtures>({
     },
     { auto: true },
   ],
-  // What a test does not mock itself (fixtures/weather-test.ts) is stopped here, and the test fails.
-  noRealWeather: [
+  // What a test does not mock itself (fixtures/weather-test.ts, fixtures/road-test.ts) is stopped here, and the test fails.
+  noRealServices: [
     async ({ page }, use) => {
       const reached: string[] = [];
       await page.context().route(REAL_SERVICES, (route) => {

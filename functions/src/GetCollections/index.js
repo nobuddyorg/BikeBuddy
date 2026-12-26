@@ -11,10 +11,11 @@ const { ERROR_KEYS, unauthorized } = require('../lib/http');
 const { refuseOverRate } = require('../lib/rateLimit');
 
 // The list projection: of what a collection holds, only which tours, for the app to mark them; of a
-// trip, only how many days.
+// trip, only how many days, and which tours were ridden on them.
 const LIST_QUERY =
   'SELECT c.id, c.kind, c.name, c.updatedAt, c.cover, c.tourIds, c.startDate, ' +
-  'ARRAY_LENGTH(c.days) AS dayCount ' +
+  'ARRAY_LENGTH(c.days) AS dayCount, ' +
+  'ARRAY(SELECT VALUE t FROM d IN c.days JOIN t IN d.tourIds) AS dayTourIds ' +
   'FROM c WHERE c.userId = @userId ORDER BY c.updatedAt DESC';
 
 async function getCollections(

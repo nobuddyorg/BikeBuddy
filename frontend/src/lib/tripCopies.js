@@ -3,6 +3,7 @@
 import { stayIdOf } from './tripDays.js';
 import { proposed, tripBody } from './tripOperations.js';
 import { without } from './tripParts.js';
+import { ROAD_FIELDS } from './tripRoadOperations.js';
 
 /** @typedef {import('./tripParts.js').Trip} Trip */
 /** @typedef {import('./tripParts.js').Day} Day */
@@ -16,7 +17,7 @@ const BOOKING_FIELDS = ['bookedFrom', 'bookedNights', 'price'];
 function copiedDay(day, newId) {
   const copied = (/** @type {Stop[]} */ stops) => stops.map((stop) => ({ ...stop, id: newId() }));
   return {
-    ...day,
+    ...without(day, ROAD_FIELDS),
     id: newId(),
     stops: copied(day.stops),
     ...(day.planB && { planB: { ...day.planB, stops: copied(day.planB.stops) } }),

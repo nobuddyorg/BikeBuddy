@@ -1,0 +1,361 @@
+/* Today: read in the sun and tapped with gloves, so the next stop is large and its text has the contrast
+   of WCAG AAA, and what is tapped most is 56 px high. */
+
+/* What belongs to the plan makes room; its days are hidden by script. */
+.shows-today :is(#trip-dates, #trip-figures, #trip-description) {
+  display: none;
+}
+
+.trip-view {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 8px 16px 0;
+}
+
+.trip-view-btn {
+  flex: 1;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.trip-view-btn[aria-pressed='true'] {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-surface);
+}
+
+.trip-view-btn[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--color-text);
+}
+
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+/* Takes no gap without a text, but stays: a screen reader hears only of what was there. */
+:is(.today, .today-dialog) > [role='status']:empty {
+  margin-top: -12px;
+}
+
+.today > ul:empty {
+  display: none;
+}
+
+.today-title {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.today-title:focus {
+  outline: none;
+}
+
+.today-day {
+  margin-top: -10px;
+  color: var(--color-text-muted);
+}
+
+.today-message {
+  font-size: 16px;
+}
+
+.today-next {
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-left: 8px solid var(--line-colour, var(--color-border));
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.today-next-name {
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.today-next .planner-hint {
+  color: var(--color-text);
+}
+
+.today-next-label,
+.today-next-figures {
+  color: var(--color-text);
+  font-size: 16px;
+}
+
+.today-next-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  align-items: center;
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.today-next-figures .trip-sky {
+  color: var(--color-text);
+  font-size: inherit;
+}
+
+.today-navigate {
+  display: flex;
+  gap: 8px;
+}
+
+.btn.today-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  font-size: 18px;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+}
+
+.today-navigate .btn-primary {
+  flex: 1;
+  flex-flow: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.today-btn-app {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.today-btn-app:empty {
+  display: none;
+}
+
+.today-icon-btn {
+  flex: none;
+  width: 56px;
+  padding: 0;
+}
+
+.today-icon-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.today .planner-hint {
+  margin: 0;
+}
+
+.today-hotel {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.today-hotel > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.today-hotel-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.today-hotel .today-btn {
+  flex: none;
+  min-width: 96px;
+}
+
+.today-stops {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.today-stop {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.today-stop:last-child {
+  border-bottom: 0;
+}
+
+.today-tick {
+  display: flex;
+  flex: 1;
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+  min-height: 56px;
+  cursor: pointer;
+}
+
+.today-tick input {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  accent-color: var(--color-primary-strong);
+}
+
+.today-stop-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.today-stop-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.today-stop-meta {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+.today-stop-meta:empty {
+  display: none;
+}
+
+.today-stop-done .today-stop-name,
+.today-stop-skipped .today-stop-name {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.today-stop-skipped .today-stop-name {
+  text-decoration: line-through;
+}
+
+.btn.today-skip {
+  flex: none;
+  font-size: 15px;
+}
+
+.today-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.today-warnings .trip-btn {
+  min-height: 56px;
+  font-size: 15px;
+}
+
+/* Made for the card of a day, where they stand beside its number. */
+.today-warnings :is(.trip-advice, .trip-warning, .trip-weather-note, .trip-day-notes) {
+  padding: 0;
+  font-size: 14px;
+}
+
+.today-warnings .trip-closed-road {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 0;
+}
+
+.today-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.today-more-btn {
+  min-height: 56px;
+  font-size: 15px;
+  white-space: normal;
+}
+
+.today-more-btn.btn-ghost {
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.today-position {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+
+@media (forced-colors: active) {
+  .trip-view-btn[aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  .today-navigate .btn-primary {
+    border: 1px solid ButtonBorder;
+  }
+}
+
+/* The dialogs */
+
+.today-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.today-dialog > h3 {
+  margin: 0;
+}
+
+.today-dialog .planner-hint {
+  margin: 0;
+}
+
+.today-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.btn.emergency-number {
+  flex-flow: column;
+  padding-block: 8px;
+  line-height: 1.3;
+}
+
+.emergency-number .today-btn-app {
+  font-size: 16px;
+}
+
+.emergency-edit {
+  min-height: 56px;
+  white-space: normal;
+  color: var(--color-text);
+}
+
+.emergency-digits {
+  display: block;
+  font-size: clamp(20px, 6.4vw, 26px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.3;
+  user-select: all;
+}
+
+.tell-message {
+  overflow-wrap: anywhere;
+  user-select: all;
+}

@@ -121,6 +121,10 @@ Serverless bills per **Request Unit (RU)** consumed plus storage.
 - 300 day routes are at most 31 MB per rider, and 100 of the largest trips 47 MB: for 20
   riders at both limits 1.6 GB or about €0.36 a month, and €0.73 for reading the list at
   30 visits each. A data export grows by the same 78 MB at most.
+- On the road, each tick, skip or note is one save of the trip, as any other change, and a photo or
+  **Mark as ridden** an upload as from the tour itself. A page that is offline asks the health
+  endpoint every half minute, at most 120 executions an hour and none of them with Cosmos; without a
+  network they do not even arrive. The copy on the device costs nothing here.
 - A picture to share costs nothing but one more download of its photo: it is made
   in the browser.
 
@@ -159,7 +163,8 @@ policy the API paces itself for (design decisions, "Route planner"). Nothing
 switches to a paid service if either is down. A new trip of 12 riding days asks for
 12 routes, a hotel moved for the day before and after it, and renaming, new dates,
 undo and a copy of the trip for none. Looking for closed roads takes two more routes for
-an opened day that leads over a road with opening times, once for each date and hour.
+an opened day that leads over a road with opening times, once for each date and hour. On the road,
+each **Straight to the hotel** or skipped stop takes one, which is not stored.
 
 ### Weather — €0
 

@@ -29,7 +29,7 @@ import { rainFromHours, utcOffsetAt } from './weatherHours.js';
 const EVENING_MINUTE = 18 * 60;
 
 /** The same day begun so many minutes later. @param {Schedule} schedule @param {number} minutes @returns {Schedule} */
-const laterBy = ({ parts, arrivals }, minutes) => ({
+export const laterBy = ({ parts, arrivals }, minutes) => ({
   parts: parts.map((part) => ({
     ...part,
     fromMinute: part.fromMinute + minutes,

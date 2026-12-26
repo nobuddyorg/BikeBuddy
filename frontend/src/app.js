@@ -3,8 +3,10 @@ import { state } from './ui/state.js';
 import { map, whenLayoutChanges } from './ui/map.js';
 import { collapseMap, isPhoneMapOpen, setupMapExpand } from './ui/mapExpand.js';
 import * as dom from './ui/dom.js';
-import { signIn, signOut, initAuth, relayAuthResponse } from './ui/auth.js';
+import { signIn, signOut } from './ui/auth.js';
+import { initAuth, relayAuthResponse } from './ui/startSession.js';
 import { wakeApi } from './ui/api.js';
+import { SHARED_FILE_CACHE } from './ui/offlineStore.js';
 import { hasAuthResponse } from './lib/authFlow.js';
 import {
   closeDetailPanel,
@@ -224,7 +226,17 @@ async function preloadScreens() {
   }
 }
 
+/** A file that another app shared (sw.js) is only for the page that opens with it. */
+async function receiveSharedFile() {
+  const screen = await import('./ui/sharedFile.js');
+  await screen.receiveSharedFile();
+}
+const forgetSharedFile = () =>
+  window.caches?.delete(SHARED_FILE_CACHE).catch((error) => console.warn(error));
+
 async function start() {
+  // Now, as the address follows what is on the screen.
+  const isForSharedFile = location.hash === '#shared-file';
   wakeApi();
   try {
     await i18n.init();
@@ -242,6 +254,8 @@ async function start() {
   setupSidebarTabs();
   setupCollections();
   await initAuth();
+  if (isForSharedFile) await receiveSharedFile();
+  else forgetSharedFile();
   if (state.user) setTimeout(preloadScreens, PRELOAD_DELAY_MS);
 }
 

@@ -4,8 +4,9 @@ import { DEFAULT_SORT } from './tours.js';
 
 const ADMIN_HASH = '#/admin';
 const TOUR_HASH_PATTERN = /^#\/tour\/([^/?#]+)$/;
-// A collection or a trip, and of a trip the open day.
-const COLLECTION_HASH_PATTERN = /^#\/collection\/([^/?#]+)(?:\/day\/[^/?#]+)?$/;
+// A collection or a trip, and of a trip the open day, or Today.
+const COLLECTION_HASH_PATTERN = /^#\/collection\/([^/?#]+)(?:\/today|\/day\/[^/?#]+)?$/;
+const TODAY_HASH_PATTERN = /^#\/collection\/[^/?#]+\/today$/;
 const DAY_HASH_PATTERN = /^#\/collection\/[^/?#]+\/day\/([^/?#]+)$/;
 
 // A malformed escape in a hand-edited or truncated link opens nothing instead of failing startup.
@@ -29,6 +30,7 @@ export function parseAppUrl(search, hash) {
     tourId: idIn(TOUR_HASH_PATTERN, hash),
     collectionId: idIn(COLLECTION_HASH_PATTERN, hash),
     dayId: idIn(DAY_HASH_PATTERN, hash),
+    today: TODAY_HASH_PATTERN.test(hash),
     sort: params.get('sort') || '',
     search: params.get('q') || '',
     inView: params.get('inView') === '1',
@@ -38,12 +40,13 @@ export function parseAppUrl(search, hash) {
 
 // A tour opened from a collection lies on top of it.
 /** @param {Record<string, any>} opened */
-function hashOf({ tourId, collectionId, dayId, adminPage }) {
+function hashOf({ tourId, collectionId, dayId, today, adminPage }) {
   if (adminPage) return ADMIN_HASH;
   if (tourId) return `#/tour/${encodeURIComponent(tourId)}`;
   if (!collectionId) return '';
-  const day = dayId ? `/day/${encodeURIComponent(dayId)}` : '';
-  return `#/collection/${encodeURIComponent(collectionId)}${day}`;
+  const collection = `#/collection/${encodeURIComponent(collectionId)}`;
+  if (today) return `${collection}/today`;
+  return dayId ? `${collection}/day/${encodeURIComponent(dayId)}` : collection;
 }
 
 export function buildAppUrl({ sort, search, inView, ...opened }, path) {

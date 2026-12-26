@@ -4,6 +4,8 @@ const bus = new EventTarget();
 export const TOURS_CHANGED = 'tours-changed';
 // The list has been read, and with it the map's data where the layout shows a map.
 export const TOURS_LOADED = 'tours-loaded';
+// It has to be read again: a ride may have been stored without an answer.
+export const TOURS_WANTED = 'tours-wanted';
 export const PLANS_CHANGED = 'plans-changed';
 // The list of collections or that of trips.
 export const COLLECTIONS_CHANGED = 'collections-changed';
@@ -15,6 +17,8 @@ export const TRIP_WANTED = 'trip-wanted';
 export const TRIP_SELECTED = 'trip-selected';
 // The weather or a closed road of the open trip (tripWeather.js, tripClosures.js).
 export const WEATHER_CHANGED = 'weather-changed';
+// An open trip is shown from its copy on this device, or again from the API (offlineState.js).
+export const OFFLINE_CHANGED = 'offline-changed';
 // The panel of a tour has closed: what lay under it has the map again.
 export const TOUR_CLOSED = 'tour-closed';
 // Before the answer: an older search must not hide the new plan, a newer one stays.

@@ -18,6 +18,7 @@ import {
   without,
   withoutId,
 } from './tripParts.js';
+import { joinedRoadFields } from './tripRoadOperations.js';
 import { listed, settling, stayGone, withStays } from './tripStayOperations.js';
 
 /** @typedef {import('./tripParts.js').Trip} Trip */
@@ -201,6 +202,7 @@ const joinDays = {
       note: joinedNotes([day.note, next.note]),
       stops: [...day.stops, ...next.stops],
       ...joinedAvoid(day, next),
+      ...joinedRoadFields(day, next),
       end: next.end,
     }));
     return {

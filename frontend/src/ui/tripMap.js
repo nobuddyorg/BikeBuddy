@@ -8,10 +8,11 @@ import { dayFigures } from '../lib/tripFigures.js';
 import { dayNames } from '../lib/tripNames.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { hideElement, mapEmptyOverlay } from './dom.js';
+import { hideElement, mapEmptyOverlay, mapLoadErrorOverlay } from './dom.js';
 import { hideLines, liftLine, selectLine, showLines } from './lineSelection.js';
 import { map, positionOf, whenCameraFree } from './map.js';
 import { renderPins } from './pins.js';
+import { withRides } from './plannedVsRidden.js';
 import { checkRoadChooser, closeRoadChooser } from './roadChooser.js';
 import { ALL_TOURS_PADDING_PX, fitToPoints } from './routes.js';
 import { putIntoDay } from './tripIdeas.js';
@@ -112,6 +113,8 @@ function spotOf(reading, tap) {
 const placeAt = ({ x, y }) => positionOf(map.mouseEventToLatLng({ clientX: x, clientY: y }));
 
 function openMenuOfDay({ id: dayId, x, y }) {
+  // What was ridden on a day of rest has no plan to change.
+  if (!routes().has(dayId)) return;
   const reading = readingOf(dayId);
   if (reading.day.lineId) {
     sayRefusal('exactLine');
@@ -174,11 +177,11 @@ function showWholeTrip() {
 /** Draws the days as they are now, and shows the whole trip the first time. */
 export function drawTrip() {
   if (state.planning || state.selectedTourId) return;
-  hideElement(mapEmptyOverlay);
+  [mapEmptyOverlay, mapLoadErrorOverlay].forEach(hideElement);
   nameNewPlaces();
   checkRoadChooser(selectedInTrip().dayId);
   showLines({
-    lines: linesOf(),
+    lines: withRides(linesOf()),
     selected: selectedInTrip().dayId,
     closestZoom: CLOSEST_ZOOM,
     onSelect: (dayId) => selectOnMap({ dayId }),

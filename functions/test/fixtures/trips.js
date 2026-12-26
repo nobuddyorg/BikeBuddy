@@ -215,7 +215,7 @@ const tripDocument = (overrides = {}) => ({
   ...TRIP_BODY,
   id: TRIP_ID,
   userId: 'u1',
-  schemaVersion: 2,
+  schemaVersion: 3,
   recentSaveIds: [],
   revision: 12,
   createdAt: '2027-01-01T10:00:00.000Z',
