@@ -44,6 +44,20 @@ export function formatDistance(kilometres, locale) {
   return unitFormat({ locale, unit: 'kilometer', fractionDigits }).format(kilometres);
 }
 
+/** @type {Record<string, string>} */
+const SIGNS = { 1: '+', '-1': '−' };
+
+/**
+ * How much more or less, as "+5 km" or "−12 min"; what rounds to nothing has no sign.
+ *
+ * @param {number} change @param {(size: number) => string} format of a number that is not negative
+ */
+export function formatChange(change, format) {
+  const size = format(Math.abs(change));
+  if (size === format(0)) return size;
+  return `${SIGNS[Math.sign(change)]}${size}`;
+}
+
 // Not a number (e.g. a GPX with no <ele>) means unknown, which is not zero.
 export function formatElevation(metres, locale) {
   if (typeof metres !== 'number') return UNKNOWN;

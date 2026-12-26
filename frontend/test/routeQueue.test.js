@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createRouteQueue } from '../src/lib/routeQueue.js';
+import { aboutSeconds, createRouteQueue } from '../src/lib/routeQueue.js';
 
 const wish = (number) => ({ dayId: `d${number}`, routeId: `r${number}` });
 const LIMITED = 429;
@@ -10,6 +10,7 @@ function setUp() {
   const waiting = [];
   const onRoute = vi.fn();
   const onChange = vi.fn();
+  const onPause = vi.fn();
   const queue = createRouteQueue({
     ask: ({ dayId, routeId }) =>
       new Promise((resolve) => {
@@ -24,12 +25,14 @@ function setUp() {
     },
     onRoute,
     onChange,
+    onPause,
   });
   const settle = () => new Promise((resolve) => setTimeout(resolve));
   return {
     queue,
     onRoute,
     onChange,
+    onPause,
     waiting,
     asked: () => requests.map(({ dayId }) => dayId),
     delays: () => waiting.map(({ delayMs }) => delayMs),
@@ -129,6 +132,7 @@ describe('an answer', () => {
 
     expect(onRoute).not.toHaveBeenCalled();
     expect(queue.status('d1')).toEqual({ state: 'failed', problem: '' });
+    expect(queue.isDown()).toBe(false);
     expect(asked()).toHaveLength(1);
   });
 });
@@ -145,9 +149,9 @@ describe('a refusal', () => {
   });
 
   it('for too many requests waits as long as it says, however often', async () => {
-    const { queue, answer, wait, asked, delays, states } = setUp();
+    const { queue, answer, wait, asked, delays, onPause, states } = setUp();
     queue.want([wish(1), wish(2)]);
-    await answer({ status: LIMITED, retryAfterMs: 5000 });
+    await answer({ status: LIMITED, retryAfterMs: 7000 });
     expect(asked()).toHaveLength(1);
     expect(states('d1')).toEqual(['waiting']);
     // A change meanwhile does not end the pause.
@@ -160,11 +164,27 @@ describe('a refusal', () => {
     await wait();
     await answer();
 
-    expect(delays()).toEqual([5000, 100, 2000]);
+    expect(delays()).toEqual([7000, 100, 30_000]);
+    expect(onPause.mock.calls).toEqual([[7000], [100], [30_000]]);
     expect(asked()).toEqual(['d1', 'd1', 'd1', 'd1', 'd2']);
+    expect(queue.isDown()).toBe(false);
   });
 
-  it.each([[{}], [{ status: 408 }], [{ status: 500 }], [{ status: 503 }]])(
+  it('for too many requests waits a moment first, then for the allowance, until there is an answer', async () => {
+    const { queue, answer, wait, delays } = setUp();
+    queue.want([wish(1), wish(2)]);
+    for (const outcome of [LIMITED, LIMITED, LIMITED, 'route', LIMITED]) {
+      if (outcome === 'route') await answer();
+      else {
+        await answer({ status: outcome });
+        await wait();
+      }
+    }
+
+    expect(delays()).toEqual([5000, 30_000, 30_000, 5000]);
+  });
+
+  it.each([[{ status: 408 }], [{ status: 500 }]])(
     'that may pass (%o) is tried three times, each later',
     async (outcome) => {
       const { queue, answer, wait, asked, delays, states } = setUp();
@@ -179,8 +199,17 @@ describe('a refusal', () => {
       expect(states('d1', 'd2')).toEqual(['failed', 'asking']);
       expect(queue.status('d1').problem).toBe('Later');
       expect(asked()).toEqual(['d1', 'd1', 'd1', 'd2']);
+      expect(queue.isDown()).toBe(false);
     },
   );
+
+  it('that is only a pause is not announced as one for the allowance', async () => {
+    const { queue, answer, onPause } = setUp();
+    queue.want([wish(1)]);
+    await answer({ status: 500 });
+
+    expect(onPause).not.toHaveBeenCalled();
+  });
 
   it('waits longer if it asks for that', async () => {
     const { queue, answer, delays } = setUp();
@@ -218,6 +247,94 @@ describe('a refusal', () => {
 
     expect(states('d1')).toEqual(['asking']);
     expect(asked()).toHaveLength(2);
+  });
+});
+
+describe('a server or connection that is down', () => {
+  it('may have nothing to say', async () => {
+    const setup = setUp();
+    setup.queue.want([wish(1)]);
+    await giveUp(setup, {});
+
+    expect(setup.queue.status('d1')).toEqual({ state: 'failed', problem: '' });
+  });
+
+  async function giveUp({ answer, wait }, outcome) {
+    await answer(outcome);
+    await wait();
+    await answer(outcome);
+    await wait();
+    await answer(outcome);
+  }
+
+  it.each([[{}], [{ status: 0 }], [{ status: 503 }]])(
+    'stops all days with the third try of the first (%o)',
+    async (outcome) => {
+      const setup = setUp();
+      const { queue, asked, states } = setup;
+      queue.want([wish(1), wish(2), wish(3)]);
+      expect(queue.isDown()).toBe(false);
+      await giveUp(setup, { ...outcome, problem: 'Down' });
+
+      expect(asked()).toEqual(['d1', 'd1', 'd1']);
+      expect(states('d1', 'd2', 'd3')).toEqual(['failed', 'failed', 'failed']);
+      expect(queue.status('d3').problem).toBe('Down');
+      expect(queue.isDown()).toBe(true);
+    },
+  );
+
+  it('comes back with the day that is retried, before the one that is selected', async () => {
+    const setup = setUp();
+    const { queue, answer, asked, states } = setup;
+    queue.select('d2');
+    queue.want([wish(1), wish(2), wish(3), wish(4)]);
+    await giveUp(setup, { status: 503 });
+    queue.retry('d3');
+
+    expect(queue.isDown()).toBe(false);
+    expect(states('d1', 'd2', 'd3')).toEqual(['waiting', 'waiting', 'asking']);
+    await answer();
+    await answer();
+    await answer();
+    expect(asked()).toEqual(['d2', 'd2', 'd2', 'd3', 'd2', 'd1', 'd4']);
+  });
+
+  it('leaves alone the days that failed for a reason of their own', async () => {
+    const setup = setUp();
+    const { queue, answer, states } = setup;
+    queue.want([wish(1), wish(2), wish(3)]);
+    await answer({ status: 400, problem: 'No route' });
+    await giveUp(setup, { status: 503, problem: 'Down' });
+    expect(queue.status('d1').problem).toBe('No route');
+    queue.retry('d2');
+
+    expect(states('d1', 'd2', 'd3')).toEqual(['failed', 'asking', 'waiting']);
+  });
+
+  it('counts the tries of each day from the start once it is back', async () => {
+    const setup = setUp();
+    const { queue, answer, delays } = setup;
+    queue.want([wish(1), wish(2)]);
+    await giveUp(setup, { status: 503 });
+    queue.retry('d2');
+    await answer({ status: 503 });
+
+    expect(delays()).toEqual([2000, 4000, 2000]);
+  });
+});
+
+describe('a wait', () => {
+  it.each([
+    [0, 5],
+    [4999, 5],
+    [5000, 5],
+    [5001, 10],
+    [10_000, 10],
+    [10_001, 20],
+    [29_500, 30],
+    [30_000, 30],
+  ])('of %i ms is said as %i seconds', (ms, seconds) => {
+    expect(aboutSeconds(ms)).toBe(seconds);
   });
 });
 

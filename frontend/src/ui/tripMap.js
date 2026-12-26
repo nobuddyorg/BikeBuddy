@@ -1,69 +1,280 @@
-// An open trip on the map: a line for each day with a route, and what lies along it.
-import { dayColours, dayNumbers } from '../lib/tripDays.js';
+// An open trip on the map: a line for each day that is ridden, what lies along it, and what a tap means.
+import { lineOfRoute, placeOnLine, straightLine } from '../lib/dayLine.js';
+import { leastDetourIndex } from '../lib/detour.js';
+import { formatDistance } from '../lib/format.js';
+import { changeStop, ideaToStop } from '../lib/tripChanges.js';
+import { dayColours, dayDates, dayNumbers, readDays, routedDays } from '../lib/tripDays.js';
+import { dayFigures } from '../lib/tripFigures.js';
+import { dayNames } from '../lib/tripNames.js';
+import { formatDay } from '../lib/tripWords.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
 import { hideElement, mapEmptyOverlay } from './dom.js';
-import { hideLines, selectLine, showLines } from './lineSelection.js';
+import { hideLines, liftLine, selectLine, showLines } from './lineSelection.js';
+import { map, positionOf, whenCameraFree } from './map.js';
+import { renderPins } from './pins.js';
+import { checkRoadChooser, closeRoadChooser } from './roadChooser.js';
 import { ALL_TOURS_PADDING_PX, fitToPoints } from './routes.js';
-import { openLineMenu } from './tripLineMenu.js';
+import { askChoice } from './tripChoice.js';
+import { addStopAt, closeLineMenu, openLineMenu } from './tripLineMenu.js';
+import { nameNewPlaces } from './tripNaming.js';
 import { clearTripPins, drawTripPins } from './tripPins.js';
+import { routeStatus } from './tripRoutes.js';
+import { moveNight, openStay } from './tripScreens.js';
 import { selectedInTrip, selectInTrip } from './tripSelection.js';
 import { routes, trip } from './tripStore.js';
+import { applyChange, sayRefusal } from './tripTalk.js';
 
 const t = i18n.t;
+const L = window.L;
 
-let drawn = '';
+// A town with the roads around it, as for a lone stop of the planner.
+const CLOSEST_ZOOM = 12;
+const OPEN_MENU = '.trip-menu:not(.hidden), .line-chooser:not(.hidden)';
+
 let isFitted = false;
+/** The day the map shows as selected, '' for none. */
+let shownDayId = '';
+// What is selected on the map itself is in view already.
+let isTapped = false;
+/** What a tap was made on: only later it is clear that it was no double tap. */
+let atTap = { isMenuOpen: false, dayId: '' };
+/** What was last drawn of each day, for as long as its next route is calculated. */
+const lastPoints = new Map();
 
-// Its points once the day was opened, before that its outline.
-const pointsOf = ({ points, outline }) => points ?? outline;
+const readingOf = (dayId) => readDays(trip()).find(({ day }) => day.id === dayId);
+const placesOf = ({ from, day, to }) => [from, ...day.stops, to].filter(({ unknown }) => !unknown);
+const pointOf = ({ lat, lon }) => [lat, lon];
+
+function selectOnMap(selected) {
+  isTapped = true;
+  selectInTrip(selected);
+  isTapped = false;
+}
+
+/** The road as far as it is known. */
+function pathOf(reading, route) {
+  const { id } = reading.day;
+  if (route) {
+    const { points } = lineOfRoute(route);
+    lastPoints.set(id, points);
+    return { parts: [points] };
+  }
+  const last = lastPoints.get(id);
+  if (last && routeStatus(id).state !== 'failed') return { parts: [last], draft: 'old' };
+  return { parts: [straightLine(placesOf(reading)).points], draft: 'straight' };
+}
 
 /** @returns {import('./lineSelection.js').MapLine[]} the id of a line is its day's */
 function linesOf() {
   const numbers = dayNumbers(trip());
   const colours = dayColours(trip());
-  return [...routes()].flatMap(([dayId, { route }]) => {
-    if (!route) return [];
-    const number = numbers.get(dayId);
-    const label = t('trip.day', { number });
-    return [{ id: dayId, parts: [pointsOf(route)], ...colours.get(dayId), number, label }];
-  });
+  const names = dayNames(trip());
+  const dates = dayDates(trip());
+  // Worked out once: with its settings for each day it is the dearest part of a drawing.
+  const routed = routes();
+  const figures = dayFigures(trip(), routed);
+  const locale = i18n.intlLocale();
+  const metaOf = (dayId) => {
+    const { distanceKm, isEstimate } = figures.get(dayId);
+    const distance = formatDistance(distanceKm, locale);
+    const date = dates.get(dayId);
+    return [
+      date && formatDay(date, locale),
+      isEstimate ? t('trip.about', { value: distance }) : distance,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  };
+  return readDays(trip())
+    .filter(({ day }) => routed.has(day.id))
+    .map((reading) => {
+      const { id } = reading.day;
+      const number = numbers.get(id);
+      return {
+        id,
+        number,
+        ...colours.get(id),
+        ...pathOf(reading, routed.get(id).route),
+        label: names.get(id) || t('trip.day', { number }),
+        meta: metaOf(id),
+      };
+    });
 }
 
-/**
- * Draws the days anew if their lines changed, and shows the whole trip the first time.
- *
- * Still to come: the days without a route, only one line at a time in the menu, the kilometre a tap is
- * at.
- */
+/** What was tapped on the day's line, or beside it while there is none. */
+function spotOf(reading, tap) {
+  const { route } = routes().get(reading.day.id);
+  if (!route) return { place: tap, leg: placeOnLine(straightLine(placesOf(reading)), tap).leg };
+  const { leg, lat, lon } = placeOnLine(lineOfRoute(route), tap);
+  return { place: { lat, lon }, leg };
+}
+
+const placeAt = ({ x, y }) => positionOf(map.mouseEventToLatLng({ clientX: x, clientY: y }));
+
+function openMenuOfDay({ id: dayId, x, y }) {
+  const reading = readingOf(dayId);
+  if (reading.day.lineId) {
+    sayRefusal('exactLine');
+    return;
+  }
+  openLineMenu({ dayId, ...spotOf(reading, placeAt({ x, y })), at: { x, y } });
+}
+
+/** A tap beside all lines while a day is open: one more stop, or first the question where it ends. */
+function useFreeSpot(latLng) {
+  // It only closed the menu, or missed one of the roads there are to choose from.
+  const { isMenuOpen, dayId } = atTap;
+  if (isMenuOpen || dayId !== selectedInTrip().dayId) return;
+  const reading = readingOf(dayId);
+  if (!reading) return;
+  const place = positionOf(latLng);
+  const { day, kind } = reading;
+  const last = day.stops.length;
+  if (day.end.kind === 'open') {
+    const { left, top } = map.getContainer().getBoundingClientRect();
+    const { x, y } = map.latLngToContainerPoint(latLng);
+    openLineMenu({ dayId, place, leg: last, at: { x: left + x, y: top + y } });
+    return;
+  }
+  const leg = kind === 'open' ? last : leastDetourIndex({ places: placesOf(reading), place });
+  addStopAt({ dayId, place, leg });
+}
+
+function tapHotel({ stayId, dayIds }) {
+  const selected = selectedInTrip();
+  if (selected.stayId === stayId) {
+    openStay({ stayId });
+    return;
+  }
+  const dayId = dayIds.includes(selected.dayId) ? selected.dayId : dayIds[0];
+  selectOnMap({ dayId, stayId });
+}
+
+function moveStopTo({ stopId, place }) {
+  const changes = { ...place, name: '' };
+  applyChange(changeStop(trip(), { stopId, changes }), { label: t('trip.did.stopMoved') });
+}
+
+async function putIntoDay({ ideaId }) {
+  const numbers = dayNumbers(trip());
+  const names = dayNames(trip());
+  const { name, lat, lon } = trip().ideas.find(({ id }) => id === ideaId);
+  const dayId = await askChoice({
+    title: t('trip.whichDay'),
+    message: name,
+    choices: routedDays(trip()).map(({ id }) => ({
+      value: id,
+      label: t('trip.day', { number: numbers.get(id) }),
+      meta: names.get(id),
+    })),
+  });
+  const reading = dayId && trip() && readingOf(dayId);
+  if (!reading) return;
+  const index = leastDetourIndex({ places: placesOf(reading), place: { lat, lon } });
+  const operation = ideaToStop(trip(), { ideaId, dayId, index });
+  if (!applyChange(operation, { label: t('trip.did.stopAdded') })) return;
+  selectInTrip({ dayId, stopId: ideaId });
+}
+
+const drawPins = () =>
+  drawTripPins({
+    onHotel: tapHotel,
+    onStop: selectOnMap,
+    onIdea: putIntoDay,
+    onHotelMoved: ({ dayId, place }) => moveNight({ dayId, place: { name: '', ...place } }),
+    onStopMoved: moveStopTo,
+  });
+
+function showWholeTrip() {
+  const { start, stays, days } = trip();
+  const slept = stays.filter(({ id }) => days.some(({ end }) => end.stayId === id));
+  const parts = linesOf().flatMap((line) => line.parts);
+  fitToPoints([...parts, [start, ...slept].map(pointOf)], ALL_TOURS_PADDING_PX);
+}
+
+/** Draws the days as they are now, and shows the whole trip the first time. */
 export function drawTrip() {
   if (state.planning || state.selectedTourId) return;
   hideElement(mapEmptyOverlay);
-  const lines = linesOf();
-  const key = JSON.stringify(lines);
-  drawTripPins();
-  if (key === drawn) return;
-  drawn = key;
+  nameNewPlaces();
+  checkRoadChooser(selectedInTrip().dayId);
   showLines({
-    lines,
+    lines: linesOf(),
     selected: selectedInTrip().dayId,
-    onSelect: (dayId) => selectInTrip({ dayId }),
-    onMenu: ({ id, x, y }) => openLineMenu({ dayId: id, km: 0, at: { x, y } }),
+    closestZoom: CLOSEST_ZOOM,
+    onSelect: (dayId) => selectOnMap({ dayId }),
+    onMenu: openMenuOfDay,
+    onMiss: useFreeSpot,
   });
-  if (isFitted || lines.length === 0) return;
+  drawPins();
+  if (isFitted) return;
   isFitted = true;
-  fitToPoints(
-    lines.flatMap(({ parts }) => parts),
-    ALL_TOURS_PADDING_PX,
+  renderPins();
+  showWholeTrip();
+}
+
+/** Only as far as needed. */
+function bringIntoView(places) {
+  const bounds = L.latLngBounds(places.map(pointOf));
+  if (places.length === 0 || map.getBounds().contains(bounds)) return;
+  whenCameraFree((moveOptions) =>
+    map.fitBounds(bounds, {
+      padding: [ALL_TOURS_PADDING_PX, ALL_TOURS_PADDING_PX],
+      maxZoom: Math.max(map.getZoom(), CLOSEST_ZOOM),
+      ...moveOptions,
+    }),
   );
 }
 
+/** The hotel or stop that is selected, or a day without a line of its own. */
+function placesSelected({ dayId, stayId, stopId }) {
+  const { days, stays } = trip();
+  const place = [...stays, ...days.flatMap(({ stops }) => stops)].find(
+    ({ id }) => id === (stayId || stopId),
+  );
+  if (place) return [place];
+  const reading = readingOf(dayId);
+  return reading && !routes().has(dayId) ? placesOf(reading) : [];
+}
+
 /** Does on the map what tripDays.js does in the list. */
-export const markSelectedOnMap = () => selectLine(selectedInTrip().dayId);
+export function markSelectedOnMap() {
+  const selected = selectedInTrip();
+  const { dayId } = selected;
+  const isOtherDay = dayId !== shownDayId;
+  shownDayId = dayId;
+  checkRoadChooser(dayId);
+  drawPins();
+  if (isTapped) liftLine(dayId);
+  else if (!dayId && isOtherDay) {
+    liftLine('');
+    showWholeTrip();
+  } else if (isOtherDay && routes().has(dayId)) selectLine(dayId);
+  else {
+    liftLine(dayId);
+    bringIntoView(placesSelected(selected));
+  }
+}
 
 export function clearTripMap() {
-  drawn = '';
   isFitted = false;
+  shownDayId = '';
+  lastPoints.clear();
+  closeLineMenu();
+  closeRoadChooser();
   hideLines();
   clearTripPins();
 }
+
+// Before the menus hear of it and close.
+document.addEventListener(
+  'pointerdown',
+  () => {
+    atTap = {
+      isMenuOpen: document.querySelector(OPEN_MENU) !== null,
+      dayId: selectedInTrip().dayId,
+    };
+  },
+  { capture: true },
+);

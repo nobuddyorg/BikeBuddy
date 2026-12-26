@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { discSpots, spreadDiscs } from '../src/lib/lineDiscs.js';
+import { crowdedSpots, discSpots, spreadDiscs } from '../src/lib/lineDiscs.js';
 
 const part = (...points) => points.map(([x, y]) => ({ x, y }));
 
@@ -89,5 +89,50 @@ describe('spreadDiscs', () => {
 
   it('is nothing for no lines', () => {
     expect(spreadDiscs({ spots: [], room: 30 })).toEqual([]);
+  });
+});
+
+describe('places a number keeps away from', () => {
+  const spots = (...xs) => part(...xs.map((x) => [x, 0]));
+  const placed = (lines, keepFree) =>
+    spreadDiscs({ spots: lines, room: 30, keepFree }).map(({ place, isCrowded }) => [
+      place.x,
+      isCrowded,
+    ]);
+
+  it('move it', () => {
+    expect(placed([spots(0, 40, 80)], spots(10))).toEqual([[40, false]]);
+    expect(placed([spots(0, 40, 80)], spots(10, 45))).toEqual([[80, false]]);
+  });
+
+  it('are covered where there is no room at all, but no other number is', () => {
+    expect(placed([spots(0, 10)], spots(5))).toEqual([[0, false]]);
+    expect(placed([spots(0), spots(5, 20)], spots(20, 5))).toEqual([
+      [0, false],
+      [20, false],
+    ]);
+  });
+
+  it('are left half free if that is all there is', () => {
+    expect(placed([spots(0, 10)], spots(-5))).toEqual([[10, false]]);
+    expect(placed([spots(0, 10)], spots(-4))).toEqual([[0, false]]);
+  });
+});
+
+describe('crowdedSpots', () => {
+  const crowded = ({ spots, taken = [] }) =>
+    crowdedSpots({
+      spots: part(...spots.map((x) => [x, 0])),
+      taken: part(...taken.map((x) => [x, 0])),
+      room: 30,
+    });
+
+  it('has those with something close, the first ones first', () => {
+    expect(crowded({ spots: [0, 30, 59, 60] })).toEqual([false, false, true, false]);
+  });
+
+  it('counts what is there anyway', () => {
+    expect(crowded({ spots: [0, 40], taken: [29] })).toEqual([true, true]);
+    expect(crowded({ spots: [0, 60], taken: [30] })).toEqual([false, false]);
   });
 });

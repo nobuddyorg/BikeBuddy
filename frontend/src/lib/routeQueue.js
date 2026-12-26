@@ -7,35 +7,51 @@
  *   connection. Never a rejection.
  */
 /** @typedef {{ state: '' | 'waiting' | 'asking' | 'failed', problem: string }} Status '' for a day without a wish */
+/** @typedef {{ problem: string, isOutage: boolean }} Failure `isOutage` where nothing is wrong with the route itself */
 
 const MOST_TRIES = 3;
 const FIRST_RETRY_MS = 2000;
+const NO_CONNECTION = 0;
 const REQUEST_TIMEOUT = 408;
 const TOO_MANY_REQUESTS = 429;
+const SERVICE_UNAVAILABLE = 503;
+
+// The browser may not read when the API wants to be asked again. First another route of the rider may
+// be in the way for a moment; then the allowance is used up, which gives one route every 30 seconds.
+const ALLOWANCE_PAUSES_MS = [5000, 30_000];
 
 const isPassing = (/** @type {number} */ status) =>
   status < 400 || status >= 500 || status === REQUEST_TIMEOUT;
 
+const isOutage = (/** @type {number} */ status) =>
+  status === NO_CONNECTION || status === SERVICE_UNAVAILABLE;
+
 /**
  * Asks for the routes of a trip's days one after the other, the selected day first: the routing
- * server is asked once a second for all riders.
+ * server is asked once a second for all riders. While it is down, or the page is offline, no day is
+ * asked for in vain: all are given up with the first, and come back with the first that is retried.
  *
  * @param {{
  *   ask: (wish: Wish) => Promise<Outcome>,
  *   schedule: (callback: () => void, delayMs: number) => () => void,
  *   onRoute: (route: any) => void,
  *   onChange: () => void,
- * }} options `schedule` answers how to cancel; `onChange` hears of a new status of any day
+ *   onPause: (delayMs: number) => void,
+ * }} options `schedule` answers how to cancel; `onChange` hears of a new status of any day, `onPause`
+ *   of the time until it goes on by itself once the rider has asked for too much
  */
-export function createRouteQueue({ ask, schedule, onRoute, onChange }) {
+export function createRouteQueue({ ask, schedule, onRoute, onChange, onPause }) {
   /** @type {Wish[]} */
   let wishes = [];
   /** @type {string | undefined} */
   let selectedDayId;
-  /** @type {Map<string, string>} the message of each route that was given up */
-  const problems = new Map();
+  /** @type {string | undefined} */
+  let retriedDayId;
+  /** @type {Map<string, Failure>} by route, of those that were given up */
+  const failed = new Map();
   /** @type {Map<string, number>} */
-  const failures = new Map();
+  const tries = new Map();
+  let refusedInARow = 0;
   /** @type {Wish | null} */
   let asking = null;
   /** @type {(() => void) | null} */
@@ -44,14 +60,19 @@ export function createRouteQueue({ ask, schedule, onRoute, onChange }) {
   const isWanted = (/** @type {string} */ routeId) =>
     wishes.some((wish) => wish.routeId === routeId);
 
+  const openWishes = () => wishes.filter(({ routeId }) => !failed.has(routeId));
+
   function next() {
-    const open = wishes.filter(({ routeId }) => !problems.has(routeId));
-    return open.find(({ dayId }) => dayId === selectedDayId) ?? open[0];
+    const open = openWishes();
+    const ofDay = (/** @type {string | undefined} */ wanted) =>
+      open.find(({ dayId }) => dayId === wanted);
+    return ofDay(retriedDayId) ?? ofDay(selectedDayId) ?? open[0];
   }
 
-  function giveUp(/** @type {string} */ routeId, problem = '') {
-    problems.set(routeId, problem);
-    failures.delete(routeId);
+  /** @param {string} routeId @param {Failure} [failure] */
+  function giveUp(routeId, failure = { problem: '', isOutage: false }) {
+    failed.set(routeId, failure);
+    tries.delete(routeId);
   }
 
   function pause(/** @type {number} */ delayMs) {
@@ -61,20 +82,32 @@ export function createRouteQueue({ ask, schedule, onRoute, onChange }) {
     }, delayMs);
   }
 
+  function pauseForAllowance(/** @type {number} */ askedMs) {
+    const usualMs = ALLOWANCE_PAUSES_MS[Math.min(refusedInARow, ALLOWANCE_PAUSES_MS.length - 1)];
+    refusedInARow += 1;
+    pause(askedMs || usualMs);
+    onPause(askedMs || usualMs);
+  }
+
   /** @param {string} routeId @param {Outcome} outcome */
-  function settleRefusal(routeId, { status = 0, problem, retryAfterMs = 0 }) {
-    const failed = (failures.get(routeId) ?? 0) + 1;
-    const delayMs = Math.max(retryAfterMs, FIRST_RETRY_MS * 2 ** (failed - 1));
+  function settleRefusal(routeId, { status = NO_CONNECTION, problem = '', retryAfterMs = 0 }) {
     // Too many requests say nothing about this route: its turn just comes later.
-    if (status === TOO_MANY_REQUESTS) return pause(retryAfterMs || FIRST_RETRY_MS);
-    if (!isPassing(status) || failed === MOST_TRIES) return giveUp(routeId, problem);
-    failures.set(routeId, failed);
-    return pause(delayMs);
+    if (status === TOO_MANY_REQUESTS) return pauseForAllowance(retryAfterMs);
+    if (!isPassing(status)) return giveUp(routeId, { problem, isOutage: false });
+    const tried = (tries.get(routeId) ?? 0) + 1;
+    if (tried < MOST_TRIES) {
+      tries.set(routeId, tried);
+      return pause(Math.max(retryAfterMs, FIRST_RETRY_MS * 2 ** (tried - 1)));
+    }
+    const failure = { problem, isOutage: isOutage(status) };
+    const givenUp = failure.isOutage ? openWishes().map((wish) => wish.routeId) : [routeId];
+    return givenUp.forEach((id) => giveUp(id, failure));
   }
 
   /** @param {string} routeId @param {Outcome} outcome */
   function settle(routeId, outcome) {
     const { answer } = outcome;
+    if (answer) refusedInARow = 0;
     // Nobody waits for it any more: the trip has changed, or another one is open.
     if (!isWanted(routeId)) return;
     if (!answer) {
@@ -94,6 +127,7 @@ export function createRouteQueue({ ask, schedule, onRoute, onChange }) {
     const wish = next();
     if (asking || cancelPause || !wish) return;
     asking = wish;
+    retriedDayId = undefined;
     onChange();
     const outcome = await ask(wish);
     asking = null;
@@ -106,7 +140,7 @@ export function createRouteQueue({ ask, schedule, onRoute, onChange }) {
     /** What is still missing, in the order of the days; it takes the place of what was wanted before. @param {Wish[]} missing */
     want(missing) {
       wishes = missing;
-      for (const routeId of [...problems.keys()]) if (!isWanted(routeId)) problems.delete(routeId);
+      for (const routeId of [...failed.keys()]) if (!isWanted(routeId)) failed.delete(routeId);
       onChange();
       proceed();
     },
@@ -116,11 +150,15 @@ export function createRouteQueue({ ask, schedule, onRoute, onChange }) {
       selectedDayId = dayId;
     },
 
-    /** Asks once more for a day that was given up. @param {string} dayId */
+    /** Asks once more for a day that was given up, and for all the outage has stopped. @param {string} dayId */
     retry(dayId) {
       const wish = wishes.find((one) => one.dayId === dayId);
       if (!wish) return;
-      problems.delete(wish.routeId);
+      retriedDayId = dayId;
+      failed.delete(wish.routeId);
+      for (const [routeId, { isOutage: isStopped }] of [...failed]) {
+        if (isStopped) failed.delete(routeId);
+      }
       onChange();
       proceed();
     },
@@ -135,9 +173,22 @@ export function createRouteQueue({ ask, schedule, onRoute, onChange }) {
     status(dayId) {
       const wish = wishes.find((one) => one.dayId === dayId);
       if (!wish) return { state: '', problem: '' };
-      const problem = problems.get(wish.routeId);
-      if (problem !== undefined) return { state: 'failed', problem };
+      const failure = failed.get(wish.routeId);
+      if (failure) return { state: 'failed', problem: failure.problem };
       return { state: asking?.routeId === wish.routeId ? 'asking' : 'waiting', problem: '' };
     },
+
+    /** Whether the days wait for a server or a connection that is not there. */
+    isDown: () => [...failed.values()].some((failure) => failure.isOutage),
   };
+}
+
+const STEP_SECONDS = 10;
+const LAST_STEP_SECONDS = 5;
+
+/** A wait in steps, for a sentence that is read out with each change. @param {number} ms */
+export function aboutSeconds(ms) {
+  const seconds = ms / 1000;
+  if (seconds <= LAST_STEP_SECONDS) return LAST_STEP_SECONDS;
+  return Math.ceil(seconds / STEP_SECONDS) * STEP_SECONDS;
 }

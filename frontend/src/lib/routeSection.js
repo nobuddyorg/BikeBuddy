@@ -5,14 +5,22 @@
 const distance = (/** @type {Point} */ one, /** @type {Point} */ other) =>
   Math.hypot(one.x - other.x, one.y - other.y);
 
-/** @param {Point} point @param {Point} from @param {Point} to */
-export function distanceToSegment(point, from, to) {
+/** How far from the start of the segment to its end the place nearest to the point is. @param {Point} point @param {Point} from @param {Point} to */
+export function shareAlongSegment(point, from, to) {
   const along = { x: to.x - from.x, y: to.y - from.y };
   const squared = along.x ** 2 + along.y ** 2;
   // Two equal points of the line have no direction.
   const share = squared && ((point.x - from.x) * along.x + (point.y - from.y) * along.y) / squared;
-  const nearest = Math.min(1, Math.max(0, share));
-  return distance(point, { x: from.x + nearest * along.x, y: from.y + nearest * along.y });
+  return Math.min(1, Math.max(0, share));
+}
+
+/** @param {Point} point @param {Point} from @param {Point} to */
+export function distanceToSegment(point, from, to) {
+  const share = shareAlongSegment(point, from, to);
+  return distance(point, {
+    x: from.x + share * (to.x - from.x),
+    y: from.y + share * (to.y - from.y),
+  });
 }
 
 const indexOfLowest = (/** @type {number[]} */ values) => values.indexOf(Math.min(...values));

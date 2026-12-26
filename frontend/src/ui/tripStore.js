@@ -107,6 +107,17 @@ export function change(operation, { label, group = '' }) {
   return { refused: 'gone' };
 }
 
+/**
+ * Adds what a lookup found for something in the open trip, such as the name of a place that was tapped:
+ * saved, but no step of its own for Undo.
+ *
+ * @param {Operation | Refusal} operation
+ */
+export function complete(operation) {
+  const entry = openEntry();
+  if (entry && !('refused' in operation)) holder.change(entry.id, operation);
+}
+
 const lastStep = () => undoStep(openEntry()?.history ?? [], { document: trip() });
 
 /** What Undo would take back, by its label; '' for nothing. */
