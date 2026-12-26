@@ -88,6 +88,8 @@ interface TripImport {
       answerError: Locator;
       checkTitle: Locator;
       checkedDays: Locator;
+      /** Everything to tap or type in that is on screen. */
+      controls: Locator;
       /** What else the open place can be. */
       choices: Locator;
       search: Locator;
@@ -197,6 +199,10 @@ export function initTripImport(page: Page): TripImport {
         answerError: page.locator('#trip-answer-error'),
         checkTitle: page.locator('#trip-check-title'),
         checkedDays: checkList.getByTestId('trip-check-day'),
+        controls: page
+          .locator('#trip-text-modal')
+          .locator('button, input, select, textarea, summary')
+          .filter({ visible: true }),
         choices: checkList.getByTestId('planner-place').filter({ visible: true }),
         search: checkList.getByTestId('place-input').filter({ visible: true }),
         leaveOut: checkList.getByTestId('trip-check-leave-out').filter({ visible: true }),

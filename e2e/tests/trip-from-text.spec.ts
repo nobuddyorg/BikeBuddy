@@ -209,20 +209,29 @@ for (const { size, viewport, colorScheme } of [
   staticTest.describe(`on ${size}`, () => {
     staticTest.use({ viewport, colorScheme, hasTouch: true });
 
-    staticTest('nothing is cut off', async ({ on, page }) => {
-      await answerPlacesOf(page, ENGLISH_ANSWER);
-      await openText(page, on);
-      const { text } = on(page).tripImport;
-      const widthLeft = () =>
-        text.locators.card.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth);
-      expect(await widthLeft()).toBe(0);
-      await on(page).a11y.check(`question on ${size}`);
+    staticTest(
+      'nothing is cut off, and all of it is large enough for a thumb',
+      async ({ on, page }) => {
+        await answerPlacesOf(page, ENGLISH_ANSWER);
+        await openText(page, on);
+        const { text } = on(page).tripImport;
+        const widthLeft = () =>
+          text.locators.card.evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth);
+        const heights = () =>
+          text.locators.controls.evaluateAll((controls) =>
+            controls.map((control) => control.getBoundingClientRect().height),
+          );
+        expect(await widthLeft()).toBe(0);
+        expect(Math.min(...(await heights()))).toBeGreaterThanOrEqual(44);
+        await on(page).a11y.check(`question on ${size}`);
 
-      await text.read(ENGLISH_ANSWER.text);
-      await expect(text.locators.status).toBeEmpty();
+        await text.read(ENGLISH_ANSWER.text);
+        await expect(text.locators.status).toBeEmpty();
 
-      expect(await widthLeft()).toBe(0);
-      await on(page).a11y.check(`places on ${size}`);
-    });
+        expect(await widthLeft()).toBe(0);
+        expect(Math.min(...(await heights()))).toBeGreaterThanOrEqual(44);
+        await on(page).a11y.check(`places on ${size}`);
+      },
+    );
   });
 }

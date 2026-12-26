@@ -76,6 +76,15 @@ staticTest.describe('in a trip', () => {
   });
 });
 
+staticTest('the questions of a new trip end the page', async ({ on, page }) => {
+  await page.goto('/');
+  await on(page).tabs.do.showPlanned();
+  await on(page).tripImport.do.open();
+  await expect(on(page).tripImport.locators.buttons.fromFile).toBeVisible();
+
+  await expectEndOfPage(on(page).tripImport());
+});
+
 staticTest('the planner ends the page, with and without stops', async ({ on, page }) => {
   await openPlanner(page, on);
   await expectEndOfPage(on(page).planner());

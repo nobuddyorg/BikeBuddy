@@ -14,6 +14,7 @@ import { isHidden } from './dom.js';
 import { state } from './state.js';
 import { exportedEntries, keepExported } from './calendarKept.js';
 import { onceAtATime, pause, showProblem } from './dialogTalk.js';
+import { TRIP_CHANGED, whenAnnounced } from './events.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
 import * as dom from './newTripDom.js';
 import { clearRoadBook, printRoadBook } from './roadBook.js';
@@ -181,6 +182,10 @@ function wire(button, action) {
 }
 
 export function setup() {
+  // Deleted on another device meanwhile, there is nothing left to take along.
+  whenAnnounced(TRIP_CHANGED, () => {
+    if (isOpen() && !trip()) close();
+  });
   wire(dom.exportCalendarButton, exportCalendar);
   wire(dom.exportGpxButton, () => exportGpx(inOneFile));
   wire(dom.exportGpxDaysButton, () => exportGpx(aFilePerDay));

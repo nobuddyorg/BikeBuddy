@@ -90,8 +90,8 @@ for (const { layout, viewport } of [
       ];
 
       // Close, new plan, search, 2 places, 2 on each stop, map centre, reverse, save, download,
-      // save as new, upload, ridden and delete; 2 checkboxes; 3 fields.
-      expect(controls).toHaveLength(17 + 2 + 3);
+      // save as new, upload, ridden, day of a trip and delete; 2 checkboxes; 3 fields.
+      expect(controls).toHaveLength(18 + 2 + 3);
       expect(await tooSmall(controls)).toEqual([]);
     });
 
