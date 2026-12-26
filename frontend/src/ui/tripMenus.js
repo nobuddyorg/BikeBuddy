@@ -9,7 +9,9 @@ import { editCollection } from './collectionForms.js';
 import { askToDelete } from './collectionRemoval.js';
 import { wirePanelMenu } from './panelMenu.js';
 import { createRowMenu } from './rowMenu.js';
+import { state } from './state.js';
 import { askChoice } from './tripChoice.js';
+import { copyDayToPlans, copyTrip, downloadDay } from './tripCopy.js';
 import { focusTripRow } from './tripRows.js';
 import { openTripExport } from './tripScreens.js';
 import { dropTrip, trip } from './tripStore.js';
@@ -75,6 +77,13 @@ function deleteDay() {
   applyChange(removeDay(trip(), { dayId }), { label: t('trip.did.dayDeleted', { number }) });
 }
 
+/** Closes the menu first. @param {(dayId: string) => unknown} action about the day it is open for */
+function withDay(action) {
+  const dayId = dayMenu.about();
+  dayMenu.close();
+  action(dayId);
+}
+
 async function moveStopToDay() {
   const { dayId, stopId } = stopMenu.about();
   stopMenu.close();
@@ -116,10 +125,13 @@ export function setupTripMenus({ close }) {
     actions: [
       [dom.editTripButton, editTrip],
       [dom.reverseTripButton, turnTrip],
+      [dom.copyTripButton, () => copyTrip(state.openCollectionId)],
       [dom.exportTripButton, openTripExport],
       [dom.deleteTripButton, deleteTrip],
     ],
   });
+  dom.dayGpxButton.addEventListener('click', () => withDay(downloadDay));
+  dom.dayToPlansButton.addEventListener('click', () => withDay(copyDayToPlans));
   dom.dayDeleteButton.addEventListener('click', deleteDay);
   dom.stopToDayButton.addEventListener('click', moveStopToDay);
 }

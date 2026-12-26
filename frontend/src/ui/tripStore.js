@@ -107,6 +107,11 @@ export function change(operation, { label, group = '' }) {
   return { refused: 'gone' };
 }
 
+/** For what the app itself notes in the trip: saved, but no step of Undo. @param {Operation | Refusal} operation */
+export function changeQuietly(operation) {
+  if (!('refused' in operation)) holder.change(state.openCollectionId, operation);
+}
+
 const lastStep = () => undoStep(openEntry()?.history ?? [], { document: trip() });
 
 /** What Undo would take back, by its label; '' for nothing. */

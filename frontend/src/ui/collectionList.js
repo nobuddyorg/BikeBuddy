@@ -1,6 +1,6 @@
 // The groups of collections and trips on top of the lists, and every way into one of them.
 import { state } from './state.js';
-import { COLLECTIONS_CHANGED, whenAnnounced } from './events.js';
+import { COLLECTIONS_CHANGED, TRIP_WANTED, whenAnnounced } from './events.js';
 import { selectModeButton } from './dom.js';
 import * as dom from './collectionDom.js';
 import {
@@ -148,7 +148,8 @@ export async function openCollection(collectionId, { dayId = '' } = {}) {
   await openPanel(collectionId);
 }
 
-const retryOpen = () => openCollection(state.openCollectionId);
+/** Opens the one in `state.openCollectionId`, as after a failure. */
+const reopen = () => openCollection(state.openCollectionId);
 
 async function openPicker(choice) {
   await loadScreens(['collection'], loadSaving);
@@ -175,12 +176,23 @@ const collectSelected = () =>
     },
   });
 
+const loadTripFromPlans = lazily(async () => {
+  await loadScreens(['collection', 'trip'], loadTripStore);
+  return import('./tripFromPlans.js');
+});
+
+const tripFromSelected = () =>
+  openOnTap({
+    name: 'tripFromPlans',
+    load: loadTripFromPlans,
+    open: ({ openTripFromPlans }) => openTripFromPlans({ planIds: [...state.selectedPlanIds] }),
+  });
+
 const loadNewTrip = lazily(async () => {
   await loadScreens(['collection', 'trip'], loadTripStore);
   return import('./newTrip.js');
 });
 
-// Its button is not shown before a trip can be made.
 const startTrip = () =>
   openOnTap({ name: 'newTrip', load: loadNewTrip, open: ({ openNewTrip }) => openNewTrip() });
 
@@ -193,14 +205,16 @@ export function setupCollections() {
   whenAnnounced(COLLECTIONS_CHANGED, () => {
     drawing = renderCollections();
   });
+  whenAnnounced(TRIP_WANTED, reopen);
   dom.collectionList.addEventListener('click', openPressed);
   dom.tourCollections.addEventListener('click', openPressed);
   dom.tripList.addEventListener('click', openPressed);
   dom.pastTripList.addEventListener('click', openPressed);
-  dom.retryCollectionButton.addEventListener('click', retryOpen);
+  dom.retryCollectionButton.addEventListener('click', reopen);
   dom.retryCollectionsButton.addEventListener('click', loadCollections);
   dom.newCollectionButton.addEventListener('click', startCollection);
   dom.newTripButton.addEventListener('click', startTrip);
+  dom.tripFromSelectedButton.addEventListener('click', tripFromSelected);
   dom.collectSelectedButton.addEventListener('click', collectSelected);
   dom.collectTourButton.addEventListener('click', collectTour);
 }

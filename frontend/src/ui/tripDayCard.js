@@ -1,7 +1,7 @@
 import { formatDistance } from '../lib/format.js';
 import { formatDay } from '../lib/tripWords.js';
 import * as i18n from './i18n.js';
-import { createTextSpan } from './dom.js';
+import { createIcon, createTextSpan } from './dom.js';
 
 const t = i18n.t;
 
@@ -43,9 +43,16 @@ export function createDayCard({ day }, { numbers, dates, figures }) {
     ' ',
     createTextSpan('collection-row-meta', meta.filter(Boolean).join(' · ')),
   );
+  const menu = document.createElement('button');
+  menu.type = 'button';
+  menu.className = 'btn btn-ghost collection-icon-btn';
+  menu.dataset.action = 'day-menu';
+  menu.dataset.dayId = day.id;
+  menu.setAttribute('aria-label', t('trip.dayMenuAria', { number: numbers.get(day.id) }));
+  menu.append(createIcon('more'));
   const card = document.createElement('li');
   card.className = 'trip-day';
   card.dataset.testid = 'trip-day';
-  card.append(head);
+  card.append(head, menu);
   return card;
 }

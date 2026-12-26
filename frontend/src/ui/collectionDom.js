@@ -19,6 +19,7 @@ export const retryCollectionsButton = byId('btn-retry-collections');
 export const tripList = byId('trip-list');
 export const pastTripList = byId('past-trip-list');
 export const newTripButton = byId('btn-new-trip');
+export const tripFromSelectedButton = byId('btn-trip-from-selected');
 
 // Collection panel
 export const collectionPanel = byId('collection-panel');

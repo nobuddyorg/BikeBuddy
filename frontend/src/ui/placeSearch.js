@@ -10,20 +10,20 @@ const t = i18n.t;
 const MIN_TEXT_LENGTH = 2;
 
 /** What tells the place from others of its name, such as "Castle · Château de …, Alsace". */
-function detailText({ kind, detail }) {
+export function placeDetail({ kind, detail }) {
   const kindName = kind ? t(`planner.placeKind.${kind}`) : '';
   return [kindName, detail].filter(Boolean).join(' · ');
 }
 
 /** A place that was found, as a row with a button. @param {{ name: string, detail: string, kind?: string }} place @param {(place: object) => void} onPick */
-function createPlaceRow(place, onPick) {
+export function createPlaceRow(place, onPick) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'planner-place';
   button.dataset.testid = 'planner-place';
   button.append(
     createTextSpan('planner-place-name', place.name),
-    createTextSpan('planner-place-detail', detailText(place)),
+    createTextSpan('planner-place-detail', placeDetail(place)),
   );
   button.addEventListener('click', () => onPick(place));
   const row = document.createElement('li');

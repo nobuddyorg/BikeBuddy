@@ -220,6 +220,7 @@ export const plannerSaveError = byId('planner-save-error');
 export const plannerSavedActions = byId('planner-saved-actions');
 export const plannerUploadRideButton = byId('btn-planner-upload-ride');
 export const plannerMarkDoneButton = byId('btn-planner-mark-done');
+export const planAsDayButton = byId('btn-plan-as-day');
 export const deletePlanButton = byId('btn-planner-delete');
 
 // Saved plans, in the sidebar's planned tab
