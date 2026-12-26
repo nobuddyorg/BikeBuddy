@@ -236,7 +236,7 @@ staticTest.describe('a marker', () => {
     await expect(hotel).toHaveCount(1);
 
     await hotel.click();
-    await expect(tripNight(4).locators.hotel).toHaveAttribute('aria-expanded', 'true');
+    await expect(tripNight(2).locators.hotel).toHaveAttribute('aria-expanded', 'true');
     await expect(hotel).toContainText(CANAL);
     await hotel.click();
     await expect(tripMap.locators.stay).toContainText(CANAL);

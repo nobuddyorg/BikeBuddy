@@ -169,16 +169,16 @@ staticTest(
   async ({ on, page, collectionApi }) => {
     await openTrip(page, { on, trip: TWELVE_DAYS });
     const { moveNight, trip } = on(page);
-    const night = trip.locators.nights.nth(6);
+    const night = trip.locators.nights.nth(4);
     await expect(night).toContainText(english['trip.openNight']);
-    await searchFor(page, on, 7);
+    await searchFor(page, on, 5);
     await expect(moveNight.locators.title).toHaveText(english['trip.openNight']);
     await expect(moveNight.locators.buttons.leaveOpen).toBeHidden();
     await expect(moveNight.locators.buttons.push).toBeHidden();
     await moveNight.locators.places.filter({ hasText: FOUND }).click();
     await expect(night).toContainText(FOUND);
 
-    await moveNight.do.open(7);
+    await moveNight.do.open(5);
     await moveNight.locators.buttons.leaveOpen.click();
     await expect(night).toContainText(english['trip.openNight']);
     await expect

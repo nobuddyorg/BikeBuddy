@@ -6,7 +6,7 @@ import { localToday } from './localToday.js';
 import { openShareDialog } from './shareDialog.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
-import { isKnown, loadRoutes } from './tripRouteLoading.js';
+import { isKnown, loadRoutesWithNotice } from './tripRouteLoading.js';
 import { trip } from './tripStore.js';
 
 const t = i18n.t;
@@ -17,9 +17,8 @@ export async function shareTrip() {
   const tripId = state.openCollectionId;
   const isWanted = () => state.openCollectionId === tripId;
   const dayIds = routedDays(trip()).map(({ id }) => id);
-  const { found, problem } = await loadRoutes(dayIds, {
+  const { found, problem } = await loadRoutesWithNotice(dayIds, {
     isEnough: isKnown,
-    onProgress: () => {},
     isWanted,
   });
   if (!isWanted()) return;

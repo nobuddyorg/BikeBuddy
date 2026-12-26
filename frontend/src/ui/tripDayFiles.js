@@ -16,7 +16,7 @@ import { addPlan } from './planStoring.js';
 import { saveFile } from './saveFile.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
-import { hasPoints, loadRoutes } from './tripRouteLoading.js';
+import { hasPoints, loadRoutesWithNotice } from './tripRouteLoading.js';
 import { trip } from './tripStore.js';
 import { applyChange } from './tripTalk.js';
 
@@ -28,9 +28,8 @@ const dayLabel = (number) => t('trip.day', { number });
 async function wholeRoute(dayId) {
   const tripId = state.openCollectionId;
   const isWanted = () => state.openCollectionId === tripId;
-  const { found, problem } = await loadRoutes([dayId], {
+  const { found, problem } = await loadRoutesWithNotice([dayId], {
     isEnough: hasPoints,
-    onProgress: () => {},
     isWanted,
   });
   const route = found.get(dayId);
