@@ -3,7 +3,7 @@
 import { lineOfRoute } from './dayLine.js';
 import { activeDays, dayColours, dayNumbers, routedDays } from './tripDays.js';
 import { dayNames } from './tripNames.js';
-import { tripsByTime } from './tripSummaries.js';
+import { isOver } from './tripSummaries.js';
 
 /** @typedef {import('./tripDays.js').Trip} Trip */
 /**
@@ -21,13 +21,12 @@ export function tripPicture(trip, { routes, today, dayLabel }) {
   const [numbers, names, colours] = [dayNumbers(trip), dayNames(trip), dayColours(trip)];
   const { name, startDate, start } = trip;
   const dayCount = activeDays(trip).length;
-  const { over } = tripsByTime([{ id: '', name, startDate, dayCount, updatedAt: '' }], { today });
   return {
     title: name,
     planned: /** @type {Planned} */ ({
       start: [start.lat, start.lon],
       dayCount,
-      ...(over.length > 0 && { startDate }),
+      ...(isOver({ startDate, dayCount }, today) && { startDate }),
     }),
     rides: routedDays(trip).flatMap((day) => {
       const route = routes.get(day.id);

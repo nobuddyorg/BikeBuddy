@@ -16,8 +16,8 @@ export const formatTripDates = (trip, locale) =>
     timeZone: 'UTC',
   }).formatRange(new Date(trip.startDate), new Date(lastDate(trip)));
 
-/** @param {TripSummary} trip @param {string} today */
-const isOver = ({ startDate, dayCount }, today) =>
+/** @param {Pick<TripSummary, 'startDate' | 'dayCount'>} trip @param {string} today 'YYYY-MM-DD' where the rider is */
+export const isOver = ({ startDate, dayCount }, today) =>
   startDate !== undefined && lastDate({ startDate, dayCount }) < today;
 
 /**

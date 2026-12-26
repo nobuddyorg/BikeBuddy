@@ -32,7 +32,7 @@ export function linesWithoutHome({ lines, allLines, start }, circle) {
   if (![...allLines, ...lines].every(hasPoints)) {
     return { lines: [], mostlyHiddenIds: [], problem: 'share.homeUnknown' };
   }
-  const ownLines = start ? [{ id: '', parts: [[start]] }] : lines;
+  const ownLines = start ? [{ parts: [[start]] }] : lines;
   const homes = homesOf([...allLines, ...ownLines]);
   const { lines: shown, mostlyHiddenIds } = hideHome({ lines, homes, ...circle });
   const problem = shown.some(hasPoints) ? '' : 'share.nothingLeft';

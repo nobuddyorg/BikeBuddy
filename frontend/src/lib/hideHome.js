@@ -139,7 +139,7 @@ function visiblePieces(/** @type {LatLon[]} */ part, /** @type {Circle[]} */ cir
     .reduce((pieces, circle) => pieces.flatMap((piece) => cutOut(piece, circle)), [part]);
 }
 
-/** Where the lines start and end. @param {Line[]} lines @returns {Place[]} */
+/** Where the lines start and end. @param {Pick<Line, 'parts'>[]} lines @returns {Place[]} */
 export const homesOf = (lines) =>
   lines
     .map(({ parts }) => parts.flat())
