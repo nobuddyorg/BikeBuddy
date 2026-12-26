@@ -1,0 +1,223 @@
+/* The places of a text, to check before there is a trip */
+
+.trip-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+#trip-text-check:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: left;
+}
+
+.trip-check-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  font-size: 14px;
+}
+
+.trip-check-figures {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.trip-check-title {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.trip-check-places {
+  margin-top: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.trip-check-places li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.trip-check-place {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px 6px 12px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trip-check-place svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-muted);
+  transform: rotate(90deg);
+}
+
+.trip-check-place[aria-expanded='true'] svg {
+  transform: rotate(-90deg);
+}
+
+.trip-check-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.trip-check-name,
+.trip-check-answer {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.trip-check-answer {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.trip-check-place[data-state='missing'] .trip-check-answer {
+  color: var(--color-danger-text);
+}
+
+.trip-check-place[data-state='leftOut'] .trip-check-name {
+  text-decoration: line-through;
+}
+
+.trip-check-choices:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 12px 12px;
+}
+
+.trip-check-choices .planner-place[aria-pressed='true'] {
+  background: var(--color-surface-2);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.trip-check-choices > ul:empty {
+  display: none;
+}
+
+#trip-check-unread summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#trip-check-unread-list {
+  padding-left: 20px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.trip-text-step {
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.trip-text-dialog form + form {
+  margin-top: 24px;
+}
+
+/* The road book: on paper only, and nothing beside it */
+
+.road-book {
+  display: none;
+}
+
+@page road-book {
+  margin: 15mm;
+}
+
+@media print {
+  body.prints-trip > :not(.road-book) {
+    display: none !important;
+  }
+
+  body.prints-trip {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+
+  .prints-trip .road-book {
+    display: block;
+    page: road-book;
+    color: #000;
+    font-size: 11pt;
+    line-height: 1.35;
+  }
+
+  .road-book h1 {
+    font-size: 20pt;
+  }
+
+  .road-book-day {
+    margin-top: 14pt;
+    padding-top: 8pt;
+    border-top: 1pt solid #999;
+    break-inside: avoid;
+  }
+
+  .road-book-head {
+    font-size: 13pt;
+  }
+
+  .road-book-number {
+    display: block;
+    color: #444;
+    font-size: 10pt;
+    font-weight: 400;
+  }
+
+  .road-book-figures {
+    color: #444;
+  }
+
+  .road-book-way {
+    margin: 6pt 0;
+    list-style: none;
+  }
+
+  .road-book-way li {
+    display: flex;
+    gap: 10pt;
+  }
+
+  .road-book-time {
+    min-width: 34pt;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .road-book-note {
+    white-space: pre-line;
+  }
+
+  .road-book-hotel {
+    margin-top: 6pt;
+    padding-left: 10pt;
+    border-left: 2pt solid #999;
+  }
+
+  .road-book-hotel-name {
+    font-weight: 600;
+  }
+}
