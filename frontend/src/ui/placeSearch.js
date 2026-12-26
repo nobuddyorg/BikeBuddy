@@ -15,8 +15,16 @@ function detailText({ kind, detail }) {
   return [kindName, detail].filter(Boolean).join(' · ');
 }
 
-/** A place that was found, as a row with a button. @param {{ name: string, detail: string, kind?: string }} place @param {(place: object) => void} onPick */
-function createPlaceRow(place, onPick) {
+const saysNothing = () => '';
+
+/**
+ * A place that was found, as a row with a button.
+ *
+ * @param {{ name: string, detail: string, kind?: string }} place
+ * @param {{ onPick: (place: object) => void, describe?: (place: object) => string }} use `describe` says
+ *   what the place would mean here
+ */
+export function createPlaceRow(place, { onPick, describe = saysNothing }) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'planner-place';
@@ -25,6 +33,8 @@ function createPlaceRow(place, onPick) {
     createTextSpan('planner-place-name', place.name),
     createTextSpan('planner-place-detail', detailText(place)),
   );
+  const description = describe(place);
+  if (description) button.append(createTextSpan('planner-place-effect', description));
   button.addEventListener('click', () => onPick(place));
   const row = document.createElement('li');
   row.append(button);
@@ -35,11 +45,23 @@ function createPlaceRow(place, onPick) {
  * @param {{
  *   form: HTMLFormElement, input: HTMLInputElement, button: HTMLButtonElement, status: HTMLElement,
  *   list: HTMLElement, isWaiting: () => boolean, onPick: (place: object) => void,
- * }} parts `isWaiting`: whether the rider still looks at the search when the answer comes
+ *   describe?: (place: object) => string, near?: () => { lat: number, lon: number },
+ * }} parts `isWaiting`: whether the rider still looks at the search when the answer comes; `near`: what
+ *   places of the same name are preferred by, else the middle of the map
  * @returns {{ clear: () => boolean, setEnabled: (enabled: boolean) => void }} `clear` answers whether
  *   there was anything to clear
  */
-export function createPlaceSearch({ form, input, button, status, list, isWaiting, onPick }) {
+export function createPlaceSearch({
+  form,
+  input,
+  button,
+  status,
+  list,
+  isWaiting,
+  onPick,
+  describe,
+  near = () => positionOf(map.getCenter()),
+}) {
   // The text being looked up; an answer to any other one is dropped.
   let pendingText = '';
 
@@ -71,7 +93,7 @@ export function createPlaceSearch({ form, input, button, status, list, isWaiting
     }
     const goesToPlaces = isMobileLayout() && isWaiting();
     showStatus(t('planner.searchFound', { count: places.length }), { listed: true });
-    list.replaceChildren(...places.map((place) => createPlaceRow(place, onPick)));
+    list.replaceChildren(...places.map((place) => createPlaceRow(place, { onPick, describe })));
     if (!goesToPlaces) return;
     if (document.activeElement === button) list.querySelector('button').focus();
     // The keyboard and the sticky map leave a phone little room for the list.
@@ -91,7 +113,7 @@ export function createPlaceSearch({ form, input, button, status, list, isWaiting
     pendingText = text;
     showStatus(t('planner.searching'));
     form.classList.add('searching');
-    const { answer, problem } = await lookUpPlaces({ text, near: positionOf(map.getCenter()) });
+    const { answer, problem } = await lookUpPlaces({ text, near: near() });
     if (pendingText !== text) return;
     clearAnswer();
     if (problem) showStatus(problem);

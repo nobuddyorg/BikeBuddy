@@ -2204,28 +2204,6 @@
     </div>
 
     <div
-      id="trip-choice-modal"
-      class="modal-overlay hidden"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="trip-choice-title"
-    >
-      <div class="modal">
-        <button
-          id="btn-close-trip-choice"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-choice-title" class="profile-name"></h2>
-        <p id="trip-choice-message" class="trip-choice-message"></p>
-        <ul id="trip-choice-list" class="trip-choice-list"></ul>
-      </div>
-    </div>
-
-    <div
       id="trip-date-modal"
       class="modal-overlay hidden"
       role="dialog"
@@ -2436,10 +2414,10 @@
         >
           ✕
         </button>
-        <h2 id="move-night-title" class="profile-name" data-i18n="trip.moveNightTitle"></h2>
-        <p id="move-night-now" class="collection-picker-count"></p>
-        <div id="move-night-search" class="trip-search"></div>
-        <div class="move-night-actions">
+        <h2 id="move-night-title" class="profile-name"></h2>
+        <p id="move-night-now" class="stay-about"></p>
+        <div id="move-night-search" class="stay-search"></div>
+        <div class="stay-ways">
           <button
             id="btn-hotels-nearby"
             type="button"
@@ -2447,36 +2425,36 @@
             data-i18n="stay.nearby"
           ></button>
           <button
-            id="btn-night-at-start"
+            id="btn-push-along"
             type="button"
             class="btn btn-secondary"
-            data-i18n="trip.endAtStart"
-          ></button>
-          <button
-            id="btn-night-open"
-            type="button"
-            class="btn btn-secondary"
-            data-i18n="trip.leaveOpen"
+            data-i18n="stay.push"
           ></button>
         </div>
         <p id="hotels-status" class="planner-hint" role="status"></p>
         <ul id="hotel-list" class="planner-places" data-i18n-aria-label="stay.nearby"></ul>
         <div id="push-night" class="push-night hidden">
-          <label for="push-night-range" data-i18n="stay.push"></label>
-          <input
-            id="push-night-range"
-            type="range"
-            min="0"
-            max="100"
-            value="50"
-            aria-describedby="push-night-value"
-          />
+          <input id="push-night-range" type="range" step="1" data-i18n-aria-label="stay.push" />
           <output id="push-night-value" for="push-night-range"></output>
           <button
             id="btn-push-night"
             type="button"
-            class="btn btn-secondary"
+            class="btn btn-primary btn-full"
             data-i18n="stay.sleepHere"
+          ></button>
+        </div>
+        <div class="stay-ends">
+          <button
+            id="btn-night-at-start"
+            type="button"
+            class="btn btn-ghost"
+            data-i18n="trip.endAtStart"
+          ></button>
+          <button
+            id="btn-night-open"
+            type="button"
+            class="btn btn-ghost"
+            data-i18n="trip.leaveOpen"
           ></button>
         </div>
       </div>
@@ -2499,17 +2477,33 @@
           ✕
         </button>
         <h2 id="stay-title" class="profile-name"></h2>
+        <p id="stay-about" class="stay-about"></p>
+        <div class="stay-ways">
+          <button
+            id="btn-paste-booking"
+            type="button"
+            class="btn btn-secondary"
+            data-i18n="stay.pasteBooking"
+          ></button>
+          <button
+            id="btn-move-this-night"
+            type="button"
+            class="btn btn-secondary"
+            data-i18n="trip.moveNight"
+          ></button>
+          <button
+            id="btn-take-stay"
+            type="button"
+            class="btn btn-secondary"
+            data-i18n="stay.take"
+          ></button>
+        </div>
         <form id="stay-form" class="upload-form">
           <label class="field"
             ><span data-i18n="stay.status"></span
-            ><select id="stay-status">
-              <option value="idea" data-i18n="stay.idea"></option>
-              <option value="booked" data-i18n="stay.booked"></option>
-              <option value="toCancel" data-i18n="stay.toCancel"></option>
-              <option value="cancelled" data-i18n="stay.cancelled"></option></select
+            ><select id="stay-status"></select
           ></label>
-          <p id="stay-booking-fit" class="planner-hint" role="status"></p>
-          <div class="stay-pair">
+          <div id="stay-booking" class="stay-pair">
             <label class="field"
               ><span data-i18n="stay.bookedFrom"></span
               ><input id="stay-booked-from" type="date" min="2000-01-01" max="2100-12-31"
@@ -2525,6 +2519,7 @@
                 step="1"
             /></label>
           </div>
+          <p id="stay-booking-fit" class="stay-note" role="status"></p>
           <div class="stay-pair">
             <label class="field"
               ><span data-i18n="stay.checkInFrom"></span><input id="stay-check-in-from" type="time"
@@ -2534,32 +2529,21 @@
               ><input id="stay-check-in-until" type="time"
             /></label>
           </div>
-          <p id="stay-arrival" class="planner-hint" role="status"></p>
-          <label class="field"
-            ><span data-i18n="stay.checkOutUntil"></span
-            ><input id="stay-check-out-until" type="time"
-          /></label>
-          <button
-            id="btn-paste-booking"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="stay.pasteBooking"
-          ></button>
-          <label class="field"
-            ><span data-i18n="stay.name"></span
-            ><input id="stay-name" type="text" maxlength="200" autocomplete="off"
-          /></label>
-          <label class="field"
-            ><span data-i18n="stay.address"></span
-            ><input id="stay-address" type="text" maxlength="200" autocomplete="off"
-          /></label>
+          <p id="stay-arrival" class="stay-note" role="status"></p>
           <label class="field"
             ><span data-i18n="stay.phone"></span
             ><input id="stay-phone" type="tel" maxlength="30" autocomplete="off"
           /></label>
           <label class="field"
             ><span data-i18n="stay.website"></span
-            ><input id="stay-website" type="url" maxlength="500" autocomplete="off"
+            ><input
+              id="stay-website"
+              type="text"
+              inputmode="url"
+              maxlength="500"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
           /></label>
           <a
             id="stay-open-website"
@@ -2593,49 +2577,85 @@
             ><span data-i18n="trip.note"></span
             ><textarea id="stay-note" rows="3" maxlength="2000"></textarea>
           </label>
-          <div class="stay-wake-up">
-            <p data-i18n="stay.wakeUpAt"></p>
-            <p class="planner-hint" data-i18n="stay.wakeUpHint"></p>
-            <div id="stay-wake-up-search" class="trip-search"></div>
-            <p id="stay-wake-up-place" class="hidden"></p>
-          </div>
-          <button
-            id="btn-save-stay"
-            type="submit"
-            class="btn btn-primary btn-full"
-            data-i18n="edit.save"
-          ></button>
         </form>
-        <section class="stay-alternatives" aria-labelledby="stay-alternatives-title">
+        <section
+          id="stay-alternatives"
+          class="stay-section"
+          aria-labelledby="stay-alternatives-title"
+        >
           <h3 id="stay-alternatives-title" class="images-title" data-i18n="stay.alternatives"></h3>
-          <ul id="stay-alternative-list" class="stay-alternative-list"></ul>
-          <div class="move-night-actions">
+          <p id="stay-alternative-names"></p>
+          <div class="stay-ways">
+            <button
+              id="btn-compare-stays"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="stay.compare"
+            ></button>
             <button
               id="btn-add-alternative"
               type="button"
               class="btn btn-secondary"
               data-i18n="stay.addAlternative"
             ></button>
-            <button
-              id="btn-compare-stays"
-              type="button"
-              class="btn btn-secondary hidden"
-              data-i18n="stay.compare"
-            ></button>
           </div>
         </section>
-        <div class="move-night-actions">
+        <details id="stay-more" class="stay-section stay-more">
+          <summary data-i18n="stay.more"></summary>
+          <div class="stay-more-fields">
+            <label class="field"
+              ><span data-i18n="stay.name"></span
+              ><input
+                id="stay-name"
+                type="text"
+                form="stay-form"
+                maxlength="200"
+                autocomplete="off"
+            /></label>
+            <label class="field"
+              ><span data-i18n="stay.address"></span
+              ><input
+                id="stay-address"
+                type="text"
+                form="stay-form"
+                maxlength="200"
+                autocomplete="off"
+            /></label>
+            <label class="field"
+              ><span data-i18n="stay.checkOutUntil"></span
+              ><input id="stay-check-out-until" type="time" form="stay-form"
+            /></label>
+            <div
+              id="stay-wake-up"
+              class="stay-wake-up"
+              role="group"
+              aria-labelledby="stay-wake-up-title"
+            >
+              <h3 id="stay-wake-up-title" data-i18n="stay.wakeUpAt"></h3>
+              <p id="stay-wake-up-place" class="planner-hint"></p>
+              <div id="stay-wake-up-search" class="stay-search"></div>
+              <button
+                id="btn-remove-wake-up"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n="stay.wakeUpRemove"
+              ></button>
+            </div>
+            <button
+              id="btn-remove-stay"
+              type="button"
+              class="btn btn-danger-quiet btn-full"
+              data-i18n="stay.remove"
+            ></button>
+          </div>
+        </details>
+        <div class="stay-save">
           <button
-            id="btn-move-this-night"
-            type="button"
-            class="btn btn-secondary"
-            data-i18n="trip.moveNight"
-          ></button>
-          <button
-            id="btn-remove-stay"
-            type="button"
-            class="btn btn-danger"
-            data-i18n="stay.remove"
+            id="btn-save-stay"
+            type="submit"
+            form="stay-form"
+            class="btn btn-primary btn-full"
+            data-i18n="edit.save"
           ></button>
         </div>
       </div>
@@ -2659,10 +2679,18 @@
         </button>
         <h2 id="paste-booking-title" class="profile-name" data-i18n="stay.pasteBooking"></h2>
         <form id="paste-booking-form" class="upload-form">
-          <label class="field"
-            ><span data-i18n="stay.pasteHint"></span
-            ><textarea id="paste-booking-text" rows="6" autocomplete="off" required></textarea>
-          </label>
+          <div class="field">
+            <span id="paste-booking-hint" data-i18n="stay.pasteHint"></span>
+            <textarea
+              id="paste-booking-text"
+              rows="6"
+              autocomplete="off"
+              spellcheck="false"
+              required
+              aria-labelledby="paste-booking-title"
+              aria-describedby="paste-booking-hint"
+            ></textarea>
+          </div>
           <button
             id="btn-read-booking"
             type="submit"
@@ -2670,9 +2698,14 @@
             data-i18n="stay.pasteRead"
           ></button>
         </form>
-        <p id="paste-booking-status" class="planner-hint" role="status"></p>
-        <form id="booking-found" class="upload-form hidden">
-          <h3 class="images-title" data-i18n="stay.pasteFound"></h3>
+        <p id="paste-booking-status" class="stay-note" role="status"></p>
+        <form id="booking-found" class="booking-found hidden" aria-labelledby="booking-found-title">
+          <h3
+            id="booking-found-title"
+            tabindex="-1"
+            class="images-title"
+            data-i18n="stay.pasteFound"
+          ></h3>
           <ul id="booking-found-list" class="booking-found-list"></ul>
           <button
             id="btn-take-booking"
@@ -2701,7 +2734,8 @@
           ✕
         </button>
         <h2 id="stay-compare-title" class="profile-name" data-i18n="stay.compare"></h2>
-        <div id="stay-compare-list" class="stay-compare-list"></div>
+        <p id="stay-compare-about" class="stay-about"></p>
+        <ul id="stay-compare-list" class="stay-compare-list"></ul>
       </div>
     </div>
 
@@ -2998,6 +3032,28 @@
         </section>
         <p id="trip-export-status" class="planner-hint" role="status"></p>
         <p id="trip-export-error" class="upload-error hidden" role="alert"></p>
+      </div>
+    </div>
+
+    <div
+      id="trip-choice-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trip-choice-title"
+    >
+      <div class="modal">
+        <button
+          id="btn-close-trip-choice"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="trip-choice-title" class="profile-name"></h2>
+        <p id="trip-choice-message" class="trip-choice-message"></p>
+        <ul id="trip-choice-list" class="trip-choice-list"></ul>
       </div>
     </div>
 

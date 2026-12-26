@@ -33,11 +33,12 @@ function createStatus() {
  * Puts a search field with its answers into a container of the page.
  *
  * @param {{ container: HTMLElement, label: string, onPick: (place: { name: string, detail: string,
- *   lat: number, lon: number }) => void }} field `label` is ready to show; `onPick` hears of the tap on
- *   one that was found, which stays listed until `clear`
+ *   lat: number, lon: number }) => void, describe?: (place: object) => string,
+ *   near?: () => { lat: number, lon: number } }} field `label` is ready to show; `onPick` hears of the tap
+ *   on one that was found, which stays listed until `clear`; `describe` and `near` as for placeSearch.js
  * @returns {{ input: HTMLInputElement, clear: () => boolean }}
  */
-export function createPlaceField({ container, label, onPick }) {
+export function createPlaceField({ container, label, ...answers }) {
   const input = createInput(label);
   const button = document.createElement('button');
   button.type = 'submit';
@@ -57,7 +58,7 @@ export function createPlaceField({ container, label, onPick }) {
   container.replaceChildren(form, status, list);
 
   const { clear } = createPlaceSearch({
-    ...{ form, input, button, status, list, onPick },
+    ...{ form, input, button, status, list, ...answers },
     isWaiting: () => form.contains(document.activeElement),
   });
   return { input, clear };

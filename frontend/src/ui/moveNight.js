@@ -1,55 +1,160 @@
-// Where to sleep after a day: by typing, from a list of hotels nearby, or pushed along the route.
-import { editStay, setNight } from '../lib/tripChanges.js';
-import { dayNumbers } from '../lib/tripDays.js';
+// Where to sleep: by typing, from the hotels nearby, or pushed along the route. The same dialog finds an
+// alternative to a hotel.
+import { nightOf, stayFrom } from '../lib/nightMoves.js';
+import { activeDays, runDayIds, stayIdOf } from '../lib/tripDays.js';
+import { addStay } from '../lib/tripChanges.js';
 import * as i18n from './i18n.js';
 import * as dom from './stayDom.js';
-import { closeModal, openModal } from './modal.js';
+import { setVisible } from './dom.js';
+import { map, positionOf } from './map.js';
+import { closeModal, openModal, wireModalClose } from './modal.js';
 import { createPlaceField } from './placeField.js';
-import { showPushNight } from './pushNight.js';
+import { createPlaceRow } from './placeSearch.js';
+import { lookUpPlaces } from './plannerRequests.js';
+import { canPush, hidePush, setupPush, startPush } from './pushNight.js';
+import {
+  changesAt,
+  dayText,
+  focusNight,
+  leaveNightOpen,
+  moveNightTo,
+  sleepAtStart,
+} from './stayMoves.js';
 import { trip } from './tripStore.js';
 import { applyChange } from './tripTalk.js';
 
+export { moveNightTo } from './stayMoves.js';
+
 const t = i18n.t;
 
+/** @typedef {{ dayId: string, night: import('../lib/nightMoves.js').Night, alternativeTo: string }} Search `alternativeTo` is '' while the night itself moves */
+
 let search;
+/** @type {Search} */
+let wanted;
+let hotelsAsked = 0;
+
+const describe = (place) => changesAt(wanted.night, place).join(' · ');
+
+function clearHotels() {
+  hotelsAsked += 1;
+  dom.hotelList.replaceChildren();
+  dom.hotelsStatus.textContent = '';
+}
+
+/** One way at a time has its answers below. */
+function clearWays() {
+  clearHotels();
+  hidePush();
+}
+
+function close() {
+  closeModal(dom.moveNightModal);
+  focusNight(wanted.dayId);
+}
+
+/** @param {Promise<boolean>} done stays open for another choice if it was not done */
+async function closeWhen(done) {
+  if (await done) close();
+}
+
+function addAlternative(place) {
+  const stay = { ...stayFrom(place, crypto.randomUUID()), alternativeTo: wanted.alternativeTo };
+  if (applyChange(addStay(trip(), { stay }), { label: t('trip.did.stayAdded') })) close();
+}
+
+function take(place) {
+  if (!trip()) return;
+  if (wanted.alternativeTo) addAlternative(place);
+  else closeWhen(moveNightTo({ dayId: wanted.dayId, place }));
+}
+
+async function showHotels() {
+  search.clear();
+  clearWays();
+  const asked = hotelsAsked;
+  dom.hotelsStatus.textContent = t('stay.nearbySearching');
+  const { answer, problem } = await lookUpPlaces({ stays: true, at: whereNow() });
+  if (asked !== hotelsAsked || !trip()) return;
+  const places = answer?.places ?? [];
+  dom.hotelsStatus.textContent = problem ?? (places.length === 0 ? t('stay.nearbyNone') : '');
+  dom.hotelList.replaceChildren(
+    ...places.map((place) => createPlaceRow(place, { onPick: take, describe })),
+  );
+  if (places.length === 0) return;
+  dom.hotelsNearbyButton.scrollIntoView({ block: 'start' });
+}
+
+/** Where the night is; while it is open, the last place the day leads to. */
+function whereNow() {
+  const { at, before, after } = wanted.night;
+  const { lat, lon } = at ?? before?.place ?? after?.place ?? positionOf(map.getCenter());
+  return { lat, lon };
+}
+
+function open({ title, about, ...asked }) {
+  wanted = asked;
+  const { dayId, night, alternativeTo } = asked;
+  const { end } = trip().days.find(({ id }) => id === dayId);
+  const isMove = alternativeTo === '';
+  search.clear();
+  clearWays();
+  dom.moveNightTitle.textContent = title;
+  dom.moveNightNow.textContent = about;
+  setVisible(dom.hotelsNearbyButton, Boolean(night.at ?? night.before ?? night.after));
+  setVisible(dom.pushAlongButton, isMove && canPush(night));
+  const isLast = activeDays(trip()).at(-1)?.id === night.dayIds.at(-1);
+  setVisible(dom.nightAtStartButton, isMove && isLast && end.kind !== 'start');
+  setVisible(dom.nightOpenButton, isMove && end.kind !== 'open');
+  openModal(dom.moveNightModal, close);
+}
 
 /**
- * Still to come: taking the place that was found, all nights or one, "Hotels nearby", back at the
- * start and open, what changes for the days beside.
+ * Asks where to sleep after a day, for the first time or instead of the hotel it has.
  *
  * @param {{ dayId: string }} night
  */
 export function openMoveNightDialog({ dayId }) {
-  search.clear();
-  showPushNight({ routes: [] });
-  dom.moveNightNow.textContent = t('trip.day', { number: dayNumbers(trip()).get(dayId) });
-  openModal(dom.moveNightModal);
+  const day = trip()?.days.find(({ id }) => id === dayId);
+  if (!day) return;
+  const stay = trip().stays.find(({ id }) => id === stayIdOf(day));
+  open({
+    title: t(day.end.kind === 'open' ? 'trip.openNight' : 'trip.moveNightTitle'),
+    about: [dayText(dayId), stay?.name].filter(Boolean).join(' · '),
+    dayId,
+    night: nightOf(trip(), runDayIds(trip(), dayId)),
+    alternativeTo: '',
+  });
 }
 
-/**
- * Still to come: all nights or one, what changes for the days beside, Undo in the notice.
- *
- * @param {{ dayId: string, place: import('../lib/tripDays.js').Place }} night
- */
-export function moveNightTo({ dayId, place }) {
-  const { stayId } = trip().days.find(({ id }) => id === dayId).end;
-  const newStayId = crypto.randomUUID();
-  const changes = { address: '', ...place };
-  const operation = stayId
-    ? editStay(trip(), { stayId, changes, newStayId })
-    : setNight(trip(), {
-        dayId,
-        stay: { note: '', status: 'idea', ...changes, id: newStayId },
-        scope: 'run',
-      });
-  applyChange(operation, { label: t(stayId ? 'trip.did.nightMoved' : 'trip.did.nightChosen') });
+/** Finds another hotel to compare with this one. @param {{ stay: import('../lib/tripDays.js').Stay, dayIds: string[] }} night */
+export function openAlternativeSearch({ stay, dayIds }) {
+  open({
+    title: t('stay.addAlternative'),
+    about: [dayText(dayIds[0]), stay.name].filter(Boolean).join(' · '),
+    dayId: dayIds[0],
+    night: nightOf(trip(), dayIds),
+    alternativeTo: stay.id,
+  });
 }
 
 export function setup() {
   search = createPlaceField({
     container: dom.moveNightSearch,
     label: t('stay.search'),
-    onPick: () => {},
+    ...{ onPick: take, describe, near: whereNow },
   });
-  dom.closeMoveNightButton.addEventListener('click', () => closeModal(dom.moveNightModal));
+  setupPush({ take });
+  dom.moveNightSearch.addEventListener('submit', clearWays);
+  dom.hotelsNearbyButton.addEventListener('click', showHotels);
+  dom.pushAlongButton.addEventListener('click', () => {
+    search.clear();
+    clearHotels();
+    startPush(wanted.night);
+  });
+  dom.nightAtStartButton.addEventListener('click', () => closeWhen(sleepAtStart(wanted.dayId)));
+  dom.nightOpenButton.addEventListener('click', () => closeWhen(leaveNightOpen(wanted.dayId)));
+  wireModalClose({
+    ...{ modal: dom.moveNightModal, closeButton: dom.closeMoveNightButton, onClose: close },
+  });
 }
