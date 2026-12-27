@@ -1,6 +1,6 @@
 # BikeBuddy
 
-BikeBuddy – Your ride, your routes, your memories. Upload GPX tours from any ride (cycling or motorcycling), visualize them as routes on the map, attach photos, and plan motorbike routes to save, download as GPX and turn into tours once ridden.
+BikeBuddy – Your ride, your routes, your memories. Upload GPX tours from any ride (cycling or motorcycling), visualize them as routes on the map, attach photos, and plan motorbike routes and trips of several days, with their weather, to ride and to look back on.
 
 [![JavaScript](https://img.shields.io/badge/frontend-vanilla%20JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://github.com/nobuddyorg/BikeBuddy/blob/main/docs/explanation/design-decisions.md#no-frontend-framework)
 [![Leaflet](https://img.shields.io/badge/map-Leaflet-199900?logo=leaflet&logoColor=white)](https://github.com/nobuddyorg/BikeBuddy/blob/main/frontend/src/vendor/.leaflet-source)
@@ -112,6 +112,14 @@ Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributor
 [Deutscher Wetterdienst](https://www.dwd.de/).
 
 ## Screenshots
+
+The rides, trips, hotels, photos and the weather in these pictures are made up.
+
+![A trip of five days with its hotels, the weather of each day, and a storm warning that offers an earlier start](docs/assets/screenshots/trip.png)
+
+![On a phone: Today with the next stop and the way to the hotel, and the look back on a trip](docs/assets/screenshots/today.png)
+
+![The look back on a trip: its photos, figures and days, each ride in its own colour on the map](docs/assets/screenshots/look-back.png)
 
 ![BikeBuddy map view with ride routes and the Planned and Ridden tabs](docs/assets/screenshots/map-overview.png)
 

@@ -274,6 +274,8 @@ coordinates stand there, and you can create the trip all the same.
 
 ## Change the days of a trip
 
+![A trip of five days with its hotels, the weather of each day, and a storm warning that offers an earlier start](../assets/screenshots/trip.png)
+
 An open trip lists its days with the nights between them. **Tap a day** to open it:
 when you leave and when you are where, its stops, and under **Roads** the breaks and
 how much motorway it may take. **For all days** in the menu of the trip sets the same
@@ -373,6 +375,8 @@ the evening before.
 
 ## Ride a trip
 
+![On a phone: Today with the next stop and the way to the hotel, and the look back on a trip](../assets/screenshots/today.png)
+
 On its days, an open trip shows **Today**; **Plan** beside it leads back to all days.
 Today has your next stop with its distance, the time and the weather there, then your
 hotel, the stops of the day, and what you may need on the way.
@@ -419,6 +423,8 @@ itself. After an upload of several rides, one button adds all that fit.
   At most 30 can wait.
 
 ## Look back on a trip
+
+![The look back on a trip: its photos, figures and days, each ride in its own colour on the map](../assets/screenshots/look-back.png)
 
 Once a day of a trip is ridden, **Look back** beside **Plan** shows what became of it; a trip that is
 over opens there.
