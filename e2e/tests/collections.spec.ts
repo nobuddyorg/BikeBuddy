@@ -96,7 +96,7 @@ staticTest.describe('an account without a collection', () => {
   staticTest(
     'keeps the name when making it fails, and stores it once',
     async ({ on, page, collectionApi }) => {
-      const { collections, collection, list, modal } = on(page);
+      const { collection, list, modal } = on(page);
       const answerAgain = await loseAnswersToNewCollections(page, collectionApi);
       await list.row(VOSGES.name).do.click();
       await on(page).detail.do.collect();
@@ -164,7 +164,7 @@ staticTest.describe('an account with a collection', () => {
   staticTest(
     'takes the ticked tour, however late its answer comes',
     async ({ on, page, collectionApi }) => {
-      const { collections, detail, list, main, modal } = on(page);
+      const { detail, list, main, modal } = on(page);
       const { picker } = modal.collection;
       await page.goto('/');
       const slow = gate();

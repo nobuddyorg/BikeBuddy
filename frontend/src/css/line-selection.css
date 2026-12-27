@@ -4,6 +4,7 @@
 .line-disc-marker .line-disc {
   position: absolute;
   translate: -50% -50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 /* Also in a list: the number and the colour are what tells one line from the others. */
@@ -22,10 +23,6 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-}
-
-.line-disc-marker .line-disc {
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 /* Planned, not ridden: a ring round the number, on white in both themes, as the colours were chosen for it. */

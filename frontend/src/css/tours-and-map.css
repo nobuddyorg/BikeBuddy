@@ -251,10 +251,6 @@
   outline-offset: -2px;
 }
 
-.toggle-label-text {
-  display: none;
-}
-
 /* Leaflet gives every image in a marker its natural width; this outranks it. */
 .leaflet-container .leaflet-marker-pane .photo-pin img {
   display: block;

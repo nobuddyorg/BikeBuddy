@@ -69,7 +69,10 @@
   margin-top: 8px;
 }
 
-.planner-hint {
+.planner-hint,
+.planner-search-status,
+.planner-save-status,
+.planner-busy {
   color: var(--color-text-muted);
   font-size: var(--text-s);
 }
@@ -99,8 +102,6 @@
 
 .planner-search-status:not(:empty) {
   margin-top: 8px;
-  color: var(--color-text-muted);
-  font-size: var(--text-s);
 }
 
 .planner-places {
@@ -224,8 +225,8 @@
 
 .planner-check input {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 .planner-credit {
@@ -301,17 +302,10 @@
   content: '\200b';
 }
 
-.planner-save-status {
-  color: var(--color-text-muted);
-  font-size: var(--text-s);
-}
-
 .planner-busy {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--color-text-muted);
-  font-size: var(--text-s);
 }
 
 /* The same mark as the stop's number in the list. */
