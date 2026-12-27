@@ -3,7 +3,7 @@ import { devUserTours } from './store';
 
 const storedNames = async () => (await devUserTours()).map((tour) => tour.name).sort();
 
-// Eleven tours over a page size of ten: Tour 01 (newest) leads page 1, Tour 11 is alone on page 2.
+// Tour 01, the newest, leads the list, and Tour 11 ends it.
 const TOUR_COUNT = 11;
 const tourName = (number: number) => `MultiSelect Tour ${String(number).padStart(2, '0')}`;
 
@@ -15,32 +15,34 @@ fullstackTest.describe('multi-select bulk delete', () => {
     }
   });
 
-  fullstackTest('selects across a page boundary and deletes only those', async ({ on, page }) => {
-    await page.goto('/');
-    await expect(on(page).main.locators.userMenu).toBeVisible();
-    await expect(on(page).list.locators.count).toHaveText('11');
+  fullstackTest(
+    'selects from one end of the list to the other and deletes only those',
+    async ({ on, page }) => {
+      await page.goto('/');
+      await expect(on(page).main.locators.userMenu).toBeVisible();
+      await expect(on(page).list.locators.count).toHaveText('11');
 
-    await on(page).list.do.enterSelectMode();
-    await expect(on(page).list.locators.selection.bar).toBeVisible();
-    await expect(on(page).list.locators.selection.count).toHaveText('0 selected');
+      await on(page).list.do.enterSelectMode();
+      await expect(on(page).list.locators.selection.bar).toBeVisible();
+      await expect(on(page).list.locators.selection.count).toHaveText('0 selected');
 
-    await on(page).list.row(tourName(1)).do.click();
-    await expect(on(page).list.locators.selection.count).toHaveText('1 selected');
+      await on(page).list.row(tourName(1)).do.click();
+      await expect(on(page).list.locators.selection.count).toHaveText('1 selected');
 
-    await on(page).list.do.nextPage();
-    await on(page).list.row(tourName(11)).do.click();
-    await expect(on(page).list.locators.selection.count).toHaveText('2 selected');
+      await on(page).list.row(tourName(11)).do.click();
+      await expect(on(page).list.locators.selection.count).toHaveText('2 selected');
 
-    await on(page).list.do.deleteSelected();
+      await on(page).list.do.deleteSeveral();
 
-    await expect(on(page).list.locators.count).toHaveText('9');
-    await expect(on(page).list.row(tourName(1))()).toHaveCount(0);
-    await expect(on(page).list.row(tourName(11))()).toHaveCount(0);
-    // Select mode auto-exits once every selected tour succeeds.
-    await expect(on(page).list.locators.selection.bar).toBeHidden();
-    const kept = Array.from({ length: TOUR_COUNT - 2 }, (_, index) => tourName(index + 2));
-    await expect.poll(storedNames, AFTER_UNDO_WINDOW).toEqual(kept);
-  });
+      await expect(on(page).list.locators.count).toHaveText('9');
+      await expect(on(page).list.row(tourName(1))()).toHaveCount(0);
+      await expect(on(page).list.row(tourName(11))()).toHaveCount(0);
+      // Select mode auto-exits once every selected tour succeeds.
+      await expect(on(page).list.locators.selection.bar).toBeHidden();
+      const kept = Array.from({ length: TOUR_COUNT - 2 }, (_, index) => tourName(index + 2));
+      await expect.poll(storedNames, AFTER_UNDO_WINDOW).toEqual(kept);
+    },
+  );
 
   fullstackTest('cancel exits select mode without deleting anything', async ({ on, page }) => {
     await page.goto('/');

@@ -1,39 +1,24 @@
+/* What was chosen lies over it, and leads back to it. */
+body:has(:is(#make-modal, #share-modal):not(.hidden)) #take-along-modal {
+  visibility: hidden;
+}
+
 /* What can be made of a look back, one entry below the other. */
 .take-along-choices {
-  display: grid;
-  gap: 8px;
-  margin-top: 16px;
+  margin: 0 calc(-1 * var(--side));
   list-style: none;
 }
 
-.take-along-choice {
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  min-height: 60px;
-  padding: 10px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.take-along-hint {
-  color: var(--color-text-muted);
-  font-size: 13px;
-  font-weight: 400;
+.take-along-choices .sort-menu-option {
+  min-height: var(--row);
+  padding-inline: var(--side);
 }
 
 /* What an entry makes: what is in it, its choices from the dialog of the picture to share, and how far it is. */
 .make-content {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 20px;
+  gap: 4px 16px;
   margin-top: 12px;
   font-weight: 600;
   list-style: none;
@@ -50,7 +35,6 @@
   max-height: 46vh;
   margin: 16px auto 0;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
 }
 
 .make-progress:not(.hidden) {
@@ -62,13 +46,9 @@
 .make-progress-text {
   /* Its line is kept before there is a number. */
   min-height: 1.5em;
-  font-size: 14px;
+  font-size: var(--text-m);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-
-:is(.make-progress, .make-files) .btn {
-  min-height: 44px;
 }
 
 .make-files:not(:empty) {

@@ -22,8 +22,11 @@ export const helpButtons = ['btn-help', 'btn-help-profile', 'btn-help-signin'].m
 export const newMenu = byId('new-menu');
 export const closeNewMenuButton = byId('btn-close-new-menu');
 export const uploadButton = byId('btn-upload');
-export const planRouteButton = byId('btn-plan-route');
+const planRouteButton = byId('btn-plan-route');
 export const planRouteLabel = planRouteButton.querySelector('.new-menu-name');
+const firstPlanButton = byId('btn-plan-first');
+/** In the menu, and in a list without a plan. */
+export const planRouteButtons = [planRouteButton, firstPlanButton];
 
 // The list column and the places in it (places.js)
 export const toursPage = byId('tours-page');
@@ -58,10 +61,6 @@ export const yearAgo = byId('year-ago');
 export const yearAgoButton = byId('btn-year-ago');
 export const hideYearAgoButton = byId('btn-hide-year-ago');
 export const tourList = byId('tour-list');
-export const tourPager = byId('tour-pager');
-export const tourPagerPreviousButton = byId('tour-pager-prev');
-export const tourPagerLabel = byId('tour-pager-label');
-export const tourPagerNextButton = byId('tour-pager-next');
 export const showAllButton = byId('btn-show-all');
 export const noToursState = byId('no-tours');
 export const sidebarUploadButton = byId('btn-upload-sidebar');
@@ -78,6 +77,7 @@ export const pinToggleCheckbox = byId('pin-toggle-input');
 export const lineStyleControl = byId('line-style-wrap');
 export const lineStyleButton = byId('btn-line-style');
 export const lineStyleMenu = byId('line-style-menu');
+export const closeLineStyleButton = byId('btn-close-line-style');
 export const lineStyleColorInput = byId('line-style-color');
 export const lineStyleWidthInput = byId('line-style-width');
 export const lineStyleWidthValue = byId('line-style-width-value');
@@ -85,8 +85,11 @@ export const lineStyleOpacityInput = byId('line-style-opacity');
 export const lineStyleOpacityValue = byId('line-style-opacity-value');
 export const lineStyleResetButton = byId('btn-line-style-reset');
 export const mapExpandButton = byId('btn-map-expand');
+export const mapGrip = byId('map-grip');
 export const mapExpandIcon = byId('map-expand-icon');
 export const mapEmptyOverlay = byId('map-empty');
+export const mapEmptyText = byId('map-empty-text');
+export const mapUploadButton = byId('btn-upload-map');
 export const mapLoadErrorOverlay = byId('map-load-error');
 export const mapLoadErrorReason = byId('map-load-error-reason');
 export const retryMapButton = byId('btn-retry-map');
@@ -107,11 +110,18 @@ export const detailElevationLoss = byId('detail-elevation-loss');
 export const detailMinElevation = byId('detail-min-elevation');
 export const detailMaxElevation = byId('detail-max-elevation');
 export const detailDescription = byId('detail-description');
+export const detailLoadError = byId('detail-load-error');
+export const retryDetailButton = byId('btn-retry-detail');
+export const tourImages = byId('tour-images');
 export const imageGrid = byId('tour-image-grid');
+export const addPhotosButton = byId('btn-add-photos');
 export const imageDropzone = byId('image-dropzone');
 export const imageFileInput = byId('image-file');
 export const imageError = byId('image-error');
 export const photosHostingLink = byId('link-hosting-photos');
+export const tourMenu = byId('tour-menu');
+export const tourMenuButton = byId('btn-tour-menu');
+export const tourMenuList = byId('tour-menu-list');
 export const editTourButton = byId('btn-edit-tour');
 export const downloadGpxButton = byId('btn-download-gpx');
 export const deleteTourButton = byId('btn-delete-tour');
@@ -132,6 +142,7 @@ export const planCardMenuButton = byId('btn-plan-card-menu');
 export const planCardMenuList = byId('plan-card-menu-list');
 export const planCardUploadRideButton = byId('btn-plan-card-upload-ride');
 export const planCardMarkDoneButton = byId('btn-plan-card-mark-done');
+export const planCardDeleteButton = byId('btn-plan-card-delete');
 export const planCardAsDayButton = byId('btn-plan-card-as-day');
 
 // Help modal
@@ -151,8 +162,6 @@ export const profileSpaceBar = byId('profile-space-bar');
 export const languageSwitcher = byId('lang-switcher');
 export const languageButton = byId('btn-lang');
 export const languageMenu = byId('lang-menu');
-export const languageSearchInput = byId('lang-search');
-export const languageList = byId('lang-list');
 export const profileNameForm = byId('profile-name-form');
 export const profileNameInput = byId('profile-name-input');
 export const saveProfileNameButton = byId('btn-save-profile-name');
@@ -173,7 +182,6 @@ export const gpxDropzone = byId('dropzone');
 export const gpxFileInput = byId('upload-file');
 export const uploadSingleFields = byId('upload-single-fields');
 export const uploadBatchList = byId('upload-batch');
-export const gpxDropzoneFilename = byId('dropzone-filename');
 export const uploadProgress = byId('upload-progress');
 export const uploadProgressBar = byId('upload-progress-bar');
 export const uploadError = byId('upload-error');
@@ -208,6 +216,9 @@ export const plannerPanel = byId('planner-panel');
 export const plannerSignedOut = byId('planner-signed-out');
 export const closePlannerButton = byId('btn-close-planner');
 export const plannerTitle = byId('planner-title');
+export const plannerMenu = byId('planner-menu');
+export const plannerMenuButton = byId('btn-planner-menu');
+export const plannerMenuList = byId('planner-menu-list');
 export const newPlanButton = byId('btn-planner-new');
 export const plannerHint = byId('planner-hint');
 export const plannerSearchForm = byId('planner-search');
@@ -227,6 +238,7 @@ export const plannerReverseButton = byId('btn-planner-reverse');
 export const plannerFull = byId('planner-full');
 export const plannerStopStatus = byId('planner-stop-status');
 export const plannerAddCentreButton = byId('btn-planner-add-centre');
+export const plannerOptionsNow = byId('planner-options-now');
 export const plannerMotorwayInput = byId('planner-motorway');
 export const plannerMotorwayValue = byId('planner-motorway-value');
 export const plannerRoundTripInput = byId('planner-round-trip');
@@ -249,7 +261,6 @@ export const plannerSaveAsNewButton = byId('btn-planner-save-as-new');
 export const plannerDownloadButton = byId('btn-planner-download');
 export const plannerSaveStatus = byId('planner-save-status');
 export const plannerSaveError = byId('planner-save-error');
-export const plannerSavedActions = byId('planner-saved-actions');
 export const plannerUploadRideButton = byId('btn-planner-upload-ride');
 export const plannerMarkDoneButton = byId('btn-planner-mark-done');
 export const planAsDayButton = byId('btn-plan-as-day');
@@ -266,7 +277,6 @@ export const retryPlansButton = byId('btn-retry-plans');
 
 // Confirm modal
 export const confirmModal = byId('confirm-modal');
-export const confirmCloseButton = byId('btn-close-confirm');
 export const confirmTitle = byId('confirm-modal-title');
 export const confirmMessage = byId('confirm-modal-message');
 export const confirmCancelButton = byId('btn-confirm-cancel');
@@ -307,15 +317,12 @@ export const adminRiders = byId('admin-riders');
 // Stats modal
 export const statsModal = byId('stats-modal');
 export const closeStatsButton = byId('btn-close-stats');
-export const statsTotalDistance = byId('stats-total-distance');
-export const statsTotalCount = byId('stats-total-count');
-export const statsThisYear = byId('stats-this-year');
-export const statsLastYear = byId('stats-last-year');
-export const statsAverage = byId('stats-average');
+export const statsFigures = byId('stats-figures');
+export const statsLongest = byId('stats-longest');
 export const statsLongestButton = byId('btn-stats-longest');
 export const statsLongestDetail = byId('stats-longest-detail');
-export const statsEmpty = byId('stats-empty');
-export const statsPerYear = byId('stats-per-year');
+export const statsYearsTitle = byId('stats-years-title');
+export const statsYears = byId('stats-years');
 
 // textContent only: names are user-supplied or come from OpenStreetMap.
 /** @param {string} name a symbol of icons.svg */
@@ -366,10 +373,13 @@ export function rowIndex(list, ids) {
   );
 }
 
-// The row that took that place, else the last row, else the empty list's upload, else the tab in
+// The row that took that place, else the last row, else what the empty list offers, else the tab in
 // front of them. Not the search: a delete would leave Ctrl+Z to its text.
 export function focusRowAt(list, index) {
   const rows = rowContents(list);
-  const candidates = [rows[index], rows.at(-1), sidebarUploadButton, elsewhere()];
+  const candidates = [
+    ...[rows[index], rows.at(-1)],
+    ...[sidebarUploadButton, firstPlanButton, elsewhere()],
+  ];
   candidates.find((candidate) => candidate && isRendered(candidate))?.focus();
 }

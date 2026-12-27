@@ -60,7 +60,7 @@ staticTest(
     await tours.first().click();
     await expect(tourMenu.root).toBeVisible();
     await expect(tourMenu.open).toBeFocused();
-    await expect(tourMenu.moveEarlier).toBeDisabled();
+    await expect(tourMenu.moveEarlier).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(tourMenu.root).toBeHidden();
     await expect(tours.first()).toBeFocused();
@@ -118,7 +118,7 @@ staticTest('is ordered without dragging, in the menu', async ({ on, page, collec
   const { collection } = on(page);
   const { tourMenu, tours } = collection.locators;
   await collection.do.openTourMenu(FOREST.name);
-  await expect(tourMenu.moveLater).toBeDisabled();
+  await expect(tourMenu.moveLater).toBeHidden();
   await tourMenu.moveEarlier.press('Enter');
   await expect(tours.nth(1)).toContainText(FOREST.name);
   await tourMenu.moveEarlier.press('Enter');

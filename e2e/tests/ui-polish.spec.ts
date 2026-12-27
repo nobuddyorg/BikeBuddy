@@ -54,14 +54,14 @@ staticTest('Save name is offered only for a changed, non-blank name', async ({ o
   await page.goto('/');
   await on(page).main.do.openProfile();
   const save = on(page).modal.profile.locators.buttons.saveName;
-  await expect(save).toBeDisabled();
+  await expect(save).toBeHidden();
 
   await on(page).modal.profile.do.setName('New Name');
-  await expect(save).toBeEnabled();
+  await expect(save).toBeVisible();
   await on(page).modal.profile.do.setName('   ');
-  await expect(save).toBeDisabled();
+  await expect(save).toBeHidden();
   await on(page).modal.profile.do.setName('Local Dev');
-  await expect(save).toBeDisabled();
+  await expect(save).toBeHidden();
 });
 
 staticTest('the line style can be reset to its default', async ({ on, page }) => {
@@ -98,20 +98,20 @@ staticTest('a wider line repaints the routes on the map', async ({ on, page }) =
 staticTest.describe('on a phone', () => {
   staticTest.use({ viewport: { width: 390, height: 844 } });
 
-  staticTest('help leads with the phone’s own gestures', async ({ on, page }) => {
-    await page.goto('/');
-    await on(page).main.do.openHelp();
+  staticTest(
+    'help leads with the phone’s own gestures, one answer at a time',
+    async ({ on, page }) => {
+      await page.goto('/');
+      await on(page).main.do.openHelp();
 
-    const questions = on(page).modal.help.locators.questions;
-    const first = await questions.evaluateAll(
-      (headings) =>
-        headings
-          .map((heading) => ({
-            text: heading.textContent,
-            top: heading.getBoundingClientRect().top,
-          }))
-          .sort((a, b) => a.top - b.top)[0].text,
-    );
-    expect(first).toContain('On mobile');
-  });
+      const { answer, questions } = on(page).modal.help.locators;
+      await expect(questions.first()).toHaveText('On mobile');
+
+      await questions.first().click();
+      await expect(answer).toContainText('swipe it right');
+      await questions.nth(1).click();
+      await expect(answer).toContainText('Upload GPX');
+      await on(page).a11y.check('the help with an answer open');
+    },
+  );
 });

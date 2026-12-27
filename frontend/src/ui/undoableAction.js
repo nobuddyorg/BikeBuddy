@@ -63,11 +63,11 @@ export function scheduleUndoable({ message, commit, revert, keys = [] }) {
   const action = pendingActions.schedule({ keys, commit, delayMs: UNDO_GRACE_MS });
   // Hovering or focusing the toast holds the delete with it, so Undo cannot run out mid-reach.
   return toast(message, {
-    type: 'success',
     durationMs: UNDO_GRACE_MS,
     onHold: action.pause,
     onRelease: action.resume,
     action: {
+      icon: 'undo',
       label: t('toast.undo'),
       shortcut: { keys: UNDO_KEYS, hint: t('toast.undoHint') },
       onClick: () => {

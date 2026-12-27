@@ -27,7 +27,7 @@ export { moveNightTo } from './stayMoves.js';
 
 const t = i18n.t;
 
-/** @typedef {{ dayId: string, night: import('../lib/nightMoves.js').Night, alternativeTo: string }} Search `alternativeTo` is '' while the night itself moves */
+/** @typedef {{ dayId: string, night: import('../lib/nightMoves.js').Night, alternativeTo: string, onDone: () => void }} Search `alternativeTo` is '' while the night itself moves; `onDone` closes what this lies on */
 
 let search;
 /** @type {Search} */
@@ -55,7 +55,10 @@ function close() {
 
 /** @param {Promise<boolean>} done stays open for another choice if it was not done */
 async function closeWhen(done) {
-  if (await done) close();
+  if (!(await done)) return;
+  closeModal(dom.moveNightModal);
+  wanted.onDone();
+  focusNight(wanted.dayId);
 }
 
 function addAlternative(place) {
@@ -112,16 +115,16 @@ function open({ title, about, ...asked }) {
 /**
  * Asks where to sleep after a day, for the first time or instead of the hotel it has.
  *
- * @param {{ dayId: string }} night
+ * @param {{ dayId: string, onDone?: () => void }} night
  */
-export function openMoveNightDialog({ dayId }) {
+export function openMoveNightDialog({ dayId, onDone = () => {} }) {
   const day = trip()?.days.find(({ id }) => id === dayId);
   if (!day) return;
   const stay = trip().stays.find(({ id }) => id === stayIdOf(day));
   open({
     title: t(day.end.kind === 'open' ? 'trip.openNight' : 'trip.moveNightTitle'),
     about: [dayText(dayId), stay?.name].filter(Boolean).join(' · '),
-    dayId,
+    ...{ dayId, onDone },
     night: nightOf(trip(), runDayIds(trip(), dayId)),
     alternativeTo: '',
   });
@@ -135,6 +138,7 @@ export function openAlternativeSearch({ stay, dayIds }) {
     dayId: dayIds[0],
     night: nightOf(trip(), dayIds),
     alternativeTo: stay.id,
+    onDone: () => {},
   });
 }
 

@@ -160,6 +160,7 @@ staticTest.describe('with a storage that refuses the files at first', () => {
     await heights.root.scrollIntoViewIfNeeded();
     await expect(heights.status).toHaveText(message('lookBack.loadError'));
     await expect(heights.bands).toHaveCount(0);
+    await expect(heights.chart).toBeHidden();
 
     // Coming back to the box asks again.
     isStorageUp = true;
@@ -211,7 +212,7 @@ staticTest.describe('a rider who takes longer than planned', () => {
       await expect(day.locators.pace.root).toContainText(
         'You usually need 7% longer than planned.',
       );
-      await expect(day.locators.pace.root).toContainText('5 ridden days');
+      await expect(day.locators.pace.root).toContainText('From 5 days');
       await a11y.check('the usual pace beside the breaks of a day');
       expect(storedTrip(collectionApi, PACED_TRIP).days[5].breakMinutes).toBeUndefined();
       await day.locators.pace.apply.click();

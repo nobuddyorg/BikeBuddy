@@ -1,11 +1,44 @@
+/*
+ * Below the head of a dialog, else above what stands at the lower edge: it covers no button. On a phone that edge is
+ * the bar, or the foot of the page that is open; over a sheet, whose buttons are down there, it is at the top.
+ */
 .toasts {
   position: fixed;
-  bottom: 16px;
   right: 16px;
-  z-index: 3000;
+  bottom: 16px;
+  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+body.modal-open .toasts {
+  /* The head of a dialog that is as high as the window. */
+  top: calc(var(--panel-head-height) + 32px);
+  bottom: auto;
+}
+
+@media (max-width: 768px) {
+  .toasts {
+    left: 16px;
+    bottom: calc(max(var(--bar-height), var(--foot-height, 0px)) + 16px);
+  }
+
+  body.modal-open .toasts {
+    top: calc(var(--panel-head-height) + 8px);
+  }
+
+  /* As high as a foot with one button. */
+  body.modal-open:not(.menu-sheet-open, :has(.modal-overlay:not(.hidden) > .sheet)) .toasts {
+    top: auto;
+    bottom: calc(69px + env(safe-area-inset-bottom) + 16px);
+  }
+
+  /* Above a menu, the highest of which leaves 72px free. */
+  body.menu-sheet-open .toasts {
+    top: 8px;
+    bottom: auto;
+  }
 }
 
 .toast {
@@ -15,18 +48,20 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-left: 3px solid var(--color-primary);
-  border-radius: 8px;
-  padding: 10px 14px;
-  font-size: 13px;
+  padding: 8px 12px;
+  font-size: var(--text-s);
   color: var(--color-text);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-  max-width: 360px;
+  box-shadow: var(--shadow-float);
 }
 
 .toast-message {
   flex: 1;
-  /* A long action wraps before it squeezes this. */
-  min-width: 8em;
+}
+
+@media (min-width: 769px) {
+  .toast {
+    max-width: 360px;
+  }
 }
 
 .toast-error {
@@ -37,17 +72,30 @@
   border-left-color: #10b981;
 }
 
-/* A real button, 44px tall (WCAG 2.5.5), in the text shade of the brand colour (4.5:1). */
+/* A real button, 44px (WCAG 2.5.5), in the text shade of the brand colour (4.5:1). */
 .toast-action {
-  min-height: 44px;
-  padding: 0 14px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  min-width: var(--control);
+  min-height: var(--control);
+  max-width: 50%;
+  padding: 0 12px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-control);
-  border-radius: 8px;
   color: var(--color-primary-text);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+.toast-action:has(svg) {
+  padding: 0;
+}
+
+.toast-action svg {
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 .toast-action:hover {
@@ -56,9 +104,9 @@
 
 .toast-close {
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  margin: -10px -14px -10px -8px;
+  width: var(--control);
+  height: var(--control);
+  margin: -8px -12px -8px -8px;
   background: none;
   border: none;
   color: var(--color-text-muted);
@@ -68,26 +116,13 @@
 
 .toast-close svg {
   display: block;
-  width: 14px;
-  height: 14px;
+  width: var(--icon-s);
+  height: var(--icon-s);
   margin: auto;
 }
 
 .toast-close:hover {
   color: var(--color-text);
-}
-
-.map-expand-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--color-control);
-  border-radius: 8px;
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  cursor: pointer;
 }
 
 .app-layout.map-expanded .sidebar,
@@ -98,10 +133,10 @@
 .tour-loading {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 20px 16px;
+  gap: 8px;
+  padding: 16px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .spinner {
@@ -133,14 +168,13 @@ body:not(.i18n-loading) .app-skeleton {
 .app-skeleton {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: var(--z-dialog);
   background: var(--color-bg);
   display: flex;
 }
 
 .skeleton-block {
   background: var(--color-surface-2);
-  border-radius: 6px;
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
@@ -171,17 +205,16 @@ body:not(.i18n-loading) .app-skeleton {
   width: var(--sidebar-width);
   flex-shrink: 0;
   border-right: 1px solid var(--color-border);
-  padding: 10px 16px;
+  padding: 8px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   background: var(--color-ground);
 }
 
 .skeleton-line {
   width: 50%;
   height: 44px;
-  border-radius: 22px;
 }
 
 .skeleton-row {
@@ -190,7 +223,6 @@ body:not(.i18n-loading) .app-skeleton {
 
 .skeleton-map {
   flex: 1;
-  border-radius: 0;
 }
 
 @media (max-width: 768px) {
@@ -230,4 +262,18 @@ body:not(.i18n-loading) .app-skeleton {
   border: 3px dashed var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 12%, transparent);
   pointer-events: none;
+}
+
+/* As .btn:disabled, but still there for the keyboard, with the reason. */
+.needs-network {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .needs-network {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
+  }
 }

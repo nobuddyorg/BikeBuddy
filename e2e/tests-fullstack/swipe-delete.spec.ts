@@ -8,29 +8,24 @@ fullstackTest.describe('swipe to delete a tour', () => {
     await seed.tour({ name: 'Swipe Tour B', time: '2026-06-01T08:00:00Z' });
   });
 
-  fullstackTest(
-    'swiping past the threshold and confirming deletes that tour only',
-    async ({ on, page }) => {
-      await page.goto('/');
-      await expect(on(page).main.locators.userMenu).toBeVisible();
-      await expect(on(page).list.locators.names).toHaveCount(2);
+  fullstackTest('swiping past the threshold deletes that tour only', async ({ on, page }) => {
+    await page.goto('/');
+    await expect(on(page).main.locators.userMenu).toBeVisible();
+    await expect(on(page).list.locators.names).toHaveCount(2);
 
-      await on(page).list.row('Swipe Tour A').do.swipeToDelete();
-      await on(page).modal.confirm.do.confirm();
+    await on(page).list.row('Swipe Tour A').do.swipeToDelete();
 
-      await expect(on(page).list.locators.names).toHaveCount(1);
-      await expect(on(page).list.locators.names.first()).toHaveText('Swipe Tour B');
-    },
-  );
+    await expect(on(page).list.locators.names).toHaveCount(1);
+    await expect(on(page).list.locators.names.first()).toHaveText('Swipe Tour B');
+  });
 
-  fullstackTest('dismissing the confirm modal keeps the tour', async ({ on, page }) => {
+  fullstackTest('Undo keeps the tour', async ({ on, page }) => {
     await page.goto('/');
     await expect(on(page).main.locators.userMenu).toBeVisible();
 
     await on(page).list.row('Swipe Tour A').do.swipeToDelete();
-    await expect(on(page).modal.confirm()).toBeVisible();
-    await on(page).a11y.check('delete confirm dialog');
-    await on(page).modal.confirm.do.dismiss();
+    await expect(on(page).list.locators.names).toHaveCount(1);
+    await on(page).main.do.undo();
 
     await expect(on(page).list.locators.names).toHaveCount(2);
   });

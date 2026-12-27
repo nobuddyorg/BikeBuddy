@@ -96,6 +96,20 @@ staticTest.describe('a weekend', () => {
     },
   );
 
+  staticTest('keeps what was typed for all days', async ({ on, page }) => {
+    await openTrip(page, { on, trip: WEEKEND });
+    const { do: act, locators } = on(page).trip;
+    const { breaks, departure, root } = locators.defaults;
+    await act.openDefaults();
+    await departure.fill('07:30');
+    await breaks.selectOption('60');
+    await page.goBack();
+    await expect(root).toBeHidden();
+    await act.openDefaults();
+    await expect(departure).toHaveValue('07:30');
+    await expect(breaks).toHaveValue('60');
+  });
+
   staticTest('carries a title and a note', async ({ on, page }) => {
     await openTrip(page, { on, trip: WEEKEND });
     const day = on(page).tripDay(1);

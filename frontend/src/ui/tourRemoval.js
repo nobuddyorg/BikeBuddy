@@ -79,7 +79,7 @@ function scheduleTourRemoval(tours) {
   if (ids.includes(state.selectedTourId)) closeDetailPanel();
   if (isSelecting('done')) clearSelection();
   showTours();
-  // The confirmation returned focus to a control that is gone now (#771).
+  // What had the focus is gone now (#771).
   focusRowAt(tourList, Math.max(index, 0));
 
   scheduleUndoable({
@@ -93,38 +93,22 @@ function scheduleTourRemoval(tours) {
   });
 }
 
-async function confirmTourRemoval({ title, message, names, tours }) {
-  const confirmed = await confirmDialog({
-    title,
-    message,
-    names,
-    confirmLabel: t('common.delete'),
-  });
-  if (confirmed) scheduleTourRemoval(tours);
+export function deleteTourById(tourId) {
+  const tour = state.tours.find(({ id }) => id === tourId);
+  if (tour) scheduleTourRemoval([tour]);
 }
 
-export async function deleteTourById(tourId) {
-  const tour = state.tours.find((candidate) => candidate.id === tourId);
-  if (!tour) return;
-  await confirmTourRemoval({
-    title: t('confirm.deleteTourTitle'),
-    message: t('confirm.deleteTourMessage', { name: tour.name || '' }),
-    tours: [tour],
-  });
-}
+export const deleteSelectedTour = () => deleteTourById(state.selectedTourId);
 
-export async function deleteSelectedTour() {
-  if (!state.selectedTourId) return;
-  await deleteTourById(state.selectedTourId);
-}
-
+/** One goes at once, as its row does; several are named first. */
 export async function deleteSelectedTours() {
-  if (state.selectedIds.size === 0) return;
-  const tours = state.tours.filter((tour) => state.selectedIds.has(tour.id));
-  await confirmTourRemoval({
-    title: t('confirm.deleteToursTitle'),
-    message: t('confirm.deleteToursMessage', { count: tours.length }),
-    names: tours.map(({ name }) => name || '–'),
-    tours,
-  });
+  const tours = state.tours.filter(({ id }) => state.selectedIds.has(id));
+  const isMeant =
+    tours.length === 1 ||
+    (await confirmDialog({
+      title: t('confirm.deleteToursCount', { count: tours.length }),
+      names: tours.map(({ name }) => name || '–'),
+      confirmLabel: t('common.delete'),
+    }));
+  if (isMeant) scheduleTourRemoval(tours);
 }

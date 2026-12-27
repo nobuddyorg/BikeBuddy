@@ -32,7 +32,6 @@ import {
 import { drawLastSearches, rememberSearch } from './lastSearches.js';
 import { drawOutcome, outcomeText } from './searchOutcome.js';
 import { hitRows, rowOfHit } from './searchResults.js';
-import { enterSelectMode } from './selectMode.js';
 import { closeDetailPanel, selectTour } from './tourPanel.js';
 
 // The lists, the address and the ears of a screen reader wait for typing to pause.
@@ -95,13 +94,12 @@ function render() {
   leaveOut(showsResults ? NOTHING_ASKED : found);
   // Selecting has begun or ended, which draws one of the lists alone.
   if (state.leftOut.size !== size) redrawLists();
-  drawLastSearches({ isWanted: !found.isAsked && (isOpen || isOffering) });
+  drawLastSearches({ isWanted: !found.isAsked && (isOpen || isOffering), isScreen: isOpen });
   say(found.isAsked && state.user ? outcomeText(found) : '');
 }
 
 function changeQuery(change) {
   change();
-  state.page = 1;
   render();
   redrawLists();
 }
@@ -128,7 +126,8 @@ async function openHit(row) {
 
 /** Back in the search, unless the rider is there already: at what was opened, or where that is gone at the first row. */
 function returnFocus(id) {
-  if (dom.searchBody.offsetParent === null || searchScreen.contains(document.activeElement)) return;
+  const isShown = [dom.searchBody, dom.lastSearches].some(({ offsetParent }) => offsetParent);
+  if (!isShown || searchScreen.contains(document.activeElement)) return;
   const row = rowOfHit(id) ?? hitRows()[0];
   if (row) row.focus({ preventScroll: true });
   else if (isOpen) dom.closeSearchButton.focus();
@@ -222,21 +221,11 @@ function offer(isWanted) {
   render();
 }
 
-// A tab shows all of its list. While rows are selected it is the way to those of the other list that the
-// search leaves.
+// A tab shows all of its list.
 function followTabs() {
-  let wasSelecting = false;
-  const noteSelecting = () => {
-    wasSelecting = state.selectMode;
-  };
   const leaveResults = () => {
-    if (state.leftOut.size === 0 && !toursPage.classList.contains('searching')) return;
-    if (wasSelecting) enterSelectMode();
-    else changeQuery(clearQuery);
+    if (toursPage.classList.contains('searching')) changeQuery(clearQuery);
   };
-  for (const type of ['click', 'keydown']) {
-    sidebarTabs.addEventListener(type, noteSelecting, { capture: true });
-  }
   sidebarTabs.addEventListener('click', ({ target }) => {
     if (target.closest('[role="tab"]')) leaveResults();
   });
@@ -273,7 +262,8 @@ export function setup() {
     // The keyboard makes way for what it has found.
     if (isMobileLayout()) searchInput.blur();
   });
-  dom.searchClearButton.addEventListener('click', () => searchAgain(''));
+  for (const button of [dom.searchClearButton, dom.emptySearchButton])
+    button.addEventListener('click', () => searchAgain(''));
   dom.withoutFiltersButton.addEventListener('click', () => {
     changeQuery(() => {
       dropFilters();

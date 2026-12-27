@@ -1,14 +1,5 @@
 // @ts-check
 
-export function centeredLeft({ containerLeft, containerWidth, elementWidth, minimumLeft }) {
-  return Math.max(minimumLeft, containerLeft + (containerWidth - elementWidth) / 2);
-}
-
-// Below its button, or as far up as a low window needs to show all of it.
-export function menuTop({ buttonBottom, offset, menuHeight, viewportHeight, edgeMargin }) {
-  return Math.min(buttonBottom + offset, viewportHeight - menuHeight - edgeMargin);
-}
-
 /**
  * A menu at a button or at a spot on the map: below it, above it where that has no room, and in any
  * case whole.

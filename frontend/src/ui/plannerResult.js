@@ -23,3 +23,11 @@ export function showFigures({ route, calculating }) {
   dom.plannerDuration.textContent = formatDuration(route.durationSeconds, i18n.intlLocale());
   dom.plannerMotorway.textContent = inKilometres(route.motorwayKm);
 }
+
+/** What a toast and a focused control stand above, as high as the line happens to be. */
+export function trackLineHeight() {
+  new ResizeObserver(() => {
+    const height = `${dom.plannerOutcome.offsetHeight}px`;
+    document.documentElement.style.setProperty('--foot-height', height);
+  }).observe(dom.plannerOutcome, { box: 'border-box' });
+}

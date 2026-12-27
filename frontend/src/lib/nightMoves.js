@@ -3,7 +3,7 @@
 import { detourKm, roadKm } from './detour.js';
 import { AREA_FIELDS } from './placeArea.js';
 import { MAX_NAME_LENGTH } from './tripLimits.js';
-import { cutText } from './format.js';
+import { cutText, formatChange } from './format.js';
 import { editStay, setNight } from './tripChanges.js';
 import { dayNumbers, readDays, runDayIds, stayIdOf } from './tripDays.js';
 
@@ -131,9 +131,7 @@ export function moveNight(trip, { dayId, place, scope, newStayId }) {
  * @param {{ translate: (key: string, values?: Record<string, string | number>) => string, locale: string }} language
  */
 export function createNightWords({ translate, locale }) {
-  const written = (/** @type {'exceptZero' | 'auto'} */ signDisplay) =>
-    new Intl.NumberFormat(locale, { style: 'unit', unit: 'kilometer', signDisplay });
-  const [difference, distance] = [written('exceptZero'), written('auto')];
+  const { format: distance } = new Intl.NumberFormat(locale, { style: 'unit', unit: 'kilometer' });
 
   /** @param {Trip} trip @param {DayChange[]} changes @returns {string[]} "Day 1: about +12 km" */
   return (trip, changes) => {
@@ -141,7 +139,7 @@ export function createNightWords({ translate, locale }) {
     return changes.map(({ dayId, km, isWhole }) => {
       const number = Number(numbers.get(dayId));
       if (km === 0 && !isWhole) return translate('trip.dayUnchanged', { number });
-      const change = (isWhole ? distance : difference).format(km);
+      const change = isWhole ? distance(km) : formatChange(km, distance);
       return translate('trip.dayChange', { number, change });
     });
   };

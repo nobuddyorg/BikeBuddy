@@ -10,6 +10,7 @@ import {
   whenLayoutChanges,
 } from './map.js';
 import { openModalCount } from './modal.js';
+import { keepFit } from './routes.js';
 import { openLayers, pushLayer, releaseLayer } from './router.js';
 
 const t = i18n.t;
@@ -35,6 +36,7 @@ function describeMapExpandButton() {
 // The expanded map hides .detail-panel, so a map previewed inside it moves out and back.
 export function setupMapExpand() {
   dom.mapExpandButton.addEventListener('click', () => {
+    const refit = keepFit();
     restoreMapToAppLayout();
     const expanded = dom.appLayout.classList.toggle('map-expanded');
     describeMapExpandButton();
@@ -42,9 +44,10 @@ export function setupMapExpand() {
     if (!expanded && !dom.isHidden(dom.detailPanel) && isMobileLayout()) moveMapIntoDetailPanel();
     // Pressed, it may have moved.
     dom.mapExpandButton.focus();
+    refit();
     refreshMapSize();
     if (!expanded) releaseLayer(collapseMap);
-    else if (isMobileLayout()) pushLayer(collapseMap);
+    else pushLayer(collapseMap);
   });
 
   // A turned phone changes what the button does, and may only now owe the map its Back step, which

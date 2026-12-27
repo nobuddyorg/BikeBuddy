@@ -24,6 +24,8 @@ staticTest.describe('photos of a collection', () => {
     await expect(photos).toHaveCount(4);
     await expect(photos.first()).toHaveAccessibleName('Photo 1, Along the Rhine');
     await expect(stars.first()).toHaveAttribute('aria-pressed', 'false');
+    // Once the photos are there nothing keeps the phone busy.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 
     await stars.first().click();
     await expect(stars.first()).toHaveAttribute('aria-pressed', 'true');
@@ -80,13 +82,34 @@ staticTest.describe('photos of a collection', () => {
     const { highlights } = modal.collection;
     await collection.locators.buttons.chooseHighlights.click();
     await expect(highlights.locators.photos).toHaveCount(4);
+    // Only a chosen photo has a star.
+    await expect(highlights.locators.marks).toHaveCount(0);
     await highlights.locators.photos.last().click();
     await expect(highlights.locators.photos.last()).toHaveAttribute('aria-pressed', 'true');
+    await expect(highlights.locators.marks).toHaveCount(1);
     await highlights.locators.close.click();
 
     await expect(collection.locators.buttons.chooseHighlights).toBeFocused();
     await expect(collection.locators.stars.last()).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => storedNow(collectionApi)?.highlights).toEqual([VOSGES_2]);
+  });
+
+  staticTest('lend one to the cover, from the menu', async ({ on, page, collectionApi }) => {
+    await openAlps(page, on);
+    const { collection, main, modal } = on(page);
+    const { highlights } = modal.collection;
+    await collection.locators.buttons.menu.click();
+    await collection.locators.buttons.chooseCover.click();
+    await expect(highlights.locators.photos).toHaveCount(4);
+    // What the card shows while none is chosen.
+    await expect(highlights.locators.photos.first()).toHaveAttribute('aria-pressed', 'true');
+
+    await highlights.locators.photos.last().click();
+
+    await expect(highlights()).toBeHidden();
+    await expect(main.locators.toasts.last()).toContainText(english['memory.coverChosen']);
+    await expect.poll(() => storedNow(collectionApi)?.cover).toEqual(VOSGES_2);
+    expect(storedNow(collectionApi)?.highlights).toEqual([]);
   });
 
   staticTest('open from the map in the same way', async ({ on, page }) => {

@@ -27,6 +27,9 @@ let opening = '';
 // What a card says comes from all lists, which are redrawn once they have loaded, too.
 const PAGE_CHANGES = [LISTS_REDRAWN, OFFLINE_CHANGED, PLACE_CHANGED];
 
+// The cards are painted by then.
+const PRELOAD_DELAY_MS = 300;
+
 const loadPage = lazily(async () => {
   const { loadStyles } = await import('./styles.js');
   await loadStyles('collections');
@@ -38,6 +41,7 @@ async function renderPage() {
   if (state.place !== 'collections') return;
   const { renderCollectionsPage } = await loadPage();
   renderCollectionsPage();
+  preloadPanels();
 }
 
 const loadOfTour = lazily(async () => {
@@ -92,6 +96,20 @@ async function kindOf(id) {
   return answer?.collection.kind ?? 'collection';
 }
 
+const PANELS = { collection: loadCollectionPanel, trip: loadTripPanel, year: loadYearPanel };
+
+const preloaded = new Set();
+
+/** Once the cards are there: on a slow network the first tap would wait seconds for all the files of a panel. */
+function preloadPanels() {
+  for (const { kind } of [...state.trips, ...state.collections]) {
+    if (preloaded.has(kind)) continue;
+    preloaded.add(kind);
+    // A tap tries again, and says so if that fails too.
+    setTimeout(() => PANELS[kind]().catch((error) => console.warn(error)), PRELOAD_DELAY_MS);
+  }
+}
+
 function leaveLink() {
   state.openCollectionId = '';
   state.openDayId = '';
@@ -99,8 +117,6 @@ function leaveLink() {
   syncUrl();
   if (isMapShown()) renderSelectedToursRoutes();
 }
-
-const PANELS = { collection: loadCollectionPanel, trip: loadTripPanel, year: loadYearPanel };
 
 async function loadPanel(collectionId) {
   try {
@@ -217,7 +233,7 @@ export function setupCollections(planner) {
   dom.yearCards.addEventListener('click', openPressed);
   dom.tourCollections.addEventListener('click', openPressed);
   dom.retryCollectionButton.addEventListener('click', reopen);
-  dom.newCollectionButton.addEventListener('click', startCollection);
+  for (const button of dom.newCollectionButtons) button.addEventListener('click', startCollection);
   dom.newTripButton.addEventListener('click', startTrip);
   dom.tripFromSelectedButton.addEventListener('click', tripFromSelected);
   dom.collectSelectedButton.addEventListener('click', collectSelected);

@@ -64,6 +64,7 @@ const collectionRoutes = database.container('collectionRoutes');
 const users = database.container('users');
 const seededIds = [];
 const COLLECTION_ID = randomUUID();
+const PHOTO_ID = randomUUID();
 // Four weeks with every list at its limit, and for each day the largest route there can be.
 const TRIP = tripDocument({ ...fullTripBody(), userId: USER_ID });
 const TRIP_ROUTES = dayRoutesOf(TRIP).map(({ routeId }) =>
@@ -86,6 +87,7 @@ beforeAll(async () => {
       distance: index,
       createdAt: new Date(Date.UTC(2025, 0, 1 + index)).toISOString(),
       pointCount: 1,
+      ...(index === TOURS - 1 && { images: [{ id: PHOTO_ID, width: 1600, height: 900 }] }),
     });
     await tracks.items.create({ id: seededIds[index], userId: USER_ID, heatmapData: [[48, 11]] });
   }
@@ -205,18 +207,22 @@ describe('hot query guards', () => {
     expectOnlyPartition(requests, USER_ID);
   });
 
-  it("the collection list reads only the caller's partition, the lengths of trips in one more query", async () => {
+  it("the collection list reads only the caller's partition, in three queries: lengths of trips and photos in one each", async () => {
     requests.length = 0;
     const response = await getCollections({}, handlerCollaborators);
 
     expect(response.jsonBody.collections).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: COLLECTION_ID, tourIds: seededIds }),
+        expect.objectContaining({
+          id: COLLECTION_ID,
+          tourIds: seededIds,
+          coverUrl: expect.stringContaining(`${seededIds.at(-1)}/${PHOTO_ID}_thumb.jpg`),
+        }),
         expect.objectContaining({ id: TRIP_ID, dayCount: 28 }),
       ]),
     );
     const queries = requests.filter((request) => !request.queryPlan);
-    expect(queries.map(({ operation }) => operation)).toEqual(['query', 'query']);
+    expect(queries.map(({ operation }) => operation)).toEqual(['query', 'query', 'query']);
     expectOnlyPartition(requests, USER_ID);
   });
 

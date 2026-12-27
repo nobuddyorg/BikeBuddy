@@ -17,10 +17,11 @@ export const closeItemMenu = menu.close;
 export function renderPlace({ index, count }) {
   const [earlier, later] = [dom.moveCollectionTourEarlierButton, dom.moveCollectionTourLaterButton];
   const { activeElement } = document;
-  earlier.disabled = index === 0;
-  later.disabled = index === count - 1;
-  if (activeElement === earlier && earlier.disabled) (later.disabled ? null : later)?.focus();
-  if (activeElement === later && later.disabled) (earlier.disabled ? null : earlier)?.focus();
+  const [isFirst, isLast] = [index === 0, index === count - 1];
+  setVisible(earlier, !isFirst);
+  setVisible(later, !isLast);
+  if (activeElement === earlier && isFirst && !isLast) later.focus();
+  if (activeElement === later && isLast && !isFirst) earlier.focus();
 }
 
 /** Another device may have taken out what it is about. @param {string[]} itemIds those there are */

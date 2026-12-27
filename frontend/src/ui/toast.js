@@ -1,6 +1,7 @@
 import * as i18n from './i18n.js';
 import { createPausableTimer } from '../lib/pausableTimer.js';
-import { createTextSpan, toastContainer } from './dom.js';
+import { createIcon, createTextSpan, toastContainer } from './dom.js';
+import { currentOpenModal } from './modal.js';
 
 const t = i18n.t;
 
@@ -15,36 +16,31 @@ const clock = {
 
 const noop = () => {};
 
-// How to remove each error that is on screen, by its message.
-const shownErrors = new Map();
+// How to remove each on screen that may give way: an error by its message, any other without an action as NOTICE.
+const NOTICE = Symbol('notice');
+const replaceable = new Map();
 
-function createButton({ className, testId, label, onClick }) {
+/** Takes away what only says that something is done, where a question follows from it. */
+export const dismissNotice = () => replaceable.get(NOTICE)?.();
+
+/** What it takes the place of: a pile covers the page, but an error must be read, and an Undo lasts its time. */
+function placeOf({ message, isError, action }) {
+  if (isError) return message;
+  return action ? Symbol('its own') : NOTICE;
+}
+
+// With an icon, its label is the name alone, so the toast's text stays its message.
+function createButton({ className, icon, label, onClick }) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = className;
-  button.dataset.testid = testId;
-  button.textContent = label;
+  button.dataset.testid = className;
+  if (icon) {
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.append(createIcon(icon));
+  } else button.textContent = label;
   button.addEventListener('click', onClick);
-  return button;
-}
-
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-
-// An icon, not a ✕ glyph, so the toast's text stays its message alone.
-function createCloseButton(onClick) {
-  const button = createButton({
-    className: 'toast-close',
-    testId: 'toast-close',
-    label: '',
-    onClick,
-  });
-  button.setAttribute('aria-label', t('toast.dismissAria'));
-  const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
-  icon.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(SVG_NAMESPACE, 'use');
-  use.setAttribute('href', 'icons.svg#close');
-  icon.appendChild(use);
-  button.appendChild(icon);
   return button;
 }
 
@@ -83,9 +79,22 @@ function holdWhileAttended({ toastElement, timer, onHold, onRelease }) {
   };
 }
 
+/** Keeps what had the focus before it came into the toast; answers how to give it back. */
+function rememberFocus(toastElement) {
+  let before = null;
+  toastElement.addEventListener('focusin', ({ relatedTarget }) => {
+    if (!toastElement.contains(relatedTarget)) before = relatedTarget;
+  });
+  return () => {
+    before?.focus({ preventScroll: true });
+    // What is gone, hidden or behind a dialog takes none.
+    if (document.activeElement !== before) currentOpenModal()?.querySelector('button').focus();
+  };
+}
+
 /**
  * Only its own buttons dismiss a toast: a near miss on Undo must not take Undo away with it.
- * An action's shortcut ({ keys, hint }) is only announced here; the caller listens for the keys.
+ * An action has a label, and may have an icon that is shown in its place. Its shortcut ({ keys, hint }) is only announced here; the caller listens for the keys.
  * Returns how to take it away early.
  * onHold/onRelease run as attention to the toast starts and ends, e.g. to hold a pending delete.
  */
@@ -93,21 +102,25 @@ export function toast(
   message,
   { type = 'info', durationMs = DURATION_MS[type], action, onHold = noop, onRelease = noop } = {},
 ) {
-  // A repeated failure replaces its message: a pile of them covers the button to try again.
-  if (type === 'error') shownErrors.get(message)?.();
+  const isError = type === 'error';
+  const place = placeOf({ message, isError, action });
+  replaceable.get(place)?.();
   const toastElement = document.createElement('div');
   toastElement.className = `toast toast-${type}`;
-  toastElement.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  toastElement.setAttribute('role', isError ? 'alert' : 'status');
 
   let releaseHolds = noop;
   const timer = createPausableTimer({ callback: () => remove(), delayMs: durationMs, clock });
   function remove() {
     timer.cancel();
     releaseHolds();
+    const hadFocus = toastElement.contains(document.activeElement);
     toastElement.remove();
-    if (shownErrors.get(message) === remove) shownErrors.delete(message);
+    replaceable.delete(place);
+    if (hadFocus) returnFocus();
   }
-  if (type === 'error') shownErrors.set(message, remove);
+  const returnFocus = rememberFocus(toastElement);
+  replaceable.set(place, remove);
 
   const text = document.createElement('span');
   text.className = 'toast-message';
@@ -116,7 +129,7 @@ export function toast(
   if (action) {
     const actionButton = createButton({
       className: 'toast-action',
-      testId: 'toast-action',
+      icon: action.icon,
       label: action.label,
       onClick: () => {
         action.onClick();
@@ -129,7 +142,12 @@ export function toast(
     }
     toastElement.appendChild(actionButton);
   }
-  toastElement.appendChild(createCloseButton(remove));
+  toastElement.appendChild(
+    createButton({
+      ...{ className: 'toast-close', icon: 'close', label: t('toast.dismissAria') },
+      onClick: remove,
+    }),
+  );
 
   releaseHolds = holdWhileAttended({ toastElement, timer, onHold, onRelease });
   toastContainer.appendChild(toastElement);

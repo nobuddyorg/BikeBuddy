@@ -22,7 +22,7 @@ interface TripRides {
     /** Of the opened days, in their order. */
     ridden: Locator;
     /** All rides in no trip, to choose one for a day. */
-    choice: { root: Locator; rides: Locator; none: Locator; close: Locator };
+    choice: Record<'root' | 'search' | 'rides' | 'none' | 'close', Locator>;
   };
 }
 
@@ -34,6 +34,7 @@ export function initTripRides(page: Page): TripRides {
     ridden: page.locator('#trip-days').getByTestId('day-ride'),
     choice: {
       root: page.locator('#day-rides-modal'),
+      search: page.locator('#day-ride-search'),
       rides: page.locator('#day-ride-list').getByTestId('day-ride-choice'),
       none: page.locator('#day-rides-none'),
       close: page.locator('#btn-close-day-rides'),

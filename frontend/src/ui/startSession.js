@@ -41,7 +41,8 @@ import { loadPlans } from './planData.js';
 import { resumeKeptDraft } from './plannerEntry.js';
 import { renderNav, startIn } from './places.js';
 import { riderId } from './rider.js';
-import { consumeAdminLink } from './router.js';
+import { loadProfile } from './profileEntry.js';
+import { consumeAccountLeftAt, consumeAdminLink } from './router.js';
 import { loadTours, refreshTours, renderSidebar } from './sidebar.js';
 import {
   isDevSignedOut,
@@ -97,6 +98,14 @@ async function openLinkedAdminPage() {
   if (consumeAdminLink()) await openAdminPage();
 }
 
+async function reopenAccount() {
+  const controlId = consumeAccountLeftAt();
+  if (!controlId) return;
+  const { openProfile } = await loadProfile();
+  await openProfile();
+  document.getElementById(controlId).focus();
+}
+
 /** Once all is on the screen, with the list of trips as it is now. */
 async function renewCopies() {
   if (!state.user || state.collectionsLoadFailed || offline.since()) return;
@@ -110,7 +119,10 @@ async function renewCopies() {
 }
 
 async function loadLists() {
-  await Promise.all([loadTours(), loadPlans(), loadCollections(), openLinkedAdminPage()]);
+  await Promise.all([
+    ...[loadTours(), loadPlans(), loadCollections()],
+    ...[openLinkedAdminPage(), reopenAccount()],
+  ]);
   renewCopies();
 }
 

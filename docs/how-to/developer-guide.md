@@ -520,7 +520,9 @@ await on(page).a11y.check('upload modal with a file error');
 
 [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) measures the
 page users load, served the way GitHub Pages serves it (under `/BikeBuddy/`,
-gzip, `max-age=600`) by `e2e/lighthouse/serve-pages.mjs`, never a dev server:
+gzip, `max-age=600`, HTTP/2) by `e2e/lighthouse/serve-pages.mjs`, never a dev server.
+The certificate HTTP/2 needs is made with `openssl` for each run, hence
+`--ignore-certificate-errors` in the Lighthouse configs:
 
 ```bash
 cd e2e && npm run lighthouse -- signed-out   # no backend needed

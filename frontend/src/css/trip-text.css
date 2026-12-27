@@ -3,14 +3,7 @@
 .trip-check-list {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-#trip-text-check:not(.hidden) {
-  display: flex;
-  flex-direction: column;
   gap: 16px;
-  text-align: left;
 }
 
 .trip-check-day {
@@ -19,25 +12,24 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0 12px;
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .trip-check-figures {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 400;
 }
 
 .trip-check-title {
   display: block;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .trip-check-places {
-  margin-top: 6px;
+  margin-top: 8px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
 }
 
 .trip-check-places li + li {
@@ -49,11 +41,10 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 48px;
-  padding: 6px 8px 6px 12px;
+  min-height: var(--row);
+  padding: 8px 8px 8px 12px;
   background: none;
   border: none;
-  border-radius: 8px;
   color: var(--color-text);
   font: inherit;
   text-align: left;
@@ -62,8 +53,8 @@
 
 .trip-check-place svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: var(--icon-m);
+  height: var(--icon-m);
   color: var(--color-text-muted);
   transform: rotate(90deg);
 }
@@ -85,7 +76,7 @@
 
 .trip-check-answer {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .trip-check-place[data-state='missing'] .trip-check-answer {
@@ -116,20 +107,20 @@
   min-height: 44px;
   align-content: center;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   cursor: pointer;
 }
 
 #trip-check-unread-list {
-  padding-left: 20px;
+  padding-left: 16px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   overflow-wrap: anywhere;
 }
 
 .trip-text-step {
   text-align: left;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 
@@ -289,7 +280,6 @@
     width: 72mm;
     height: 60mm;
     border: 0.3mm solid #ccc;
-    border-radius: 2mm;
     fill: none;
     stroke-linejoin: round;
     stroke-width: 7;
@@ -297,7 +287,7 @@
 
   .road-book-sketch text {
     fill: #000;
-    font-size: 28px;
+    font-size: var(--text-2xl);
     font-weight: 700;
     text-anchor: middle;
   }

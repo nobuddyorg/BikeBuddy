@@ -81,7 +81,7 @@ staticTest('a slip onto the ridden button changes nothing', async ({ on, page, p
   await confirm.do.dismiss();
 
   await expect(confirm()).toBeHidden();
-  await expect(on(page).planner.locators.buttons.markAsRidden).toBeFocused();
+  await expect(on(page).planner.locators.buttons.menu).toBeFocused();
   await expect(on(page).planner.locators.stops).toHaveCount(2);
   expect(uploads).toEqual([]);
   expect(planApi.stored()).toEqual([PLAN]);
@@ -174,7 +174,7 @@ staticTest.describe('while the API fails', () => {
     await on(page).planner.do.markAsRidden();
 
     await expect(locators.save.error).toHaveText(english['errors.unexpected']);
-    await expect(locators.buttons.markAsRidden).toBeEnabled();
+    await expect(locators.offered.delete).toBeAttached();
     await expect(locators.stops).toHaveCount(2);
     expect(planApi.stored()).toEqual([PLAN]);
   });

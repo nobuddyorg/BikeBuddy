@@ -3,6 +3,7 @@ import * as i18n from './i18n.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
 import * as dom from './riddenDom.js';
 import { loadStyles } from './styles.js';
+import { dismissNotice } from './toast.js';
 
 const t = i18n.t;
 
@@ -47,10 +48,11 @@ function createChoice({ tourId, planName, tour }) {
   return label;
 }
 
-/** Names the ride too: several may have been uploaded. */
+/** A question about one ride. */
 function showOne({ planName, tour, collectionNames }) {
   dom.riddenTitle.textContent = t('ridden.question', { name: planName });
-  dom.riddenText.textContent = t('ridden.explanation');
+  dom.riddenText.textContent = t('ridden.takesPlace');
+  dom.riddenList.after(dom.riddenText);
   dom.fillList(dom.riddenList, [dom.createRowText(tour)]);
   dom.fillList(dom.riddenCollections, collectionNames);
 }
@@ -58,6 +60,7 @@ function showOne({ planName, tour, collectionNames }) {
 function showSeveral(questions) {
   dom.riddenTitle.textContent = t('ridden.severalQuestion');
   dom.riddenText.textContent = t('ridden.severalExplanation');
+  dom.riddenList.before(dom.riddenText);
   dom.fillList(dom.riddenList, questions.map(createChoice));
   dom.fillList(dom.riddenCollections, []);
 }
@@ -69,8 +72,11 @@ function showSeveral(questions) {
 export async function askWhichWereRidden(questions) {
   await loadStyles('ridden');
   asked = questions;
-  if (questions.length === 1) showOne(questions[0]);
+  const isOne = questions.length === 1;
+  dom.riddenBox.classList.toggle('sheet', isOne);
+  if (isOne) showOne(questions[0]);
   else showSeveral(questions);
+  dismissNotice();
   return new Promise((resolve) => {
     settle = resolve;
     openModal(dom.riddenModal, close);

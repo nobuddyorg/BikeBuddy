@@ -36,7 +36,7 @@ async function deleteAlps({ on, page }: { on: On; page: Page }) {
 }
 
 async function pressUndo({ on, page }: { on: On; page: Page }) {
-  const undo = on(page).main.locators.toastActions.filter({ hasText: 'Undo' });
+  const undo = on(page).main.locators.toastActions.and(page.getByRole('button', { name: 'Undo' }));
   await undo.click();
   await expect(undo).toHaveCount(0);
 }
@@ -143,20 +143,31 @@ staticTest('a tour deleted while signing out waits goes too', async ({ on, page 
   expect(deleted).toEqual([ALPS.id, LAKE.id]);
 });
 
-staticTest('a logout page that never comes leaves the button usable', async ({ on, page }) => {
+// Back shows the page as it was left, from a cache that the headless browser does not have.
+staticTest('nothing of the rider is left behind the logout page', async ({ on, page }) => {
   await fakeEntra(page);
   await page.route('**/api/v1/health', (route) => json(route, { body: { status: 'ok' } }));
-  // The browser stays on the page, as after its Stop button.
+  // The browser stays on the page, as it is kept for Back.
   await page.route('**/oauth2/v2.0/logout**', (route) => route.fulfill({ status: 204 }));
   await page.goto('/');
   await on(page).main.locators.buttons.login.click();
-  await expect(on(page).main.locators.userMenu).toBeVisible();
+  await on(page).list.do.search('Alps');
   const asked = page.waitForRequest('**/oauth2/v2.0/logout**');
 
   await on(page).main.do.logout();
   await asked;
 
-  await expect(on(page).modal.profile.locators.buttons.logout).toBeEnabled();
+  await expectNothingOfTheRider({ on, page });
+  await expect(on(page).modal.profile.locators.email).toBeHidden();
+  await expect(on(page).list.locators.search).toHaveValue('');
+  // Without it the sign-out still under way would refuse the next sign-in.
+  const reloaded = page.waitForEvent('load');
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+  );
+  await reloaded;
+  await on(page).main.locators.buttons.login.click();
+  await expect(on(page).main.locators.userMenu).toBeVisible();
 });
 
 staticTest('a deleted account leaves no delete to fail later', async ({ on, page }) => {

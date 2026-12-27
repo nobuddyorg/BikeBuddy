@@ -35,7 +35,8 @@ import {
   focusAfterPick,
 } from './plannerSearch.js';
 import { bringStopIntoView, holdingStop } from './plannerScroll.js';
-import { plannerSettings } from './plannerSettings.js';
+import { orderHintNeeded, stopWasDragged } from './plannerOrderHint.js';
+import { plannerSettings, renderOptions } from './plannerSettings.js';
 import { createStopNaming } from './stopNames.js';
 import { toast } from './toast.js';
 
@@ -82,7 +83,8 @@ export function renderStops() {
   dom.plannerAddCentreButton.disabled = !takesPlaces;
   setSearchEnabled(takesPlaces);
   dom.setVisible(dom.plannerHint, stops.length < 2);
-  dom.setVisible(dom.plannerOrderHint, stops.length >= 2);
+  // Read out with each stop all the same.
+  dom.setVisible(dom.plannerOrderHint, stops.length >= 2 && orderHintNeeded());
   const { roundTrip } = plannerSettings();
   dom.setVisible(dom.plannerReverseButton, canReverse({ count: stops.length, roundTrip }));
   dom.plannerCurvyInput.disabled = !curvesOffered();
@@ -91,6 +93,7 @@ export function renderStops() {
     'aria-describedby',
     curvesOffered() ? '' : dom.plannerCurvyHint.id,
   );
+  renderOptions();
 }
 
 function changeStops(changed) {
@@ -133,6 +136,7 @@ function announceAddedStop(index) {
 function reorderStops({ from, to }) {
   if (from === to || !stops[to]) return;
   const staysSelected = selectedStopIndex() === from;
+  stopWasDragged();
   const arrowHasFocus = dom.plannerSelected.contains(document.activeElement);
   changeStops(moveStop(stops, { from, to }));
   if (staysSelected) {

@@ -1,13 +1,17 @@
 import * as i18n from './i18n.js';
 import { planImageUploads, validateImageBatch } from '../lib/files.js';
+import { withImageRestored } from '../lib/images.js';
 import { runWithConcurrency } from '../lib/concurrency.js';
 import { xhrUpload } from './uploadRequest.js';
 import { state } from './state.js';
 import { showElement, hideElement, imageGrid, imageError, photosHostingLink } from './dom.js';
 import { getAccessToken, API_BASE } from './api.js';
 import { renderPins } from './pins.js';
+import { toast } from './toast.js';
 import {
+  addUnstoredTile,
   createImageTile,
+  forgetUnstoredTile,
   labelThumbnails,
   renderErrorTile,
   renderRetryableErrorTile,
@@ -16,8 +20,8 @@ import {
 const t = i18n.t;
 
 const UPLOAD_CONCURRENCY = 3;
-// The first was stored, so a retry would upload it twice; the second fails the same way every time.
-const FINAL_FAILURES = ['errors.uploadUnreadable', 'errors.imageUnreadable'];
+// Fails the same way every time.
+const PHOTO_UNREADABLE = 'errors.imageUnreadable';
 const SPACE_USED_UP = 'errors.storageLimit';
 
 function createPendingImageTile({ file, onRetry }) {
@@ -40,11 +44,15 @@ function createPendingImageTile({ file, onRetry }) {
     element: tile,
     showPending,
     setProgress: (percent) => ring.style.setProperty('--progress', String(percent)),
-    setError: (message) => renderErrorTile({ tile, message }),
-    setRetryableError: (message) =>
-      renderRetryableErrorTile({ tile, message, retryLabel: t('detail.retryPhotoAria'), onRetry }),
-    setDone: (image) => {
-      tile.replaceWith(createImageTile(image));
+    setError: (message) => renderErrorTile({ tile, message, role: 'alert' }),
+    setRetryableError: ({ message, role }) =>
+      renderRetryableErrorTile({
+        ...{ tile, message, role, onRetry },
+        retryLabel: t('detail.retryPhotoAria'),
+      }),
+    setDone: (...newTiles) => {
+      forgetUnstoredTile(tile);
+      tile.replaceWith(...newTiles);
       labelThumbnails();
     },
   };
@@ -66,10 +74,12 @@ function hideImageError() {
   hideElement(photosHostingLink);
 }
 
-async function sendPhoto({ path, file, onProgress }) {
+// Sent again with the same `imageId`, a photo is there once.
+async function sendPhoto({ tourId, imageId, file, onProgress }) {
   // Per attempt: a retry minutes later must not reuse an expired token.
   const token = await getAccessToken();
-  return xhrUpload({ url: API_BASE + path, file, token, onProgress });
+  const url = `${API_BASE}/api/v1/tours/${tourId}/images?imageId=${imageId}`;
+  return xhrUpload({ url, file, token, onProgress });
 }
 
 function showNewPhoto({ tour, image }) {
@@ -82,35 +92,48 @@ function showNewPhoto({ tour, image }) {
 }
 
 /**
- * Adds a photo that waited on this device to a ride. Sent again with the same `imageId`, it is there once.
+ * Adds a photo that waited on this device to a ride.
  * Rejects with the key of what the API says, or of what went wrong on the way.
  *
  * @param {{ file: File, tourId: string, imageId: string }} photo
  */
 export async function addPhotoToRide({ file, tourId, imageId }) {
-  const path = `/api/v1/tours/${tourId}/images?imageId=${imageId}`;
-  const image = await sendPhoto({ path, file, onProgress: () => {} });
+  const image = await sendPhoto({ tourId, imageId, file, onProgress: () => {} });
   // The gallery renders once the detail loads; a tile added before then would be wiped.
   await state.detailLoading;
   const tour = state.tours.find(({ id }) => id === tourId);
   if (tour) showNewPhoto({ tour, image });
 }
 
+// On its tile, which is back with its tour; what is out of sight is said in a toast as well.
+function showUploadFailure({ job, tour, problem }) {
+  const message = i18n.tApi(problem);
+  const isSpaceUsedUp = problem === SPACE_USED_UP;
+  if (problem === PHOTO_UNREADABLE) job.tile.setError(message);
+  // Of the space, showSpaceUsedUp is what a screen reader hears.
+  else job.tile.setRetryableError({ message, role: isSpaceUsedUp ? undefined : 'alert' });
+  if (state.selectedTourId === tour.id) {
+    if (isSpaceUsedUp) showSpaceUsedUp();
+  } else if (state.user) {
+    toast(t('toast.problemWith', { name: job.file.name, problem: message }), { type: 'error' });
+  }
+}
+
 async function uploadOne({ job, tour }) {
   job.tile.showPending();
   try {
+    const { file, imageId } = job;
     const image = await sendPhoto({
-      path: `/api/v1/tours/${tour.id}/images`,
-      file: job.file,
+      ...{ tourId: tour.id, imageId, file },
       onProgress: job.tile.setProgress,
     });
-    tour.images = [...(tour.images || []), image];
-    job.tile.setDone(image);
+    const before = tour.images || [];
+    tour.images = withImageRestored(before, image);
+    // Known already: stored by a try whose answer got lost, and the tour was loaded anew since.
+    job.tile.setDone(...(tour.images === before ? [] : [createImageTile(image)]));
     renderPins(); // a geotagged photo adds a marker
   } catch (error) {
-    if (FINAL_FAILURES.includes(error.message)) job.tile.setError(t(error.message));
-    else job.tile.setRetryableError(i18n.tApi(error.message));
-    if (error.message === SPACE_USED_UP && state.selectedTourId === tour.id) showSpaceUsedUp();
+    showUploadFailure({ job, tour, problem: error.message });
   }
 }
 
@@ -125,9 +148,9 @@ function queueUploads({ files, tour }) {
     files,
     existingCount: tour.images?.length || 0,
   })) {
-    const job = { file };
+    const job = { file, imageId: crypto.randomUUID() };
     job.tile = createPendingImageTile({ file, onRetry: () => retry(job) });
-    imageGrid.appendChild(job.tile.element);
+    addUnstoredTile({ tile: job.tile.element, tourId: tour.id });
     const [problem] = problems;
     if (problem) job.tile.setError(t(problem.key, problem.params));
     else jobs.push(job);

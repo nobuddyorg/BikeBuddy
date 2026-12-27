@@ -7,7 +7,6 @@ export const slideShowButton = byId('btn-slide-show');
 export const lookBackPicture = byId('look-back-picture');
 export const lookBackActions = byId('look-back-actions');
 export const replayButton = byId('btn-replay');
-export const shareLookBackButton = byId('btn-share-look-back');
 export const takeAlongButton = byId('btn-take-along');
 export const lookBackMore = byId('look-back-more');
 export const records = byId('records');
@@ -53,6 +52,8 @@ export const replayPlayIcon = byId('replay-play-icon');
 // Take along
 export const takeAlongModal = byId('take-along-modal');
 export const closeTakeAlongButton = byId('btn-close-take-along');
+export const takePicture = byId('take-picture');
+export const takePictureButton = byId('btn-take-picture');
 export const takeVideo = byId('take-video');
 export const takeVideoButton = byId('btn-take-video');
 export const takeBookButton = byId('btn-take-book');

@@ -61,10 +61,10 @@ function createStopButton({ stop, label, index, selected, onMove, onSelect }) {
 function createRemoveButton({ label, index, onRemove }) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn btn-ghost planner-stop-remove';
+  button.className = 'btn btn-ghost icon-btn planner-stop-remove';
   button.dataset.testid = 'planner-stop-remove';
   button.setAttribute('aria-label', t('planner.removeAria', { stop: label }));
-  button.textContent = '✕';
+  button.append(dom.createIcon('close'));
   // The second click of a double click lands on whatever row has moved under the pointer.
   button.addEventListener('click', (event) => {
     if (event.detail >= 2) return;

@@ -233,9 +233,10 @@ test.describe('when a request is refused', () => {
   });
 });
 
-for (const { colorScheme, width, height } of [
-  { colorScheme: 'light', width: 320, height: 568 },
-  { colorScheme: 'dark', width: 1280, height: 800 },
+// On a phone the page takes the whole width, and what is in it keeps 16px to the edge.
+for (const { colorScheme, width, height, besideCard, insideCard } of [
+  { colorScheme: 'light', width: 320, height: 568, besideCard: 0, insideCard: 15.5 },
+  { colorScheme: 'dark', width: 1280, height: 800, besideCard: 15.5, insideCard: 15.5 },
 ] as const) {
   test.describe(`${colorScheme}, ${width} px wide`, () => {
     test.use({ colorScheme, viewport: { width, height } });
@@ -246,8 +247,10 @@ for (const { colorScheme, width, height } of [
       await on(page).a11y.check('admin page');
 
       const card = await boxOf(on(page).admin.locators.card);
-      expect(card.x).toBeGreaterThanOrEqual(15.5);
-      expect(card.x + card.width).toBeLessThanOrEqual(width - 15.5);
+      const content = await boxOf(on(page).admin.locators.content);
+      expect(card.x).toBeGreaterThanOrEqual(besideCard);
+      expect(card.x + card.width).toBeLessThanOrEqual(width - besideCard);
+      expect(content.x - card.x).toBeGreaterThanOrEqual(insideCard);
       const overflow = await on(page).admin.locators.card.evaluate(
         (element) => element.scrollWidth - element.clientWidth,
       );

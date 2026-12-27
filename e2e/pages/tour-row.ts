@@ -1,5 +1,4 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { initConfirmModal } from './confirm-modal';
 import { touchGesture, type Point } from './touch-gesture';
 
 // ui/rowGestures.js's LONG_PRESS_MS (500) plus 250 ms for a busy runner's timer drift.
@@ -54,7 +53,7 @@ export function initTourRow(page: Page, { list, name }: { list: Locator; name: s
     checkbox: root.locator('input[type="checkbox"]'),
     name: root.getByTestId('tour-item-name'),
   };
-  const swipe = async (dx: number) => {
+  const drag = async (dx: number) => {
     const start = await centreOf(locators.content);
     await touchGesture(page, async (send) => {
       await send({ type: 'touchStart', at: start });
@@ -65,6 +64,9 @@ export function initTourRow(page: Page, { list, name }: { list: Locator; name: s
       // Released after the finger stopped: no fling, whose cancelling tap would lose its click.
       await send({ type: 'touchEnd', atMs: SWIPE_STEPS * SWIPE_STEP_MS + RELEASE_AFTER_STOP_MS });
     });
+  };
+  const swipe = async (dx: number) => {
+    await drag(dx);
     // The snap-back is a CSS transition; a no-op swipe never moved the row at all.
     await expect
       .poll(() => locators.content.evaluate((element) => getComputedStyle(element).transform))
@@ -98,8 +100,8 @@ export function initTourRow(page: Page, { list, name }: { list: Locator; name: s
     },
     swipe,
     swipeToDelete: async () => {
-      await swipe(SWIPE_TO_DELETE_PX);
-      await expect(initConfirmModal(page)()).toBeVisible();
+      await drag(SWIPE_TO_DELETE_PX);
+      await expect(root).toHaveCount(0);
     },
   };
 

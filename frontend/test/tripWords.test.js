@@ -168,10 +168,7 @@ describe('a hint', () => {
       { kind: 'slippery', values: { temperature: 2 } },
       'Day 3: about 2°C at the highest point, may be slippery.',
     ],
-    [
-      { kind: 'noWayRound' },
-      'Day 3: according to OpenStreetMap, a road is closed at this time. No way round it was found.',
-    ],
+    [{ kind: 'noWayRound' }, 'Day 3: road closed. No detour found.'],
   ];
 
   it.each(FOUND)('about danger shows the day: %o', (hint, text) => {
@@ -186,10 +183,7 @@ describe('a hint', () => {
     const hint = { kind: 'fuelGap', dialog: 'findFuel', values: { distanceKm: 212 } };
     const { text, action } = words.hint({ dayId: RIDE_HOME, ...hint }, known);
 
-    expect([plain(text), action]).toEqual([
-      'Day 3: your range ends after 212 km.',
-      'Find a station',
-    ]);
+    expect([plain(text), action]).toEqual(['Day 3: range ends at 212 km', 'Find a station']);
   });
 
   it('about rain and closed roads names the change that helps', () => {
@@ -211,10 +205,7 @@ describe('a hint', () => {
         ...{ kind: 'closedRoad', dayId: RIDE_OUT, values: { distanceKm: 38 } },
         operation: change({ avoid: [{ lat: 48, lon: 7 }] }),
       }),
-    ).toEqual([
-      'Day 1: according to OpenStreetMap, a road is closed at this time. Detour: 38 km.',
-      'Go round it',
-    ]);
+    ).toEqual(['Day 1: road closed. Detour: 38 km.', 'Go round it']);
     const operation = { kind: 'setStartDate', date: '2027-06-05' };
     expect(said({ kind: 'dryStart', operation, values: { date: '2027-06-05', count: 2 } })).toEqual(
       ['If you start on Sat 5 Jun, 2 more days look dry.', 'Start on Sat 5 Jun'],

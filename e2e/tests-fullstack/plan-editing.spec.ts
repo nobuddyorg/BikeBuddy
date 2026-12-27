@@ -68,7 +68,7 @@ fullstackTest('only the ticked plans are deleted', async ({ on, page, seed }) =>
   await on(page).list.do.enterSelectMode();
   await on(page).plans.row('Odenwald Loop').click();
   await on(page).plans.row('Taunus Loop').click();
-  await on(page).list.do.deleteSelected();
+  await on(page).list.do.deleteSeveral();
 
   await expect(on(page).plans.locators.names).toHaveText(['Spessart Loop']);
   await expect.poll(storedPlanNames, AFTER_UNDO_WINDOW).toEqual(['Spessart Loop']);

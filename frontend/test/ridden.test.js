@@ -125,6 +125,14 @@ describe('the card of a trip', () => {
   it('takes one without days for a day', () => {
     expect(cardOf(trip({ startDate: TODAY, dayCount: undefined })).time).toBe('now');
   });
+
+  it('knows the number of today while the trip runs, and only then', () => {
+    expect(cardOf(trip({ startDate: '2026-07-10' })).dayNumber).toBe(1);
+    expect(cardOf(trip({ startDate: '2026-07-07' })).dayNumber).toBe(4);
+    for (const startDate of ['2026-07-11', '2026-07-06', undefined]) {
+      expect(cardOf(trip({ startDate }))).not.toHaveProperty('dayNumber');
+    }
+  });
 });
 
 describe('sortedCards', () => {

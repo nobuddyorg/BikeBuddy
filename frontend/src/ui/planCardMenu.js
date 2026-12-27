@@ -2,14 +2,21 @@
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { wirePanelMenu } from './panelMenu.js';
-import { askWhetherRidden, isSavedSince, replacePlan, uploadPlannedRoute } from './planAsRide.js';
+import { openRiddenPlan } from './newRide.js';
+import {
+  askWhetherRidden,
+  isSavedSince,
+  planGpx,
+  replacePlan,
+  uploadPlannedRoute,
+} from './planAsRide.js';
+import { removePlans } from './planRemoval.js';
 import { detachPlan } from './plannerEntry.js';
+import { saveFile } from './saveFile.js';
 import { lazily } from './screens.js';
-import { loadTours } from './sidebar.js';
 import { showTab } from './sidebarTabs.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
-import { selectNewTour } from './tourPanel.js';
 import { openUploadForPlan } from './uploadModal.js';
 
 const t = i18n.t;
@@ -23,7 +30,8 @@ let isMarking = false;
 async function giveWayToRide(plan, tourIds) {
   const isGone = !isSavedSince(plan) && (await replacePlan(plan, tourIds));
   if (isGone) detachPlan(plan.id);
-  showTab('done');
+  // Another tab would end a selection of plans.
+  if (!state.selectMode) showTab('done');
   return isGone;
 }
 
@@ -41,8 +49,7 @@ async function storeAsRide(plan) {
     return;
   }
   if (await giveWayToRide(plan, [tour.id])) toast(t('toast.planDone'), { type: 'success' });
-  await loadTours();
-  await selectNewTour(tour.id);
+  await openRiddenPlan(tour.id);
 }
 
 async function markDone(plan) {
@@ -53,6 +60,21 @@ async function markDone(plan) {
   } finally {
     isMarking = false;
   }
+}
+
+/** At once, as in the list; Undo brings it back as it was stored. */
+function deleteCardPlan({ id }) {
+  const plans = state.plans.filter((plan) => plan.id === id);
+  const index = dom.rowIndex(dom.planList, [id]);
+  detachPlan(id);
+  removePlans(plans);
+  dom.focusRowAt(dom.planList, Math.max(index, 0));
+}
+
+/** What needs a route is hidden without one. @param {{ hasRoute: boolean }} shown */
+export function renderPlanCardMenu({ hasRoute }) {
+  for (const button of [dom.planCardDownloadButton, dom.planCardMarkDoneButton])
+    dom.setVisible(button, hasRoute);
 }
 
 /** @param {{ plan: () => import('./planAsRide.js').Plan, close: () => void }} card `plan` as stored, while it is shown */
@@ -66,9 +88,11 @@ export function setupPlanCardMenu({ plan, close }) {
     menu: dom.planCardMenuList,
     container: dom.planCardMenu,
     actions: [
+      [dom.planCardDownloadButton, () => saveFile(planGpx(plan()))],
       [dom.planCardUploadRideButton, () => uploadRide(plan())],
       [dom.planCardMarkDoneButton, () => markDone(plan())],
       [dom.planCardAsDayButton, () => useAsDay(plan())],
+      [dom.planCardDeleteButton, () => deleteCardPlan(plan())],
     ],
   });
 }

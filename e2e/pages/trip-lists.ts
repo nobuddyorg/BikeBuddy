@@ -17,7 +17,11 @@ interface TripLists {
     close(screen: Screen): Promise<void>;
     /** Unfolds the form in a line of the list, the costs or the papers. */
     edit(text: string): Promise<void>;
-    addItem(item: { text: string; group: string }): Promise<void>;
+    /** Unfolds the form at the end of a group; the same button folds it. */
+    toggleAdding(group: string): Promise<void>;
+    /** In the form that is unfolded. */
+    addItem(text: string): Promise<void>;
+    addGroup(first: { text: string; group: string }): Promise<void>;
   };
   /** Raw locators. */
   locators: {
@@ -31,8 +35,10 @@ interface TripLists {
       | 'takeOver'
       | 'sources'
       | 'message'
+      | 'newGroup'
       | 'addText'
       | 'editText'
+      | 'editGroup'
       | 'save'
       | 'remove'
       | 'rename'
@@ -67,8 +73,10 @@ const listLocators = (page: Page) => ({
   takeOver: page.locator('#btn-take-over-list'),
   sources: page.getByTestId('list-source'),
   message: page.locator('#trip-list-message'),
+  newGroup: page.locator('#btn-new-list-group'),
   addText: page.locator('#trip-list-add-text'),
   editText: page.locator('#trip-list-edit-text'),
+  editGroup: page.locator('#trip-list-edit-group'),
   save: page.locator('#trip-list-edit [type="submit"]'),
   remove: page.locator('#btn-remove-list-item'),
   rename: page.locator('#trip-list-rename-name'),
@@ -120,10 +128,19 @@ export function initTripLists(page: Page): TripLists {
     },
     close: (screen: Screen) => page.locator(`#btn-close-trip-${screen}`).click(),
     edit: (text: string) => line(text).getByRole('button').click(),
-    addItem: async ({ text, group }: { text: string; group: string }) => {
+    toggleAdding: (group: string) =>
+      locators.list.groups
+        .filter({ has: page.getByRole('heading', { name: group }) })
+        .getByRole('button', { name: `Add to ${group}` })
+        .click(),
+    addItem: async (text: string) => {
       await locators.list.addText.fill(text);
-      await page.locator('#trip-list-add-group').fill(group);
       await locators.list.addText.press('Enter');
+    },
+    addGroup: async ({ text, group }: { text: string; group: string }) => {
+      await locators.list.newGroup.click();
+      await page.locator('#trip-list-add-group').fill(group);
+      await interactions.addItem(text);
     },
   };
   return Object.assign((screen: Screen) => page.locator(`#trip-${screen}-modal`), {

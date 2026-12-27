@@ -145,22 +145,50 @@ describe('toCollectionSummary', () => {
     updatedAt: '2026-01-02T10:00:00.000Z',
   };
   const summary = { ...row, tourCount: 2, planIds: [] };
+  const coverless = { ...row, highlights: [], dismissedImages: [] };
+  const known = { ...SIGNING, toursById: new Map() };
+  const images = [...TOUR.images, { id: OTHER_IMAGE_ID }];
+  const withPhotos = { ...SIGNING, toursById: new Map([[TOUR_ID, { ...TOUR, images }]]) };
+  const thumbnailOf = (imageId) => `signed:u1/${TOUR_ID}/${imageId}_thumb.jpg`;
 
   it('links the thumbnail of the chosen cover, named from the ids and the caller', async () => {
-    const cover = { tourId: TOUR_ID, imageId: IMAGE_ID, userId: 'u2' };
+    const cover = { tourId: TOUR_ID, imageId: OTHER_IMAGE_ID, userId: 'u2' };
 
-    expect(await toCollectionSummary({ ...row, cover }, SIGNING)).toStrictEqual({
+    expect(await toCollectionSummary({ ...coverless, cover }, withPhotos)).toStrictEqual({
       ...summary,
-      coverUrl: `signed:u1/${TOUR_ID}/${IMAGE_ID}_thumb.jpg`,
+      coverUrl: thumbnailOf(OTHER_IMAGE_ID),
     });
   });
 
-  it('has no link without a cover', async () => {
-    expect(await toCollectionSummary(row, SIGNING)).toStrictEqual(summary);
+  it('links another photo once the chosen cover is deleted, and none once all are', async () => {
+    const row = { ...coverless, cover: { tourId: TOUR_ID, imageId: 'gone' } };
+
+    expect((await toCollectionSummary(row, withPhotos)).coverUrl).toBe(thumbnailOf(IMAGE_ID));
+    expect(await toCollectionSummary(row, known)).toStrictEqual(summary);
+  });
+
+  it('links the best favourite where no cover was chosen, else the best one suggested', async () => {
+    const highlights = [{ tourId: TOUR_ID, imageId: OTHER_IMAGE_ID }];
+
+    expect(await toCollectionSummary({ ...coverless, highlights }, withPhotos)).toStrictEqual({
+      ...summary,
+      coverUrl: thumbnailOf(OTHER_IMAGE_ID),
+    });
+    const { coverUrl } = await toCollectionSummary(coverless, withPhotos);
+    expect(coverUrl).toBe(thumbnailOf(IMAGE_ID));
+  });
+
+  it('has no link without a photo that is wanted', async () => {
+    const dismissedImages = [IMAGE_ID, OTHER_IMAGE_ID];
+
+    expect(await toCollectionSummary(coverless, known)).toStrictEqual(summary);
+    expect(await toCollectionSummary({ ...coverless, dismissedImages }, withPhotos)).toStrictEqual(
+      summary,
+    );
   });
 
   it('names the planned routes beside the rides', async () => {
-    const { planIds } = await toCollectionSummary({ ...row, planIds: [PLAN_ID] }, SIGNING);
+    const { planIds } = await toCollectionSummary({ ...coverless, planIds: [PLAN_ID] }, known);
 
     expect(planIds).toEqual([PLAN_ID]);
   });
@@ -168,8 +196,8 @@ describe('toCollectionSummary', () => {
   it('names the rule that fills it, and none where there is none', async () => {
     const rule = { year: 2026, leftOut: [OTHER_TOUR_ID] };
 
-    expect((await toCollectionSummary({ ...row, rule }, SIGNING)).rule).toEqual(rule);
-    expect(await toCollectionSummary(row, SIGNING)).not.toHaveProperty('rule');
+    expect((await toCollectionSummary({ ...coverless, rule }, known)).rule).toEqual(rule);
+    expect(await toCollectionSummary(coverless, known)).not.toHaveProperty('rule');
   });
 
   it('names the rides of each day of a trip but the rest days', async () => {

@@ -14,7 +14,7 @@
 }
 
 /* Takes no gap without a text, but stays: a screen reader hears only of what was there. */
-:is(.today, .today-dialog) > [role='status']:empty {
+.today > [role='status']:empty {
   margin-top: -12px;
 }
 
@@ -22,36 +22,42 @@
   display: none;
 }
 
+.today-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#btn-emergency {
+  border: 1px solid currentcolor;
+}
+
 .today-title {
-  font-size: 18px;
+  font-size: var(--text-xl);
   line-height: 1.3;
 }
 
-.today-title:focus {
-  outline: none;
-}
-
 .today-day {
-  margin-top: -10px;
+  margin-top: -12px;
   color: var(--color-text-muted);
 }
 
 .today-message {
-  font-size: 16px;
+  font-size: var(--text-l);
 }
 
 .today-next {
-  padding: 14px 16px;
+  padding: 12px 16px;
   border: 1px solid var(--color-border);
   border-left: 8px solid var(--line-colour, var(--color-border));
-  border-radius: 10px;
   background: var(--color-surface);
 }
 
 .today-next-name {
   overflow-wrap: anywhere;
   color: var(--color-text);
-  font-size: 26px;
+  font-size: var(--text-2xl);
   font-weight: 700;
   line-height: 1.2;
 }
@@ -63,15 +69,15 @@
 .today-next-label,
 .today-next-figures {
   color: var(--color-text);
-  font-size: 16px;
+  font-size: var(--text-l);
 }
 
 .today-next-figures {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 16px;
+  gap: 4px 16px;
   align-items: center;
-  margin-top: 6px;
+  margin-top: 8px;
   font-weight: 600;
 }
 
@@ -90,7 +96,7 @@
   align-items: center;
   justify-content: center;
   min-height: 56px;
-  font-size: 18px;
+  font-size: var(--text-xl);
   text-align: center;
   text-decoration: none;
   white-space: normal;
@@ -104,7 +110,7 @@
 }
 
 .today-btn-app {
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 400;
 }
 
@@ -119,8 +125,8 @@
 }
 
 .today-icon-btn svg {
-  width: 22px;
-  height: 22px;
+  width: var(--icon-l);
+  height: var(--icon-l);
 }
 
 .today .planner-hint {
@@ -142,7 +148,7 @@
 }
 
 .today-hotel-name {
-  font-size: 16px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
@@ -174,7 +180,7 @@
 .today-tick {
   display: flex;
   flex: 1;
-  gap: 14px;
+  gap: 12px;
   align-items: center;
   min-width: 0;
   min-height: 56px;
@@ -185,7 +191,6 @@
   flex: none;
   width: 28px;
   height: 28px;
-  accent-color: var(--color-primary-strong);
 }
 
 .today-stop-text {
@@ -194,7 +199,7 @@
 }
 
 .today-stop-name {
-  font-size: 16px;
+  font-size: var(--text-l);
   font-weight: 600;
 }
 
@@ -219,7 +224,7 @@
 
 .btn.today-skip {
   flex: none;
-  font-size: 15px;
+  font-size: var(--text-m);
 }
 
 .today-warnings {
@@ -231,13 +236,13 @@
 
 .today-warnings .trip-btn {
   min-height: 56px;
-  font-size: 15px;
+  font-size: var(--text-m);
 }
 
 /* Made for the card of a day, where they stand beside its number. */
 .today-warnings :is(.trip-advice, .trip-warning, .trip-weather-note, .trip-day-notes) {
   padding: 0;
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .today-warnings .trip-closed-road {
@@ -250,7 +255,7 @@
 
 .today-more {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--color-border);
@@ -258,17 +263,16 @@
 
 .today-more-btn {
   min-height: 56px;
-  font-size: 15px;
+  font-size: var(--text-m);
   white-space: normal;
 }
 
-.today-more-btn.btn-ghost {
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
+#btn-today-end-here {
+  grid-column: 1 / -1;
 }
 
 .today-position {
-  font-size: 16px;
+  font-size: var(--text-l);
   font-variant-numeric: tabular-nums;
   user-select: all;
 }
@@ -281,27 +285,6 @@
 
 /* The dialogs */
 
-.today-dialog {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.today-dialog > h3 {
-  margin: 0;
-}
-
-.today-dialog .planner-hint {
-  margin: 0;
-}
-
-.today-choices {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  list-style: none;
-}
-
 .btn.emergency-number {
   flex-flow: column;
   padding-block: 8px;
@@ -309,18 +292,17 @@
 }
 
 .emergency-number .today-btn-app {
-  font-size: 16px;
+  font-size: var(--text-l);
 }
 
 .emergency-edit {
-  min-height: 56px;
-  white-space: normal;
-  color: var(--color-text);
+  min-height: var(--control-ride);
+  padding: 0;
 }
 
 .emergency-digits {
   display: block;
-  font-size: clamp(20px, 6.4vw, 26px);
+  font-size: var(--text-2xl);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   line-height: 1.3;

@@ -11,7 +11,7 @@ fullstackTest('tours deleted right before signing out stay deleted', async ({ on
   await on(page).list.do.enterSelectMode();
   // More than go out at a time.
   for (const name of NAMES.slice(0, 4)) await on(page).list.row(name).do.click();
-  await on(page).list.do.deleteSelected();
+  await on(page).list.do.deleteSeveral();
   await expect(on(page).list.locators.count).toHaveText('1');
 
   await on(page).main.do.logout();

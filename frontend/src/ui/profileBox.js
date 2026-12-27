@@ -32,6 +32,8 @@ let isInSight = false;
 let isReading = false;
 /** Not asked for again before the box comes into sight anew. */
 let failedIds = [];
+/** Their place is not kept a second time: the page would jump whenever the box comes into sight. */
+const everFailedIds = new Set();
 
 /** "Colmar – Triberg · Between 180 m and 1,012 m" @param {Part} part @param {Band} band */
 const describeBand = (part, band) =>
@@ -69,6 +71,7 @@ function partsOfProfile() {
 }
 
 const isKnown = (tourId) => heightsOf(tourId) !== undefined;
+const isToCome = (tourId) => !isKnown(tourId) && !everFailedIds.has(tourId);
 
 function statusText(parts, bands) {
   if (isReading) return t('profile.loading');
@@ -98,7 +101,7 @@ function draw() {
   // Its place is kept while it is read, so that nothing below jumps.
   setVisible(
     dom.heightsChart,
-    bands.length > 0 || !parts.flatMap(({ tourIds }) => tourIds).every(isKnown),
+    bands.length > 0 || parts.flatMap(({ tourIds }) => tourIds).some(isToCome),
   );
   const selected = bands.find(({ partId }) => partId === selectedId);
   dom.heightsChart.classList.toggle('has-selected', selected !== undefined);
@@ -129,6 +132,7 @@ async function read() {
   isReading = true;
   draw();
   failedIds = [...failedIds, ...(await askForHeights(wanted))];
+  failedIds.forEach((tourId) => everFailedIds.add(tourId));
   isReading = false;
   draw();
   // Another trip may be open by now.

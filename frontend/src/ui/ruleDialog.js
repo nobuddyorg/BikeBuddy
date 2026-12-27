@@ -47,7 +47,7 @@ const inputs = {
   name: dom.ruleNameInput,
 };
 
-const openForm = createForm({
+const { open: openForm } = createForm({
   modal: dom.ruleModal,
   closeButton: dom.closeRuleButton,
   form: dom.ruleForm,
@@ -74,7 +74,6 @@ function createOption({ value, text }) {
 
 function createMonth(name, index) {
   const label = document.createElement('label');
-  label.className = 'rule-month';
   const box = document.createElement('input');
   box.type = 'checkbox';
   box.value = String(index + 1);

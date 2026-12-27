@@ -66,7 +66,7 @@ staticTest.describe('beside the lists of a desktop', () => {
     expect(await map.do.settle()).not.toBe(zoomOnTour);
     await a11y.check('a plan beside its list');
     const download = page.waitForEvent('download');
-    await buttons.downloadGpx.click();
+    await planCard.do.downloadGpx();
     expect((await download).suggestedFilename()).toBe('To_the_lakes.gpx');
     await buttons.menu.click();
     await expect(buttons.uploadRide).toBeVisible();
@@ -99,9 +99,9 @@ staticTest.describe('beside the lists of a desktop', () => {
     const { main, modal } = on(page);
     await expect(main.locators.sidebar).toBeVisible();
     await main.do.dropGpx('evening.gpx');
-    await expect(modal.upload.locators.dropzoneFilename).toHaveText('evening.gpx');
+    await expect(modal.upload.locators.batchRows).toContainText('evening.gpx');
     await main.do.dropGpx('morning.gpx');
-    await expect(modal.upload.locators.dropzoneFilename).toHaveText('morning.gpx');
+    await expect(modal.upload.locators.batchRows).toContainText('morning.gpx');
   });
 });
 

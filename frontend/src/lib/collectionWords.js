@@ -25,9 +25,10 @@ export function collectionWords({ t, locale }) {
     dates: ({ startDate, dayCount = 1 }) =>
       startDate ? formatTripDates({ startDate, dayCount }, locale) : '',
 
-    /** "Planned", "2 of 5 ridden", "Ridden", or "Over" once none of its days is left to ride; '' for an empty one. @param {Pick<Card, 'progress' | 'time'>} card */
-    state({ progress: { state, ridden, total }, time }) {
+    /** "Today: day 2 of 5" on a card, "Planned", "2 of 5 ridden", "Ridden", or "Over" once none of its days is left to ride; '' for an empty one. @param {Pick<Card, 'progress' | 'time'> & Partial<Card>} card */
+    state({ progress: { state, ridden, total }, time, dayNumber: number, count }) {
       if (state === 'empty') return '';
+      if (number) return t('today.title', { number, count });
       if (state === 'partly') return partly(ridden, total);
       if (state === 'ridden') return t('collection.ridden');
       return t(time === 'over' ? 'collection.over' : 'collection.planned');

@@ -104,6 +104,44 @@ fullstackTest('an exact line is stored, copied and deleted with its trip', async
   expect(text.match(/<trkpt/g)).toHaveLength(LINE.length);
 });
 
+fullstackTest('a trip is turned round, and its copy packs and pays anew', async ({ on, page }) => {
+  await makeTrip(page, on);
+  const { trip, tripExport, tripLists } = on(page);
+  await tripLists.do.open('list');
+  await tripLists.do.addGroup({ text: 'Passport', group: 'Papers' });
+  await tripLists.tick('Passport').check();
+  await tripLists.do.close('list');
+  await tripLists.do.open('costs');
+  const { costs } = tripLists.locators;
+  await costs.add.click();
+  await costs.name.fill('Toll');
+  await costs.planned.fill('40');
+  await costs.paid.fill('38');
+  await costs.save.click();
+  await expect(tripLists.line('Toll')).toContainText('Paid: 38');
+  await tripLists.do.close('costs');
+
+  await trip.do.reverse();
+  await expect.poll(storedTrip).toMatchObject({
+    start: { name: 'Colmar' },
+    days: [{ end: { name: 'Trier' } }],
+    list: [{ text: 'Passport', done: true }],
+    costs: { lines: [{ name: 'Toll', paid: { amount: 38 } }] },
+  });
+
+  await tripExport.do.copyTrip();
+  await expect(trip.locators.title).toHaveText(`Copy of ${TRIP}`);
+  await expect.poll(devUserTrips).toHaveLength(2);
+  const copy = (await devUserTrips()).find(({ name }) => name !== TRIP);
+  expect(copy).toMatchObject({
+    start: { name: 'Colmar' },
+    list: [{ text: 'Passport' }],
+    costs: { lines: [{ name: 'Toll', planned: { amount: 40 } }] },
+  });
+  expect(copy?.list?.[0]).not.toHaveProperty('done');
+  expect(copy?.costs?.lines?.[0]).not.toHaveProperty('paid');
+});
+
 fullstackTest('a deleted trip comes back with Undo', async ({ on, page }) => {
   await makeTrip(page, on);
   const { main, places, trip, trips } = on(page);

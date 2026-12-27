@@ -34,7 +34,7 @@ export function removeNotice() {
  */
 export function showUndoNotice(text, { label, durationMs = NOTICE_MS, ...look }) {
   removeNotice();
-  const action = { label: t('toast.undo'), onClick: takeBack };
+  const action = { icon: 'undo', label: t('toast.undo'), onClick: takeBack };
   notice = { label, remove: toast(text, { ...look, durationMs, action }) };
 }
 

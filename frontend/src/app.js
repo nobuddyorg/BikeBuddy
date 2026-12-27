@@ -2,6 +2,7 @@ import * as i18n from './ui/i18n.js';
 import { state } from './ui/state.js';
 import { isMapShown, isMobileLayout, map, whenLayoutChanges } from './ui/map.js';
 import { collapseMap, isPhoneMapOpen, setupMapExpand } from './ui/mapExpand.js';
+import { setupMapGrip } from './ui/mapGrip.js';
 import * as dom from './ui/dom.js';
 import { signIn, signOut } from './ui/auth.js';
 import { initAuth, relayAuthResponse } from './ui/startSession.js';
@@ -14,6 +15,7 @@ import {
   selectTour,
   openEdit,
   closeEdit,
+  retryDetail,
   submitEdit,
   downloadSelectedGpx,
 } from './ui/tourPanel.js';
@@ -36,7 +38,12 @@ import {
   PHOTO_LOCATIONS_CHANGED,
   GALLERY_CHANGED,
 } from './ui/events.js';
-import { renderAllRoutes, renderSelectedToursRoutes, whenRouteTapped } from './ui/routes.js';
+import {
+  keepFit,
+  renderAllRoutes,
+  renderSelectedToursRoutes,
+  whenRouteTapped,
+} from './ui/routes.js';
 import { explainHiddenPins, renderPins } from './ui/pins.js';
 import { renderPlans, setupPlanList } from './ui/planList.js';
 import { setupListControls } from './ui/listControls.js';
@@ -44,6 +51,7 @@ import { setupSidebarTabs } from './ui/sidebarTabs.js';
 import { setupCollections } from './ui/collectionList.js';
 import { shareTourButton } from './ui/collectionDom.js';
 import { leavePlace, setupPlaces } from './ui/places.js';
+import { wirePanelMenu } from './ui/panelMenu.js';
 import { loadPlanCard, showPlan } from './ui/planCardEntry.js';
 import { escapePlanner, loadPlanner, setupPlannerEntry } from './ui/plannerEntry.js';
 import { loadProfile } from './ui/profileEntry.js';
@@ -52,6 +60,7 @@ import { debounce } from './lib/debounce.js';
 import { setupLanguageSwitcher, setupSignedOutLanguage, setupLineStyleMenu } from './ui/menus.js';
 import {
   openModal,
+  closeAllModals,
   closeModal,
   closeTopModal,
   trapFocus,
@@ -160,6 +169,12 @@ async function takeDroppedFiles(files) {
 
 function wireTourActions() {
   dom.closeDetailButton.addEventListener('click', closeDetailPanel);
+  dom.retryDetailButton.addEventListener('click', retryDetail);
+  wirePanelMenu({
+    trigger: dom.tourMenuButton,
+    menu: dom.tourMenuList,
+    container: dom.tourMenu,
+  });
   dom.deleteTourButton.addEventListener('click', deleteSelectedTour);
   dom.editTourButton.addEventListener('click', openEdit);
   dom.downloadGpxButton.addEventListener('click', downloadSelectedGpx);
@@ -169,6 +184,7 @@ function wireTourActions() {
   });
   dom.uploadButton.addEventListener('click', openUpload);
   dom.sidebarUploadButton.addEventListener('click', openUpload);
+  dom.mapUploadButton.addEventListener('click', openUpload);
   wirePageDrop({ takesFiles: () => Boolean(state.user), onFiles: takeDroppedFiles });
   dom.editForm.addEventListener('submit', submitEdit);
   dom.showAllButton.addEventListener('click', async () => {
@@ -182,7 +198,9 @@ function wireTourActions() {
     if (isMobileLayout() && isMapShown()) await renderSelectedToursRoutes();
   });
   dom.pinToggleCheckbox.addEventListener('change', () => {
+    const refit = keepFit();
     state.showPins = dom.pinToggleCheckbox.checked;
+    refit();
     renderPins();
     explainHiddenPins();
   });
@@ -208,6 +226,7 @@ function wireModals() {
     onClose: closeLightbox,
   });
   wireDropzone({ zone: dom.imageDropzone, input: dom.imageFileInput, onFiles: uploadImages });
+  dom.addPhotosButton.addEventListener('click', () => dom.imageFileInput.click());
   dom.lightboxPreviousButton.addEventListener('click', showPreviousPhoto);
   dom.lightboxNextButton.addEventListener('click', showNextPhoto);
   dom.lightboxRetryButton.addEventListener('click', retryLightboxImage);
@@ -215,7 +234,12 @@ function wireModals() {
 
 function wireNewMenu() {
   const close = () => closeModal(dom.newMenu);
-  dom.newButton.addEventListener('click', () => openModal(dom.newMenu));
+  dom.newButton.addEventListener('click', () => {
+    // What it opens needs the page "You" gone.
+    closeAllModals();
+    dom.newButton.focus();
+    openModal(dom.newMenu);
+  });
   wireModalClose({ modal: dom.newMenu, closeButton: dom.closeNewMenuButton, onClose: close });
   // Before the item's own listener, which opens a screen only where no dialog is open.
   dom.newMenu.addEventListener(
@@ -253,6 +277,8 @@ function handleModalKey(event) {
 
 subscribeRenderers();
 restoreControlsFromUrl();
+// Ahead of what fits the map anew when the phone is turned.
+setupMapGrip();
 wireMapEvents();
 wireAccount();
 wireSearch();

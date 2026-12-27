@@ -60,6 +60,7 @@ export function drawOutcome({ found, cards }) {
   dom.searchNothing.textContent = miss;
   setVisible(dom.searchNothing, miss !== '');
   setVisible(dom.withoutFiltersButton, miss !== '' && isNarrowed());
+  setVisible(dom.emptySearchButton, miss !== '' && !isNarrowed());
   setVisible(dom.searchLoading, count === 0 && isLoading());
   dom.searchFailures.replaceChildren(...failures().map(createNote));
 }

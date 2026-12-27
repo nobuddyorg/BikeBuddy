@@ -36,12 +36,17 @@ export function createLineDialog({ modal, closeButton, render, forget }) {
 /**
  * One form that unfolds in the line it is about.
  *
- * @param {{ form: HTMLElement, holder: HTMLElement, cancelButton: HTMLElement, elsewhere: HTMLElement,
+ * @param {{ form: HTMLElement, holder: HTMLElement, cancelButton?: HTMLElement, elsewhere: HTMLElement,
  *   render: () => void }} parts `holder` keeps it out of sight, `elsewhere` takes the focus where the line
- *   is gone; `render` draws the lines, each with `placeIn`
+ *   is gone; `render` draws the lines, each with `placeIn`. Without a `cancelButton` the one that unfolds it
+ *   folds it too
  */
 export function createLineForm({ form, holder, cancelButton, elsewhere, render }) {
   let place = '';
+  // What was in the fields as it unfolded.
+  let filled = '';
+  const fields = () =>
+    JSON.stringify([...form.querySelectorAll('input')].map(({ value }) => value.trim()));
   const root = holder.parentElement;
 
   /** @param {string} [key] of the line that gets the focus */
@@ -54,18 +59,26 @@ export function createLineForm({ form, holder, cancelButton, elsewhere, render }
     (button ?? elsewhere).focus();
   }
 
-  cancelButton.addEventListener('click', () => fold());
+  cancelButton?.addEventListener('click', () => fold());
   return {
     /** The key of the line it is in, '' for none. */
     place: () => place,
     unfold(key) {
       place = key;
+      filled = fields();
       render();
       const first = [...form.querySelectorAll('input')].find(({ offsetParent }) => offsetParent);
       first.focus();
       form.scrollIntoView({ block: 'nearest' });
     },
     fold,
+    /** Saves what was typed before another line takes its place; `false` where it cannot be saved, and the form says why. */
+    leave() {
+      // Without its line, which another device took away, there is nothing to save.
+      const isLeft = () => place === '' || !form.isConnected || fields() === filled;
+      if (!isLeft()) form.requestSubmit();
+      return isLeft();
+    },
     /** Without moving the focus, for a dialog that starts anew. */
     reset() {
       place = '';
@@ -80,27 +93,42 @@ export function createLineForm({ form, holder, cancelButton, elsewhere, render }
   };
 }
 
-/** @param {{ key: string, label: string, onClick: () => void }} edit */
-export function createEditButton({ key, label, onClick }) {
+/** @typedef {{ key: string, label: string, onClick: () => void }} Edit */
+
+/** @param {Edit} edit */
+function createButton({ key, label, onClick }) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn btn-ghost icon-btn line-edit';
   button.dataset.edit = key;
-  button.setAttribute('aria-label', label);
   button.title = label;
-  button.append(createIcon('write'));
   button.addEventListener('click', onClick);
   return button;
 }
 
-/** @param {{ testid: string, content: Element, edit: Parameters<typeof createEditButton>[0] }} line */
-export function createLine({ testid, content, edit }) {
+/** @param {Edit & { icon?: string }} edit */
+export function createEditButton({ icon = 'write', ...edit }) {
+  const button = createButton(edit);
+  button.className = 'btn btn-ghost icon-btn line-edit';
+  button.setAttribute('aria-label', edit.label);
+  button.append(createIcon(icon));
+  return button;
+}
+
+/** The line itself is what is tapped to change it. @param {Edit} edit */
+export function createLineButton(edit) {
+  const button = createButton(edit);
+  button.classList.add('line-btn');
+  return button;
+}
+
+/** @param {{ testid: string, content: Element[] }} line */
+export function createLine({ testid, content }) {
   const line = document.createElement('li');
   line.className = 'line-row';
   line.dataset.testid = testid;
   const shown = document.createElement('div');
   shown.className = 'line-shown';
-  shown.append(content, createEditButton(edit));
+  shown.append(...content);
   line.append(shown);
   return line;
 }

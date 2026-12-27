@@ -44,7 +44,6 @@ export const state = {
   // Rides and plans that the search leaves out of the two lists (searchScreen.js).
   leftOut: new Set(),
   filterInView: false,
-  page: 1,
   // The planner owns the map: tours and pins that finish loading meanwhile are not drawn.
   planning: false,
   // What was tapped last and still loads (screens.js): it opens unless the rider goes on.

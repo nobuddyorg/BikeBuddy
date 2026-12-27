@@ -1,5 +1,5 @@
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
-import { boxOf, takesEveryTap } from '../geometry';
+import { boxOf, takesEveryTap, tapHeightOf } from '../geometry';
 
 // The menu lies above everything on the map, and its texts fit in every language.
 
@@ -36,6 +36,36 @@ for (const viewport of [
     },
   );
 }
+
+staticTest.describe('on a phone', () => {
+  staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  staticTest('the sheet leaves the map to see, and Back takes it alone', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alpine Loop').do.click();
+    const { map } = on(page);
+    const { button, close, menu, width } = map.locators.lineStyle;
+    await button.click();
+
+    const sheet = await boxOf(menu);
+    const drawnOn = await boxOf(map());
+    expect(sheet.y).toBeGreaterThanOrEqual(drawnOn.y + drawnOn.height);
+    expect(sheet.y + sheet.height).toBeCloseTo(844, 0);
+    // No veil lies over the line whose colour is being chosen.
+    expect(await tapHeightOf(map())).toBeGreaterThan(drawnOn.height - 20);
+    await width.fill('9');
+    await on(page).a11y.check('the line style of a tour on a phone');
+
+    await page.goBack();
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+    await expect(on(page).detail()).toBeVisible();
+
+    await button.click();
+    await close.click();
+    await expect(menu).toBeHidden();
+  });
+});
 
 for (const locale of ['de', 'en', 'es', 'fr', 'it', 'nl', 'pt']) {
   staticTest.describe(`in ${locale}`, () => {

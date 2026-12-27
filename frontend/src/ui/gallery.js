@@ -1,12 +1,30 @@
 import { imagesOfTour, indexOfImage } from '../lib/images.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { hideElement, imageGrid, imageError, imageDropzone, photosHostingLink } from './dom.js';
+import {
+  addPhotosButton,
+  createIcon,
+  hideElement,
+  imageGrid,
+  imageError,
+  imageDropzone,
+  photosHostingLink,
+} from './dom.js';
 import { openLightbox } from './lightbox.js';
-import { deleteGalleryPhoto } from './photoRemoval.js';
+import { scheduleImageRemoval } from './photoRemoval.js';
 import { refreshSelectedTourImages } from './tourData.js';
 
 const t = i18n.t;
+
+/** Each tile of a photo that is not stored yet, by the id of its tour: also while another tour is open. */
+const unstoredTiles = new Map();
+
+export function addUnstoredTile({ tile, tourId }) {
+  unstoredTiles.set(tile, tourId);
+  imageGrid.append(tile);
+}
+
+export const forgetUnstoredTile = (tile) => unstoredTiles.delete(tile);
 
 export function resetImageSection() {
   imageGrid.innerHTML = '';
@@ -21,7 +39,7 @@ function createIconButton({ className, testId, label, glyph, onClick }) {
   button.className = className;
   if (testId) button.dataset.testid = testId;
   button.setAttribute('aria-label', label);
-  button.textContent = glyph;
+  button.append(glyph);
   button.addEventListener('click', onClick);
   return button;
 }
@@ -76,14 +94,16 @@ function createOpener(image) {
 // The photo at that place, else the last one, else where new ones are added.
 function focusPhotoAt(index) {
   const openers = photoOpeners();
-  (openers[index] ?? openers.at(-1) ?? imageDropzone).focus();
+  const adder = [addPhotosButton, imageDropzone].find(({ offsetParent }) => offsetParent !== null);
+  (openers[index] ?? openers.at(-1) ?? adder)?.focus();
 }
 
-async function deleteTile({ image, tile, opener }) {
+function deleteTile({ image, tile, opener }) {
   const index = photoOpeners().indexOf(opener);
-  await deleteGalleryPhoto(image, tile);
+  tile.remove();
+  scheduleImageRemoval(image, state.selectedTourId);
   labelThumbnails();
-  if (!tile.isConnected) focusPhotoAt(index);
+  focusPhotoAt(index);
 }
 
 export function createImageTile(image) {
@@ -105,10 +125,10 @@ export function createImageTile(image) {
     className: 'image-delete',
     testId: 'image-delete',
     label: t('detail.deletePhotoAria'),
-    glyph: '✕',
-    onClick: async (event) => {
+    glyph: createIcon('close'),
+    onClick: (event) => {
       event.stopPropagation();
-      await deleteTile({ image, tile, opener });
+      deleteTile({ image, tile, opener });
     },
   });
 
@@ -116,14 +136,14 @@ export function createImageTile(image) {
   return tile;
 }
 
-export function renderErrorTile({ tile, message }) {
+export function renderErrorTile({ tile, message, role = 'paragraph' }) {
   tile.className = 'image-tile image-tile-error';
   tile.dataset.testid = 'image-tile-error';
   tile.innerHTML = '';
 
   const messageElement = document.createElement('p');
   messageElement.className = 'image-tile-error-message';
-  messageElement.textContent = message;
+  messageElement.setAttribute('role', role);
 
   const actions = document.createElement('div');
   actions.className = 'image-tile-actions';
@@ -132,17 +152,22 @@ export function renderErrorTile({ tile, message }) {
       className: 'image-tile-dismiss',
       testId: 'image-tile-dismiss',
       label: t('detail.dismissPhotoAria'),
-      glyph: '✕',
-      onClick: () => tile.remove(),
+      glyph: createIcon('close'),
+      onClick: () => {
+        forgetUnstoredTile(tile);
+        tile.remove();
+      },
     }),
   );
 
   tile.append(messageElement, actions);
+  // A screen reader hears what changes in an alert that is there already.
+  messageElement.textContent = message;
   labelThumbnails();
 }
 
-export function renderRetryableErrorTile({ tile, message, retryLabel, onRetry }) {
-  renderErrorTile({ tile, message });
+export function renderRetryableErrorTile({ tile, message, role, retryLabel, onRetry }) {
+  renderErrorTile({ tile, message, role });
   tile.querySelector('.image-tile-actions').prepend(
     createIconButton({
       className: 'image-tile-retry',
@@ -166,6 +191,7 @@ export function renderGallery(tour) {
   );
   imageGrid.innerHTML = '';
   (tour.images || []).forEach((image) => imageGrid.appendChild(createImageTile(image)));
+  unstoredTiles.forEach((tourId, tile) => tourId === tour.id && imageGrid.append(tile));
   labelThumbnails();
   if (focusedIndex !== -1) focusPhotoAt(focusedIndex);
 }

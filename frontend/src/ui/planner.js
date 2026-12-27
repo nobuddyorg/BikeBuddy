@@ -2,7 +2,7 @@ import { debounce } from '../lib/debounce.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
-import { announce, PLAN_CLOSED, TOURS_LOADED, whenAnnounced } from './events.js';
+import { announce, PLAN_CLOSED, PLANS_CHANGED, TOURS_LOADED, whenAnnounced } from './events.js';
 import { map, isMapShown, refreshMapSize, showsInitialView } from './map.js';
 import {
   clearRouteLayer,
@@ -31,7 +31,7 @@ import {
   takeStops,
   tapMap,
 } from './plannerEditing.js';
-import { showFigures, showProblem } from './plannerResult.js';
+import { showFigures, showProblem, trackLineHeight } from './plannerResult.js';
 import { requestRoute } from './mapServices.js';
 import { fetchPlan } from './plannerRequests.js';
 import { clearSearch } from './plannerSearch.js';
@@ -45,6 +45,7 @@ import {
   isUnsaved,
   mayDropPlan,
   saveState,
+  tellIfUnsaved,
 } from './plannerSave.js';
 import { loadPlans } from './planData.js';
 import { keepDraft, keepDraftIfHidden, keepDraftWhileAway, takeDraft } from './keptDraft.js';
@@ -56,7 +57,7 @@ import {
   setupPlannerSettings,
 } from './plannerSettings.js';
 
-export { detachPlan, mayDropPlan } from './plannerSave.js';
+export { detachPlan, hasChangesTo, mayDropPlan } from './plannerSave.js';
 
 const t = i18n.t;
 
@@ -272,6 +273,8 @@ function keepOnlyUnsaved() {
     dom.planRouteLabel.textContent = t(
       currentStops().length > 0 ? 'planner.resume' : 'planner.open',
     );
+    // Its row says whether it is saved.
+    announce(PLANS_CHANGED);
   }
   keepDraftIfHidden(unsavedDraft);
 }
@@ -290,6 +293,7 @@ function closePlanner() {
   const planId = savedPlanId();
   stopPlanning();
   keepOnlyUnsaved();
+  tellIfUnsaved(openPlanner);
   if (state.selectedTourId) {
     selectTour(state.selectedTourId);
     return;
@@ -350,6 +354,7 @@ export function setup() {
     rememberAnswer,
   });
   keepDraftWhileAway(unsavedDraft);
+  trackLineHeight();
   // The planner can be open before a cold backend has answered with the tours.
   whenAnnounced(TOURS_LOADED, showOwnRegion);
   dom.closePlannerButton.addEventListener('click', closePlanner);

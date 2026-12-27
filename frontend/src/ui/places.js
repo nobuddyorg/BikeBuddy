@@ -1,6 +1,7 @@
 // The places of the app, which take turns in the list column: the tours, the collections, and on a phone
 // the map. What opens over one of them (a tour, a collection, the planner, a dialog …) is a layer of
 // router.js: it says so with pushLayer, and the phone's bar makes way for all but a dialog.
+import { exitSelectMode } from './selectMode.js';
 import { DEFAULT_PLACE } from '../lib/url.js';
 import { state } from './state.js';
 import {
@@ -10,12 +11,15 @@ import {
   newButton,
   placeButtons,
   plannerSignedOut,
+  profileButton,
+  profileModal,
   setVisible,
   toursPage,
 } from './dom.js';
 import { announce, PLACE_CHANGED } from './events.js';
+import { isMenuSheet } from './menuSheet.js';
 import { isMobileLayout, refreshMapSize, whenLayoutChanges } from './map.js';
-import { openModalCount } from './modal.js';
+import { currentOpenModal, openModalCount } from './modal.js';
 import { closeLayers, openLayers, pushLayer, syncUrl, whenLayersChange } from './router.js';
 
 /** Beside the rail the map needs no place of its own: there it is the tours' (a turned phone has both). */
@@ -37,16 +41,27 @@ function renderPlaces() {
   setVisible(toursPage, signedIn && place !== 'collections');
   setVisible(collectionsPage, signedIn && place === 'collections');
   appLayout.dataset.place = place;
-  for (const button of placeButtons) {
-    if (button.dataset.place === place) button.setAttribute('aria-current', 'page');
+  markPlace();
+}
+
+/** On a phone "You" is a place of the bar as well, which stays in use below it. */
+function markPlace() {
+  const isYou = currentOpenModal() === profileModal && isMobileLayout();
+  const current = isYou ? profileButton : buttonOf(shownPlace());
+  for (const button of [...placeButtons, profileButton]) {
+    if (button === current) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
+  profileModal.setAttribute('aria-modal', String(!isYou));
 }
 
 function renderCovered() {
   const ofPlace = openLayers().includes(leavePlace) ? 1 : 0;
-  const isCovered = openLayers().length - ofPlace - openModalCount() > 0;
+  // A menu and a selection leave the place where it is.
+  const layers = openLayers().filter((layer) => layer !== exitSelectMode && !isMenuSheet(layer));
+  const isCovered = layers.length - ofPlace - openModalCount() > 0;
   document.body.classList.toggle('is-covered', isCovered);
+  markPlace();
 }
 
 function show(place) {

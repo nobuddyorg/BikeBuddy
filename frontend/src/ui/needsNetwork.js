@@ -9,8 +9,15 @@ const t = i18n.t;
 
 const REASON_ID = 'needs-network';
 const NEEDS_NETWORK = [
-  ...['#btn-upload', '#btn-upload-sidebar', '#btn-submit-upload', '#btn-plan-route'],
+  ...[
+    '#btn-upload',
+    '#btn-upload-sidebar',
+    '#btn-upload-map',
+    '#btn-submit-upload',
+    '#btn-plan-route',
+  ],
   ...['#btn-new-trip', '#btn-trip-from-selected', '#btn-new-collection', '#btn-delete-collection'],
+  ...['#btn-plan-first', '#btn-collection-first'],
   ...['#btn-day-choose-ride', '#btn-day-mark', '[data-testid="waiting-add"]'],
   ...['#btn-copy-trip', '#btn-delete-trip', '#btn-day-to-plans', '#btn-line-other-road'],
   ...['#btn-new-trip-draft', '#btn-day-nearby', '#btn-line-nearby', '#btn-day-suggest-loop'],
@@ -18,7 +25,7 @@ const NEEDS_NETWORK = [
   ...['#btn-search-nearby', '[data-testid="trip-find-fuel"]'],
   ...['#btn-hotels-nearby', '#btn-rain-map', '#btn-retry-weather', '[data-testid="place-search"]'],
   ...['#btn-take-over-list', '#btn-find-loops'],
-  ...['#btn-retry-tours', '#btn-retry-map', '#btn-retry-plans'],
+  ...['#btn-retry-tours', '#btn-retry-map', '#btn-retry-detail', '#btn-retry-plans'],
   ...['#btn-retry-collections', '#btn-retry-collection', '#btn-retry-trip', '#btn-retry-check'],
 ].join();
 
@@ -61,7 +68,8 @@ function refuse(event) {
   const target = /** @type {Element} */ (event.target);
   const isRefused =
     event.type === 'submit'
-      ? target.querySelector('[type="submit"].needs-network')
+      ? // Its button may stand in the foot of a dialog.
+        [...target.elements].some((control) => control.matches('[type="submit"].needs-network'))
       : target.closest('.needs-network');
   if (!isRefused) return;
   event.preventDefault();

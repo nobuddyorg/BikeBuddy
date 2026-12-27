@@ -1,50 +1,33 @@
 // @ts-check
 
-export function computeTourStats(tours, now) {
-  if (tours.length === 0) {
-    return {
-      totalDistance: 0,
-      totalCount: 0,
-      averageDistance: 0,
-      distanceThisYear: 0,
-      distanceLastYear: 0,
-      longestTour: null,
-      perYear: [],
-    };
-  }
+/** @typedef {{ id: string, name?: string, createdAt?: string, distance?: number | null }} Tour */
+/** @typedef {{ year: number, distance: number, count: number }} Year */
 
-  const thisYear = now.getFullYear();
-  const lastYear = thisYear - 1;
-
-  let totalDistance = 0;
-  let distanceThisYear = 0;
-  let distanceLastYear = 0;
+/** @param {Tour[]} tours @returns {{ distance: number, count: number, average: number, longestTour: Tour | undefined, perYear: Year[] }} */
+export function computeTourStats(tours) {
+  let total = 0;
   let longestTour = tours[0];
+  /** @type {Map<number, Year>} */
   const byYear = new Map();
 
   for (const tour of tours) {
     const distance = tour.distance || 0;
-    totalDistance += distance;
+    total += distance;
     if (distance > (longestTour.distance || 0)) longestTour = tour;
 
-    const year = new Date(tour.createdAt).getFullYear();
+    const year = new Date(String(tour.createdAt)).getFullYear();
     if (Number.isNaN(year)) continue; // no date to attribute this ride to a year
 
-    if (year === thisYear) distanceThisYear += distance;
-    if (year === lastYear) distanceLastYear += distance;
-
-    const entry = byYear.get(year) || { year, distance: 0, count: 0 };
+    const entry = byYear.get(year) ?? { year, distance: 0, count: 0 };
     entry.distance += distance;
     entry.count += 1;
     byYear.set(year, entry);
   }
 
   return {
-    totalDistance,
-    totalCount: tours.length,
-    averageDistance: totalDistance / tours.length,
-    distanceThisYear,
-    distanceLastYear,
+    distance: total,
+    count: tours.length,
+    average: total / Math.max(1, tours.length),
     longestTour,
     perYear: [...byYear.values()].sort((a, b) => b.year - a.year),
   };

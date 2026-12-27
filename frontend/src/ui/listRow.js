@@ -1,6 +1,7 @@
 import * as i18n from './i18n.js';
 import { bindLongPress, bindRowSwipe } from './rowGestures.js';
 import { setVisible } from './dom.js';
+import { showItems } from './keyedList.js';
 
 // The rows of the sidebar's two lists, planned and done.
 
@@ -15,7 +16,7 @@ function createTextDiv(className, text) {
 function createNameElement(name) {
   const nameElement = createTextDiv('tour-item-name', name);
   nameElement.dataset.testid = 'tour-item-name';
-  nameElement.title = name; // the full name, for the ellipsis-truncated row
+  nameElement.title = name; // the full name, for one longer than its two lines
   return nameElement;
 }
 
@@ -24,7 +25,7 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 function createTrashIcon() {
   const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
   icon.setAttribute('class', 'tour-item-delete-icon');
-  icon.setAttribute('fill', '#000');
+  icon.setAttribute('fill', 'currentColor');
   icon.setAttribute('aria-hidden', 'true');
   const use = document.createElementNS(SVG_NAMESPACE, 'use');
   use.setAttribute('href', 'icons.svg#trash');
@@ -40,14 +41,12 @@ function createDeleteBackground() {
   return background;
 }
 
-function createCheckbox({ selecting, checked }) {
+function createCheckbox() {
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.className = 'tour-item-checkbox';
-  checkbox.checked = checked;
   // The row itself is the checkbox for keyboards and screen readers.
   checkbox.inert = true;
-  setVisible(checkbox, selecting);
   return checkbox;
 }
 
@@ -58,18 +57,22 @@ function createDetails({ name, meta }) {
   return details;
 }
 
-function describeRow(content, { active, selecting, checked }) {
-  if (selecting) {
-    content.setAttribute('role', 'checkbox');
-    content.setAttribute('aria-checked', String(checked));
-  } else {
-    content.setAttribute('role', 'button');
-  }
+/** Another status leaves the row in its place: one made anew loses its height, and the list jumps. */
+function updateRow(row, { active, selecting, checked }) {
+  row.classList.toggle('active', active);
+  const checkbox = row.querySelector('.tour-item-checkbox');
+  checkbox.checked = checked;
+  setVisible(checkbox, selecting);
+  const content = row.querySelector('.tour-item-content');
+  content.setAttribute('role', selecting ? 'checkbox' : 'button');
+  if (selecting) content.setAttribute('aria-checked', String(checked));
+  else content.removeAttribute('aria-checked');
   if (active) content.setAttribute('aria-current', 'true');
+  else content.removeAttribute('aria-current');
 }
 
-function bindRowInteractions(content, { selecting, onOpen, onToggle, onHold, onDelete }) {
-  content.addEventListener('click', () => (selecting ? onToggle() : onOpen(content)));
+function bindRowInteractions(content, { isSelecting, onOpen, onToggle, onHold, onDelete }) {
+  content.addEventListener('click', () => (isSelecting() ? onToggle() : onOpen(content)));
   content.addEventListener('keydown', (event) => {
     // Space would also scroll the list.
     if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
@@ -77,48 +80,57 @@ function bindRowInteractions(content, { selecting, onOpen, onToggle, onHold, onD
     content.click();
   });
   bindLongPress(content, () => {
-    if (selecting) return false;
+    if (isSelecting()) return false;
     onHold();
     return true;
   });
   bindRowSwipe(content, onDelete);
 }
 
-/** `item` is what the row shows, `status` how, and `actions` what a click, hold or swipe does. */
-export function createListRow({ item, status, actions }) {
+function createRow(item, actions) {
   const row = document.createElement('li');
   row.id = `tour-item-${item.id}`;
   row.dataset.testid = 'tour-item';
-  row.className = 'tour-item' + (status.active ? ' active' : '');
+  row.className = 'tour-item';
 
   const content = document.createElement('div');
   content.className = 'tour-item-content';
   content.dataset.testid = 'tour-item-content';
   content.tabIndex = 0;
-  describeRow(content, status);
-  content.append(createCheckbox(status), createDetails(item));
-  bindRowInteractions(content, { selecting: status.selecting, ...actions });
+  content.append(createCheckbox(), createDetails(item));
+  bindRowInteractions(content, actions);
 
   row.append(createDeleteBackground(), content);
   return row;
 }
 
-/** What a list says when the filters leave nothing of it. */
-export function createNoMatchRow() {
-  const row = document.createElement('li');
-  row.className = 'tour-empty';
-  row.textContent = i18n.t('tours.noMatch');
-  return row;
-}
+/** `item` is what the row shows, `status` how, and `actions` what a click, hold or swipe does. */
+export const listRow = ({ item, status, actions }) => ({
+  key: item.id,
+  look: item,
+  create: () => createRow(item, actions),
+  update: (row) => updateRow(row, status),
+});
 
-/** Replaces the rows of a list; the row that has the focus keeps it. */
+/** What a list says when the filters leave nothing of it. */
+export const NO_MATCH_ROW = {
+  key: 'no-match',
+  create() {
+    const row = document.createElement('li');
+    row.className = 'tour-empty';
+    row.textContent = i18n.t('tours.noMatch');
+    return row;
+  },
+};
+
+/** Shows these rows of `listRow` alone; the one that has the focus keeps it, also with another name or place. */
 export function showRows(list, rows) {
   // The list itself can have the focus: Firefox makes a scrolling one a Tab stop.
   const focusedId = list.contains(document.activeElement)
     ? document.activeElement.closest('.tour-item')?.id
     : '';
-  list.replaceChildren(...rows);
+  showItems(list, rows);
   if (!focusedId) return;
-  const row = rows.find(({ id }) => id === focusedId);
+  const row = document.getElementById(focusedId);
   row?.querySelector('.tour-item-content').focus({ preventScroll: true });
 }

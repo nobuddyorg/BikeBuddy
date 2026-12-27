@@ -8,6 +8,7 @@ import {
   RHINE,
   VOSGES,
 } from '../fixtures/collection-journeys';
+import { boxOf } from '../geometry';
 
 const PLAN = mockPlan({
   id: '33333333-3333-4333-8333-333333333333',
@@ -76,7 +77,10 @@ staticTest.describe('on a phone', () => {
       await page.goto('/');
       const { a11y, main, search } = on(page);
       await search.do.open();
-      const { field, lastSearches, names, nothing, withoutFilters } = search.locators;
+      const { buttons, field, lastSearches, names, newest, nothing, withoutFilters } =
+        search.locators;
+      await expect(newest).toHaveCount(4);
+      await a11y.check('the newest rides, before there is a last search');
       const photos = search().getByRole('checkbox', { name: english['search.photos'] });
       await photos.check();
       await expect(names).toHaveText([VOSGES.name, RHINE.name]);
@@ -86,11 +90,15 @@ staticTest.describe('on a phone', () => {
       await withoutFilters.click();
       await expect(photos).not.toBeChecked();
       await expect(nothing).toHaveText(nothingFor('hamburg'));
+      await buttons.startAnew.click();
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue('');
 
       await field.fill('forest');
       await search.hit(FOREST.name).click();
       await page.goBack();
-      await search.locators.buttons.clear.click();
+      await buttons.clear.click();
+      await expect(newest).toHaveCount(0);
       await expect(lastSearches).toHaveText(['forest']);
       await a11y.check('the last searches');
       await lastSearches.click();
@@ -152,10 +160,11 @@ staticTest.describe('beside the rail', () => {
   staticTest('goes by the keyboard alone', async ({ on, page }) => {
     await page.goto('/');
     const { a11y, detail, list, search, tabs } = on(page);
-    const { field, hits, lastSearches, more, names } = search.locators;
-    await list.do.nextPage();
+    const { buttons, field, hits, lastSearches, more, names } = search.locators;
     await field.fill('forest');
     await expect(names).toHaveText([FOREST.name]);
+    const [fieldBox, clearBox] = [await boxOf(field), await boxOf(buttons.clear)];
+    expect([clearBox.y, clearBox.height]).toEqual([fieldBox.y, fieldBox.height]);
     await expect(list.locators.container).toBeHidden();
     await expect(page).toHaveURL('/?q=forest');
     await field.press('ArrowDown');
@@ -172,7 +181,7 @@ staticTest.describe('beside the rail', () => {
     await page.keyboard.press('Escape');
     await expect(field).toHaveValue('');
     await expect(list.locators.container).toBeVisible();
-    await expect(list.locators.pager.label).toHaveText('Page 1 of 4');
+    await expect(list.locators.rows).toHaveCount(36);
     await expect(lastSearches).toHaveText(['forest']);
     await a11y.check('the last searches below the field');
     await page.keyboard.press('Escape');

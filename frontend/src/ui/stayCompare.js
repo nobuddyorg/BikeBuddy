@@ -12,7 +12,7 @@ import { trip } from './tripStore.js';
 
 const t = i18n.t;
 
-let shown = { stayId: '', openDetails: () => {} };
+let shown = { stayId: '', closeDetails: () => {}, openStayDialog: () => {} };
 
 const close = () => closeModal(dom.stayCompareModal);
 
@@ -38,6 +38,7 @@ function createButton({ label, className, onClick, about }) {
 
 function takeInstead({ id, dayId }) {
   close();
+  shown.closeDetails();
   if (takeAlternative(id)) focusNight(dayId);
 }
 
@@ -72,7 +73,8 @@ function createRow(stay, night) {
       ...{ label: t('stay.details'), className: 'btn-secondary', about },
       onClick: () => {
         close();
-        shown.openDetails({ stayId: stay.id });
+        shown.closeDetails();
+        shown.openStayDialog({ stayId: stay.id });
       },
     }),
   );
@@ -100,7 +102,7 @@ function render() {
   );
 }
 
-/** @param {{ stayId: string, openDetails: (choice: { stayId: string }) => void }} choice the hotel one sleeps at now */
+/** @param {{ stayId: string, closeDetails: () => void, openStayDialog: (choice: { stayId: string }) => void }} choice the hotel one sleeps at now, whose details lie below */
 export function openStayCompare(choice) {
   shown = choice;
   render();

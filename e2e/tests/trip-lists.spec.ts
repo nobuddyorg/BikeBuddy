@@ -1,5 +1,6 @@
 import { expect, staticTest } from '../fixtures/api-mocks';
 import { expectNoAxeViolations } from '../axe';
+import { boxOf, takesEveryTap } from '../geometry';
 import { roadTest } from '../fixtures/road-test';
 import {
   accountWith,
@@ -31,7 +32,7 @@ staticTest(
   'a packing list is started, ticked, changed and taken over from another trip',
   async ({ collectionApi, on, page }) => {
     const { line, locators, tick, do: act } = on(page).tripLists;
-    const { groups, items, progress, sources, ...list } = locators.list;
+    const { groups, items, progress, ...list } = locators.list;
     const stored = () => storedTrip(collectionApi, TWELVE_DAYS).list ?? [];
     await page.setViewportSize(PHONE);
     await openTrip(page, { on, trip: TWELVE_DAYS });
@@ -39,12 +40,23 @@ staticTest(
     await list.start.click();
     await expect(items).toHaveCount(12);
     await expect(list.start).toBeHidden();
-    await expect(list.addText).toBeFocused();
+    await expect(list.takeOver).toBeHidden();
+    await expect(tick('Driving licence')).toBeFocused();
+    // The page is at its top, so nothing under the notice could be scrolled free.
+    await expect(on(page).main.locators.toasts).toHaveCount(1);
+    const renameFirst = groups.first().getByRole('button', { name: 'Rename group' });
+    expect(await takesEveryTap(renameFirst)).toBe(true);
 
-    await act.addItem({ text: 'Stove', group: 'luggage' });
-    await expect(groups).toHaveCount(3);
+    // The form stays at the end of its group for the next one.
+    await act.toggleAdding('Luggage');
+    await expect(list.addText).toBeFocused();
+    await act.addItem('Stove');
     await expect(groups.last()).toContainText('Stove');
     await expect(list.addText).toHaveValue('');
+    await expect(list.addText).toBeFocused();
+    await expectNoAxeViolations(page, 'a group of the packing list being added to');
+    await act.toggleAdding('Luggage');
+    await expect(list.addText).toBeHidden();
     await tick('Stove').check();
     await expect(progress).toHaveText('1 of 13 ticked');
     await expect(tick('Stove')).toBeFocused();
@@ -70,25 +82,47 @@ staticTest(
     await expect(line('Charging cable')).toBeHidden();
     await on(page).main.do.undo();
     await expect(line('Charging cable')).toBeVisible();
+    await expect(on(page).tripLists('list').locator(':focus')).toHaveCount(1);
 
     await groups.last().getByRole('button', { name: 'Rename group' }).click();
     await list.rename.fill('Bags');
     await list.saveGroup.click();
     await expect(groups.last().getByRole('heading')).toHaveText('Bags');
 
-    await list.takeOver.click();
-    await sources.filter({ hasText: PREPARED.name }).click();
-    await expect(list.message).toHaveText('3 items taken over');
-    await list.takeOver.click();
-    await sources.filter({ hasText: PACKED.name }).click();
-    // The passport is on it by now.
-    await expect(list.message).toHaveText('1 item taken over');
-    await expect(tick('Tent')).not.toBeChecked();
-    await expect.poll(() => stored().find(({ text }) => text === 'Tent')?.group).toBe('Camping');
-    expect(stored().filter(({ text }) => text === 'Passport')).toHaveLength(1);
+    // A new group begins with its first item, and goes on in that group.
+    await act.addGroup({ text: 'Tent', group: 'Camping' });
+    await expect(groups).toHaveCount(5);
+    await expect(groups.last()).toContainText('Tent');
+    await act.addItem('Mat');
+    await expect(groups.last().getByRole('listitem')).toHaveCount(2);
+    await expect.poll(() => stored().find(({ text }) => text === 'Mat')?.group).toBe('Camping');
+    // Tapped, the word is changed and only the box ticks.
+    await act.edit('Mat');
+    await expect(list.editText).toHaveValue('Mat');
+    await expect(list.addText).toBeHidden();
     expect(stored().filter(({ done }) => done)).toHaveLength(1);
     await act.close('list');
     await expect(on(page).tripLists('list')).toBeHidden();
+  },
+);
+
+staticTest(
+  'the list of another trip is taken over while there is none yet',
+  async ({ collectionApi, on, page }) => {
+    const { locators, tick, do: act } = on(page).tripLists;
+    const { items, message, newGroup, sources, takeOver } = locators.list;
+    const stored = () => storedTrip(collectionApi, TWELVE_DAYS).list ?? [];
+    await openTrip(page, { on, trip: TWELVE_DAYS });
+    await act.open('list');
+    await expect(newGroup).toBeVisible();
+    await takeOver.click();
+    await sources.filter({ hasText: PACKED.name }).click();
+    await expect(message).toHaveText('2 items taken over');
+    await expect(takeOver).toBeHidden();
+    await expect(items).toHaveCount(2);
+    await expect(tick('Tent')).toBeFocused();
+    await expect(tick('Tent')).not.toBeChecked();
+    await expect.poll(() => stored().find(({ text }) => text === 'Tent')?.group).toBe('Camping');
   },
 );
 
@@ -193,6 +227,56 @@ staticTest('papers are links, and only safe ones', async ({ collectionApi, on, p
   await expect.poll(urls).toEqual(['https://insurance.example/card']);
 });
 
+staticTest('what was typed is saved before another line opens', async ({ on, page }) => {
+  const { line, locators, do: act } = on(page).tripLists;
+  const { costs, list, papers } = locators;
+  await page.setViewportSize(PHONE);
+  await openTrip(page, { on, trip: PACKED });
+  await act.open('list');
+  await act.toggleAdding('Camping');
+  await list.addText.fill('Stove');
+  await act.edit('Passport');
+  await expect(list.editText).toHaveValue('Passport');
+  await expect(line('Stove')).toBeVisible();
+  // Its only item goes to another group, which takes its own group away.
+  await list.editGroup.fill('Camping');
+  await act.toggleAdding('Papers');
+  await expect(list.groups).toHaveCount(1);
+  await expect(list.addText).toBeHidden();
+  // Nothing was typed, so nothing is asked.
+  await list.newGroup.click();
+  await act.edit('Tent');
+  await expect(list.editText).toHaveValue('Tent');
+  await act.close('list');
+
+  await act.open('costs');
+  await costs.add.click();
+  await costs.name.fill('Toll');
+  await costs.planned.fill('12,50');
+  await act.edit('Hotel at the Gate');
+  await expect(line('Toll')).toContainText('12.50 EUR');
+  await costs.planned.fill('about ninety');
+  await act.edit('Toll');
+  await expect(costs.planned).toHaveValue('about ninety');
+  await expect(costs.planned).toBeFocused();
+  await costs.planned.fill('1,234.50');
+  await act.edit('Toll');
+  await expect(costs.name).toHaveValue('Toll');
+  await expect(line('Hotel at the Gate')).toContainText('1,234.50 EUR');
+  await act.close('costs');
+
+  await act.open('papers');
+  await papers.add.click();
+  await papers.name.fill('Insurance');
+  await papers.url.fill('https://insurance.example/card');
+  await papers.save.click();
+  await act.edit('Insurance');
+  await papers.name.fill('Green card');
+  await papers.add.click();
+  await expect(papers.name).toHaveValue('');
+  await expect(line('Green card')).toBeVisible();
+});
+
 roadTest.describe('without a network', () => {
   roadTest.use({
     mockAccount: accountWith(PACKED),
@@ -214,5 +298,28 @@ roadTest.describe('without a network', () => {
     await network.restore();
     await expect.poll(passport).toBe(true);
     await expect(tick('Passport')).toBeChecked();
+  });
+});
+
+staticTest.describe('in German, on a narrow phone', () => {
+  staticTest.use({ locale: 'de-DE', viewport: { width: 320, height: 640 } });
+
+  staticTest('a long button and a hotel without a price stay legible', async ({ on, page }) => {
+    const { line, locators, do: act } = on(page).tripLists;
+    const { takeOver } = locators.list;
+    await openTrip(page, { on, trip: TWELVE_DAYS });
+    await act.open('list');
+    const label = takeOver.evaluate((button) => {
+      const text = document.createRange();
+      text.selectNodeContents(button);
+      return text.getBoundingClientRect().right;
+    });
+    const { x, width } = await boxOf(takeOver);
+    expect(await label).toBeLessThanOrEqual(x + width - 12);
+    await act.close('list');
+
+    await act.open('costs');
+    const [short, long] = ['Hotel Basel', 'Hotel Freudenstadt'].map((name) => boxOf(line(name)));
+    expect((await long).height).toBe((await short).height);
   });
 });

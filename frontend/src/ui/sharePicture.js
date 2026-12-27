@@ -92,21 +92,15 @@ export function drawLine({ context, width, line }) {
   context.stroke(path);
 }
 
+function fillSquare({ context, centre, half, colour }) {
+  context.fillStyle = colour;
+  context.fillRect(centre.x - half, centre.y - half, 2 * half, 2 * half);
+}
+
 function drawDisc({ context, disc: { line, centre } }) {
-  context.beginPath();
-  context.arc(centre.x, centre.y, DISC_RADIUS + CASING, 0, 2 * Math.PI);
-  context.fillStyle = GROUND;
-  context.fill();
-  context.beginPath();
-  context.arc(centre.x, centre.y, DISC_RADIUS, 0, 2 * Math.PI);
-  context.fillStyle = brightColour(line.colour);
-  context.fill();
-  if (line.isPlanned) {
-    context.beginPath();
-    context.arc(centre.x, centre.y, DISC_RADIUS - RING, 0, 2 * Math.PI);
-    context.fillStyle = GROUND;
-    context.fill();
-  }
+  fillSquare({ context, centre, half: DISC_RADIUS + CASING, colour: GROUND });
+  fillSquare({ context, centre, half: DISC_RADIUS, colour: brightColour(line.colour) });
+  if (line.isPlanned) fillSquare({ context, centre, half: DISC_RADIUS - RING, colour: GROUND });
   context.font = fontOf({ face: 'title', fontPx: DISC_FONT_PX });
   context.fillStyle = line.isPlanned ? TITLE_COLOUR : GROUND;
   context.textAlign = 'center';

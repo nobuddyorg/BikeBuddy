@@ -18,9 +18,9 @@
 }
 
 .search h3 {
-  padding: 14px 16px 4px;
+  padding: 16px 16px 8px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .search ul {
@@ -30,14 +30,14 @@
 /* Hundreds of them are drawn only once they come into view. */
 .search-body li {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 60px;
+  contain-intrinsic-block-size: auto 65px;
 }
 
 .search-row {
   display: block;
   width: 100%;
-  min-height: 44px;
-  padding: 10px 16px;
+  min-height: 64px;
+  padding: 8px 16px;
   border: none;
   border-bottom: 1px solid var(--color-border);
   background: none;
@@ -65,33 +65,19 @@
   cursor: progress;
 }
 
-.search-row-name,
-.search-row-excerpt,
-.search-row-meta {
+:is(.search-row-excerpt, .search-row-meta) {
   display: block;
 }
 
-.search-row-name {
-  font-weight: 600;
-}
-
-.search-row-excerpt,
-.search-row-meta {
-  margin-top: 2px;
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-
 .search-row mark {
-  border-radius: 3px;
   background: color-mix(in srgb, var(--color-primary) 30%, var(--color-surface));
   color: var(--color-text);
 }
 
 .search-more {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 16px;
+  min-height: var(--row);
+  padding: 8px 16px;
   border: none;
   border-bottom: 1px solid var(--color-border);
   background: none;
@@ -107,9 +93,8 @@
   margin: 0 16px 12px;
 }
 
-:is(.search-row, .search-more):focus-visible {
-  outline: 2px solid var(--color-text);
-  outline-offset: -2px;
+#search-nothing {
+  font-size: var(--text-m);
 }
 
 @media (min-width: 769px) {
@@ -122,9 +107,8 @@
     z-index: 3; /* above the selection bar */
     overflow: hidden;
     border: 1px solid var(--color-border);
-    border-radius: 12px;
     background: var(--color-surface);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--shadow-float);
   }
 
   .last-searches li:last-child .search-row {
@@ -162,7 +146,7 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    padding: 8px 0 0 4px;
+    padding: 6px 0 0 6px;
     background: var(--color-ground);
   }
 
@@ -178,14 +162,14 @@
     display: none;
   }
 
-  /* One line, to be swiped through. */
   .search-filters {
-    flex: 1 0 calc(100% + 4px);
-    flex-wrap: nowrap;
-    margin-left: -4px;
-    padding: 2px 16px 12px;
-    overflow-x: auto;
-    scroll-padding-inline: 16px;
+    margin-left: -6px;
+    padding: 0 16px 12px;
+  }
+
+  /* All four in a line, where the phone is no small one. */
+  .search-filter {
+    padding-inline: 10px;
   }
 
   .search-body {

@@ -60,6 +60,10 @@ async function deleteFromList(page: Page, on: On, name: string) {
 
 const keptPlan = (page: Page) => page.evaluate(() => sessionStorage.getItem('bb-unsaved-plan'));
 
+/** The page may still be on its way back from the tenant, where nothing can be asked of it. */
+const expectNoKeptPlan = async (page: Page) =>
+  expect(async () => expect(await keptPlan(page)).toBeNull()).toPass();
+
 staticTest('an unsaved new plan is back after signing in', async ({ on, page, planApi }) => {
   const { locators } = on(page).planner;
   await planRouteFromHere(page, on);
@@ -370,7 +374,7 @@ staticTest('changes to a saved plan are back as changes to it', async ({ on, pag
   await on(page).main.locators.buttons.login.click();
 
   await expect(on(page).planner.locators.save.name).toHaveValue('Alb by night');
-  await expect(on(page).planner.locators.save.savedActions).toBeVisible();
+  await expect(on(page).planner.locators.offered.delete).toBeAttached();
   await on(page).planner.do.save();
   await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
   expect(planApi.stored().map(({ id, name }) => [id, name])).toEqual([[ALB.id, 'Alb by night']]);
@@ -439,9 +443,10 @@ staticTest(
     await on(page).main.do.logout();
     await on(page).modal.confirm.do.confirm();
 
+    await expect.poll(() => entra.logoutVisits).toBe(1);
     await expect(on(page).main.locators.buttons.login).toBeVisible();
     await expect(on(page).planner()).toBeHidden();
-    expect(await keptPlan(page)).toBeNull();
+    await expectNoKeptPlan(page);
   },
 );
 
@@ -496,12 +501,12 @@ staticTest('a plan stored while its session ended is there once', async ({ on, p
   sessionEnded = false;
   answer.open();
   await expect.poll(() => planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Trip']);
-  await expect(on(page).planner.locators.save.savedActions).toBeVisible();
+  await expect(on(page).planner.locators.offered.delete).toBeAttached();
 
   await on(page).main.locators.buttons.login.click();
 
   // Back as a change to the stored plan, no longer as a new one.
-  await expect(on(page).planner.locators.save.savedActions).toBeVisible();
+  await expect(on(page).planner.locators.offered.delete).toBeAttached();
   await on(page).planner.do.save();
   await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
   expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Trip']);
@@ -528,7 +533,7 @@ staticTest.describe('with a tour open before', () => {
 
     await expect.poll(() => entra.logoutVisits).toBe(1);
     await expect(on(page).main.locators.buttons.login).toBeVisible();
-    expect(await keptPlan(page)).toBeNull();
+    await expectNoKeptPlan(page);
   });
 
   for (const { device, viewport } of [

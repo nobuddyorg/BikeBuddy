@@ -7,8 +7,8 @@ interface ProfileModal {
   do: {
     setName(name: string): Promise<void>;
     saveName(): Promise<void>;
-    /** Filters the language menu by `search`, then picks the locale `code` (e.g. 'de'). */
-    switchLanguage(language: { search: string; code: string }): Promise<void>;
+    /** Picks a language by its locale (e.g. 'de'). */
+    switchLanguage(code: string): Promise<void>;
     exportData(): Promise<void>;
     openAdminPage(): Promise<void>;
     logout(): Promise<void>;
@@ -38,7 +38,6 @@ interface ProfileModal {
     lang: {
       button: Locator;
       menu: Locator;
-      search: Locator;
       option(code: string): Locator;
     };
     buttons: {
@@ -81,8 +80,7 @@ export function initProfileModal(page: Page): ProfileModal {
     lang: {
       button: page.locator('#btn-lang'),
       menu: page.locator('#lang-menu'),
-      search: page.locator('#lang-search'),
-      option: (code: string) => page.locator(`#lang-option-${code}`),
+      option: (code: string) => page.locator(`#lang-menu [data-value="${code}"]`),
     },
     buttons: {
       saveName: page.locator('#btn-save-profile-name'),
@@ -105,9 +103,8 @@ export function initProfileModal(page: Page): ProfileModal {
   const interactions = {
     setName: async (name: string) => locators.nameInput.fill(name),
     saveName: async () => locators.buttons.saveName.click(),
-    switchLanguage: async ({ search, code }: { search: string; code: string }) => {
+    switchLanguage: async (code: string) => {
       await locators.lang.button.click();
-      await locators.lang.search.fill(search);
       await locators.lang.option(code).click();
     },
     exportData: async () => locators.buttons.exportData.click(),

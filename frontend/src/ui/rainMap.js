@@ -232,13 +232,18 @@ function afterMoving() {
 
 /** Moves the map only if the line would be under the controls or beside the map. */
 function showLineAboveControls() {
+  // On a phone the map has just become higher for the controls, which Leaflet hears of only later.
+  map.invalidateSize({ animate: false });
   const bounds = lineBounds(opened.ride.route);
   const [mapBox, controls] = [map.getContainer(), dom.rainMap].map((element) =>
     element.getBoundingClientRect(),
   );
-  const { top, side } = PADDING_PX;
+  const { side } = PADDING_PX;
   const bottom = mapBox.bottom - controls.top + PADDING_PX.bottom;
-  if (mapBox.height - top - bottom < LEAST_HEIGHT_PX) return;
+  const height = mapBox.height - bottom;
+  if (height < LEAST_HEIGHT_PX) return;
+  // The buttons take only the corners: on a low map the line has to stay clear of the controls first.
+  const top = Math.min(PADDING_PX.top, height - LEAST_HEIGHT_PX);
   const free = L.bounds([side, top], [mapBox.width - side, mapBox.height - bottom]);
   const line = L.bounds(
     [bounds.getNorthWest(), bounds.getSouthEast()].map((corner) =>

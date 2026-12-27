@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+import { accountWith, openTrip } from '../fixtures/trip-journeys';
+import { WEEKEND } from '../fixtures/trips';
 import { boxOf } from '../geometry';
 
 // The main actions and the way out of each dialog are thumb-sized, upright and held sideways.
@@ -31,7 +33,7 @@ for (const viewport of [
   staticTest.describe(`a phone of ${viewport.width}×${viewport.height}`, () => {
     staticTest.use({ viewport, hasTouch: true, isMobile: true });
 
-    staticTest.describe('with a tour', () => {
+    staticTest.describe('with two tours', () => {
       staticTest.use({
         mockAccount: {
           tours: [
@@ -40,6 +42,7 @@ for (const viewport of [
               name: 'Alpine Loop',
               heatmapData: HEATMAP,
             }),
+            mockTour({ id: '22222222-2222-4222-8222-222222222222', name: 'Coastal Run' }),
           ],
         },
       });
@@ -57,25 +60,53 @@ for (const viewport of [
         await upload.do.close();
 
         await main.do.openProfile();
-        const { logout, exportData, saveName, close } = profile.locators.buttons;
-        expect(await tooSmall([logout, exportData, saveName, close])).toEqual([]);
+        await profile.do.setName('Another name');
+        await expect(profile.locators.buttons.saveName).toBeVisible();
+        expect(await tooSmall(await profile().getByRole('button').all())).toEqual([]);
 
         await profile.do.openDeleteAccount();
         const deletion = profile.locators.deleteAccountModal;
         expect(await tooSmall([deletion.confirm, deletion.close])).toEqual([]);
       });
 
-      staticTest('an open tour and the question before it is deleted', async ({ on, page }) => {
-        await page.goto('/');
-        const { detail, list, modal } = on(page);
-        await list.row('Alpine Loop').do.tap();
-        const { edit, downloadGpx, delete: deleteTour } = detail.locators.buttons;
-        await expect(edit).toBeVisible();
-        expect(await tooSmall([edit, downloadGpx, deleteTour])).toEqual([]);
+      staticTest(
+        'an open tour and the question before several are deleted',
+        async ({ on, page }) => {
+          await page.goto('/');
+          const { detail, list, modal } = on(page);
+          await list.row('Alpine Loop').do.tap();
+          const { close, edit, downloadGpx, delete: deleteTour, menu } = detail.locators.buttons;
+          await expect(menu).toBeVisible();
+          expect(await tooSmall([close, menu, detail.locators.photos.add])).toEqual([]);
+          await detail.do.openMenu();
+          await expect(edit).toBeVisible();
+          expect(await tooSmall([edit, downloadGpx, deleteTour])).toEqual([]);
 
-        await deleteTour.click();
-        const { ok, cancel, close } = modal.confirm.locators.buttons;
-        expect(await tooSmall([ok, cancel, close])).toEqual([]);
+          await page.goBack();
+          await page.goBack();
+          await list.do.enterSelectMode();
+          await list.locators.rows.first().click();
+          await list.locators.rows.last().click();
+          await list.locators.buttons.deleteSelected.click();
+          const { ok, cancel } = modal.confirm.locators.buttons;
+          expect(await tooSmall([ok, cancel])).toEqual([]);
+        },
+      );
+    });
+
+    staticTest.describe('with a trip', () => {
+      staticTest.use({ mockAccount: accountWith(WEEKEND) });
+
+      staticTest('what unfolds in the dialogs of a trip', async ({ on, page }) => {
+        await openTrip(page, { on, trip: WEEKEND });
+        const { stay, tripLists } = on(page);
+        await tripLists.do.open('costs');
+        await expect(tripLists.locators.costs.settings).toBeVisible();
+        expect(await tooSmall([tripLists.locators.costs.settings])).toEqual([]);
+        await tripLists.do.close('costs');
+        await stay.do.open(1);
+        await expect(stay.locators.more).toBeVisible();
+        expect(await tooSmall([stay.locators.more])).toEqual([]);
       });
     });
 

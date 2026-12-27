@@ -71,7 +71,8 @@ fullstackTest('alternatives are found, compared and chosen', async ({ on, page, 
   const canalId = (await storedStay(CANAL))?.id;
   await expect.poll(() => storedStay('Rüdesheim')).toMatchObject({ alternativeTo: canalId });
 
-  await stay.do.open(2);
+  // The hotel it is an alternative to is still open.
+  await expect(stay.locators.title).toHaveText(CANAL);
   await buttons.compare.click();
   await expect(compare.choices).toHaveCount(3);
   await compare.choices

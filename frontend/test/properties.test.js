@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { computeTourStats } from '../src/lib/stats.js';
 import { formatDuration, formatDistance } from '../src/lib/format.js';
 import { parseAppUrl, buildAppUrl } from '../src/lib/url.js';
-import { inOrder, paginate } from '../src/lib/tours.js';
+import { inOrder } from '../src/lib/tours.js';
 
 const tour = fc.record({
   id: fc.uuid(),
@@ -23,19 +23,16 @@ describe('computeTourStats (properties)', () => {
   it('totals are the sums of their parts', () => {
     fc.assert(
       fc.property(tours, (list) => {
-        const stats = computeTourStats(list, new Date('2026-06-01T00:00:00Z'));
+        const stats = computeTourStats(list);
         const distanceOf = (entries) =>
           entries.reduce((sum, entry) => sum + (entry.distance || 0), 0);
-        expect(stats.totalCount).toBe(list.length);
-        expect(stats.totalDistance).toBeCloseTo(distanceOf(list), 6);
+        expect(stats.count).toBe(list.length);
+        expect(stats.distance).toBeCloseTo(distanceOf(list), 6);
         const perYearDistance = distanceOf(stats.perYear);
         const perYearCount = stats.perYear.reduce((sum, year) => sum + year.count, 0);
         const dated = list.filter((tour) => tour.createdAt);
         expect(perYearCount).toBe(dated.length);
         expect(perYearDistance).toBeCloseTo(distanceOf(dated), 6);
-        expect(stats.distanceThisYear + stats.distanceLastYear).toBeLessThanOrEqual(
-          perYearDistance + 1e-6,
-        );
       }),
     );
   });
@@ -44,7 +41,7 @@ describe('computeTourStats (properties)', () => {
     fc.assert(
       fc.property(tours, (list) => {
         fc.pre(list.length > 0);
-        const { longestTour } = computeTourStats(list, new Date('2026-06-01T00:00:00Z'));
+        const { longestTour } = computeTourStats(list);
         for (const tour of list)
           expect(longestTour.distance || 0).toBeGreaterThanOrEqual(tour.distance || 0);
       }),
@@ -129,25 +126,6 @@ describe('tour list (properties)', () => {
         expect(out).toHaveLength(list.length);
         expect(new Set(out)).toEqual(new Set(list));
       }),
-    );
-  });
-
-  it('pages cover every item exactly once, each page within its size', () => {
-    fc.assert(
-      fc.property(
-        fc.array(fc.integer(), { maxLength: 200 }),
-        fc.integer({ min: 1, max: 50 }),
-        (items, size) => {
-          const first = paginate({ items, page: 1, pageSize: size });
-          const seen = [];
-          for (let page = 1; page <= first.totalPages; page++) {
-            const pageItems = paginate({ items, page, pageSize: size }).items;
-            expect(pageItems.length).toBeLessThanOrEqual(size);
-            seen.push(...pageItems);
-          }
-          expect(seen).toEqual(items);
-        },
-      ),
     );
   });
 });

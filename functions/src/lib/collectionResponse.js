@@ -63,19 +63,32 @@ function toTripSummary(trip, distanceKm) {
   };
 }
 
+/** The same as in the open collection. @param {any} row @param {Map<string, any>} toursById */
+function coverOfRow({ tourIds, cover, highlights: chosen, dismissedImages: dismissed }, toursById) {
+  const tours = tourIds.map((/** @type {string} */ id) => toursById.get(id)).filter(Boolean);
+  return coverOf({
+    tours,
+    cover,
+    chosen,
+    suggested: suggestHighlights({ tours, chosen, dismissed }),
+  });
+}
+
 /**
- * A row of the list. The cover is not looked up, so the link of a deleted photo reads nothing.
+ * A row of the list.
  *
  * @param {any} row a collection's or a trip's
- * @param {Signing & { distanceKm?: number }} known `distanceKm` of a trip whose routes are all there
+ * @param {Signing & { distanceKm?: number, toursById: Map<string, any> }} known `distanceKm` of a
+ *   trip whose routes are all there; `toursById` with the photos of the rides in all collections
  */
-async function toCollectionSummary(row, { distanceKm, ...signing }) {
+async function toCollectionSummary(row, { distanceKm, toursById, ...signing }) {
   if (row.kind === 'trip') return toTripSummary(row, distanceKm);
-  const { id, kind, name, tourIds, planIds = [], updatedAt, cover, rule } = row;
+  const { id, kind, name, tourIds, planIds = [], updatedAt, rule } = row;
   const summary = {
     ...{ id, kind, name, tourCount: tourIds.length, tourIds, planIds, updatedAt },
     ...(rule && { rule }),
   };
+  const cover = coverOfRow(row, toursById);
   if (!cover) return summary;
   const blobName = imageBlobName({ ...cover, userId: signing.userId });
   return { ...summary, coverUrl: await signing.signUrl(thumbnailBlobName(blobName)) };
@@ -136,11 +149,7 @@ async function toCollectionDetailResponse({ document, tours, plans }, { userId, 
   const collection = toCollectionResponse(document, { tours, plans });
   const { highlights: chosen, dismissedImages: dismissed } = collection;
   const suggested = suggestHighlights({ tours, chosen, dismissed });
-  const cover = coverOf({
-    tours,
-    cover: collection.cover,
-    highlights: [...chosen, ...suggested],
-  });
+  const cover = coverOf({ tours, cover: collection.cover, chosen, suggested });
   const sign = async ({ tourId, imageId }) => {
     const { url, thumbUrl } = await toSignedImage({ id: imageId }, { userId, tourId, signUrl });
     return { tourId, imageId, url, thumbUrl };

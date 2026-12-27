@@ -49,7 +49,7 @@ staticTest.describe('an upload that finishes while the dialog shows another ride
       await expect(on(page).list.row(RIDE.name)()).toHaveCount(1);
       expect(uploads).toHaveLength(files.length);
       await expect(upload()).toBeVisible();
-      await expect(upload.locators.dropzoneFilename).toHaveText('alb.gpx');
+      await expect(upload.locators.batchRows).toContainText('alb.gpx');
       await expect(upload.locators.name).toHaveValue(ALB.name);
       await expect(upload.locators.buttons.submit).toBeEnabled();
       expect(planApi.stored()).toEqual([ALB, LAKE]);
@@ -73,6 +73,122 @@ staticTest.describe('an upload that finishes while the dialog shows another ride
     await expect.poll(() => planApi.stored()).toEqual([LAKE]);
     await expect(on(page).planner()).toBeHidden();
     await expect(upload()).toBeVisible();
+  });
+});
+
+staticTest.describe('a rider who has gone on when the ride is stored', () => {
+  const READ = mockTour({ id: '22222222-2222-4222-8222-222222222222', name: 'Coastal run' });
+  staticTest.use({ mockAccount: { tours: [READ], plans: [ALB, LAKE] } });
+
+  async function leaveUpload(page: Page, on: On, stored: Promise<void>) {
+    const { upload } = on(page).modal;
+    await acceptRide(page, { ride: RIDE, before: stored, tours: [READ] });
+    await page.goto('/');
+    await expect(on(page).list.row(READ.name)()).toBeVisible();
+    await on(page).main.do.openUpload();
+    await upload.do.pickFile(RECORDING);
+    await upload.do.submit();
+    await upload.do.close();
+  }
+
+  async function markCardAsRidden(page: Page, on: On, stored: Promise<void>) {
+    const { buttons } = on(page).planCard.locators;
+    await acceptRide(page, { ride: RIDE, before: stored, tours: [READ] });
+    await page.goto('/');
+    await on(page).plans.do.pick(ALB.name);
+    await expect(buttons.menu).toBeEnabled();
+    await buttons.menu.click();
+    await buttons.markDone.click();
+    await on(page).modal.confirm.do.confirm();
+  }
+
+  staticTest('keeps the tour that is read', async ({ on, page }) => {
+    const stored = gate();
+    await leaveUpload(page, on, stored.opened);
+    await on(page).list.row(READ.name).do.click();
+    await expect(on(page).detail.locators.name).toHaveText(READ.name);
+
+    stored.open();
+
+    await expect(on(page).main.locators.toasts).toHaveText(english['toast.tourUploaded']);
+    await expect(on(page).list.locators.rows).toHaveCount(2);
+    await expect(on(page).detail.locators.name).toHaveText(READ.name);
+  });
+
+  staticTest('gets the new one while the dialog waits over another', async ({ on, page }) => {
+    const stored = gate();
+    await acceptRide(page, { ride: RIDE, before: stored.opened, tours: [READ] });
+    const { upload } = on(page).modal;
+    await page.goto('/');
+    await on(page).list.row(READ.name).do.click();
+    await on(page).main.do.openUpload();
+    await upload.do.pickFile(RECORDING);
+    await upload.do.submit();
+
+    stored.open();
+
+    await expect(upload()).toBeHidden();
+    await expect(on(page).detail.locators.name).toHaveText(RIDE.name);
+  });
+
+  staticTest('keeps the tour opened while the list loads anew', async ({ on, page }) => {
+    await acceptRide(page, { ride: RIDE, tours: [READ] });
+    const listed = gate();
+    let isStored = false;
+    await page.route('**/api/v1/tours', async (route) => {
+      if (route.request().method() === 'POST') isStored = true;
+      else if (isStored) await listed.opened;
+      return route.fallback();
+    });
+    const { upload } = on(page).modal;
+    await page.goto('/');
+    await expect(on(page).list.row(READ.name)()).toBeVisible();
+    await on(page).main.do.openUpload();
+    await upload.do.pickFile(RECORDING);
+    await upload.do.submit();
+    await expect(upload()).toBeHidden();
+    await on(page).list.row(READ.name).do.click();
+
+    listed.open();
+
+    await expect(on(page).list.locators.rows).toHaveCount(2);
+    await expect(on(page).main.locators.toasts).toHaveCount(0);
+    await expect(on(page).detail.locators.name).toHaveText(READ.name);
+  });
+
+  for (const { kind, start, said } of [
+    { kind: 'an upload', start: leaveUpload, said: 'toast.tourUploaded' },
+    { kind: 'a plan marked as ridden', start: markCardAsRidden, said: 'toast.planDone' },
+  ]) {
+    staticTest(`types on in the search: ${kind}`, async ({ on, page }) => {
+      const stored = gate();
+      const { search } = on(page).list.locators;
+      await start(page, on, stored.opened);
+      await on(page).list.do.search('coast');
+      await expect(on(page).search.locators.names).toHaveText([READ.name]);
+
+      stored.open();
+
+      await expect(on(page).main.locators.toasts).toHaveText(english[said]);
+      await expect(on(page).list.locators.count).toHaveText('2');
+      await expect(search).toBeFocused();
+      await expect(on(page).detail()).toBeHidden();
+    });
+  }
+
+  staticTest('keeps a selection of plans', async ({ on, page }) => {
+    const stored = gate();
+    await markCardAsRidden(page, on, stored.opened);
+    await on(page).list.do.enterSelectMode();
+    await on(page).plans.row(LAKE.name).click();
+
+    stored.open();
+
+    await expect(on(page).main.locators.toasts).toHaveText(english['toast.planDone']);
+    await expect(on(page).list.locators.count).toHaveText('2');
+    await expect(on(page).list.locators.selection.count).toHaveText('1 selected');
+    await expect(on(page).plans.row(LAKE.name)).toHaveAttribute('aria-checked', 'true');
+    await expect(on(page).detail()).toBeHidden();
   });
 });
 
@@ -109,7 +225,7 @@ staticTest('a plan changed while its ride uploads stays as new', async ({ on, pa
   stored.open();
 
   await expect(on(page).main.locators.toasts).toHaveText(english['toast.planDone']);
-  await expect(locators.save.savedActions).toBeHidden();
+  await expect(locators.offered.delete).not.toBeAttached();
   await expect(locators.stops).toHaveCount(3);
   expect(planApi.stored()).toEqual([LAKE]);
   await on(page).planner.do.save();
@@ -138,7 +254,8 @@ staticTest.describe('a plan saved again while its ride uploads', () => {
 
     ride.open();
 
-    await expect(on(page).detail.locators.name).toHaveText(RIDE.name);
+    await expect(on(page).list.row(RIDE.name)()).toBeVisible();
+    await expect(on(page).detail()).toBeHidden();
     await expect(on(page).tabs.locators.done).toHaveAttribute('aria-selected', 'true');
     await expect(on(page).plans.row('Alb next year')).toHaveCount(1);
     expect(planApi.stored().map(({ name }) => name)).toEqual(['Alb next year', LAKE.name]);
@@ -164,7 +281,7 @@ staticTest.describe('a plan saved again while its ride uploads', () => {
 
     await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
     await expect(on(page).list.locators.count).toHaveText('1');
-    await expect(on(page).planner.locators.save.savedActions).toBeVisible();
+    await expect(on(page).planner.locators.offered.delete).toBeAttached();
     expect(planApi.stored().map(({ name }) => name)).toEqual(['Alb next year', LAKE.name]);
   });
 });

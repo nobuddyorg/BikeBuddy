@@ -1,5 +1,6 @@
 // A menu that serves many rows or places on the map, and opens where it was asked for.
 import { hideElement, isHidden, showElement } from './dom.js';
+import { createMenuSheet } from './menuSheet.js';
 import { placeMenu } from './placeMenu.js';
 
 /**
@@ -21,11 +22,13 @@ import { placeMenu } from './placeMenu.js';
 export function createRowMenu({ menu, elsewhere }) {
   /** @type {Opening<T> | undefined} */
   let opening;
+  const sheet = createMenuSheet({ menu, close });
 
   function close() {
     if (!opening) return;
     const hadFocus = menu.contains(document.activeElement);
     hideElement(menu);
+    sheet.leave();
     const opener = opening.opener();
     opening = undefined;
     opener?.setAttribute('aria-expanded', 'false');
@@ -60,6 +63,7 @@ export function createRowMenu({ menu, elsewhere }) {
       showElement(menu);
       next.opener()?.setAttribute('aria-expanded', 'true');
       placeMenu({ menu, anchor: next.anchor });
+      sheet.enter();
       const items = [...menu.querySelectorAll('button')];
       items.find((item) => !isHidden(item) && !item.disabled)?.focus({ preventScroll: true });
     },

@@ -8,17 +8,19 @@ import { offline } from './offlineState.js';
 import { loadPlans } from './planData.js';
 import { removePlans } from './planRemoval.js';
 import { showPlan } from './planCardEntry.js';
-import { detachPlan } from './plannerEntry.js';
+import { detachPlan, hasChangesTo } from './plannerEntry.js';
 import { confirmDialog } from './confirm.js';
 import { clearSelection, enterSelectMode, isSelecting, togglePlanSelection } from './selectMode.js';
-import { createListRow, createNoMatchRow, showRows } from './listRow.js';
+import { listRow, NO_MATCH_ROW, showRows } from './listRow.js';
 
 const t = i18n.t;
 
 // A plan saved while no route was found has no figures. Its date is named: it is not the ride's.
-function rowMeta({ distanceKm, durationSeconds, updatedAt }) {
+function rowMeta({ id, distanceKm, durationSeconds, updatedAt }) {
   const locale = i18n.intlLocale();
-  const changed = t('plans.changed', { date: formatDate(updatedAt, locale) });
+  const changed = hasChangesTo(id)
+    ? t('plans.unsaved')
+    : t('plans.changed', { date: formatDate(updatedAt, locale) });
   if (distanceKm === undefined) return changed;
   const figures = t('plans.meta', {
     distance: formatDistance(distanceKm, locale),
@@ -36,38 +38,31 @@ async function openFromRow(row, planId) {
   }
 }
 
-async function confirmRemoval({ plans, ...question }) {
-  const confirmed = await confirmDialog({ ...question, confirmLabel: t('common.delete') });
-  if (!confirmed) return;
+function deletePlans(plans) {
   const ids = plans.map(({ id }) => id);
   const index = dom.rowIndex(dom.planList, ids);
-  clearSelection();
+  if (isSelecting('planned')) clearSelection();
   ids.forEach(detachPlan);
   removePlans(plans);
   dom.focusRowAt(dom.planList, Math.max(index, 0));
 }
 
-const confirmPlanRemoval = (plan) =>
-  confirmRemoval({
-    title: t('confirm.deletePlanTitle'),
-    message: t('confirm.deletePlanMessage', { name: plan.name }),
-    plans: [plan],
-  });
-
+/** One goes at once, as its row does; several are named first. */
 export async function deleteSelectedPlans() {
   const plans = state.plans.filter(({ id }) => state.selectedPlanIds.has(id));
-  if (plans.length === 0) return;
-  await confirmRemoval({
-    title: t('confirm.deletePlansTitle'),
-    message: t('confirm.deletePlansMessage', { count: plans.length }),
-    names: plans.map(({ name }) => name),
-    plans,
-  });
+  const isMeant =
+    plans.length === 1 ||
+    (await confirmDialog({
+      title: t('confirm.deletePlansCount', { count: plans.length }),
+      names: plans.map(({ name }) => name),
+      confirmLabel: t('common.delete'),
+    }));
+  if (isMeant) deletePlans(plans);
 }
 
 function planRow(plan) {
   const { id, name } = plan;
-  return createListRow({
+  return listRow({
     item: { id, name, meta: rowMeta(plan) },
     status: {
       active: id === state.openPlan.id,
@@ -75,13 +70,15 @@ function planRow(plan) {
       checked: state.selectedPlanIds.has(id),
     },
     actions: {
+      isSelecting: () => isSelecting('planned'),
       onOpen: (row) => openFromRow(row, id),
       onToggle: () => togglePlanSelection(id),
       onHold: () => {
         enterSelectMode();
         togglePlanSelection(id);
       },
-      onDelete: () => confirmPlanRemoval(plan),
+      // As it is by then: the row outlives a plan that is saved again.
+      onDelete: () => deletePlans(state.plans.filter((saved) => saved.id === id)),
     },
   });
 }
@@ -95,7 +92,7 @@ function renderPlanRows() {
       ? t('sidebar.filteredCount', { count: visible.length, total: plans.length })
       : formatCount(plans.length, locale);
   const nothingMatches = plans.length > 0 && visible.length === 0;
-  showRows(dom.planList, nothingMatches ? [createNoMatchRow()] : visible.map(planRow));
+  showRows(dom.planList, nothingMatches ? [NO_MATCH_ROW] : visible.map(planRow));
 }
 
 export function renderPlans() {

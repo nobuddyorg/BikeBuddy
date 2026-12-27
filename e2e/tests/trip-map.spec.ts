@@ -4,6 +4,7 @@ import { english, message } from '../fixtures/collection-journeys';
 import { gate } from '../fixtures/planner-journeys';
 import { accountWith, dayOf, openTrip, storedTrip } from '../fixtures/trip-journeys';
 import { FOUR_WEEKS, OVER, TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
+import { boxOf } from '../geometry';
 
 // An open trip on the map: what a tap or a drag there does, and what is drawn while routes are missing.
 
@@ -23,7 +24,7 @@ staticTest.use({ mockAccount: accountWith(WEEKEND, TWELVE_DAYS, FOUR_WEEKS, THER
 staticTest.describe('a line', () => {
   staticTest('selects its day with a tap, and has a menu with the next', async ({ on, page }) => {
     await openTrip(page, { on, trip: WEEKEND });
-    const { a11y, map, trip, tripMap } = on(page);
+    const { a11y, main, map, trip, tripMap } = on(page);
     const { entries, menu, stops } = tripMap.locators;
     await expect(map()).toHaveAttribute('data-lines', '3');
     await expect(stops).toHaveCount(0);
@@ -40,6 +41,7 @@ staticTest.describe('a line', () => {
     await expect(entries.otherRoad).toBeVisible();
     // Two stops still lie behind the finger.
     await expect(entries.sleep).toBeHidden();
+    await main.do.scrollToTop();
     await a11y.check('the menu of a line');
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
@@ -117,13 +119,16 @@ staticTest.describe('a line', () => {
 staticTest.describe('another road', () => {
   staticTest('is chosen from those on the map', async ({ collectionApi, on, page }) => {
     await openTrip(page, { on, trip: WEEKEND });
-    const { a11y, trip, tripMap } = on(page);
+    const { a11y, main, map, trip, tripMap } = on(page);
     const { entries, roads, throughs } = tripMap.locators;
     await trip.dayHead(2).click();
     await tripMap.do.clickDay(2);
     await entries.otherRoad.click();
     await expect(roads.choices).toHaveCount(2);
     await expect(roads.choices.first()).toContainText(/^A.*−\d+ km · −\d+ mins/);
+    // As high as its two lines, clear of the buttons above it.
+    expect((await boxOf(roads.chooser)).y).toBeGreaterThan((await boxOf(map())).y + 200);
+    await main.do.scrollToTop();
     await a11y.check('the choice between roads');
 
     await page.keyboard.press('Escape');

@@ -118,7 +118,7 @@ staticTest(
     await buttons.takeAlong.click();
     await takeAlong.video.click();
     await expect(make.hideHome).toBeChecked();
-    await expect(make.hint).toContainText('The lines begin and end away from your home.');
+    await expect(make.hint).toHaveText('Without time and climb.');
     await a11y.check('what a video is made of');
     await make.homeRadius.selectOption({ label: '10 km' });
 

@@ -30,10 +30,12 @@ interface SearchScreen {
     filters: Locator;
     withoutFilters: Locator;
     lastSearches: Locator;
+    /** The names of the newest rides, on a phone until there is a last search. */
+    newest: Locator;
     nothing: Locator;
     /** Says how many were found, for a screen reader alone. */
     status: Locator;
-    buttons: { open: Locator; close: Locator; clear: Locator };
+    buttons: { open: Locator; close: Locator; clear: Locator; startAnew: Locator };
   };
 }
 
@@ -49,12 +51,14 @@ export function initSearchScreen(page: Page): SearchScreen {
     filters: root.getByTestId('search-filter').getByRole('checkbox'),
     withoutFilters: page.locator('#btn-search-all'),
     lastSearches: root.getByTestId('last-search'),
+    newest: page.locator('#last-search-list').getByTestId('search-hit-name'),
     nothing: page.locator('#search-nothing'),
     status: page.locator('#search-status'),
     buttons: {
       open: page.locator('#btn-search'),
       close: page.locator('#btn-close-search'),
       clear: page.locator('#btn-search-clear'),
+      startAnew: page.locator('#btn-search-empty'),
     },
   };
   const open = async () => {

@@ -71,6 +71,11 @@ for (const locale of ['en-US', 'de-DE']) {
           .poll(async () => Number(await on(page).map().getAttribute('data-zoom')))
           .toBeGreaterThanOrEqual(ROUTE_ZOOM_AT_LEAST);
 
+        // In the list's place its way back stands at the left, on the map at the right.
+        const close = await boxOf(on(page).detail.locators.buttons.close);
+        const name = await boxOf(on(page).detail.locators.name);
+        expect(close.x < name.x).toBe(viewport.width < 1100);
+
         // Closing the tour brings the list back.
         await on(page).detail.do.close();
         await expect(on(page).list.row('Alpine Loop').locators.content).toBeVisible();

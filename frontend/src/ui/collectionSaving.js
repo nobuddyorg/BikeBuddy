@@ -4,7 +4,6 @@ import { applyOperations, collectionBody } from '../lib/collections.js';
 import { collectionItems } from '../lib/collectionItems.js';
 import {
   highlightsOf,
-  photoKey,
   picturesByPhoto,
   plansOnScreen,
   toursOnScreen,
@@ -55,10 +54,12 @@ function answeredParts({ tours, plans, highlights }) {
   };
 }
 
-function publish({ id, queue, pictures, updatedAt }) {
+function publish(entry) {
+  const { id, updatedAt } = entry;
   if (!isBeingDeleted(id)) {
-    const { kind, name, tourIds, planIds, cover, rule } = queue.status().document;
-    const coverUrl = cover && pictures.get(photoKey(cover))?.thumbUrl;
+    const { collection, highlights } = viewOf(entry);
+    const { kind, name, tourIds, planIds, rule } = collection;
+    const coverUrl = highlights.cover?.thumbUrl;
     const held = { tourCount: tourIds.length, tourIds, planIds };
     showSummary({
       ...{ id, kind, name, ...held, updatedAt },

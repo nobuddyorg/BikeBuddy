@@ -229,7 +229,7 @@ describe('coverOf', () => {
   it('is the one the rider chose, highlight or not', () => {
     const cover = { tourId: 't2', imageId: 'elsewhere' };
 
-    expect(coverOf({ tours, cover, highlights })).toStrictEqual(cover);
+    expect(coverOf({ tours, cover, chosen: highlights, suggested: [] })).toStrictEqual(cover);
   });
 
   it.each([
@@ -237,10 +237,16 @@ describe('coverOf', () => {
     ['the chosen one is gone', { cover: { tourId: 't1', imageId: 'deleted' } }],
     ['the tour of the chosen one is gone', { cover: { tourId: 'deleted', imageId: 'wide' } }],
   ])('is the sharpest landscape highlight where %s', (_title, choice) => {
-    expect(coverOf({ tours, ...choice, highlights })).toStrictEqual({
-      tourId: 't1',
-      imageId: 'sharp wide',
-    });
+    const best = { tourId: 't1', imageId: 'sharp wide' };
+
+    expect(coverOf({ tours, ...choice, chosen: highlights, suggested: [] })).toStrictEqual(best);
+    expect(coverOf({ tours, ...choice, chosen: [], suggested: highlights })).toStrictEqual(best);
+  });
+
+  it('is a favourite, however much better a suggested one is', () => {
+    const [first, ...suggested] = highlights;
+
+    expect(coverOf({ tours, chosen: [first], suggested })).toStrictEqual(first);
   });
 
   it.each([
@@ -255,12 +261,13 @@ describe('coverOf', () => {
     expect(
       coverOf({
         tours: [tourOf('t1', images)],
-        highlights: images.map(({ id }) => ({ tourId: 't1', imageId: id })),
+        chosen: images.map(({ id }) => ({ tourId: 't1', imageId: id })),
+        suggested: [],
       }),
     ).toStrictEqual({ tourId: 't1', imageId: 'a' });
   });
 
   it('is none without a highlight', () => {
-    expect(coverOf({ tours, highlights: [] })).toBeUndefined();
+    expect(coverOf({ tours, chosen: [], suggested: [] })).toBeUndefined();
   });
 });

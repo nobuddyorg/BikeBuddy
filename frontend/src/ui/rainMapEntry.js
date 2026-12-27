@@ -7,7 +7,9 @@ import { utcOffsetAt } from '../lib/weatherHours.js';
 import { hideElement, setVisible } from './dom.js';
 import { announce, WEATHER_CHANGED } from './events.js';
 import { localToday, utcOffsetOn } from './localToday.js';
+import { freeMapHeight, keepMapTall } from './mapGrip.js';
 import * as dom from './rainDom.js';
+import { pushLayer, releaseLayer } from './router.js';
 import { lazily, openOnTap } from './screens.js';
 import { loadStyles } from './styles.js';
 import { tripTitle } from './tripDom.js';
@@ -59,6 +61,8 @@ function close() {
   if (!shown) return;
   shown.screen.closeRainMap();
   shown = undefined;
+  releaseLayer(closeByHand);
+  freeMapHeight();
   dom.rainMapButton.setAttribute('aria-pressed', 'false');
 }
 
@@ -97,6 +101,8 @@ function open(screen) {
   const { dayId, date } = ride;
   shown = { dayId, date, screen };
   dom.rainMapButton.setAttribute('aria-pressed', 'true');
+  pushLayer(closeByHand);
+  keepMapTall();
   screen.openRainMap({
     ride,
     onClose: closeByHand,

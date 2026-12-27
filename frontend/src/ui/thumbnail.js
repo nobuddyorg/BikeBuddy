@@ -5,6 +5,7 @@ export function createThumbnail({ url, thumbUrl }) {
   image.alt = '';
   image.loading = 'lazy';
   image.src = thumbUrl ?? url;
+  image.addEventListener('load', () => image.classList.add('is-loaded'));
   image.addEventListener('error', () => {
     // Photos older than thumbnails have a signed thumbUrl to a missing blob.
     if (image.getAttribute('src') === url) image.remove();

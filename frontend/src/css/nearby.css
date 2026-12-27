@@ -1,5 +1,4 @@
-/* Places on the way: one kind around one spot of a day. */
-/* What is chosen stands beside the question, the slider below both. */
+/* Places on the way: one kind around one spot of a day. What is chosen stands beside the question, the slider below both. */
 #nearby-where {
   flex-flow: row wrap;
   justify-content: space-between;
@@ -8,10 +7,6 @@
 
 #nearby-km {
   flex: 1 0 100%;
-  padding: 0;
-  border: none;
-  background: none;
-  accent-color: var(--color-primary-strong);
 }
 
 #nearby-km-value {
@@ -39,7 +34,7 @@
 
 .nearby-fact {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .nearby-actions {
@@ -47,7 +42,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .nearby-link {
@@ -55,5 +50,5 @@
   align-items: center;
   min-height: 44px;
   color: var(--color-primary-text);
-  font-size: 14px;
+  font-size: var(--text-m);
 }

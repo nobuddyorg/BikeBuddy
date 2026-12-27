@@ -1,37 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  centeredLeft,
-  initialFocusIndex,
-  mapExpandControl,
-  menuPlace,
-  menuTop,
-} from '../src/lib/layout.js';
-
-describe('centeredLeft', () => {
-  it('centres the element on its container', () => {
-    expect(
-      centeredLeft({ containerLeft: 100, containerWidth: 400, elementWidth: 200, minimumLeft: 16 }),
-    ).toBe(200);
-  });
-
-  it('never goes past the minimum', () => {
-    expect(
-      centeredLeft({ containerLeft: 0, containerWidth: 200, elementWidth: 300, minimumLeft: 16 }),
-    ).toBe(16);
-  });
-});
-
-describe('menuTop', () => {
-  const menu = { buttonBottom: 100, offset: 6, menuHeight: 200, edgeMargin: 16 };
-
-  it('places the menu below its button', () => {
-    expect(menuTop({ ...menu, viewportHeight: 800 })).toBe(106);
-  });
-
-  it('moves it up as far as a low window needs, clear of the edge', () => {
-    expect(menuTop({ ...menu, viewportHeight: 300 })).toBe(84);
-  });
-});
+import { initialFocusIndex, mapExpandControl, menuPlace } from '../src/lib/layout.js';
 
 describe('menuPlace', () => {
   const place = (anchor) =>

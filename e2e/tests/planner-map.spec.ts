@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import {
   expect,
   json,
@@ -21,7 +22,7 @@ import {
   sentLookups,
   sentWishes,
 } from '../fixtures/planner-journeys';
-import { boxOf } from '../geometry';
+import { boxOf, takesEveryTap } from '../geometry';
 
 // The map as a rider knows it from every other app: a double tap zooms, it opens where they ride,
 // and its buttons speak their language.
@@ -55,7 +56,7 @@ staticTest.describe('two quick taps', () => {
     await expect(locators.stopStatus).toBeEmpty();
     // The route is as it was, without asking for it again.
     await expect(locators.result.root).toBeVisible();
-    await expect(locators.buttons.downloadGpx).toBeEnabled();
+    await expect(locators.offered.downloadGpx).toBeAttached();
     expect(wishes).toHaveLength(1);
 
     // The next tap is a stop again.
@@ -81,7 +82,7 @@ staticTest.describe('two quick taps', () => {
     await expect(locators.busy).toBeVisible();
     answer.open();
 
-    await expect(locators.buttons.downloadGpx).toBeEnabled();
+    await expect(locators.offered.downloadGpx).toBeAttached();
     expect(wishes).toHaveLength(1);
   });
 
@@ -216,15 +217,15 @@ staticTest.describe('on a phone', () => {
       });
     });
     await on(page).planner.do.searchPlace('Rüdesheim');
-    await locators.buttons.save.scrollIntoViewIfNeeded();
-    await expect(locators.search.input).not.toBeInViewport();
-    const { y } = await boxOf(locators.buttons.save);
+    await locators.reportMapError.scrollIntoViewIfNeeded();
+    expect(await takesEveryTap(locators.search.input)).toBe(false);
+    const { y } = await boxOf(locators.reportMapError);
 
     answer.open();
 
     await expect(locators.search.places).toHaveCount(1);
-    await expect(locators.buttons.save).toBeInViewport({ ratio: 1 });
-    expect(Math.abs((await boxOf(locators.buttons.save)).y - y)).toBeLessThan(80);
+    await expect(locators.reportMapError).toBeInViewport({ ratio: 1 });
+    expect(Math.abs((await boxOf(locators.reportMapError)).y - y)).toBeLessThan(80);
     await expect(locators.search.submit).toBeFocused();
   });
 
@@ -234,7 +235,10 @@ staticTest.describe('on a phone', () => {
     for (const button of [on(page).map.locators.zoomIn, on(page).map.locators.zoomOut]) {
       const { width, height } = await boxOf(button);
       expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+      await expect(button).toHaveCSS('border-radius', '0px');
     }
+    // As wide as the other buttons of the map.
+    expect((await boxOf(on(page).map.locators.zoomControl)).width).toBe(44);
   });
 });
 
@@ -255,22 +259,36 @@ staticTest.describe('in German', () => {
   });
 });
 
-// Chrome draws the unused part of a slider black or white, whichever is further from its colour.
-for (const { colorScheme, accent } of [
-  { colorScheme: 'light', accent: '--color-primary-strong' },
-  { colorScheme: 'dark', accent: '--color-primary' },
-] as const) {
+/** The colours a slider shows, as `r,g,b`: at its start, where its value is, and at its end. */
+async function coloursAlong(slider: Locator) {
+  const picture = (await slider.screenshot({ animations: 'disabled' })).toString('base64');
+  return slider.evaluate(async (element: HTMLInputElement, encoded) => {
+    const bytes = Uint8Array.from(atob(encoded), (letter) => letter.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const drawn = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    drawn.drawImage(image, 0, 0);
+    const share = (element.valueAsNumber - +element.min) / (+element.max - +element.min);
+    return [0.02, share, 0.98].map((along) => {
+      const x = Math.floor(image.width * along);
+      const [red, green, blue] = drawn.getImageData(x, image.height / 2, 1, 1).data;
+      return `${red},${green},${blue}`;
+    });
+  }, picture);
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
   staticTest(`the motorway slider keeps a quiet track in ${colorScheme}`, async ({ on, page }) => {
     await page.emulateMedia({ colorScheme });
     await openPlanner(page, on);
+    const { motorwayLimit } = on(page).planner.locators;
+    await on(page).planner.do.limitMotorway(50);
+    await motorwayLimit.scrollIntoViewIfNeeded();
 
-    const colours = await on(page).planner.locators.motorwayLimit.evaluate((slider, token) => {
-      const probe = document.createElement('i');
-      probe.style.color = `var(${token})`;
-      document.body.append(probe);
-      return [getComputedStyle(slider).accentColor, getComputedStyle(probe).color];
-    }, accent);
+    const [before, thumb, after] = await coloursAlong(motorwayLimit);
 
-    expect(colours[0]).toBe(colours[1]);
+    expect(before).toBe(after);
+    expect(thumb).not.toBe(before);
+    const [red, , blue] = thumb.split(',').map(Number);
+    expect(red, 'the thumb is orange').toBeGreaterThan(blue + 100);
   });
 }

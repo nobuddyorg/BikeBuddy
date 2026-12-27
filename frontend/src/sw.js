@@ -2,7 +2,7 @@
 
 // The network comes first, so a deploy needs no bump; a new name only drops the old cache.
 const CACHE_PREFIX = 'bikebuddy-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v24`;
+const CACHE_NAME = `${CACHE_PREFIX}v25`;
 
 const PRECACHE_URLS = [
   './',
@@ -10,7 +10,11 @@ const PRECACHE_URLS = [
   'app.js',
   'config.js',
   'css/base.css',
+  'css/controls.css',
+  'css/start.css',
   'css/frame.css',
+  'css/top-row.css',
+  'css/dialogs.css',
   'css/new-menu.css',
   'css/tours-and-map.css',
   'css/panels.css',
@@ -49,7 +53,6 @@ const PRECACHE_URLS = [
   'css/take-along.css',
   'css/photo-book.css',
   'css/year.css',
-  'css/choice-tiles.css',
   'css/share.css',
   'css/profile.css',
   'css/you.css',
@@ -152,6 +155,7 @@ const PRECACHE_URLS = [
   'lib/loopRoads.js',
   'lib/loopSuggestion.js',
   'lib/mapData.js',
+  'lib/mapSizes.js',
   'lib/markup.js',
   'lib/navigationLinks.js',
   'lib/nearbyPlaces.js',
@@ -350,15 +354,18 @@ const PRECACHE_URLS = [
   'ui/makeDialog.js',
   'ui/map.js',
   'ui/mapExpand.js',
+  'ui/mapGrip.js',
   'ui/mapServices.js',
   'ui/markAsRidden.js',
   'ui/matchTours.js',
+  'ui/menuSheet.js',
   'ui/menus.js',
   'ui/modal.js',
   'ui/moneyField.js',
   'ui/moveNight.js',
   'ui/navigate.js',
   'ui/needsNetwork.js',
+  'ui/newRide.js',
   'ui/newTrip.js',
   'ui/newTripDom.js',
   'ui/newTripMap.js',
@@ -394,6 +401,7 @@ const PRECACHE_URLS = [
   'ui/plannerEntry.js',
   'ui/plannerMap.js',
   'ui/plannerName.js',
+  'ui/plannerOrderHint.js',
   'ui/plannerRequests.js',
   'ui/plannerResult.js',
   'ui/plannerSave.js',
@@ -423,6 +431,7 @@ const PRECACHE_URLS = [
   'ui/replayMap.js',
   'ui/replayVideo.js',
   'ui/riddenDom.js',
+  'ui/rideSearch.js',
   'ui/riddenLayer.js',
   'ui/riddenPlans.js',
   'ui/riddenQuestion.js',

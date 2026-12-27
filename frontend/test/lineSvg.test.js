@@ -93,11 +93,17 @@ describe('the lines of a look back as an SVG', () => {
       expect.objectContaining({ text: '7', x: '82', y: '138', fill: '#ffffff' }),
       expect.objectContaining({ text: '8', x: '182', y: '138', fill: '#a84f08' }),
     ]);
-    expect(named(svg, 'circle')).toEqual([
-      expect.objectContaining({ cx: '82', cy: '132', r: '18', fill: '#ffffff' }),
-      expect.objectContaining({ r: '15', fill: '#1d4ed8', stroke: '#1d4ed8', 'stroke-width': '3' }),
-      expect.objectContaining({ cx: '182', cy: '132', r: '18', fill: '#ffffff' }),
-      expect.objectContaining({ r: '15', fill: '#ffffff', stroke: '#a84f08' }),
+    const square = (x, y, side) => ({ x, y, width: side, height: side });
+    expect(named(svg, 'rect')).toEqual([
+      expect.objectContaining({ ...square('64', '114', '36'), fill: '#ffffff' }),
+      expect.objectContaining({
+        ...{ ...square('67', '117', '30'), fill: '#1d4ed8', stroke: '#1d4ed8' },
+        'stroke-width': '3',
+      }),
+      expect.objectContaining({ ...square('164', '114', '36'), fill: '#ffffff' }),
+      expect.objectContaining({
+        ...{ ...square('167', '117', '30'), fill: '#ffffff', stroke: '#a84f08' },
+      }),
     ]);
     expect(named(svg, 'g')).toEqual([
       expect.objectContaining({
@@ -114,7 +120,7 @@ describe('the lines of a look back as an SVG', () => {
 
   it('have no numbers if one would cover another, or if there is only one', () => {
     const numbersOf = (...parts) => named(lineSvg(parts, PLACE), 'text').map(({ text }) => text);
-    // A hundredth of a degree is two pixels here, and a disc has 36.
+    // A hundredth of a degree is two pixels here, and a tile has 36.
     const long = part([NORTH.map(([lat]) => [lat, 0.5])]);
     const short = (lon) =>
       part([

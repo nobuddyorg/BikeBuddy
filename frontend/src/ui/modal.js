@@ -22,6 +22,8 @@ export function openModal(modal, onHistoryClose = () => closeModal(modal)) {
   openModals.push({ modal, returnFocus: document.activeElement ?? document.body, onHistoryClose });
   document.body.classList.add('modal-open');
   shieldPage();
+  // The one opened last lies on top, wherever each stands in the page.
+  modal.style.zIndex = `calc(var(--z-dialog) + ${openModals.length})`;
   showElement(modal);
   const focusables = [...modal.querySelectorAll(FOCUSABLE)];
   const preferred = focusables.slice(initialFocusIndex(focusables.length));
@@ -54,7 +56,8 @@ export const openModalCount = () => openModals.length;
 export const currentOpenModal = () => openModals.at(-1)?.modal ?? null;
 
 export function trapFocus(event, modal) {
-  if (event.key !== 'Tab') return;
+  // Beside a dialog that is a place of the phone's bar, the bar is there too.
+  if (event.key !== 'Tab' || modal.ariaModal === 'false') return;
   const focusables = [...modal.querySelectorAll(FOCUSABLE)].filter(isShown);
   if (focusables.length === 0) return;
   const first = focusables[0];

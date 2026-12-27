@@ -105,6 +105,7 @@ fullstackTest('a day becomes a plan, and a plan a day', async ({ on, page, seed 
   await trip.do.close();
   await places.do.showTours();
   await plans.do.open(plan.name);
+  await planner.do.openMenu();
   await tripExport.locators.planAsDay.click();
   await tripExport.locators.choices.filter({ hasText: WEEKEND.name }).click();
   await expect(planner()).toBeHidden();

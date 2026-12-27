@@ -1,8 +1,8 @@
 /* What opens inside the card of a day: its times, stops, notes and roads. */
 
 .trip-note {
-  padding: 0 12px 10px var(--trip-grip);
-  font-size: 14px;
+  padding: 0 12px 8px var(--trip-grip);
+  font-size: var(--text-m);
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -12,10 +12,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 4px 8px;
   min-height: 36px;
   padding: 0 12px 0 var(--trip-grip);
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .trip-place .trip-stop-name {
@@ -26,28 +26,10 @@
 .trip-depart {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 12px 6px var(--trip-grip);
+  gap: 8px;
+  padding: 4px 12px 8px var(--trip-grip);
   color: var(--color-text-muted);
-  font-size: 13px;
-}
-
-.trip-depart input,
-.trip-roads select {
-  min-height: 36px;
-  padding: 4px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  font: inherit;
-}
-
-@media (pointer: coarse) {
-  .trip-depart input,
-  .trip-roads select {
-    min-height: 44px;
-  }
+  font-size: var(--text-s);
 }
 
 .trip-stops {
@@ -57,16 +39,16 @@
 .trip-stop {
   display: flex;
   align-items: center;
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .trip-stop .trip-row-main {
   min-height: 44px;
-  padding: 6px 0;
+  padding: 8px 0;
 }
 
 .trip-stop .trip-grip {
-  margin-block: -6px;
+  margin-block: -8px;
 }
 
 .trip-stop.selected {
@@ -78,14 +60,14 @@
   flex: none;
   min-width: 40px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
 }
 
 .trip-day-notes {
-  padding: 6px 12px 0 var(--trip-grip);
+  padding: 8px 12px 0 var(--trip-grip);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .trip-day-actions,
@@ -105,11 +87,11 @@
 }
 
 .trip-exact-line {
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .trip-exact-line .trip-btn {
-  margin-block: 8px 6px;
+  margin-block: 8px;
 }
 
 .trip-roads {
@@ -122,18 +104,18 @@
   min-height: 44px;
   padding: 0 12px 0 var(--trip-grip);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
 }
 
-.trip-roads summary svg {
-  width: 14px;
-  height: 14px;
+:is(.trip-roads, .stay-more) summary svg {
+  width: var(--icon-s);
+  height: var(--icon-s);
   margin-left: auto;
 }
 
-.trip-roads[open] summary svg {
+:is(.trip-roads, .stay-more)[open] summary svg {
   rotate: 90deg;
 }
 
@@ -161,7 +143,7 @@
   align-self: stretch;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 /* How long this rider usually needs, and what can be done about it. */
@@ -170,6 +152,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.5;
 }

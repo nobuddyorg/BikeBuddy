@@ -4,36 +4,39 @@
  * under 280px (400 % zoom) nothing, from there on that line, on a phone from 480px on also the map.
  */
 
-/* Set apart like the groups around it, and faded in over what scrolls beneath. */
-.planner-outcome:has(:is(#planner-busy, #planner-result, #planner-error):not(.hidden)) {
-  margin: 8px -16px -12px;
-  padding: 16px 16px 12px;
-  background: linear-gradient(transparent, var(--color-ground) 12px);
+/* At the lower edge, over what scrolls beneath, however many stops there are. */
+.planner-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: auto calc(-1 * var(--side)) 0;
 }
 
-@media (forced-colors: active) {
-  /* Without the fade what scrolls beneath would show between the letters. */
-  .planner-outcome:has(:is(#planner-busy, #planner-result, #planner-error):not(.hidden)) {
-    background: Canvas;
-  }
+.planner-outcome:has(
+  :is(#planner-busy, #planner-result, #planner-error, #planner-save-error, #btn-planner-save):not(
+    .hidden
+  )
+) {
+  padding: 8px var(--side);
+  border-top: 1px solid var(--color-border);
+  background: var(--page);
+}
+
+.planner-line:not(:has(> :not(.hidden))) {
+  display: none;
 }
 
 @media (min-height: 280px) {
-  /* Its place is below the settings. Until scrolled to it stands at the lower edge. */
   .planner-outcome {
     position: sticky;
-    /* Over the panel's own padding, which would show a strip of what scrolls. */
-    bottom: -20px;
-    z-index: 1;
+    bottom: 0;
+    z-index: 3;
   }
 
   /* Keeps a focused control, or a stop just moved, out from under it. */
-  :is(html, .planner-panel):has(#planner-result:not(.hidden)) {
-    scroll-padding-bottom: 80px;
-  }
-
-  :is(html, .planner-panel):has(#planner-error:not(.hidden)) {
-    scroll-padding-bottom: 140px;
+  html:has(.app-layout.planning),
+  .planner-panel {
+    scroll-padding-bottom: calc(var(--foot-height, 0px) + 8px);
   }
 }
 
@@ -41,7 +44,7 @@
 @media (max-width: 768px) {
   /* Lower than beside a collection, as the stops need the room. */
   html:has(.app-layout.planning) {
-    --panel-map-height: calc(45vh - var(--panel-head-height));
+    --panel-map-height: var(--chosen-map-height, calc(45vh - var(--panel-head-height)));
   }
 
   .app-layout.planning {
@@ -53,6 +56,11 @@
     flex: none;
     order: -1;
     height: var(--panel-map-height);
+    margin-bottom: var(--map-grip-height);
+  }
+
+  .app-layout.planning .map-grip {
+    display: grid;
   }
 
   .planner-panel {
@@ -61,16 +69,14 @@
     border-right: none;
     overflow: visible;
   }
-
-  .planner-outcome {
-    bottom: 0;
-  }
 }
 
 /* The map stays put while the stops scroll below it, with room for them above the line. */
 @media (max-width: 768px) and (min-height: 480px) {
   html:has(.app-layout.planning) {
-    scroll-padding-top: calc(var(--panel-map-height) + var(--panel-head-height));
+    scroll-padding-top: calc(
+      var(--panel-map-height) + var(--map-grip-height) + var(--panel-head-height)
+    );
   }
 
   .app-layout.planning .map-container {

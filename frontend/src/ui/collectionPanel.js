@@ -218,8 +218,12 @@ function render() {
   const { collection, items } = shown;
   if (selectedId && !items.some(({ id }) => id === selectedId)) selectedId = '';
   renderHead(shown);
-  renderCollectionMenu(collection);
-  setVisible(dom.collectionEmpty, items.length === 0);
+  renderCollectionMenu(shown);
+  const isEmpty = items.length === 0;
+  setVisible(dom.collectionEmpty, isEmpty);
+  setVisible(dom.collectionToursTitle, !isEmpty);
+  // While there is nothing yet, it is what to do here.
+  dom.addItemsButton.className = isEmpty ? 'btn btn-primary btn-full' : 'text-btn';
   showElement(dom.collectionContent);
   renderLookBack({ view: shown, onSelect: selectFromBelow });
   renderHighlights({ collectionId: shownId(), view: shown });

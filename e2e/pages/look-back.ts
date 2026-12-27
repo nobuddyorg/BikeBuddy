@@ -32,14 +32,14 @@ interface LookBack {
     rests: Locator;
     records: Locator;
     /** A band for each ridden day or ride, which selects it. */
-    heights: { root: Locator; bands: Locator; text: Locator; status: Locator };
+    heights: { root: Locator; chart: Locator; bands: Locator; text: Locator; status: Locator };
     buttons: {
       show: Locator;
       showPlan: Locator;
       /** The cover, which starts the slide show. */
       slideShow: Locator;
       replay: Locator;
-      share: Locator;
+      /** Asks what is to be shared; where nothing was ridden, it opens the picture. */
       takeAlong: Locator;
     };
     /** The bar over the map. */
@@ -58,6 +58,7 @@ interface LookBack {
     };
     takeAlong: {
       root: Locator;
+      picture: Locator;
       video: Locator;
       book: Locator;
       page: Locator;
@@ -106,7 +107,6 @@ export function initLookBack(page: Page): LookBack {
     showPlan: page.locator('#btn-trip-plan'),
     slideShow: page.locator('#btn-slide-show'),
     replay: page.locator('#btn-replay'),
-    share: page.locator('#btn-share-look-back'),
     takeAlong: page.locator('#btn-take-along'),
   };
   const locators = {
@@ -119,6 +119,7 @@ export function initLookBack(page: Page): LookBack {
     records: page.getByTestId('record'),
     heights: {
       root: page.locator('#heights'),
+      chart: page.locator('#heights-chart'),
       bands: page.getByTestId('heights-band'),
       text: page.locator('#heights-text'),
       status: page.locator('#heights-status'),
@@ -136,6 +137,7 @@ export function initLookBack(page: Page): LookBack {
     },
     takeAlong: {
       root: page.locator('#take-along-modal'),
+      picture: page.locator('#btn-take-picture'),
       video: page.locator('#btn-take-video'),
       book: page.locator('#btn-take-book'),
       page: page.locator('#btn-take-page'),

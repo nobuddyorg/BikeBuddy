@@ -8,4 +8,8 @@
     // Started by playwright.config.ts's webServer.command, a shell string.
     "serve.mjs",
   ],
+  "ignoreBinaries": [
+    // Makes the certificate for Lighthouse's HTTP/2 server; part of every system this runs on.
+    "openssl",
+  ],
 }

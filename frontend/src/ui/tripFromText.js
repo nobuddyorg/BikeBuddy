@@ -70,7 +70,6 @@ function readAnswer(event) {
   if (isEmpty) return;
   hideElement(dom.tripTextAsk);
   showElement(dom.tripTextCheck);
-  dom.tripTextDialog.scrollTop = 0;
   dom.tripCheckTitle.focus();
   checkItinerary(itinerary);
 }

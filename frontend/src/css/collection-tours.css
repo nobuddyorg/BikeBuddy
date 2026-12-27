@@ -6,6 +6,10 @@
   list-style: none;
 }
 
+.collection-tour-list:empty {
+  border: none;
+}
+
 .collection-tour {
   border-bottom: 1px solid var(--color-border);
   background: var(--color-ground);
@@ -14,14 +18,14 @@
 .collection-tour-line {
   display: flex;
   align-items: center;
-  padding-right: 5px;
+  padding-right: calc(var(--side) - 10px);
 }
 
 .collection-tour-main {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
   min-height: 60px;
   padding: 8px 0 8px 16px;
@@ -31,11 +35,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.collection-tour-main:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
 }
 
 @media (hover: hover) {
@@ -51,7 +50,7 @@
   align-self: stretch;
   justify-content: center;
   width: 44px;
-  margin: -8px -10px -8px -16px;
+  margin: -8px -8px -8px -16px;
   color: var(--color-text-muted);
   cursor: grab;
   /* A finger here moves the ride, not the page. */
@@ -61,8 +60,8 @@
 }
 
 .collection-tour-grip svg {
-  width: 24px;
-  height: 24px;
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 .collection-tour-text {
@@ -73,7 +72,7 @@
 
 .collection-tour-name {
   display: block;
-  font-weight: 500;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -85,14 +84,14 @@
 
 .collection-tour-tick svg {
   display: block;
-  width: 20px;
-  height: 20px;
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 .collection-tour-meta {
   display: block;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -111,18 +110,18 @@
 
 /* In line with the name above it. */
 .collection-tour-written {
-  padding: 0 16px 12px 16px;
-  font-size: 13px;
+  padding: 0 16px 12px;
+  font-size: var(--text-s);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
 .collection-tour-written > * + * {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .collection-tour-written h4 {
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .collection-tour-written p {
@@ -130,7 +129,7 @@
 }
 
 .collection-tour-written blockquote {
-  padding-left: 10px;
+  padding-left: 8px;
   border-left: 3px solid var(--color-border);
   color: var(--color-text-muted);
   font-style: italic;
@@ -180,14 +179,14 @@
 }
 
 .collection-panel > .collection-save-status:not(:empty) {
-  padding: 10px 16px;
+  padding: 8px 16px;
   border-top: 1px solid var(--color-border);
   background: var(--color-ground);
 }
 
 .collection-save-status {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 /* Three columns leave a sliver of map: an open tour takes the collection's place, as the list's. */
@@ -210,6 +209,16 @@
     flex: 1;
   }
 
+  /* The strip of the grip is room enough above what comes first. */
+  .collection-panel :is([data-look-back='cover'], .trip-view, .new-trip) {
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .collection-panel > [data-look-back='cover'] > .look-back-cover {
+    margin-top: 0;
+  }
+
   .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded, .planning) {
     padding-top: var(--panel-head-height);
   }
@@ -220,6 +229,13 @@
     flex: none;
     order: -1;
     height: var(--panel-map-height);
+    margin-bottom: var(--map-grip-height);
+  }
+
+  .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded, .planning)
+    > .map-container:not(.in-detail)
+    > .map-grip {
+    display: grid;
   }
 
   /* Nothing is on it. */
@@ -237,7 +253,9 @@
 /* The map stays put while the rides scroll below it. */
 @media (max-width: 768px) and (min-height: 480px) {
   html:has(.app-layout:not(.planning) .collection-panel:not(.hidden)) {
-    scroll-padding-top: calc(var(--panel-map-height) + var(--panel-head-height));
+    scroll-padding-top: calc(
+      var(--panel-map-height) + var(--map-grip-height) + var(--panel-head-height)
+    );
   }
 
   .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded, .planning)

@@ -1,27 +1,38 @@
-import type { Locator, Page } from '@playwright/test';
 import { expect, staticTest } from '../fixtures/api-mocks';
 
 // The privacy notice (#542): a page of its own, linked wherever a rider decides what to share.
-
-async function openedNotice(page: Page, link: Locator): Promise<Page> {
-  const [notice] = await Promise.all([page.context().waitForEvent('page'), link.click()]);
-  await notice.waitForLoadState();
-  return notice;
-}
 
 staticTest('help and the profile link the privacy notice', async ({ on, page }) => {
   await page.goto('/');
   await expect(on(page).main.locators.userMenu).toBeVisible();
 
   await on(page).main.do.openHelp();
-  const fromHelp = await openedNotice(page, on(page).modal.help.locators.privacyLink);
-  await expect(on(fromHelp).privacy.locators.title).toHaveText('Privacy notice');
-  await fromHelp.close();
-  await on(page).modal.help.do.close();
+  await on(page).modal.help.locators.privacyLink.click();
+  await expect(on(page).privacy.locators.title).toHaveText('Privacy notice');
+  // In the app, whose way back leads to where the rider was.
+  expect(page.context().pages()).toHaveLength(1);
+  await on(page).privacy.locators.back.click();
+  await expect(on(page).main.locators.userMenu).toBeVisible();
 
   await on(page).main.do.openProfile();
-  const fromProfile = await openedNotice(page, on(page).modal.profile.locators.privacyLink);
-  await expect(on(fromProfile).privacy.locators.title).toHaveText('Privacy notice');
+  await on(page).modal.profile.locators.privacyLink.click();
+  await expect(on(page).privacy.locators.title).toHaveText('Privacy notice');
+  await on(page).privacy.locators.back.click();
+  await expect(on(page).modal.profile()).toBeVisible();
+  await expect(on(page).modal.profile.locators.privacyLink).toBeFocused();
+});
+
+staticTest('in a tab of its own the arrow leads to the app', async ({ on, page, context }) => {
+  await page.goto('/');
+  await on(page).main.do.openHelp();
+  const opened = context.waitForEvent('page');
+  await on(page).modal.help.locators.privacyLink.click({ button: 'middle' });
+  const tab = await opened;
+  await expect(on(tab).privacy.locators.title).toHaveText('Privacy notice');
+
+  await on(tab).privacy.locators.back.click();
+
+  await expect(tab).toHaveURL('/');
 });
 
 staticTest('the sign-in prompt links the notice before anyone signs in', async ({ on, page }) => {
@@ -30,18 +41,18 @@ staticTest('the sign-in prompt links the notice before anyone signs in', async (
   await on(page).main.do.logout();
   await expect(on(page).main.locators.authPrompt).toBeVisible();
 
-  const notice = await openedNotice(page, on(page).main.locators.privacyLinks.signIn);
+  await on(page).main.locators.privacyLinks.signIn.click();
 
-  await expect(on(notice).privacy.locators.title).toHaveText('Privacy notice');
-  await expect(on(notice).privacy.locators.controller).toBeVisible();
-  await expect(on(notice).privacy.locators.contact).toHaveAttribute(
+  await expect(on(page).privacy.locators.title).toHaveText('Privacy notice');
+  await expect(on(page).privacy.locators.controller).toBeVisible();
+  await expect(on(page).privacy.locators.contact).toHaveAttribute(
     'href',
     'mailto:info@nobuddy.org',
   );
-  await expect(on(notice).privacy()).toContainText(
+  await expect(on(page).privacy()).toContainText(
     'an admin page that shows the name, joining date and used space of each rider',
   );
-  await on(notice).a11y.check('privacy notice');
+  await on(page).a11y.check('privacy notice');
 });
 
 const LEGAL_NOTICE = 'https://nobuddy.org/about';

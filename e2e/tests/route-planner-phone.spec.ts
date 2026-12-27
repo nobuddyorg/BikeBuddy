@@ -65,8 +65,8 @@ staticTest('shows the map and the stops together', async ({ on, page }) => {
   }
 
   // The map stays while the stops scroll beneath it.
-  await locators.buttons.downloadGpx.scrollIntoViewIfNeeded();
-  await expect(locators.buttons.downloadGpx).toBeInViewport({ ratio: 1 });
+  await locators.reportMapError.scrollIntoViewIfNeeded();
+  await expect(locators.reportMapError).toBeInViewport({ ratio: 1 });
   await expect(on(page).map()).toBeInViewport({ ratio: 1 });
 
   await page.goBack();
@@ -112,9 +112,9 @@ for (const { screen, viewport } of [
       for (const control of [
         locators.stopButtons.last(),
         locators.buttons.addMapCentre,
-        locators.roundTrip,
-        locators.buttons.retry,
         locators.save.name,
+        locators.reportMapError,
+        locators.buttons.retry,
         locators.buttons.save,
       ]) {
         await focusByTab(control);
@@ -246,19 +246,22 @@ staticTest.describe('with a saved plan', () => {
     for (const pin of await locators.pins.all()) await expect(pin).toBeInViewport({ ratio: 1 });
     await on(page).a11y.check('saved plan on a phone');
 
-    await locators.buttons.deletePlan.scrollIntoViewIfNeeded();
-    await expect(locators.buttons.deletePlan).toBeInViewport({ ratio: 1 });
+    await locators.reportMapError.scrollIntoViewIfNeeded();
+    await expect(locators.reportMapError).toBeInViewport({ ratio: 1 });
     await expect(on(page).map()).toBeInViewport({ ratio: 1 });
     expect(wishes).toEqual([]);
 
     // Nothing covers the next steps once it is saved.
+    await on(page).planner.do.setName('Swabian Alb');
+    await expect(locators.buttons.save).toBeHidden();
+    await on(page).planner.do.setName('Alb');
     await on(page).planner.do.save();
     await expect(locators.save.status).toBeVisible();
     await expect(on(page).main.locators.toasts).toHaveCount(0);
 
     await page.goBack();
     await expect(on(page).planner()).toBeHidden();
-    await expect(on(page).plans.row('Swabian Alb')).toBeVisible();
+    await expect(on(page).plans.row('Alb')).toBeVisible();
   });
 
   // 1280 × 1024 at 400 % (WCAG 1.4.10): pinned, the map would leave a third of the window.
@@ -270,17 +273,19 @@ staticTest.describe('with a saved plan', () => {
       await page.goto('/');
       await on(page).plans.do.open('Swabian Alb');
       await expect(locators.title).toBeFocused();
+      await on(page).planner.do.openOptions();
+      await on(page).planner.do.setName('Alb');
+      await locators.title.focus();
 
       for (const control of [
         locators.search.input,
         locators.stopButtons.last(),
         locators.buttons.addMapCentre,
+        locators.save.name,
         locators.roundTrip,
         locators.curvy,
-        locators.save.name,
+        locators.reportMapError,
         locators.buttons.save,
-        locators.buttons.markAsRidden,
-        locators.buttons.deletePlan,
       ]) {
         await focusByTab(control);
         expect(await isUncovered(control), await control.ariaSnapshot()).toBe(true);

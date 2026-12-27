@@ -123,7 +123,7 @@ staticTest.describe('BikeBuddy static UI', () => {
       mimeType: 'application/gpx+xml',
       buffer: Buffer.from('<?xml version="1.0"?><gpx></gpx>'),
     });
-    await expect(on(page).modal.upload.locators.dropzoneFilename).toContainText('ride.gpx');
+    await expect(on(page).modal.upload.locators.batchRows).toContainText('ride.gpx');
     await expect(on(page).modal.upload.locators.buttons.submit).toBeEnabled();
     await expect(on(page).modal.upload.locators.error).toBeHidden();
   });
@@ -133,7 +133,7 @@ staticTest.describe('BikeBuddy static UI', () => {
 
     await on(page).modal.upload.do.dropGpx('ride.gpx');
 
-    await expect(on(page).modal.upload.locators.dropzoneFilename).toHaveText('ride.gpx');
+    await expect(on(page).modal.upload.locators.batchRows).toContainText('ride.gpx');
     await expect(on(page).modal.upload.locators.buttons.submit).toBeEnabled();
   });
 
@@ -161,7 +161,7 @@ staticTest.describe('BikeBuddy static UI', () => {
 
       await expect(on(page).main.locators.authPitchTitle).toHaveText('Your rides, on one map');
       await expect(on(page).main.locators.authPrompt).toContainText(
-        'Photos pinned where you took them',
+        'Rides, photos and routes on one map',
       );
       await expect(on(page).main.locators.authPrompt).toContainText('Microsoft');
       // Nothing that would silently ignore a click, nor a 0 that reads as "no tours".

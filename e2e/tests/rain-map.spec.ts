@@ -68,7 +68,7 @@ weatherTest.describe('the rain map of a day', () => {
     await expect(time).toHaveAttribute('aria-valuetext', '09:00, It looks dry where you are.');
     await expect(picture).toBeVisible();
     await expect(rider).toHaveText('You at 09:00');
-    await expect(credit).toHaveText(/^Rain: Deutscher Wetterdienst/);
+    await expect(credit).toHaveText(/^Deutscher Wetterdienst/);
     await expect(credit).toHaveAttribute('href', 'https://www.dwd.de/copyright');
     await a11y.check('the rain map');
     const start = await boxOf(rider);
@@ -89,7 +89,7 @@ weatherTest.describe('the rain map of a day', () => {
     await expect(time).toHaveAttribute('aria-valuetext', '14:00, It looks dry where you are.');
   });
 
-  weatherTest('ends with Escape, its cross or its button', async ({ on, page }) => {
+  weatherTest('ends with Back, Escape, its cross or its button', async ({ on, page }) => {
     await openRainMap(page, { on });
     const { map, rainMap, trip } = on(page);
     const { button, picture, rider } = rainMap.locators;
@@ -102,6 +102,9 @@ weatherTest.describe('the rain map of a day', () => {
       await expect(trip.dayHead(FIRST_DAY)).toHaveAttribute('aria-expanded', 'true');
       await expect(map()).toHaveAttribute('data-selected-line', WEEKEND.days[0].id);
     };
+    await page.goBack();
+    await expectClosed();
+    await rainMap.do.open();
     await page.keyboard.press('Escape');
     await expectClosed();
     await rainMap.do.open();
@@ -482,17 +485,21 @@ weatherTest.describe('on a map lower than its controls', () => {
   });
 });
 
-for (const { width, height } of [
-  { width: 390, height: 844 },
-  { width: 320, height: 700 },
+// The credit takes a second line where there is no room for it, and a low map grows until the line is seen.
+for (const { width, height, tallest, grows } of [
+  { width: 390, height: 844, tallest: 88, grows: 0 },
+  { width: 360, height: 640, tallest: 88, grows: 94 },
+  { width: 320, height: 700, tallest: 104, grows: 34 },
 ]) {
   weatherTest.describe(`on a phone, ${width} pixels wide`, () => {
     weatherTest.use({ viewport: { width, height }, hasTouch: true, locale: 'fr-FR' });
 
-    weatherTest('fits below the line, and into the page', async ({ on, page }) => {
+    weatherTest('fits below the line, and into the page', async ({ on, page, weatherApi }) => {
       await openTrip(page, { on, trip: WEEKEND });
       const { a11y, map, rainMap, trip, tripMap } = on(page);
       await trip.dayHead(FIRST_DAY).tap();
+      // A map that is only moved, not zoomed, waits for the clock.
+      await weatherApi.setClock('2090-06-01T08:00:01+02:00');
       await map.do.settle();
       await rainMap.locators.button.scrollIntoViewIfNeeded();
       const scrolled = await page.evaluate(() => window.scrollY);
@@ -501,6 +508,7 @@ for (const { width, height } of [
       await rainMap.do.settle();
       const { close, play, rider, time } = rainMap.locators;
       const controls = await boxOf(rainMap());
+      expect(controls.height).toBeLessThanOrEqual(tallest);
       for (const control of [play, close, rainMap.locators.button]) {
         const box = await boxOf(control);
         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
@@ -513,7 +521,7 @@ for (const { width, height } of [
       expect(hotel.y + hotel.height).toBeLessThanOrEqual(controls.y);
       expect((await boxOf(rider)).y).toBeGreaterThan((await boxOf(map())).y);
       expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(tall);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(tall + grows);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await a11y.check('the rain map on a phone');
     });

@@ -8,7 +8,7 @@
   gap: 4px 12px;
   padding: 12px 16px 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .trip-weather-text:empty {
@@ -38,8 +38,8 @@
 
 .trip-sky svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: var(--icon-s);
+  height: var(--icon-s);
 }
 
 .trip-day-weather {
@@ -47,9 +47,9 @@
   flex: none;
   flex-direction: column;
   align-items: flex-end;
-  padding-right: 6px;
+  padding-right: 8px;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-m);
   line-height: 1.4;
 }
 
@@ -64,13 +64,13 @@
 }
 
 .trip-day-weather svg {
-  width: 22px;
-  height: 22px;
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 .trip-day-trend {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 /* A day of rest has no menu behind it. */
@@ -92,13 +92,13 @@
 }
 
 :is(.trip-place, .trip-stops) + .trip-warning {
-  padding-top: 6px;
+  padding-top: 8px;
 }
 
 .trip-weather-note {
-  padding: 6px 12px 0 var(--trip-grip);
+  padding: 8px 12px 0 var(--trip-grip);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -108,8 +108,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px 0 var(--trip-grip);
-  font-size: 13px;
+  padding: 8px 12px 0 var(--trip-grip);
+  font-size: var(--text-s);
   line-height: 1.4;
 }
 
@@ -121,8 +121,8 @@
 
 .trip-advice svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: var(--icon-s);
+  height: var(--icon-s);
 }
 
 .trip-warning + .trip-advice {
@@ -136,7 +136,7 @@
 
 /* Closed roads. */
 .trip-closed-road {
-  padding-top: 10px;
+  padding-top: 8px;
 }
 
 .trip-closed-road .trip-day-notes {
@@ -151,6 +151,5 @@
 @media (pointer: coarse) {
   #btn-rain-map {
     min-width: 44px;
-    min-height: 44px;
   }
 }

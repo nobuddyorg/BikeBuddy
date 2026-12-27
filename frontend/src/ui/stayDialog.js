@@ -30,6 +30,7 @@ import { createPlaceField } from './placeField.js';
 import { openStayCompare } from './stayCompare.js';
 import { dayText, takeAlternative } from './stayMoves.js';
 import { showNote } from './stayNote.js';
+import { applyWithUndo } from './tripNotice.js';
 import { tripWords } from './tripSentences.js';
 import { routes, trip } from './tripStore.js';
 import { applyChange } from './tripTalk.js';
@@ -55,7 +56,7 @@ const inputs = {
   note: dom.stayNote,
 };
 
-const openForm = createForm({
+const { open: openForm, save: saveForm } = createForm({
   ...{ modal: dom.stayModal, closeButton: dom.closeStayButton, form: dom.stayForm, inputs },
 });
 
@@ -172,12 +173,15 @@ function save(changed) {
   });
 }
 
-/** Saves what is typed first: the trip saves by itself, so nothing may be lost on the way. @param {() => void} next */
-function leaveFor(next) {
+/** Saves what is typed first: the trip saves by itself, so nothing may be lost on the way. What opens lies on top of this dialog and leads back to it. @param {() => void} next */
+function saveThen(next) {
   if (!dom.stayForm.reportValidity()) return;
-  dom.stayForm.requestSubmit();
+  saveForm();
+  hideElement(dom.stayUnsaved);
   next();
 }
+
+const close = () => closeModal(dom.stayModal);
 
 /** @param {{ stayId: string }} choice */
 export function openStayDialog({ stayId }) {
@@ -188,11 +192,12 @@ export function openStayDialog({ stayId }) {
   dom.stayMore.open = false;
   renderStatusChoices(stay);
   renderAround();
-  openForm({
+  const { isKept } = openForm({
     key: stayId,
     values: { ...stayFields(stay), currency: stay.price?.currency ?? usualCurrency(trip()) },
     onSave: save,
   });
+  setVisible(dom.stayUnsaved, isKept);
   checkFields();
 }
 
@@ -208,13 +213,13 @@ const changeMorning = (morning) =>
 
 function remove() {
   const stay = stayOf(shownId);
-  closeModal(dom.stayModal);
-  applyChange(removeStay(trip(), { stayId: shownId }), {
+  close();
+  applyWithUndo(removeStay(trip(), { stayId: shownId }), {
     label: t('trip.did.stayRemoved', { place: nameOf(stay) }),
   });
 }
 
-const compare = () => openStayCompare({ stayId: shownId, openDetails: openStayDialog });
+const compare = () => openStayCompare({ stayId: shownId, closeDetails: close, openStayDialog });
 
 /** What the booking says is only typed: the rider still sees it beside the trip, and saves it. */
 function takeBooking(fields) {
@@ -227,7 +232,7 @@ function takeBooking(fields) {
 whenAnnounced(TRIP_CHANGED, () => {
   if (isHidden(dom.stayModal)) return;
   if (!stayOf(shownId)) {
-    closeModal(dom.stayModal);
+    close();
     return;
   }
   renderAround();
@@ -251,12 +256,19 @@ export function setup() {
     openBookingPaste({ fields: typed(), onTake: takeBooking }),
   );
   dom.moveThisNightButton.addEventListener('click', () =>
-    leaveFor(() => openMoveNightDialog({ dayId: nightsOf(stayOf(shownId)).dayIds[0] })),
+    saveThen(() =>
+      openMoveNightDialog({ dayId: nightsOf(stayOf(shownId)).dayIds[0], onDone: close }),
+    ),
   );
-  dom.takeStayButton.addEventListener('click', () => leaveFor(() => takeAlternative(shownId)));
-  dom.compareStaysButton.addEventListener('click', () => leaveFor(compare));
+  dom.takeStayButton.addEventListener('click', () =>
+    saveThen(() => {
+      close();
+      takeAlternative(shownId);
+    }),
+  );
+  dom.compareStaysButton.addEventListener('click', () => saveThen(compare));
   dom.addAlternativeButton.addEventListener('click', () =>
-    leaveFor(() => {
+    saveThen(() => {
       const stay = stayOf(shownId);
       openAlternativeSearch({ stay, dayIds: nightsOf(stay).dayIds });
     }),

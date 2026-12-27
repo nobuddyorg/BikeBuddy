@@ -1,13 +1,8 @@
 /* Loops from the hotel. */
-#loop-title {
-  /* Clears the 44px-wide .modal-close, and stays in the middle. */
-  margin: 0 24px;
-}
-
 .loop-question {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .loop {
@@ -41,7 +36,7 @@
 .loop-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .loop-direction {
@@ -50,7 +45,7 @@
 
 .loop-notes {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .loop-notes:empty {

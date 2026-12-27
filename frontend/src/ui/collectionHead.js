@@ -29,7 +29,7 @@ function figuresOf({ tours, progress, length }) {
   const { elevationGain, movingSeconds, maxElevation } = collectionTotals(tours);
   const distance = distanceOf({ progress, length });
   return [
-    { text: t('collection.tourCount', { count: progress.total }) },
+    progress.total > 0 && { text: t('collection.tourCount', { count: progress.total }) },
     distance && { text: distance, name: t('detail.distance') },
     isKnown(movingSeconds) && {
       text: formatDuration(movingSeconds, locale),

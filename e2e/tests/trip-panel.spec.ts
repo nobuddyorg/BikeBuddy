@@ -75,6 +75,8 @@ staticTest.describe('an open trip', () => {
     await expect(page).toHaveURL(new RegExp(`/day/${dayOf(WEEKEND, 2).id}$`));
 
     await page.reload();
+    await expect(trip.locators.title).toBeFocused();
+    await expect(trip.locators.title).toHaveCSS('outline-style', 'none');
     await expect(trip.dayHead(2)).toHaveAttribute('aria-expanded', 'true');
     await expect(trip.dayHead(1)).toHaveAttribute('aria-expanded', 'false');
     await trip.dayHead(2).click();

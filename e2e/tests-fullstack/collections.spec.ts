@@ -93,7 +93,7 @@ fullstackTest('a collection is made, changed, kept and shared', async ({ on, pag
   await expect(collection.locators.tours).toHaveText([/1.*Vosges crest/, /2.*Along the Rhine/]);
   await expect(collection.locators.written).toHaveText('Fog, then sun');
 
-  await collection.locators.buttons.share.click();
+  await collection.do.sharePicture();
   await expect(share.locators.preview).toHaveAccessibleName(
     /^Preview, Summer in the hills, 1\s*–\s*2 Jun 2026, Tours 2, Distance \d+ km$/,
   );

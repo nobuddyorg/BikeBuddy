@@ -58,7 +58,7 @@ export function createTextField({ id, label, text, onSave, onClose }) {
     type: 'submit',
   });
   const buttons = document.createElement('div');
-  buttons.className = 'story-field-buttons';
+  buttons.className = 'dialog-pair';
   buttons.append(cancel, save);
   const field = document.createElement('form');
   field.className = 'story-field field';

@@ -116,7 +116,8 @@ describe('POST and GET /api/collections', () => {
       { tourId, imageId: photo.id, url: expect.any(String), thumbUrl: expect.any(String) },
     ]);
     expect(highlights.cover.imageId).toBe(photo.id);
-    expect((await readList())[0]).not.toHaveProperty('coverUrl');
+    const [{ coverUrl }] = await readList();
+    expect(blobNameOf(coverUrl)).toBe(`${rider.userId}/${tourId}/${photo.id}_thumb.jpg`);
   });
 
   test('a collection sent twice, even at once, is stored once and answered every time', async () => {

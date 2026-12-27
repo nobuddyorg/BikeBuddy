@@ -24,8 +24,8 @@
   padding: 0;
   overflow: hidden;
   border: none;
-  border-radius: 12px;
   background: var(--color-surface-2);
+  font: inherit;
   cursor: pointer;
 }
 
@@ -53,36 +53,30 @@
   bottom: 10px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px 6px 8px;
-  border-radius: 999px;
+  gap: 8px;
+  padding: 8px 12px 8px 8px;
   background: rgba(0, 0, 0, 0.72);
   color: #fff;
-  font-size: 14px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 
-.look-back-pill svg {
-  width: 18px;
-  height: 18px;
+:is(.look-back-pill, .look-back-play) svg {
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 .look-back-play {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-}
-
-.look-back-play svg {
-  width: 18px;
-  height: 18px;
+  gap: 8px;
 }
 
 .look-back-status {
   padding: 12px 16px 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .look-back-status:empty {
@@ -93,7 +87,7 @@
   flex: none;
   padding: 8px 16px 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   text-wrap: pretty;
 }
 
@@ -119,7 +113,6 @@
 
 .rule-left-out .btn {
   flex: none;
-  min-height: 44px;
   margin-right: -8px;
   padding-inline: 8px;
   color: var(--color-primary-text);
@@ -128,13 +121,13 @@
 .rule-left-out-name {
   min-width: 0;
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-m);
   overflow-wrap: anywhere;
 }
 
 .rule-left-out-date {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   white-space: nowrap;
 }
 
@@ -143,75 +136,18 @@
 .rule-lengths {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 14px 12px;
-}
-
-#rule-modal .field :is(input:not([type='checkbox']), select) {
-  width: 100%;
-  min-height: 44px;
-}
-
-.rule-months {
-  border: none;
+  gap: 16px 12px;
 }
 
 .rule-month-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
   margin-top: 4px;
-}
-
-.rule-month {
-  position: relative;
-  display: flex;
-}
-
-/* The word is the switch; the box lies over it for keyboard and screen reader. */
-.rule-month input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.rule-month span {
-  flex: 1;
-  min-height: 44px;
-  padding: 11px 4px;
-  border: 1px solid var(--color-control);
-  border-radius: 8px;
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  font-size: 14px;
-  text-align: center;
-}
-
-.rule-month input:checked + span {
-  border-color: var(--color-primary-strong);
-  background: var(--color-primary-strong);
-  color: #fff;
-}
-
-.rule-month input:focus-visible + span {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-@media (forced-colors: active) {
-  .rule-month input:checked + span {
-    forced-color-adjust: none;
-    background: Highlight;
-    color: HighlightText;
-  }
 }
 
 /* As high without a word in it, so that Save stays under the finger. */
 .rule-fitting {
   min-height: 1.5em;
   color: var(--color-text);
-  font-size: 14px;
-  text-align: left;
+  font-size: var(--text-m);
 }

@@ -222,10 +222,11 @@ describe('what each rider can see', () => {
       for (const foreignId of [alice.userId, tourId, imageId]) {
         expect(JSON.stringify(detail)).not.toContain(foreignId);
       }
-      // The list signs without a look at the tour: under bob's prefix, where no such blob is.
+      // The list falls back to a photo of his own, too.
       const { coverUrl } = list.collections.find((row) => row.id === id);
-      expect(blobNameOf(coverUrl)).toBe(`${bob.userId}/${tourId}/${imageId}_thumb.jpg`);
-      expect(await statusOf(coverUrl)).toBe(404);
+      const { userId, target } = bob;
+      expect(blobNameOf(coverUrl)).toBe(`${userId}/${target.tourId}/${target.imageId}_thumb.jpg`);
+      expect(await statusOf(coverUrl)).toBe(200);
     } finally {
       const removed = await bob.api.request(`/collections/${id}`, { method: 'DELETE' });
       expect(removed.status).toBe(204);

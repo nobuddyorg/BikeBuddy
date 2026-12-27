@@ -43,13 +43,13 @@ h1 { font-size: 30px; line-height: 1.2; }
 .figures { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 16px 0 0; font-weight: 600; list-style: none; }
 .text { white-space: pre-line; }
 .description { padding-top: 12px; }
-.map { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #f1f5f9; }
+.map { margin-top: 16px; border: 1px solid var(--line); overflow: hidden; background: #f1f5f9; }
 .map figcaption { padding: 4px 10px; background: var(--card); color: var(--quiet); font-size: 12px; text-align: right; }
 .parts { list-style: none; }
-.part { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.part { margin-top: 16px; padding: 16px; border: 1px solid var(--line); background: var(--card); }
 .part.rest { padding: 0 16px; border: none; background: none; color: var(--quiet); }
 .head { display: flex; align-items: center; gap: 12px; }
-.number { flex: none; min-width: 32px; padding: 0 6px; border: 3px solid var(--colour); border-radius: 16px; background: var(--colour); color: #fff; font-weight: 700; line-height: 26px; text-align: center; }
+.number { flex: none; min-width: 32px; padding: 0 4px; border: 3px solid var(--colour); background: var(--colour); color: #fff; font-weight: 700; line-height: 26px; text-align: center; }
 .number.planned { background: #fff; color: var(--colour); }
 h2 { font-size: 18px; line-height: 1.3; }
 h3 { padding-top: 12px; font-size: 16px; }
@@ -59,7 +59,7 @@ blockquote { margin-top: 12px; padding-left: 12px; border-left: 3px solid var(--
 .photos { margin-top: 12px; }
 .photos:not(.several) img { width: auto; max-width: 100%; max-height: 80vh; margin-inline: auto; }
 .photos.several { columns: 2; column-gap: 8px; }
-.photos img { margin-bottom: 8px; border-radius: 8px; break-inside: avoid; }
+.photos img { margin-bottom: 8px; break-inside: avoid; }
 .figures .note { flex-basis: 100%; color: var(--quiet); font-size: 13px; font-weight: 400; }
 footer { padding-top: 24px; color: var(--quiet); font-size: 13px; text-align: center; }
 `;

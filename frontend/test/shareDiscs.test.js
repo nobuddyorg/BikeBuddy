@@ -37,6 +37,14 @@ describe('discsOn', () => {
     ]);
   });
 
+  it('gives way to a square, whose corners reach further than a disc', () => {
+    const slope = line([at(0), at(50, 50), at(100, 100)]);
+    expect(centres([slope, slope], 12)).toEqual([
+      [50, 50],
+      [30, 30],
+    ]);
+  });
+
   it('is on every line or on none', () => {
     const short = line([at(0), at(9)]);
     expect(centres([short, line([at(0, 100), at(9, 100)])])).toHaveLength(2);
@@ -62,7 +70,9 @@ describe('discsOn', () => {
       fc.property(fc.array(ride, { maxLength: 8 }), (lines) => {
         const places = discsOn({ lines, diameter: 40 }).map(({ centre }) => centre);
         const distances = places.flatMap((one, index) =>
-          places.slice(index + 1).map((other) => Math.hypot(one.x - other.x, one.y - other.y)),
+          places
+            .slice(index + 1)
+            .map((other) => Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y))),
         );
         expect(distances.filter((distance) => distance < 40)).toEqual([]);
       }),

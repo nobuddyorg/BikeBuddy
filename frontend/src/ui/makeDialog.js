@@ -52,8 +52,7 @@ function showHome() {
   setVisible(dom.makeHome, !homeInFiles);
   setVisible(dom.makeHomeRadiusField, hidesHome);
   if (homeInFiles) dom.makeHomeHint.textContent = t('takeAlong.homeInFiles');
-  else if (hidesHome)
-    dom.makeHomeHint.textContent = `${t('takeAlong.homeHidden')} ${t('share.hideHomeHint')}`;
+  else if (hidesHome) dom.makeHomeHint.textContent = t('share.hideHomeHint');
   else dom.makeHomeHint.textContent = t('takeAlong.homeShown');
 }
 

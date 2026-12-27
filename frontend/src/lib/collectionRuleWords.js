@@ -20,7 +20,7 @@ export function collectionRuleWords({ t, locale }) {
   const distance = (/** @type {number} */ km) => formatDistance(km, locale);
 
   return {
-    /** "Rides by a rule: 2026 · Jun, Jul · from 100 km". @param {Rule} rule one with a condition */
+    /** "Tours by a rule: 2026 · Jun, Jul · from 100 km". @param {Rule} rule one with a condition */
     rule({ year, months, region, minKm, maxKm, name }) {
       const names = monthNames(locale);
       const conditions = [
@@ -39,14 +39,14 @@ export function collectionRuleWords({ t, locale }) {
       return t('rule.said', { rule: conditions.filter(Boolean).join(' · ') });
     },
 
-    /** "3 rides fit.", and whether there is room for all. @param {{ fitting: number, room: number }} rides */
+    /** "3 tours fit.", and whether there is room for all. @param {{ fitting: number, room: number }} rides */
     fitting: ({ fitting, room }) =>
       [
         t('rule.fits', { count: fitting }),
         ...(fitting > room ? [t('rule.tooMany', { count: MAX_COLLECTION_ITEMS })] : []),
       ].join(' '),
 
-    /** "2 rides taken out by hand", '' for none. @param {Rule} [rule] */
+    /** "2 tours taken out by hand", '' for none. @param {Rule} [rule] */
     leftOut: ({ leftOut = [] } = {}) =>
       leftOut.length > 0 ? t('rule.leftOut', { count: leftOut.length }) : '',
   };

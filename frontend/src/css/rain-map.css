@@ -1,24 +1,23 @@
 /* The rain map: its pictures lie below the lines, its controls at the lower edge of the map. */
 .rain-map {
   position: absolute;
-  right: 12px;
+  right: 8px;
   /* Leaves the credit of the map in sight. */
   bottom: 28px;
-  left: 12px;
-  /* Over the buttons of a low map (1001), below the menus of lines and roads (1003). */
+  left: 8px;
+  /* Over the buttons of a low map (1001). */
   z-index: 1002;
   max-width: 480px;
   /* On a map lower than this, all of it stays in reach by scrolling. */
   max-height: calc(100% - 36px);
   margin-inline: auto;
   overflow-y: auto;
-  padding: 6px 12px 8px;
+  padding: 4px 8px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 13px;
-  line-height: 1.35;
+  font-size: var(--text-s);
+  line-height: 1.2;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
@@ -26,13 +25,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-bottom: 4px;
 }
 
 .rain-map-row input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
-  accent-color: var(--color-primary);
   cursor: pointer;
 }
 
@@ -52,8 +50,7 @@
 
 .rain-map-text {
   /* One line even while it says nothing: the controls would jump at each step. */
-  min-height: 1.35em;
-  margin-top: 4px;
+  min-height: 1.2em;
 }
 
 /* In the place of the legend, so that no row more covers the map. */
@@ -64,26 +61,24 @@
 
 .rain-map-foot {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 2px 12px;
-  margin-top: 4px;
+  gap: 8px;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .rain-map-legend {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex: none;
+  gap: 4px;
 }
 
 /* The colours of lib/rainPixels.js, as they look on a light map. */
 .rain-map-scale {
-  width: 54px;
-  height: 10px;
-  border-radius: 3px;
+  width: 24px;
+  height: 8px;
   background: linear-gradient(to right, #92c0fd 33.3%, #5a80e2 33.3% 66.7%, #6a44a6 66.7%);
   forced-color-adjust: none;
 }
@@ -97,16 +92,9 @@
 @media (pointer: coarse) {
   .rain-map-credit::after {
     position: absolute;
-    inset: -20px 0 -8px;
+    inset: -24px 0 -8px;
     content: '';
   }
-}
-
-#btn-rain-map[aria-pressed='true'] {
-  border-color: var(--color-primary);
-  box-shadow:
-    inset 0 0 0 1px var(--color-primary),
-    0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 /* Over the tiles (200), below the lines (400). */
@@ -132,11 +120,10 @@
   bottom: calc(100% + 8px);
   left: 50%;
   width: max-content;
-  padding: 3px 7px;
-  border-radius: 6px;
+  padding: 4px 8px;
   background: #111827;
   color: #fff;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;

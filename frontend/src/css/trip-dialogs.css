@@ -12,11 +12,7 @@
     #nearby-modal,
     #loop-modal
   )
-  :is(.btn, input, select) {
-  min-height: 44px;
-}
-
-.trip-choice-message {
+  .trip-choice-message {
   margin-bottom: 12px;
 }
 
@@ -24,7 +20,7 @@
   display: none;
 }
 
-.trip-choice-list {
+:is(.trip-choice-list, .trip-search, .trip-plan-list, .trip-ways, .trip-notices, .today-choices) {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -59,26 +55,12 @@
   color: inherit;
 }
 
-.trip-search {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.trip-plan-list,
 .trip-check-list,
-.trip-check-places,
-.trip-notices {
+.trip-check-places {
   list-style: none;
-  text-align: left;
 }
 
 :is(#trip-plans-modal, #trip-gpx-modal, #trip-text-modal, #trip-export-modal) {
-  & .modal > .planner-hint,
-  & .trip-export-part {
-    text-align: left;
-  }
-
   & [role='status']:empty,
   & .planner-hint:empty,
   & .trip-notices:empty,
@@ -93,23 +75,7 @@
   }
 }
 
-#trip-plans-modal .profile-name {
-  margin-bottom: 0;
-}
-
 /* Saved plans to tap in the order of the days */
-
-.trip-plan-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-#trip-plans-modal .modal {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 
 .trip-plan {
   display: flex;
@@ -120,7 +86,6 @@
   padding: 8px 12px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
-  border-radius: 8px;
   color: var(--color-text);
   font: inherit;
   text-align: left;
@@ -131,12 +96,6 @@
   border-color: var(--color-primary);
 }
 
-.trip-plan:focus-visible,
-.trip-check-place:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
-}
-
 .trip-plan-number {
   display: flex;
   flex: none;
@@ -145,8 +104,7 @@
   width: 28px;
   height: 28px;
   border: 2px solid var(--color-border);
-  border-radius: 50%;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -165,7 +123,7 @@
 .trip-plan-meta {
   flex: none;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 /* GPX files */
@@ -183,7 +141,7 @@
 }
 
 .trip-file .icon-btn {
-  margin-right: -10px;
+  margin-right: -12px;
 }
 
 /* How many, beside what is counted */
@@ -211,37 +169,22 @@
 }
 
 .trip-notices {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   background: var(--color-surface-2);
-  border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
-.trip-export-part :is(.btn, .move-night-actions) {
+.trip-export-part > :is(.btn, .dialog-pair) {
   margin-top: 8px;
 }
 
-.trip-export-part .move-night-actions .btn {
-  flex: 1;
-  margin-top: 0;
-}
-
-.trip-export-part .planner-hint + .planner-check {
-  margin-top: 8px;
+/* Line by line, none of which reaches into the next. */
+.trip-export-part .planner-check {
+  margin-block: 0;
 }
 
 .trip-export-part .planner-check + .btn {
   margin-top: 12px;
-}
-
-.trip-ways {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  border: none;
 }
 
 .trip-way {
@@ -254,24 +197,16 @@
 
 .trip-way input {
   flex: none;
-  width: 20px;
-  height: 20px;
-  accent-color: light-dark(var(--color-primary-strong), var(--color-primary));
 }
 
 .trip-way .planner-hint {
   display: block;
 }
 
-.trip-export-part + .trip-export-part {
-  margin-top: 24px;
-}
-
 /* What a service found on a tap: how it went, line by line, and who the service is. */
 .found-status {
   scroll-margin-top: 16px;
-  font-size: 14px;
-  text-align: left;
+  font-size: var(--text-m);
 }
 
 .found-status:not(:empty) {
@@ -280,11 +215,10 @@
 
 .found-list {
   list-style: none;
-  text-align: left;
 }
 
 .found-list > li {
-  padding-block: 14px;
+  padding-block: 12px;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -292,7 +226,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  text-align: left;
 }
 
 .modal .service-credit {

@@ -25,7 +25,7 @@ const ON = 'on';
 /** Its place in the address and what it was filled with: after a change elsewhere it is another draft. */
 const keyOf = (...about) => JSON.stringify([state.openCollectionId, ...about]);
 
-const openDateForm = createForm({
+const { open: openDateForm } = createForm({
   modal: dom.tripDateModal,
   closeButton: dom.closeTripDateButton,
   form: dom.tripDateForm,
@@ -63,7 +63,7 @@ const curvyField = {
   },
 };
 
-const openDefaultsForm = createForm({
+const { open: openDefaultsForm } = createForm({
   modal: dom.tripDefaultsModal,
   closeButton: dom.closeTripDefaultsButton,
   form: dom.tripDefaultsForm,
@@ -90,10 +90,7 @@ function fillSelect(select, options) {
   select.replaceChildren(...options.map(({ value, label }) => new Option(label, String(value))));
 }
 
-/** "For all days": what applies to every day that says nothing itself. */
-export function openDefaultsDialog() {
-  const { defaults } = trip();
-  const { departMinute, breakMinutes, motorwayKm, curvy, longDayHours, fuelRangeKm } = defaults;
+function fillDefaultLists({ breakMinutes, motorwayKm, longDayHours }) {
   fillSelect(dom.tripDefaultBreaks, breakOptions(breakMinutes));
   fillSelect(dom.tripDefaultMotorway, motorwayOptions(motorwayKm));
   fillSelect(
@@ -102,9 +99,21 @@ export function openDefaultsDialog() {
       .toSorted((one, other) => one - other)
       .map((hours) => ({ value: hours, label: t('trip.hours', { hours }) })),
   );
+}
+
+/** What the lists of the form were filled for: filled anew, they would lose what was chosen in them. */
+let listsKey = '';
+
+/** "For all days": what applies to every day that says nothing itself. */
+export function openDefaultsDialog() {
+  const { defaults } = trip();
+  const { departMinute, breakMinutes, motorwayKm, curvy, longDayHours, fuelRangeKm } = defaults;
+  const stored = [departMinute, breakMinutes, motorwayKm, curvy, longDayHours, fuelRangeKm];
+  const key = keyOf(i18n.getLocale(), ...stored);
+  if (key !== listsKey) fillDefaultLists(defaults);
+  listsKey = key;
   openDefaultsForm({
-    // Its lists were filled anew, so what was chosen in them is gone.
-    key: keyOf(crypto.randomUUID()),
+    key,
     values: {
       departMinute: formatClock(departMinute),
       breakMinutes: String(breakMinutes),
@@ -127,7 +136,7 @@ export function openDefaultsDialog() {
   });
 }
 
-const openDayForm = createForm({
+const { open: openDayForm } = createForm({
   modal: dom.tripDayModal,
   closeButton: dom.closeTripDayButton,
   form: dom.tripDayForm,
@@ -154,7 +163,7 @@ export function openDayDialog(dayId) {
 /** Holds the place that was found, as text: what a form keeps and compares. */
 const ideaPlace = document.createElement('input');
 
-const openIdeaForm = createForm({
+const { open: openIdeaForm } = createForm({
   modal: dom.tripIdeaModal,
   closeButton: dom.closeTripIdeaButton,
   form: dom.tripIdeaForm,

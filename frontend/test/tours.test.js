@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import {
   inOrder,
   toursInView,
-  paginate,
   withUpdatedDate,
   tourListView,
   matchRuns,
@@ -16,7 +15,6 @@ import {
   tourKey,
   SORT_OPTIONS,
   DEFAULT_SORT,
-  PAGE_SIZE,
 } from '../src/lib/tours.js';
 
 const visibleIds = ({ tours, sort }) =>
@@ -341,53 +339,6 @@ describe('withUpdatedDate', () => {
   });
 });
 
-describe('paginate', () => {
-  const items = Array.from({ length: 25 }, (_, i) => ({ id: `t${i + 1}` }));
-
-  it('returns the first page by default page size', () => {
-    const result = paginate({ items, page: 1, pageSize: 20 });
-    expect(result.items).toHaveLength(20);
-    expect(result.items[0].id).toBe('t1');
-    expect(result.page).toBe(1);
-    expect(result.totalPages).toBe(2);
-  });
-
-  it('returns the remainder on the last page', () => {
-    const result = paginate({ items, page: 2, pageSize: 20 });
-    expect(result.items).toHaveLength(5);
-    expect(result.items[0].id).toBe('t21');
-    expect(result.page).toBe(2);
-  });
-
-  it('clamps a page beyond totalPages to the last page', () => {
-    const result = paginate({ items, page: 99, pageSize: 20 });
-    expect(result.page).toBe(2);
-    expect(result.items).toHaveLength(5);
-  });
-
-  it('clamps a page below 1 to page 1', () => {
-    const result = paginate({ items, page: 0, pageSize: 20 });
-    expect(result.page).toBe(1);
-    expect(result.items[0].id).toBe('t1');
-  });
-
-  it('reports a single page for an empty list', () => {
-    const result = paginate({ items: [], page: 1, pageSize: 20 });
-    expect(result.items).toEqual([]);
-    expect(result.totalPages).toBe(1);
-    expect(result.page).toBe(1);
-  });
-
-  it('reports a single page when everything fits on one page', () => {
-    const result = paginate({
-      items: items.slice(0, 10),
-      page: 1,
-      pageSize: 20,
-    });
-    expect(result.totalPages).toBe(1);
-  });
-});
-
 describe('SORT_OPTIONS', () => {
   it('offers the sorts in menu order, each with an English label', () => {
     const english = JSON.parse(
@@ -416,7 +367,7 @@ describe('SORT_OPTIONS', () => {
 });
 
 describe('tourListView', () => {
-  const many = Array.from({ length: PAGE_SIZE + 3 }, (_, index) => ({
+  const many = Array.from({ length: 13 }, (_, index) => ({
     id: `t${index}`,
     name: `Tour ${index}`,
     createdAt: `2026-01-${String(index + 1).padStart(2, '0')}T00:00:00Z`,
@@ -428,33 +379,21 @@ describe('tourListView', () => {
       sort: 'date-asc',
       leftOut: new Set(),
       locale: 'en-GB',
-      page: 1,
       ...overrides,
     });
 
-  it('pages the sorted list and reports it as unfiltered', () => {
-    const result = view({});
-    expect(result.items.map((tour) => tour.id)).toEqual(
-      many.slice(0, PAGE_SIZE).map((tour) => tour.id),
-    );
-    expect(result).toMatchObject({
-      page: 1,
-      totalPages: 2,
-      visibleCount: many.length,
-      totalCount: many.length,
-      filtered: false,
-    });
-  });
-
-  it('clamps a stale page number', () => {
-    expect(view({ page: 9 }).page).toBe(2);
+  it('is the sorted list, all of it, and reports it as unfiltered', () => {
+    const result = view({ sort: 'date-desc' });
+    expect(result.items).toEqual(many.toReversed());
+    expect(result).toMatchObject({ totalCount: many.length, filtered: false });
   });
 
   it('leaves out what a search does, and counts that as a filter', () => {
     const result = view({ leftOut: new Set(['t0', 't2']) });
-    expect(result.items.slice(0, 2).map((tour) => tour.id)).toEqual(['t1', 't3']);
+    expect(result.items.map((tour) => tour.id)).toEqual(
+      many.map((tour) => tour.id).filter((id) => id !== 't0' && id !== 't2'),
+    );
     expect(result).toMatchObject({
-      visibleCount: many.length - 2,
       totalCount: many.length,
       filtered: true,
     });
@@ -466,7 +405,6 @@ describe('tourListView', () => {
     });
     expect(result.items.map((tour) => tour.id)).toEqual(['t0']);
     expect(result).toMatchObject({
-      visibleCount: 1,
       totalCount: many.length,
       filtered: true,
     });

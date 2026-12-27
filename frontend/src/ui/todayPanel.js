@@ -163,6 +163,11 @@ function putBack() {
   dom.todayTitle.focus({ preventScroll: true });
 }
 
+function endHere() {
+  DAY_ACTIONS.endHere(shown.today.dayId);
+  dom.todayTitle.focus({ preventScroll: true });
+}
+
 const WARNING_ACTIONS = { 'go-round': goRound, 'leave-at': leaveAt };
 
 /** Once, when it is loaded (screens.js). */
@@ -180,5 +185,5 @@ export function setup() {
   dom.findPositionButton.addEventListener('click', onceAtATime(dom.findPositionButton, findRider));
   dom.noteButton.addEventListener('click', () => openNote({ dayId: shown.today.dayId }));
   dom.photoButton.addEventListener('click', () => choosePhotos({ dayId: shown.today.dayId }));
-  dom.endHereButton.addEventListener('click', () => DAY_ACTIONS.endHere(shown.today.dayId));
+  dom.endHereButton.addEventListener('click', endHere);
 }

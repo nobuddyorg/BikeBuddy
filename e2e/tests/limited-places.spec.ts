@@ -193,7 +193,7 @@ staticTest.describe('with the space used up', () => {
     await page.route('**/api/v1/tours', (route) =>
       route.request().method() === 'POST' ? json(route, FULL) : route.fallback(),
     );
-    await page.route('**/api/v1/tours/*/images', (route) => json(route, FULL));
+    await page.route('**/api/v1/tours/*/images?*', (route) => json(route, FULL));
     await page.goto('/');
   });
 
@@ -227,7 +227,7 @@ staticTest.describe('with the space used up', () => {
     await expect(detail.locators.photos.hostingLink).toHaveAttribute('href', HOST_YOUR_OWN);
 
     // Room was made meanwhile.
-    await page.route('**/api/v1/tours/*/images', (route) =>
+    await page.route('**/api/v1/tours/*/images?*', (route) =>
       json(route, { status: 201, body: mockPhoto({ id: 'photo-1' }) }),
     );
     await detail.do.retryPhoto();

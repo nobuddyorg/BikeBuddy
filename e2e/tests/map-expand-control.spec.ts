@@ -104,5 +104,5 @@ staticTest('on a desktop the expanded map offers to restore the panels', async (
   expect(await iconOf(control)).toBe('icons.svg#collapse');
 
   await page.keyboard.press('Escape');
-  await expect(control).toHaveAccessibleName('Restore panels');
+  await expect(control).toHaveAccessibleName('Expand map');
 });

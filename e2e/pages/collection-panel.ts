@@ -20,6 +20,8 @@ interface CollectionPanel {
     /** Opens the menu of this tour by the button in its row. */
     openTourMenu(name: string): Promise<void>;
     edit(): Promise<void>;
+    /** Opens the picture among all there is to share. */
+    sharePicture(): Promise<void>;
     /** Answers the question as well. */
     delete(): Promise<void>;
     /** By the grips, with the mouse. */
@@ -61,6 +63,7 @@ interface CollectionPanel {
       delete: Locator;
       retry: Locator;
       chooseHighlights: Locator;
+      chooseCover: Locator;
       close: Locator;
     };
     /** The menu of the tour whose row or line was pressed. */
@@ -100,8 +103,9 @@ export function initCollectionPanel(page: Page): CollectionPanel {
     rule: page.locator('#collection-rule-text'),
     buttons: {
       add: page.locator('#btn-add-items'),
-      share: page.locator('#btn-share-look-back'),
+      share: page.locator('#btn-take-along'),
       menu: page.locator('#btn-collection-menu'),
+      chooseCover: page.locator('#btn-choose-cover'),
       edit: page.locator('#btn-edit-collection'),
       sortByDate: page.locator('#btn-sort-collection'),
       delete: page.locator('#btn-delete-collection'),
@@ -129,8 +133,17 @@ export function initCollectionPanel(page: Page): CollectionPanel {
 
   const dragOf = ({ from, to }: TourMove) => ({
     grip: locators.grips.nth(from),
-    target: locators.tours.nth(to),
+    // The whole row: a text below its name counts too.
+    target: locators.tours.nth(to).locator('xpath=ancestor::li[1]'),
   });
+
+  // They are read once in sight; if that fails, their place goes and moves the end of the page.
+  const readHeights = async () => {
+    const heights = page.locator('#heights');
+    if (!(await heights.isVisible())) return;
+    await heights.scrollIntoViewIfNeeded();
+    await expect(heights.locator('#heights-chart:empty').filter({ visible: true })).toHaveCount(0);
+  };
 
   const interactions = {
     close: async () => locators.buttons.close.click(),
@@ -142,13 +155,23 @@ export function initCollectionPanel(page: Page): CollectionPanel {
       await locators.buttons.menu.click();
       await locators.buttons.edit.click();
     },
+    sharePicture: async () => {
+      await locators.buttons.share.click();
+      await page.locator('#btn-take-picture').click();
+    },
     delete: async () => {
       await locators.buttons.menu.click();
       await locators.buttons.delete.click();
       await initConfirmModal(page).do.confirm();
     },
-    dragTour: (move: TourMove) => dragRow(page, { list, ...dragOf(move) }),
-    touchDragTour: (move: TourMove) => touchDragRow(page, dragOf(move)),
+    dragTour: async (move: TourMove) => {
+      await readHeights();
+      await dragRow(page, { list, ...dragOf(move) });
+    },
+    touchDragTour: async (move: TourMove) => {
+      await readHeights();
+      await touchDragRow(page, dragOf(move));
+    },
   };
   return Object.assign(() => root, { tour, more, locators, do: interactions });
 }

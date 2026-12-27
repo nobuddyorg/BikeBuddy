@@ -57,16 +57,22 @@ interface MapView {
     loadError: Locator;
     /** The box of loadError, which itself spans the map. */
     loadErrorCard: Locator;
+    /** Says that there is no tour, or that there is no network for them. */
+    emptyText: Locator;
     buttons: {
       retry: Locator;
+      /** Below a phone's map, for its height. */
+      grip: Locator;
     };
     lineStyle: {
       button: Locator;
-      /** The popover the button opens. */
+      /** The sheet the button opens; beside a map it lies at the button. */
       menu: Locator;
       width: Locator;
       opacity: Locator;
       reset: Locator;
+      /** On a phone only. */
+      close: Locator;
     };
     pins: {
       toggle: Locator;
@@ -87,11 +93,13 @@ export function initMapView(page: Page): MapView {
     zoomIn: root.locator('.leaflet-control-zoom-in'),
     zoomOut: root.locator('.leaflet-control-zoom-out'),
     empty: page.locator('#map-empty'),
+    emptyText: page.locator('#map-empty-text'),
     loading: page.locator('#map-loading'),
     loadError: page.locator('#map-load-error'),
     loadErrorCard: page.locator('#map-load-error > *'),
     buttons: {
       retry: page.locator('#btn-retry-map'),
+      grip: page.locator('#map-grip'),
     },
     lineStyle: {
       button: page.locator('#btn-line-style'),
@@ -99,6 +107,7 @@ export function initMapView(page: Page): MapView {
       width: page.locator('#line-style-width'),
       opacity: page.locator('#line-style-opacity'),
       reset: page.locator('#btn-line-style-reset'),
+      close: page.locator('#btn-close-line-style'),
     },
     pins: {
       toggle: page.locator('#pin-toggle'),

@@ -139,10 +139,10 @@ staticTest.describe('on a phone', () => {
 
     await expect(locators.title).toBeFocused();
     const title = await boxOf(locators.title);
-    const newPlan = await boxOf(locators.buttons.newPlan);
+    const menu = await boxOf(locators.buttons.menu);
     expect(title.y).toBeGreaterThanOrEqual(0);
     expect(title.y + title.height).toBeLessThanOrEqual(60);
-    expect(title.x + title.width).toBeLessThanOrEqual(newPlan.x);
-    expect(newPlan.y).toBeLessThan(title.y + title.height);
+    expect(title.x + title.width).toBeLessThanOrEqual(menu.x);
+    expect(menu.y).toBeLessThan(title.y + title.height);
   });
 });

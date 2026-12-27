@@ -3,7 +3,14 @@ import { sidebarViewState } from '../lib/sidebarView.js';
 import { state } from './state.js';
 import { apiFetch } from './api.js';
 import { loadMapData, redrawSelectedToursInPlace, renderAllRoutes } from './routes.js';
-import { announce, LISTS_REDRAWN, TOURS_LOADED, TOURS_WANTED, whenAnnounced } from './events.js';
+import {
+  announce,
+  LISTS_REDRAWN,
+  TOURS_CHANGED,
+  TOURS_LOADED,
+  TOURS_WANTED,
+  whenAnnounced,
+} from './events.js';
 import { isMapShown, isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
 import { openCollection, renderCollectionsOfTour } from './collectionList.js';
@@ -14,11 +21,12 @@ import { renderSidebarTabs } from './sidebarTabs.js';
 import { consumeDeepLink, syncUrl } from './router.js';
 import { offline } from './offlineState.js';
 import { lazily } from './screens.js';
-import { toast } from './toast.js';
 import { pendingKeys } from './undoableAction.js';
 import { tourKey, withKnownTours } from '../lib/tours.js';
 import {
   focusRowAt,
+  hideElement,
+  mapLoadingOverlay,
   setVisible,
   tourList,
   noToursState,
@@ -55,9 +63,8 @@ async function fetchTours() {
     state.tours = await readTours();
   } catch {
     state.tours = [];
+    // Said in the place of the list, and on the map.
     state.toursLoadFailed = true;
-    // Without a network there is a trip to look at, and a line that says why the rides are missing.
-    if (!offline.since()) toast(t('toast.toursLoadError'), { type: 'error' });
   } finally {
     state.loadingTours = false;
   }
@@ -75,7 +82,7 @@ async function showFetchedTours() {
 export async function refreshTours() {
   state.tours = await readTours();
   state.toursLoadFailed = false;
-  renderSidebar();
+  announce(TOURS_CHANGED);
   const mapShowsTours = isMapShown() && !state.planning && !state.selectedTourId;
   if (mapShowsTours) await redrawSelectedToursInPlace();
   else if (listFollowsMap()) await loadMapData();
@@ -107,12 +114,14 @@ async function openDeepLink() {
 }
 
 export async function loadTours() {
+  setVisible(mapLoadingOverlay, isMapShown());
   // The phone layout shows the list first and the map only as a place of its own, which loads /map (#580).
   if (isMobileLayout()) {
     await showFetchedTours();
     announce(TOURS_LOADED);
     // The place already, from the address or a quick tap: nothing else would draw the routes.
     if (isMapShown()) renderAllRoutes();
+    else hideElement(mapLoadingOverlay);
     await openDeepLink();
     return;
   }
@@ -146,8 +155,7 @@ export function renderListControls() {
   const hasCollections = state.collections.length + state.trips.length > 0;
   setVisible(searchScreen, loading || hasPlans || hasTours || hasCollections);
   selectModeButton.disabled = !hasRows;
-  selectModeButton.setAttribute('aria-pressed', String(state.selectMode));
-  setVisible(selectionBar, hasRows && state.selectMode);
+  setVisible(selectionBar, state.selectMode);
   selectionCount.textContent = t('sidebar.selectedCount', { count: size });
   if (state.selectMode) listStatus.textContent = selectionCount.textContent;
   deleteSelectedButton.disabled = size === 0;

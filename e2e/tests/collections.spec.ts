@@ -34,10 +34,13 @@ staticTest.describe('an account without a collection', () => {
 
   staticTest('says how to make one', async ({ on, page }) => {
     await on(page).places.do.showCollections();
-    await expect(on(page).collections.locators.empty).toContainText(
-      english['collections.emptyHint'],
-    );
-    await expect(on(page).collections.locators.loadError).toBeHidden();
+    const { empty, loadError, buttons } = on(page).collections.locators;
+    await expect(empty).toContainText(english['collections.empty']);
+    await expect(loadError).toBeHidden();
+
+    await buttons.first.click();
+
+    await expect(on(page).modal.collection.picker()).toBeVisible();
   });
 
   staticTest('waits for none of their stylesheets', async ({ on, page }) => {
@@ -80,7 +83,7 @@ staticTest.describe('an account without a collection', () => {
     const { collections, collection, list, modal } = on(page);
     await list.row(VOSGES.name).do.click();
     await expect(collections.locators.ofTour).toBeHidden();
-    await collections.locators.buttons.collectTour.click();
+    await on(page).detail.do.collect();
     await modal.collection.picker.create('Summer');
 
     await expect(modal.collection.picker.locators.status).toHaveText('“Summer” created.');
@@ -96,10 +99,10 @@ staticTest.describe('an account without a collection', () => {
   staticTest(
     'keeps the name when making it fails, and stores it once',
     async ({ on, page, collectionApi }) => {
-      const { collections, collection, list, modal } = on(page);
+      const { collection, list, modal } = on(page);
       const answerAgain = await loseAnswersToNewCollections(page, collectionApi);
       await list.row(VOSGES.name).do.click();
-      await collections.locators.buttons.collectTour.click();
+      await on(page).detail.do.collect();
       await modal.collection.picker.create('Summer');
 
       await expect(modal.collection.picker.locators.error).toHaveText(english['errors.network']);
@@ -113,6 +116,28 @@ staticTest.describe('an account without a collection', () => {
       expect(collectionApi.stored()).toHaveLength(1);
     },
   );
+});
+
+staticTest.describe('a new one refused after its dialog closed', () => {
+  staticTest.use({ mockAccount: account(), allowedConsoleErrors: { matching: [/status of 409/] } });
+
+  staticTest('says after Back that a new one could not be made', async ({ on, page }) => {
+    const answer = gate();
+    await page.route('**/api/v1/collections', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      await answer.opened;
+      return json(route, { status: 409, body: { error: 'errors.collectionLimit' } });
+    });
+    await page.goto('/');
+    const { main, modal } = on(page);
+    await on(page).places.do.start('collection');
+    await modal.collection.picker.create('Alps');
+    await page.goBack();
+    await expect(modal.collection.picker()).toBeHidden();
+    answer.open();
+    await expect(main.locators.toasts).toContainText('Alps');
+    await expect(main.locators.toasts).toContainText(english['errors.collectionLimit']);
+  });
 });
 
 staticTest.describe('an account with a collection', () => {
@@ -129,8 +154,13 @@ staticTest.describe('an account with a collection', () => {
       await modal.collection.picker.create('Later');
 
       await expect(collection.locators.title).toHaveText('Later');
-      await expect(collection.locators.empty).toContainText(english['collection.emptyHint']);
-      await expect(collection.locators.figures).toHaveText('0 tours');
+      await expect(collection.locators.empty).toHaveText(english['collection.empty']);
+      await expect(collection.locators.figures).toHaveText('');
+      await collection.locators.buttons.add.click();
+      await modal.collection.items.choice(FOREST.name).check();
+      await page.keyboard.press('Escape');
+      await expect(collection.locators.empty).toBeHidden();
+      await expect(collection.locators.buttons.add).toBeFocused();
     },
   );
 
@@ -141,7 +171,7 @@ staticTest.describe('an account with a collection', () => {
       const { picker } = modal.collection;
       await page.goto('/');
       await list.row(TAUNUS.name).do.click();
-      await collections.locators.buttons.collectTour.click();
+      await on(page).detail.do.collect();
       await expect(picker.collection(ALPS.name)).not.toBeChecked();
 
       await picker.collection(ALPS.name).check();
@@ -164,7 +194,7 @@ staticTest.describe('an account with a collection', () => {
   staticTest(
     'takes the ticked tour, however late its answer comes',
     async ({ on, page, collectionApi }) => {
-      const { collections, detail, list, main, modal } = on(page);
+      const { detail, list, main, modal } = on(page);
       const { picker } = modal.collection;
       await page.goto('/');
       const slow = gate();
@@ -173,12 +203,12 @@ staticTest.describe('an account with a collection', () => {
         return route.fallback();
       });
       await list.row(TAUNUS.name).do.click();
-      await collections.locators.buttons.collectTour.click();
+      await on(page).detail.do.collect();
       await picker.collection(ALPS.name).click();
       await picker.locators.close.click();
       await detail.do.close();
       await list.row(FOREST.name).do.click();
-      await collections.locators.buttons.collectTour.click();
+      await on(page).detail.do.collect();
       await expect(picker.collection(ALPS.name)).toBeChecked();
 
       slow.open();
@@ -392,7 +422,7 @@ staticTest.describe('planned routes in a collection', () => {
       await page.route(PLAN_URL, (route) =>
         json(route, { body: { ...PLAN.route, points, distanceKm: 222 } }),
       );
-      await planner.locators.curvy.click();
+      await planner.do.allowAnyRoad();
       await expect(planner()).toContainText('222');
       const answer = gate();
       await page.route(`**/api/v1/collections/${HILLS.id}`, async (route) => {
@@ -451,18 +481,19 @@ staticTest.describe('planned routes in a collection', () => {
   staticTest(
     'go in from the list and from an open plan, and stand where they are put',
     async ({ on, page, collectionApi }) => {
-      const { collection, collections, list, main, modal, planCard, plans } = on(page);
+      const { collection, collections, list, main, modal, planCard, planner, plans } = on(page);
       const { picker } = modal.collection;
       const { buttons } = collections.locators;
       await page.goto('/');
       await plans.do.open(LAKE.name);
+      await planner.do.openMenu();
       await buttons.collectPlan.click();
       await expect(picker()).toContainText(LAKE.name);
       await picker.collection(HILLS.name).check();
       await expect.poll(() => storedNow(collectionApi)?.planIds).toEqual([PLAN.id, LAKE.id]);
       await picker.locators.close.click();
-      await expect(buttons.collectPlan).toBeFocused();
-      await on(page).planner.do.close();
+      await expect(planner.locators.buttons.menu).toBeFocused();
+      await planner.do.close();
 
       await list.do.enterSelectMode();
       await plans.row(LAKE.name).click();
@@ -483,10 +514,10 @@ staticTest.describe('planned routes in a collection', () => {
       await collection.do.openTourMenu(PLAN.name);
       await collection.locators.tourMenu.open.click();
       await expect(planCard.locators.name).toHaveText(PLAN.name);
-      await planCard.locators.buttons.collect.click();
+      await planCard.do.collect();
       await expect(picker.collection(HILLS.name)).toBeChecked();
       await picker.locators.close.click();
-      await expect(planCard.locators.buttons.collect).toBeFocused();
+      await expect(planCard.locators.buttons.menu).toBeFocused();
       await planCard.do.close();
       await expect(collection.tour(PLAN.name)).toBeFocused();
 
@@ -500,6 +531,23 @@ staticTest.describe('planned routes in a collection', () => {
       await expect(tours).toHaveText([/Rhine/, /lake/, /Alb/]);
     },
   );
+});
+
+staticTest.describe('a collection and a trip', () => {
+  staticTest.use({ mockAccount: { ...account(), trips: [WEEKEND] } });
+
+  staticTest('have their panels loaded before the first tap', async ({ on, page }) => {
+    const panels: string[] = [];
+    page.on('requestfinished', (request) => {
+      const [, panel] = /\/ui\/(tripPanel|collectionPanel)\.js$/.exec(request.url()) ?? [];
+      if (panel) panels.push(panel);
+    });
+    await page.goto('/');
+    await expect(on(page).list.locators.rows).toHaveCount(4);
+    expect(panels).toEqual([]);
+    await on(page).places.do.showCollections();
+    await expect.poll(() => [...panels].sort()).toEqual(['collectionPanel', 'tripPanel']);
+  });
 });
 
 staticTest.describe('collections that do not load', () => {
@@ -521,7 +569,7 @@ staticTest.describe('collections that do not load', () => {
     // Else a rider would take them for gone, and make them anew.
     const { picker } = modal.collection;
     await list.row(TAUNUS.name).do.click();
-    await collections.locators.buttons.collectTour.click();
+    await on(page).detail.do.collect();
     await expect(picker.locators.error).toHaveText(english['collections.loadError']);
     await picker.locators.close.click();
 

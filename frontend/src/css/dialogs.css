@@ -1,0 +1,352 @@
+/*
+ * What opens over a page or in the place of a list: the head they all have, the dialog, which on a phone is
+ * a page, and the sheet at the thumb for a menu or a few buttons.
+ */
+
+/* The way out, the name, and what else there is to do. The pictures in it stand on the page's edge. */
+.panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: var(--panel-head-height);
+  padding: 0 calc(var(--side) - 10px);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--page);
+}
+
+@media (max-width: 768px) {
+  /* Its place is above the map, which is another column; the page scrolls, not the panel. */
+  :is(.collection-panel, .planner-panel) > .panel-head {
+    position: fixed;
+    inset: 0 0 auto;
+  }
+}
+
+/* A menu in it lies over the page, not only over what the head covers. */
+:is(.panel-head, .top-row):has(.sort-menu-list:not(.hidden)) {
+  z-index: var(--z-menu);
+}
+
+/* What gets the focus in a panel that scrolls by itself stays clear of it. */
+:is(.collection-panel, .planner-panel, .detail-panel) {
+  scroll-padding-top: calc(var(--panel-head-height) + 8px);
+}
+
+.head-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control);
+  height: var(--control);
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .head-close:hover {
+    color: var(--color-text);
+  }
+}
+
+.head-close:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+:is(.panel-head, .head-close) svg {
+  width: var(--icon-l);
+  height: var(--icon-l);
+}
+
+.detail-title {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  /* At a larger text size its first line stays whole. */
+  max-height: 100%;
+  padding-inline: 4px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* No way out before it. */
+.detail-title:first-child {
+  padding-left: 10px;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.modal {
+  --side: 24px;
+  --page: var(--color-surface);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* One readable width for every dialog, 16px clear of the viewport edge at any size. */
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  /* A long unbroken tour name wraps instead of widening the dialog. */
+  overflow-wrap: anywhere;
+  border: 1px solid var(--color-border);
+  background: var(--page);
+}
+
+/* Only this scrolls: head and foot have a place of their own and cover nothing. */
+.modal-body {
+  flex: auto;
+  min-height: 0;
+  padding: 16px var(--side) 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The space under the head is the body's own: what is seen first there adds none. */
+.modal-body
+  > :not(.visually-hidden, .hidden, :empty):not(:not(.visually-hidden, .hidden, :empty) ~ *),
+.modal-body > :first-child > .section-title:first-child {
+  margin-top: 0;
+}
+
+/* A hint, a form, a list: each apart from what is there above it. */
+.modal-body
+  > :where(:not(:empty, .hidden))
+  ~ :where(form, ul, ol, .btn, .planner-hint:not(:empty)) {
+  margin-top: 16px;
+}
+
+/* A dialog that asks one thing after the other: each has a body and a foot of its own. */
+.modal-step {
+  display: contents;
+}
+
+/* What ends a form, in sight however long that is; what comes of it is said above it. */
+.dialog-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px var(--side);
+  border-top: 1px solid var(--color-border);
+  background: var(--page);
+}
+
+.dialog-foot > :not(.btn) {
+  flex: 1 0 100%;
+}
+
+/* Its form is not asked for yet. */
+.modal:has(.has-foot.hidden) > .dialog-foot {
+  display: none;
+}
+
+/* In a panel, which scrolls as a whole; there it has to set `--foot-height` for the toasts. */
+:is(.collection-panel, .planner-panel) .dialog-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+}
+
+/* The way back at the left, what is meant at the right. */
+.dialog-pair {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+:is(.dialog-pair, .dialog-foot) > .btn {
+  flex: 1 1 0;
+  white-space: normal;
+}
+
+/* Beside the page a dialog and a sheet are left by a cross, at the right. */
+:is(.sheet, .sheet-head) .head-close {
+  order: 1;
+}
+
+:is(.sheet, .sheet-head) .detail-title,
+.sheet-head > span {
+  padding-left: 10px;
+}
+
+@media (min-width: 769px) {
+  .modal .head-close {
+    order: 1;
+  }
+
+  .modal .detail-title {
+    padding-left: 10px;
+  }
+}
+
+/* On a phone, upright or sideways, a dialog is a page of its own. */
+@media (max-width: 768px), (max-height: 500px) {
+  .modal:not(.sheet) {
+    --side: max(16px, 50vw - 240px);
+    --page: var(--color-ground);
+
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    border: none;
+  }
+}
+
+/* A menu: beside its button (placed by script, as the list column clips) … */
+.sort-menu-list {
+  --side: 16px;
+  --page: var(--color-surface);
+
+  position: fixed;
+  z-index: var(--z-menu);
+  width: max-content;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border);
+  background: var(--page);
+  box-shadow: var(--shadow-float);
+  list-style: none;
+}
+
+.sort-menu-option {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  min-height: var(--control);
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .sort-menu-option:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+.sort-menu-option:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sort-menu-option > svg {
+  flex: none;
+  width: var(--icon-m);
+  height: var(--icon-m);
+  color: var(--color-text-muted);
+}
+
+/* How it is now: a mark, as the words are the same either way. */
+.sort-menu-option:is([aria-current='true'], [aria-pressed='true']) {
+  font-weight: 600;
+
+  &::after {
+    content: '✓' / '';
+    margin-left: auto;
+    color: var(--color-primary-text);
+  }
+}
+
+/* What cannot be had back stands last, behind a line. */
+.is-danger {
+  color: var(--color-danger-text);
+}
+
+:is(.menu-group:has(> :not(.hidden)), li:has(> .is-danger:not(.hidden))) {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--color-border);
+}
+
+/* … and on a phone, as every dialog of a few buttons, a sheet at the thumb under its name. */
+@media (max-width: 768px) {
+  .modal-overlay:has(> .sheet) {
+    align-items: flex-end;
+  }
+
+  :is(.modal.sheet, .sort-menu-list) {
+    --side: 16px;
+
+    width: 100%;
+    max-width: none;
+    /* The page behind it stays in sight, to be tapped as the way back. */
+    max-height: calc(100dvh - 72px);
+    border-width: 1px 0 0;
+    box-shadow: none;
+  }
+
+  .modal.sheet {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .sheet > .modal-body {
+    padding-bottom: 16px;
+  }
+
+  .sort-menu-list:not(.hidden) {
+    /* Over the place beside its button, which is set by script. */
+    inset: auto 0 0 !important;
+    display: flex;
+    flex-direction: column;
+    padding: 0 0 calc(8px + env(safe-area-inset-bottom));
+    /* A light edge while there is more below: what scrolls along covers it at the end. */
+    background:
+      linear-gradient(var(--page), var(--page)) bottom / 100% 16px no-repeat local,
+      linear-gradient(transparent, var(--color-control)) bottom / 100% 16px no-repeat,
+      var(--page);
+  }
+
+  .sort-menu-list > li {
+    flex: none;
+  }
+
+  .sort-menu-option {
+    min-height: var(--row);
+    padding-inline: var(--side);
+  }
+
+  /* The last one, so that the menu still begins with its first entry (ui/menuSheet.js). */
+  .sheet-head {
+    order: -1;
+  }
+
+  .menu-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-menu) - 1);
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  body.menu-sheet-open {
+    overflow: hidden;
+  }
+}

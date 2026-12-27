@@ -64,10 +64,29 @@ roadTest(
     const saves = savesOf(page);
     await network.restore();
     await expect.poll(optional).toBe(true);
-    await expect(device()).toContainText('Also opens without a network');
+    await expect(device()).toContainText('Ready offline');
     await expect(trip.locators.saveStatus).not.toHaveText(WAITING);
     await expect(device.locators.needsNetwork).toHaveCount(0);
     expect(saves()).toBe(1);
+  },
+);
+
+roadTest(
+  'a form that needs a network is not sent from its field either, and says so once',
+  async ({ network, on, page }) => {
+    const { main, places } = on(page);
+    const { upload } = on(page).modal;
+    await places.do.start('upload');
+    await upload.do.dropGpx('ride.gpx');
+    await network.cut();
+    await expect(upload.locators.buttons.submit).toHaveAttribute('aria-disabled', 'true');
+
+    await upload.locators.name.press('Enter');
+    await upload.locators.name.press('Enter');
+
+    await expect(main.locators.toasts).toHaveText(english['offline.needsNetwork']);
+    await expect(upload()).toBeVisible();
+    await expect(upload.locators.error).toBeHidden();
   },
 );
 
@@ -236,7 +255,7 @@ roadTest('a GPX file from another app is offered for upload once', async ({ on, 
   const { device, main } = on(page);
   const { upload } = on(page).modal;
   await device.do.shareFile(GPX);
-  await expect(upload.locators.dropzoneFilename).toHaveText(GPX.name);
+  await expect(upload.locators.batchRows).toContainText(GPX.name);
   await expect(upload.locators.name).toHaveValue('Vosges');
   await expect(upload.locators.buttons.submit).toBeEnabled();
   expect((await device.kept()).sharedFiles).toBe(0);

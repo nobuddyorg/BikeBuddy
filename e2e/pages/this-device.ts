@@ -40,7 +40,7 @@ export function initThisDevice(page: Page): ThisDevice {
   };
   const interactions = {
     keepOpenTrip: async () => {
-      await expect(root).toContainText('Also opens without a network');
+      await expect(root).toContainText('Ready offline');
       await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
     },
     startApp,

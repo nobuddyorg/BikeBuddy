@@ -70,13 +70,13 @@ describe('what is said of a part', () => {
 describe('what is said of all of it', () => {
   it('sums up what was ridden, in days or in tours', () => {
     const totals = { ...ALL, ridden: 5, planned: 1 };
-    expect(textsOf(english.totals({ kind: 'trip', totals }))).toEqual([
+    expect(textsOf(english.totals({ kind: 'trip', parts: [], totals }))).toEqual([
       ...['5 days ridden', '212 km', expect.any(String), expect.stringContaining('2,310')],
       expect.stringContaining('1,493'),
     ]);
-    expect(textsOf(english.totals({ kind: 'collection', totals: { ridden: 1 } }))).toEqual([
-      '1 tour',
-    ]);
+    expect(
+      textsOf(english.totals({ kind: 'collection', parts: [], totals: { ridden: 1 } })),
+    ).toEqual(['1 tour']);
   });
 
   describe('what the sums leave out', () => {
@@ -86,36 +86,33 @@ describe('what is said of all of it', () => {
       textsOf(english.leftOut({ kind, parts, totals: { ...ALL, ...totals } }));
 
     it('is named beside the sums', () => {
-      expect(leftOut('trip', { withoutTime: ids.slice(1, 3), withoutClimb: ['4'] })).toEqual([
-        'Moving time without Day 2, Day 3 · Elevation gain without Day 4',
+      expect(leftOut('trip', { withoutTime: ids.slice(1, 3), withoutClimb: ['3', '4'] })).toEqual([
+        'No data: Day 2, Day 3, Day 4',
       ]);
       const totals = { ...ALL, ridden: 4, withoutTime: ['2'] };
       expect(english.totals({ kind: 'trip', parts, totals }).pop()).toEqual({
-        text: 'Moving time without Day 2',
+        text: 'No data: Day 2',
         isNote: true,
       });
     });
 
     it('is counted where it is much', () => {
-      expect(leftOut('trip', { withoutTime: ids.slice(1) })).toEqual([
-        'Moving time without Day 2, Day 3, Day 4',
-      ]);
-      expect(leftOut('trip', { withoutTime: ids })).toEqual(['Moving time without 4 days']);
-      expect(leftOut('collection', { withoutClimb: ids })).toEqual([
-        'Elevation gain without 4 tours',
-      ]);
+      expect(leftOut('trip', { withoutTime: ids })).toEqual(['No data: 4 days']);
+      expect(leftOut('collection', { withoutClimb: ids })).toEqual(['No data: 4 tours']);
     });
 
     it('is nothing where there is no sum', () => {
       const unknown = { movingSeconds: undefined, climbMetres: undefined };
       expect(leftOut('trip', { ...unknown, withoutTime: ids, withoutClimb: ids })).toEqual([]);
+      const noClimb = { climbMetres: undefined, withoutTime: ['1'], withoutClimb: ids };
+      expect(leftOut('trip', noClimb)).toEqual(['No data: Day 1']);
       expect(leftOut('trip', {})).toEqual([]);
     });
   });
 
   it('names a record, the longest one by what it is among', () => {
     expect(english.recordName(TRIP, 'longest')).toBe('Longest day');
-    expect(english.recordName(COLLECTION, 'longest')).toBe('Longest ride');
+    expect(english.recordName(COLLECTION, 'longest')).toBe('Longest tour');
     expect(english.recordName(TRIP, 'highest')).toBe('Highest point');
   });
 
@@ -144,7 +141,7 @@ describe('what is said of all of it', () => {
 
   it('says how long this rider needs, and from what that is known', () => {
     expect(english.pace({ share: 0.08, days: 6 })).toBe(
-      'You usually need 8% longer than planned. Worked out from 6 ridden days.',
+      'You usually need 8% longer than planned. From 6 days.',
     );
     expect(english.pace({ share: 0, days: 5 })).toMatch(/^You usually need 0% less time/);
     expect(english.pace({ share: -0.05, days: 5 })).toMatch(/^You usually need 5% less time/);

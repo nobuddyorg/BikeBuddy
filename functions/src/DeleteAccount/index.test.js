@@ -147,6 +147,24 @@ describe('DELETE /api/account', () => {
     expect(images.names()).toEqual([...IMAGE_BLOBS].sort());
   });
 
+  // Without the user document the deletion job accepts the entry and purges the rest.
+  it('deletes the user document and all it could list when one listing fails, but no blob', async () => {
+    const { users, tours, tracks, plans, collections, gpx, run } = setUp();
+    const throttled = cosmosError(429, 'too many requests');
+    tours.failOn('query', { error: throttled });
+
+    await expect(run()).rejects.toMatchObject({
+      message: 'Some documents of the account were not deleted',
+      errors: [throttled],
+    });
+
+    expect(users.stored('u1', 'u1')).toBeUndefined();
+    for (const container of [tracks, plans, collections])
+      expect(container.all().filter(({ userId }) => userId === 'u1')).toEqual([]);
+    expect(tours.all()).toHaveLength(TOURS.length);
+    expect(gpx.names()).toEqual([...GPX_BLOBS].sort());
+  });
+
   it('surfaces a blob delete failure after trying every blob', async () => {
     const { gpx, images, run } = setUp();
     gpx.failOn('delete', { error: new Error('storage down'), blobName: 'u1/t1.gpx' });
@@ -184,7 +202,7 @@ describe('DELETE /api/account', () => {
     });
     tours.failOn('query', { error: cosmosError(503, 'cosmos down') });
 
-    await expect(run()).rejects.toThrow('cosmos down');
+    await expect(run()).rejects.toThrow('Some documents of the account were not deleted');
 
     expect(deletions.all().map((queued) => queued.id)).toEqual(['oid-1']);
   });

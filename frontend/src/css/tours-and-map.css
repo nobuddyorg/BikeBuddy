@@ -1,182 +1,6 @@
-.tour-list {
-  list-style: none;
-  overflow-y: auto;
-  flex: 1;
-  /* Lets the list shrink and scroll inside a capped flex column. */
-  min-height: 0;
-}
-
-.tour-pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--color-border);
-}
-
-.tour-pager-label {
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-
-.tour-item {
-  position: relative;
-  overflow: hidden;
-  border-bottom: 1px solid var(--color-border);
-}
-
-/* Revealed by swiping the row right; .tour-item's overflow clips it to the row. */
-.tour-item-delete-bg {
-  position: absolute;
-  inset: 1px 50% 1px 0;
-  display: flex;
-  align-items: center;
-  padding-left: 20px;
-  background: var(--color-danger);
-}
-
-.tour-item-delete-icon {
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
-
-/* Opaque, so it hides the delete background at rest; pan-y leaves vertical scroll to the browser. */
-.tour-item-content {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 65px;
-  padding: 10px 16px;
-  background: var(--color-ground);
-  cursor: pointer;
-  transition: background 0.15s;
-  touch-action: pan-y;
-}
-
-.tour-item-checkbox {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  /* Visual only: the row's click handler toggles selection, so nothing double-toggles. */
-  pointer-events: none;
-  accent-color: var(--color-primary);
-}
-
-.tour-item-details {
-  /* Lets the name's text-overflow ellipsis work inside a flex item. */
-  min-width: 0;
-  flex: 1;
-}
-
-@media (hover: hover) {
-  .tour-item-content:hover {
-    background: var(--color-surface);
-  }
-}
-
-.tour-item-content[aria-busy='true'] {
-  cursor: progress;
-}
-
-.tour-item-content[aria-busy='true'] .tour-item-details {
-  opacity: 0.6;
-}
-
-/* The default outline reads poorly on this row's hover and active backgrounds. */
-.tour-item-content:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
-
-.tour-item.active .tour-item-content,
-.tour-item .tour-item-content[aria-checked='true'] {
-  background: var(--color-chosen-row);
-}
-
-@media (forced-colors: active) {
-  /* Its fill is gone there. */
-  .tour-item.active .tour-item-content {
-    border-left: 3px solid Highlight;
-  }
-}
-
-.tour-item-name {
-  font-size: 15px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tour-item-meta {
-  font-size: 13px;
-  color: var(--color-text-muted);
-  margin-top: 2px;
-}
-
-.show-all-btn {
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 16px;
-  background: none;
-  border: none;
-  border-top: 1px solid var(--color-border);
-  color: var(--color-primary-text);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  text-align: center;
-  transition: background 0.15s;
-}
-
-.show-all-btn:hover {
-  background: var(--color-surface);
-}
-
-.selection-bar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.selection-count {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.selection-bar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.selection-bar-actions .btn-ghost {
-  margin-right: -14px;
-}
-
-.empty-state {
-  padding: 24px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  color: var(--color-text-muted);
-  font-size: 14px;
-}
-
 .map-container {
+  /* Leaflet's layers (up to 1000) and the buttons over them count only inside the map. */
+  isolation: isolate;
   flex: 1;
   position: relative;
   /* The toolbar sizes itself to this pane, not the viewport (#770). */
@@ -195,11 +19,44 @@
   filter: grayscale(1) invert(1) brightness(0.9) contrast(0.9);
 }
 
+/* Below a phone's map while a list shares the screen with it; what scrolls goes under it too. */
+.map-grip {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  place-items: center;
+  width: 100%;
+  height: var(--map-grip-height);
+  border: none;
+  background: var(--color-ground);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.map-grip::before {
+  content: '';
+  width: 48px;
+  height: 5px;
+  background: var(--color-text-muted);
+}
+
+.map-grip:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}
+
+@media (forced-colors: active) {
+  .map-grip::before {
+    background: ButtonText;
+  }
+}
+
 .map-top-controls {
   position: absolute;
   top: 12px;
   right: 12px;
-  /* The line style menu lies over Leaflet's corners (1000), whose links lead off the page. */
+  /* Over Leaflet's corners (1000). */
   z-index: 1001;
   display: flex;
   align-items: center;
@@ -209,124 +66,41 @@
   gap: 8px;
 }
 
+/* What a map shows, and how: a picture each, its name in the tooltip. */
 .pin-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  background: var(--color-surface-2);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
   border: 1px solid var(--color-control);
-  border-radius: 8px;
-  padding: 7px 14px;
-  /* <button> doesn't inherit the page font. */
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
+  background: var(--color-surface-2);
   color: var(--color-text);
   cursor: pointer;
 }
 
+.pin-toggle svg {
+  display: block;
+  width: var(--icon-m);
+  height: var(--icon-m);
+}
+
 .pin-toggle input {
-  cursor: pointer;
-  accent-color: var(--color-primary);
-}
-
-/* A narrow map pane keeps its toolbar icon-only, clear of the zoom control; each control's
-   data-i18n-aria-label keeps its name. */
-@container map (max-width: 640px) {
-  .toggle-label-text {
-    display: none;
-  }
-
-  .pin-toggle {
-    padding: 7px 9px;
-  }
-
-  /* Squares up with the expand button once its label is hidden. */
-  #btn-line-style {
-    width: 44px;
-    padding: 0;
-  }
-}
-
-/* So does a wider one that a card covers in part. */
-@container map (max-width: 1000px) {
-  .app-layout:has(> .detail-panel:not(.hidden)) {
-    .toggle-label-text {
-      display: none;
-    }
-
-    .pin-toggle {
-      padding: 7px 9px;
-    }
-
-    #btn-line-style {
-      width: 44px;
-      padding: 0;
-    }
-  }
-}
-
-.line-style-wrap {
-  position: relative;
-}
-
-.line-style-menu {
   position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  width: 220px;
-  padding: 12px;
-  /* Each row takes these columns, so the sliders line up whatever the language. */
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px 8px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  z-index: 1200;
-}
-
-.line-style-menu .btn {
-  grid-column: 1 / -1;
-  padding-inline: 8px;
-  white-space: normal;
-}
-
-.line-style-field {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  font-size: 13px;
-  cursor: default;
-}
-
-.line-style-field input[type='range'] {
+  inset: 0;
   width: 100%;
-  min-width: 0;
-  cursor: pointer;
-  accent-color: var(--color-primary);
+  height: 100%;
+  opacity: 0;
 }
 
-.line-style-field input[type='color'] {
-  width: 32px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: none;
-  cursor: pointer;
+.pin-toggle:is(:has(input:checked), [aria-pressed='true'], [aria-expanded='true']) {
+  border-color: var(--color-primary);
+  background: var(--color-chosen);
 }
 
-.line-style-value {
-  min-width: 34px;
-  text-align: right;
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
+.pin-toggle:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 /* Leaflet gives every image in a marker its natural width; this outranks it. */
@@ -335,7 +109,6 @@
   width: 40px;
   height: 40px;
   object-fit: cover;
-  border-radius: 9px;
   border: 3px solid #fff;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
   cursor: pointer;
@@ -373,54 +146,52 @@
   max-width: min(360px, calc(100% - 32px));
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
-  padding: 32px 40px;
-  text-align: center;
+  padding: 16px;
   pointer-events: auto;
-}
-
-.map-empty-icon {
-  font-size: 40px;
-  margin-bottom: 12px;
-}
-
-.map-empty-card h2 {
-  font-size: 16px;
-  margin-bottom: 6px;
 }
 
 .map-empty-card p {
   color: var(--color-text-muted);
-  font-size: 13px;
 }
 
 .map-empty-card .btn {
-  margin-top: 10px;
+  margin-top: 12px;
+}
+
+/* Beside the list, which says the same. */
+@media (min-width: 769px) {
+  .app-layout:not(.map-expanded) #map-empty {
+    display: none;
+  }
 }
 
 .map-loading-card {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 16px 24px;
+  gap: 8px;
   color: var(--color-text-muted);
-  font-size: 13px;
 }
 
 /* The zoom of the map as the app's own controls: Leaflet's are 30px, and white in any theme. */
 .leaflet-touch .leaflet-bar,
 .leaflet-bar {
+  box-sizing: border-box;
+  width: var(--control);
   overflow: hidden;
   border: 1px solid var(--color-control);
-  border-radius: 8px;
   box-shadow: none;
 }
 
 .leaflet-touch .leaflet-control-zoom a,
 .leaflet-control-zoom a {
-  width: 44px;
-  height: 44px;
-  line-height: 44px;
+  width: var(--control);
+  height: var(--control);
+  line-height: var(--control);
+}
+
+.leaflet-bar.leaflet-bar,
+.leaflet-touch .leaflet-bar.leaflet-bar a {
+  border-radius: 0;
 }
 
 .leaflet-bar a,

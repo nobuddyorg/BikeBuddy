@@ -85,10 +85,8 @@ staticTest.describe('from the keyboard', () => {
   staticTest(
     'deleting the tour moves focus to the row that took its place',
     async ({ on, page }) => {
+      await on(page).detail.do.openMenu();
       await on(page).detail.locators.buttons.delete.focus();
-      await page.keyboard.press('Enter');
-      await expect(on(page).modal.confirm.locators.buttons.ok).toBeVisible();
-      await on(page).modal.confirm.locators.buttons.ok.focus();
       await page.keyboard.press('Enter');
 
       await expect(on(page).list.row('Alpine Loop')()).toHaveCount(0);

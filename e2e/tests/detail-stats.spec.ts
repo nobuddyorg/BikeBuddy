@@ -25,17 +25,17 @@ staticTest('the detail panel shows every stat the tour has', async ({ on, page }
   await on(page).list.row('Alpine Loop').do.click();
   const stats = on(page).detail.locators.stats;
 
-  await expect(stats.movingTime).toHaveText('2 hrs 30 mins');
+  await expect(stats.movingTime).toHaveText('Moving time: 2 hrs 30 mins');
   await expect(stats.duration).toHaveText('3 hrs 0 mins');
   await expect(stats.averageSpeed).toHaveText('16.8 km/h');
-  await expect(stats.elevationGain).toHaveText('850 m');
+  await expect(stats.elevationGain).toHaveText('Elevation gain: 850 m');
   await expect(stats.elevationLoss).toHaveText('840 m');
   await expect(stats.minElevation).toHaveText('520 m');
   await expect(stats.maxElevation).toHaveText('1,480 m');
   await on(page).a11y.check('detail panel with every stat');
 });
 
-staticTest('hides the stats a tour from before them lacks', async ({ on, page }) => {
+staticTest('leaves out what is not known of a tour', async ({ on, page }) => {
   await page.goto('/');
   await on(page).list.row('Alpine Loop').do.click();
   await expect(on(page).detail.locators.stats.movingTime).toBeVisible();
@@ -44,7 +44,8 @@ staticTest('hides the stats a tour from before them lacks', async ({ on, page })
   const stats = on(page).detail.locators.stats;
 
   await expect(on(page).detail.locators.name).toHaveText('Old Ride');
-  await expect(stats.duration).toHaveText('—');
+  await expect(stats.distance).toBeVisible();
+  await expect(stats.duration).toBeHidden();
   await expect(stats.movingTime).toBeHidden();
   await expect(stats.elevationLoss).toBeHidden();
   await expect(stats.minElevation).toBeHidden();

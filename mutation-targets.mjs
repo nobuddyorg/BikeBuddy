@@ -210,6 +210,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/loopRoads.js',
   'src/lib/loopSuggestion.js',
   'src/lib/mapData.js',
+  'src/lib/mapSizes.js',
   'src/lib/markup.js',
   'src/lib/navigationLinks.js',
   'src/lib/nearbyPlaces.js',

@@ -63,6 +63,7 @@ roadTest.describe('a trip that runs', () => {
     // The switch is no step of its own.
     await page.goBack();
     await expect(trip()).toBeHidden();
+    await expect(on(page).trips.row(WEEKEND.name)).toContainText('Today: day 2 of 3');
   });
 
   roadTest('goes on stop by stop, as the rider ticks them', async ({ collectionApi, on, page }) => {
@@ -139,8 +140,9 @@ roadTest.describe('a trip that runs', () => {
 
   roadTest('ends here if the rider wants it to', async ({ collectionApi, on, page }) => {
     await openTrip(page, { on, trip: WEEKEND });
-    const { buttons, message } = on(page).today.locators;
+    const { buttons, message, title } = on(page).today.locators;
     await buttons.endHere.click();
+    await expect(title).toBeFocused();
     await expect(message).toHaveText('Last day of the trip');
     await expect(buttons.endHere).toBeHidden();
     await expect.poll(() => dayOf(storedTrip(collectionApi, WEEKEND), 3).skipped).toBe(true);
@@ -291,13 +293,13 @@ roadTest('rain and a closed road are said in time', async ({ on, page, weatherAp
   const { a11y, tripMap, today } = on(page);
   const { warnings } = today.locators;
   await expect(warnings).toContainText('Rain on your way');
-  await expect(warnings).toContainText('a road on this day is closed at this time');
+  await expect(warnings).toContainText('Road closed (OpenStreetMap)');
   await a11y.check('today with warnings');
 
   weatherApi.closures.show({ closed: false });
   await warnings.getByTestId('trip-go-round').click();
   await expect(tripMap.locators.closures).toHaveCount(1);
-  await expect(warnings).not.toContainText('closed at this time');
+  await expect(warnings).not.toContainText('Road closed');
 
   // Whoever is under way cannot leave later.
   await expect(warnings.getByRole('button', { name: /^Leave at/ })).toBeVisible();
@@ -344,7 +346,7 @@ roadTest.describe('where the rider is', () => {
     await buttons.tell.click();
     await a11y.check('tell someone');
     // The arrival goes without it.
-    await expect(telling.root).toContainText('“Share position” puts a link with your position');
+    await expect(telling.root).toContainText('You choose who gets it.');
     await telling.arrival.click();
     await telling.position.click();
     await expect
@@ -435,20 +437,21 @@ roadTest.describe('on the narrowest phone', () => {
     const heights = async (controls: (typeof stops)[]) =>
       Math.min(...(await Promise.all(controls.map(async (it) => (await boxOf(it)).height))));
     const main = [buttons.navigate, buttons.straightToEnd, today.stop(HAUT_BARR).skip];
-    const more = [buttons.findPosition, buttons.tell, buttons.emergency, buttons.endHere];
+    const more = [buttons.findPosition, buttons.tell, buttons.endHere];
     expect(await heights([...main, ...more])).toBeGreaterThanOrEqual(56);
-    expect(await heights([buttons.showPlan])).toBeGreaterThanOrEqual(44);
+    expect(await heights([buttons.showPlan, buttons.emergency])).toBeGreaterThanOrEqual(44);
     const { width } = await boxOf(today());
     expect(await today().evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
   });
 });
 
-for (const { phone, height } of [
-  { phone: 'with a bar in its browser', height: 664 },
-  { phone: 'without one', height: 844 },
+for (const { phone, width, height } of [
+  { phone: 'that is small', width: 360, height: 640 },
+  { phone: 'with a bar in its browser', width: 390, height: 664 },
+  { phone: 'without one', width: 390, height: 844 },
 ]) {
   roadTest.describe(`on a phone ${phone}`, () => {
-    roadTest.use({ viewport: { width: 390, height }, hasTouch: true, isMobile: true });
+    roadTest.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
 
     roadTest('the way on is there at once, and the day on the map', async ({ on, page }) => {
       await openTrip(page, { on, trip: WEEKEND });
@@ -459,7 +462,10 @@ for (const { phone, height } of [
         await expect(tripMap.pinNamed('Hotel at the Gate')).toBeInViewport({ ratio: 1 });
       };
       await isDayInView();
+      // The switch stays under the finger: the map is as high above the plan.
+      const { y } = await boxOf(today.locators.buttons.showToday);
       await today.do.showPlan();
+      expect((await boxOf(today.locators.buttons.showToday)).y).toBeCloseTo(y, 0);
       await today.do.showToday();
       await expect(today.locators.buttons.showToday).toBeInViewport({ ratio: 1 });
       expect(await takesEveryTap(today.locators.buttons.showToday)).toBe(true);

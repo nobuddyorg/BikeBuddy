@@ -3,393 +3,162 @@
   flex-shrink: 0;
   background: var(--color-ground);
   border-left: 1px solid var(--color-border);
-  padding: 14px 20px 20px;
+  padding: 0 var(--side) 16px;
   overflow-y: auto;
   position: relative;
 }
 
-.detail-head {
-  display: flex;
-  /* The way out is first to focus, last to see. */
-  flex-direction: row-reverse;
-  align-items: center;
-  gap: 4px;
+.detail-panel > .panel-head {
+  margin: 0 calc(-1 * var(--side)) 8px;
 }
 
-.detail-head .detail-title {
-  flex: 1;
-  margin: 0;
-  padding: 0;
-}
-
-/* The way out of what is open: an arrow back on a phone, a cross beside the lists. */
-.head-close {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: none;
-  border-radius: 8px;
-  background: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-
-.detail-head .head-close {
-  align-self: flex-start;
-}
-
-.head-close:hover {
-  color: var(--color-text);
-}
-
-.head-close:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -4px;
-}
-
-.head-close svg {
-  width: 24px;
-  height: 24px;
+.detail-panel > .panel-head:has(+ .map-container) {
+  margin-bottom: 0;
 }
 
 @media (min-width: 769px) {
-  /* Its cross sits in the corner, not its hit area. */
-  .detail-head .head-close {
-    margin-right: -12px;
+  .detail-panel .head-close {
+    order: 1;
   }
-}
 
-.detail-title {
-  font-size: 20px;
-  line-height: 1.3;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-  margin-bottom: 2px;
-}
-
-/* The way back, the name and what else there is to do, for a collection, a trip, a new one and the planner. */
-.panel-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: var(--panel-head-height);
-  padding: 0 5px;
-  background: var(--color-ground);
-}
-
-.panel-head .detail-title {
-  display: -webkit-box;
-  flex: 1;
-  min-width: 0;
-  /* At a larger text size its first line stays whole. */
-  max-height: 100%;
-  margin: 0;
-  padding: 0 4px;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-size: 18px;
-  line-height: 1.25;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.panel-head .detail-title:focus-visible {
-  outline-offset: 0;
-}
-
-@media (max-width: 768px) {
-  /* Its place is above the map, which is another column. */
-  .panel-head {
-    position: fixed;
-    inset: 0 0 auto;
-    /* Over the map (3) and what stays at the lower edge. */
-    z-index: 4;
-    border-bottom: 1px solid var(--color-border);
+  .detail-panel .detail-title {
+    padding-left: 10px;
   }
-}
-
-/* Focused when a tour opens (ui/tourPanel.js), so keyboard users see where they are. */
-.detail-title:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
 }
 
 .detail-date {
-  margin-bottom: 16px;
   color: var(--color-text-muted);
-  font-size: 14px;
+}
+
+.detail-load-error {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* What is asked first, in one line: "244 km · 5 hrs 9 mins · 3,120 m". The dot before the first of a line is cut off. */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  list-style: none;
+  clip-path: inset(0);
+
+  strong {
+    color: var(--color-text);
+    font-size: var(--text-l);
+    font-variant-numeric: tabular-nums;
+  }
+
+  li {
+    position: relative;
+  }
+
+  li:not(.figures-note)::before {
+    position: absolute;
+    right: 100%;
+    bottom: 0;
+    width: 16px;
+    content: '·' / '';
+    text-align: center;
+  }
 }
 
 .detail-meta {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
-  gap: 14px 8px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 8px;
+  margin-top: 16px;
 }
 
-/* A label may take two lines; the figures of a row stay level, each close to its own. */
-.detail-meta > div {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-width: 0;
+#plan-card-figures {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* None of them is known. */
+.detail-meta:not(:has(> :not(.hidden))) {
+  display: none;
 }
 
 .detail-meta dt {
   color: var(--color-text-muted);
-  font-size: 13px;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
+  font-size: var(--text-s);
 }
 
 .detail-meta dd {
-  font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-panel > :is(.detail-description, .detail-collections, .btn) {
+  margin-top: 16px;
+}
+
+.detail-panel > :empty {
+  display: none;
 }
 
 .detail-description {
-  font-size: 14px;
+  white-space: pre-line;
+  font-size: var(--text-m);
   color: var(--color-text-muted);
-  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
-.detail-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 20px;
+.help-row {
+  border-bottom: 1px solid var(--color-border);
+
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--row);
+    padding-block: 8px;
+    font-size: var(--text-m);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  > summary > svg {
+    flex: none;
+    width: var(--icon-m);
+    height: var(--icon-m);
+    margin-left: auto;
+    color: var(--color-text-muted);
+  }
+
+  &[open] > summary {
+    font-weight: 600;
+  }
+
+  &[open] > summary > svg {
+    rotate: 90deg;
+  }
+
+  > p {
+    padding-bottom: 12px;
+    color: var(--color-text-muted);
+    font-size: var(--text-m);
+  }
+
+  code {
+    padding: 0 4px;
+    background: var(--color-surface-2);
+    color: var(--color-text);
+  }
 }
 
-/* Half the panel is too narrow for some labels on one line (e.g. "Télécharger le GPX"). */
-.detail-actions .btn {
-  min-height: 46px;
-  padding-inline: 8px;
-  font-size: 14px;
-  white-space: normal;
-}
-
-/* Alone in its row. */
-.detail-actions .btn:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-
-/* Far from loud: one word in red below the others. */
-.detail-actions .btn-danger-quiet {
-  grid-column: 1 / -1;
-  border-color: transparent;
-}
-
-.btn {
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 7px 14px;
-  transition:
-    background 0.15s,
-    opacity 0.15s;
-  white-space: nowrap;
-}
-
-/* A picture instead of a word. */
-.icon-btn {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-}
-
-.icon-btn svg {
-  display: block;
-  width: 22px;
-  height: 22px;
-}
-
-.icon-btn[aria-pressed='true'] {
-  color: var(--color-primary-text);
-}
-
-.btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: var(--color-primary-strong);
-  color: #fff;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-strong-hover);
-}
-
-.btn-secondary {
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  border: 1px solid var(--color-control);
-}
-
-.btn-danger {
-  background: var(--color-danger-strong);
-  color: #fff;
-  border: 1px solid var(--color-danger-strong);
-}
-
-/* For the map toolbar's checkbox toggles; the SVG's fill is currentColor, so it follows the button's colour. */
-.btn-icon {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: middle;
-}
-
-.btn-icon svg {
-  display: block;
-  width: 16px;
-  height: 16px;
-}
-
-/* Already behind a confirmation, so it need not be the loudest button in its group. */
-.btn-danger-quiet {
-  background: transparent;
-  color: var(--color-danger-text);
-  border: 1px solid var(--color-danger-text);
-}
-
-.btn-danger-quiet:hover:not(:disabled) {
-  background: var(--color-surface-2);
-}
-
-.btn-danger:hover:not(:disabled) {
-  background: var(--color-danger-strong-hover);
-  border-color: var(--color-danger-strong-hover);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: var(--color-border);
-}
-
-.btn-ghost {
-  background: transparent;
-  color: var(--color-text-muted);
-}
-
-.btn-ghost:hover:not(:disabled) {
-  color: var(--color-text);
-}
-
-.btn-full {
-  width: 100%;
-  min-height: 44px;
-  text-align: center;
-}
-
-#tour-pager-prev svg,
-#tour-pager-next svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* Disabled pager arrows fade further than .btn's 0.4, beside an enabled one that is muted too. */
-#tour-pager-prev:disabled,
-#tour-pager-next:disabled {
-  opacity: 0.25;
-}
-
-/* Icon-only buttons whose glyph is smaller than the 44x44 hit-area floor (WCAG 2.5.5). */
-#tour-pager-prev,
-#tour-pager-next {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2000;
-}
-
-.modal {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  padding: 32px 36px;
-  /* One readable width for every dialog, 16px clear of the viewport edge at any size. */
-  width: min(440px, calc(100vw - 32px));
-  /* A long unbroken tour name wraps instead of widening the dialog. */
-  overflow-wrap: anywhere;
-  max-height: calc(100vh - 48px);
-  overflow-y: auto;
-  text-align: center;
-  position: relative;
-}
-
-/* A 44x44 hit area (WCAG 2.5.5). */
-.modal-close {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  font-size: 16px;
-  line-height: 1;
-}
-
-.modal-close:hover {
-  color: var(--color-text);
-}
-
-.help-modal {
-  width: min(480px, calc(100vw - 32px));
-}
-
-.help-content {
-  text-align: left;
-  margin-top: 8px;
-  max-height: 60vh;
-  overflow-y: auto;
-}
-
-.help-content h3 {
-  font-size: 14px;
-  margin: 14px 0 4px;
-}
-
-.help-content p {
-  font-size: 13px;
-  color: var(--color-text-muted);
-}
-
-.help-content code {
-  /* Full-strength text: the paragraph's muted colour is below 4.5:1 on the chip. */
-  color: var(--color-text);
-  background: var(--color-surface-2);
-  border-radius: 4px;
-  padding: 1px 5px;
-  font-size: 12px;
+/* Whoever is there knows it. */
+.main-nav:not(.hidden) ~ #help-modal .help-signed-out {
+  display: none;
 }
 
 /* One line per name of what is about to be deleted. */

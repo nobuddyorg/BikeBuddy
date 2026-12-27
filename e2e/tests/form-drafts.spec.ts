@@ -81,7 +81,7 @@ staticTest(
     await on(page).modal.upload.do.close();
     await on(page).main.do.openUpload();
     await expect(on(page).modal.upload.locators.name).toHaveValue('Morning ride');
-    await expect(on(page).modal.upload.locators.dropzoneFilename).toHaveText('ride.gpx');
+    await expect(on(page).modal.upload.locators.batchRows).toContainText('ride.gpx');
     await expect(on(page).modal.upload.locators.buttons.submit).toBeEnabled();
   },
 );

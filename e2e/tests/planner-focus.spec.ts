@@ -29,7 +29,7 @@ staticTest.use({ mockAccount: { tours: [], plans: [LONG] } });
 // `centred` leaves the places used clear of the bar above the list and of the figures below it.
 for (const { layout, viewport, centred } of [
   { layout: 'a low desktop window', viewport: { width: 1280, height: 600 }, centred: 7 },
-  { layout: 'a phone', viewport: { width: 390, height: 800 }, centred: 6 },
+  { layout: 'a phone', viewport: { width: 390, height: 900 }, centred: 7 },
 ]) {
   staticTest.describe(`a long list of stops in ${layout}`, () => {
     staticTest.use({ viewport });
@@ -213,7 +213,7 @@ staticTest('the settings are described by their hints', async ({ on, page }) => 
 });
 
 staticTest(
-  'saving keeps the focus and takes one press at a time',
+  'saving takes one press at a time and leaves the focus in the planner',
   async ({ on, page, planApi }) => {
     const answer = gate();
     let saves = 0;
@@ -236,13 +236,15 @@ staticTest(
     answer.open();
 
     await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
-    await expect(save).toBeEnabled();
-    await expect(save).toBeFocused();
+    // Nothing is left to save: the button is gone, and the head of the plan has its focus.
+    await expect(save).toBeHidden();
+    await expect(on(page).planner.locators.title).toBeFocused();
     expect(saves).toBe(1);
     expect(planApi.stored().map(({ name }) => name)).toEqual(['Eight villages']);
     // Typing makes it untrue.
     await on(page).planner.do.setName('Seven villages');
     await expect(on(page).planner.locators.save.status).toBeEmpty();
+    await expect(save).toBeInViewport({ ratio: 1 });
   },
 );
 
@@ -258,6 +260,7 @@ staticTest.describe('while the API fails', () => {
     const { locators } = on(page).planner;
     await page.goto('/');
     await on(page).plans.do.open(LONG.name);
+    await on(page).planner.do.setName('Eight villages');
     await locators.buttons.save.focus();
 
     await page.keyboard.press('Enter');

@@ -55,8 +55,8 @@ fullstackTest('a first draft becomes a trip that is ready to go', async ({ on, p
   expect((await storedStops()).join()).toContain('Gérardmer');
 
   await tripLists.do.open('list');
-  await tripLists.do.addItem({ text: 'Chain spray', group: 'Motorcycle' });
-  await tripLists.do.addItem({ text: 'Rain trousers', group: 'Clothes' });
+  await tripLists.do.addGroup({ text: 'Chain spray', group: 'Motorcycle' });
+  await tripLists.do.addGroup({ text: 'Rain trousers', group: 'Clothes' });
   await tripLists.tick('Chain spray').check();
   await tripLists.do.close('list');
 

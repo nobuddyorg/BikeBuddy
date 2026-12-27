@@ -287,7 +287,7 @@ describe('the words for it', () => {
   it('name the day and say longer or shorter', () => {
     expect(said(TRIP_BODY, [...change(12), ...change(-8)])).toEqual([
       'trip.dayChange 2 +12 km',
-      'trip.dayChange 2 -8 km',
+      'trip.dayChange 2 −8 km',
     ]);
   });
 

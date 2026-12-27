@@ -1,5 +1,5 @@
 // The rides of a day: in its opened card, chosen by hand, and opened over the trip.
-import { formatDate, formatDistance } from '../lib/format.js';
+import { formatDistance } from '../lib/format.js';
 import { nearestInTime } from '../lib/tourMatching.js';
 import { removeTours } from '../lib/tripChanges.js';
 import { dayDates, dayNumbers } from '../lib/tripDays.js';
@@ -11,7 +11,9 @@ import { addToDay } from './matchTours.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
 import { ridesOf } from './plannedVsRidden.js';
 import { freeTours } from './riddenTours.js';
+import { createRowText, fillList } from './riddenDom.js';
 import * as dom from './ridesDom.js';
+import { createRideSearch } from './rideSearch.js';
 import { state } from './state.js';
 import { selectTour } from './tourPanel.js';
 import { tripPanel, tripTitle } from './tripDom.js';
@@ -87,28 +89,43 @@ const closeChoice = () => closeModal(dom.dayRidesModal);
 function createChoice(tour, dayId) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn btn-secondary trip-choice';
+  button.className = 'ridden-choice';
   button.dataset.testid = 'day-ride-choice';
-  const when = formatDate(tour.createdAt, i18n.intlLocale());
-  button.append(createTextSpan('trip-choice-label', tour.name));
-  button.append(' ', createTextSpan('trip-choice-meta', `${when} · ${kmOf(tour)}`));
+  button.append(createRowText(tour));
   button.addEventListener('click', () => {
     closeChoice();
     addToDay({ dayId, tourIds: [tour.id] });
   });
-  const item = document.createElement('li');
-  item.append(button);
-  return item;
+  return button;
+}
+
+let shown = { dayId: '', ridesFor: () => [] };
+
+function renderChoices() {
+  const word = dom.dayRideSearchInput.value;
+  const tours = shown.ridesFor(word);
+  const isSearched = word.trim() !== '';
+  dom.dayRidesNone.textContent = isSearched
+    ? t('search.nothing', { word: word.trim() })
+    : t('rides.none');
+  setVisible(dom.dayRidesNone, tours.length === 0);
+  fillList(
+    dom.dayRideList,
+    tours.map((tour) => createChoice(tour, shown.dayId)),
+  );
 }
 
 /** All rides that are in no trip, whatever their date says: the nearest first. @param {string} dayId */
 export function chooseRide(dayId) {
   const tours = nearestInTime(freeTours(), dayDates(trip()).get(dayId));
-  setVisible(dom.dayRidesNone, tours.length === 0);
-  dom.dayRideList.replaceChildren(...tours.map((tour) => createChoice(tour, dayId)));
+  shown = { dayId, ridesFor: createRideSearch(tours) };
+  dom.dayRideSearchInput.value = '';
+  setVisible(dom.dayRideSearchInput, tours.length > 0);
+  renderChoices();
   openModal(dom.dayRidesModal);
 }
 
+dom.dayRideSearchInput.addEventListener('input', renderChoices);
 wireModalClose({
   modal: dom.dayRidesModal,
   closeButton: dom.closeDayRidesButton,

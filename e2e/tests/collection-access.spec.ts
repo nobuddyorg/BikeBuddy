@@ -105,7 +105,7 @@ async function visitStates(page: Page, on: On, check: (state: string) => Promise
   await list.row(RHINE.name).do.click();
   await expect(collections.locators.ofTour).toBeVisible();
   await check('a tour that is in one');
-  await collections.locators.buttons.collectTour.click();
+  await on(page).detail.do.collect();
   await check('adding to a collection');
   await dialogs.picker.locators.close.click();
   await detail.do.close();

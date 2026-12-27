@@ -40,6 +40,32 @@ async function expectRoutesOnMap(page: Page, on: On, count: number) {
   await expect(on(page).map()).toHaveAttribute('data-route-lines', String(count));
 }
 
+for (const [from, to] of [
+  [PORTRAIT, LANDSCAPE],
+  [LANDSCAPE, PORTRAIT],
+]) {
+  staticTest(`turning a phone ${from.width} px wide closes its menu`, async ({ on, page }) => {
+    const { list, map, menuSheet } = on(page);
+    const { sortMenu, sortOptions } = { ...list.locators, ...list.locators.buttons };
+    const { button, menu } = map.locators.lineStyle;
+    await page.setViewportSize(from);
+    await page.goto('/');
+    await sortMenu.click();
+    await expect(sortOptions.first()).toBeVisible();
+    await page.setViewportSize(to);
+    await expect(sortOptions.first()).toBeHidden();
+    await expect(menuSheet()).toBeHidden();
+    await expect(sortMenu).toBeFocused();
+
+    await list.row('South Loop').do.click();
+    await button.click();
+    await expect(menu).toBeVisible();
+    await page.setViewportSize(from);
+    await expect(menu).toBeHidden();
+    await expect(on(page).detail()).toBeVisible();
+  });
+}
+
 staticTest.describe('turning the phone with a tour open', () => {
   staticTest.beforeEach(async ({ on, page }) => {
     await page.goto('/');
@@ -167,5 +193,5 @@ staticTest('a planner scrolled down keeps its controls in reach', async ({ on, p
 
   await expect.poll(() => on(page).main.do.scrolledBy()).toBe(0);
   expect(await takesEveryTap(buttons.close)).toBe(true);
-  expect(await takesEveryTap(buttons.newPlan)).toBe(true);
+  expect(await takesEveryTap(buttons.menu)).toBe(true);
 });

@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import {
-  filterLocales,
   localeMeta,
   pickLocale,
   supportedLocaleCodes,
@@ -31,7 +30,6 @@ describe('SUPPORTED_LOCALES', () => {
     for (const locale of SUPPORTED_LOCALES) {
       expect(locale.label).not.toBe('');
       expect(locale.flag).not.toBe('');
-      expect(locale.short).toBe(locale.code.toUpperCase());
       expect(locale.intlLocale.startsWith(`${locale.code}-`)).toBe(true);
     }
     const labels = SUPPORTED_LOCALES.map((locale) => locale.label);
@@ -201,24 +199,23 @@ describe('locale files', () => {
     expect(keys.filter((key) => !(key in en))).toEqual([]);
   });
 
+  it.each(codes)('%s: help and privacy notice call each button by its name', (code) => {
+    const messages = load(code);
+    const labels = Object.values(messages);
+    const quotedIn = (part, quote) =>
+      Object.keys(messages)
+        .filter((key) => key.startsWith(part))
+        .flatMap((key) => [...messages[key].matchAll(quote)].map((match) => match[1].trim()));
+    const quoted = [
+      ...quotedIn('help.', /<strong>(.+?)<\/strong>/g),
+      ...quotedIn('privacy.', /[„“«](.+?)[“”»]/g),
+    ];
+    expect(quoted.length).toBeGreaterThan(20);
+    expect(quoted.filter((name) => name !== '+' && !labels.includes(name))).toEqual([]);
+  });
+
   it('isSupported reflects SUPPORTED_LOCALES', () => {
     expect(isSupported('en')).toBe(true);
     expect(isSupported('ja')).toBe(false);
-  });
-});
-
-describe('filterLocales', () => {
-  const codes = (query) => filterLocales(query).map((locale) => locale.code);
-
-  it('matches the name, code or short label, ignoring case and padding', () => {
-    expect(codes('deut')).toEqual(['de']);
-    expect(codes('  deut  ')).toEqual(['de']);
-    expect(codes('NL')).toEqual(['nl']);
-    expect(codes('pt')).toEqual(['pt']);
-  });
-
-  it('lists every locale for an empty query and none for a miss', () => {
-    expect(codes('')).toEqual(SUPPORTED_LOCALES.map((locale) => locale.code));
-    expect(codes('klingon')).toEqual([]);
   });
 });
