@@ -1,32 +1,9 @@
 /* The dialogs of a night: where to sleep, the hotel and its booking, its alternatives. */
 
-.stay-dialog {
-  --stay-side: 36px;
-  --stay-end: 32px;
-}
-
-.stay-dialog .profile-name {
-  /* Clears the 44px-wide .modal-close, and stays in the middle. */
-  margin: 0 24px;
-  overflow-wrap: anywhere;
-}
-
-.stay-dialog :is(form, details, section, li) {
-  text-align: start;
-}
-
-.stay-dialog :is(.btn, input, select, summary) {
-  min-height: 44px;
-}
-
-.stay-dialog :is(input[type='checkbox'], input[type='radio']) {
-  min-height: 0;
-}
-
 .stay-about {
   margin-bottom: 16px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .stay-about:empty {
@@ -77,7 +54,7 @@
 
 .planner-place-effect {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .push-night {
@@ -87,12 +64,8 @@
   margin-top: 12px;
 }
 
-#push-night-range {
-  accent-color: var(--color-primary-strong);
-}
-
 .push-night output {
-  font-size: 14px;
+  font-size: var(--text-m);
   text-align: center;
 }
 
@@ -119,12 +92,11 @@
   gap: 8px;
   align-items: flex-start;
   margin-top: -4px;
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 #paste-booking-status {
   margin-top: 12px;
-  text-align: start;
 }
 
 .stay-note:empty {
@@ -163,7 +135,7 @@
 
 #stay-alternative-names {
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .stay-more {
@@ -174,7 +146,7 @@
   display: list-item;
   align-content: center;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 
@@ -186,22 +158,11 @@
 }
 
 .stay-wake-up h3 {
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .stay-wake-up .planner-hint {
   margin-block: 2px 8px;
-}
-
-/* In sight however long the fields are, as nothing is stored without it. */
-.stay-save {
-  position: sticky;
-  bottom: calc(-1 * var(--stay-end));
-  z-index: 1;
-  margin: 16px calc(-1 * var(--stay-side)) calc(-1 * var(--stay-end));
-  padding: 12px var(--stay-side);
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
 }
 
 /* A booking text */
@@ -233,7 +194,7 @@
 
 .booking-found-list legend {
   padding-top: 8px;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .booking-choice {
@@ -251,7 +212,6 @@
   grid-row: span 3;
   width: 20px;
   height: 20px;
-  accent-color: var(--color-primary-strong);
 }
 
 .booking-choice span {
@@ -260,7 +220,7 @@
 
 .booking-choice :is(.booking-choice-title, .booking-choice-now) {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 /* Alternatives */
@@ -276,8 +236,7 @@
   gap: 4px;
   padding: 12px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .stay-choice[aria-current] {
@@ -285,12 +244,12 @@
 }
 
 .stay-choice h3 {
-  font-size: 16px;
+  font-size: var(--text-l);
 }
 
 .stay-chosen {
   color: var(--color-primary-text);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
@@ -308,26 +267,4 @@
 .stay-choice .stay-ways {
   margin-top: auto;
   padding-top: 8px;
-}
-
-/* A page of its own on a phone, upright or sideways, as the profile. */
-@media (max-width: 768px), (max-height: 500px) {
-  .modal.stay-dialog {
-    --stay-side: max(16px, 50% - 220px);
-    --stay-end: 24px;
-
-    width: 100%;
-    height: 100%;
-    max-height: none;
-    padding: 28px var(--stay-side) var(--stay-end);
-    border: none;
-    border-radius: 0;
-  }
-
-  .stay-dialog .modal-close {
-    position: fixed;
-    z-index: 2;
-    background: var(--color-surface);
-    border-radius: 50%;
-  }
 }

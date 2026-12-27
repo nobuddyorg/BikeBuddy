@@ -1,5 +1,8 @@
 // The card of a saved plan, over the map beside its list: what it is and where it leads. Changing it
 // is the planner's, which is all a phone needs.
+import { collapseMap } from './mapExpand.js';
+import { isMenuSheet } from './menuSheet.js';
+import { exitSelectMode } from './selectMode.js';
 import { formatDate, formatDistance, formatDuration } from '../lib/format.js';
 import { planSummary } from '../lib/plans.js';
 import * as i18n from './i18n.js';
@@ -104,9 +107,13 @@ export function closePlanCard() {
   announce(TOUR_CLOSED);
 }
 
+// A menu, a selection and the large map, which brings the card back.
+const leavesCard = (layer) =>
+  isMenuSheet(layer) || layer === exitSelectMode || layer === collapseMap;
+
 // Whatever else opens over the lists, the planner or a tour, takes the card's place.
 function makeWay() {
-  const layers = openLayers();
+  const layers = openLayers().filter((layer) => !leavesCard(layer));
   const above = layers.length - 1 - layers.indexOf(closePlanCard) - openModalCount();
   if (above > 0) closePlanCard();
 }

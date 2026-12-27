@@ -52,7 +52,6 @@
   .photo-book-cover > img {
     width: 100%;
     height: 112mm;
-    border-radius: var(--radius);
     object-fit: cover;
   }
 
@@ -101,7 +100,6 @@
   .photo-book-map {
     margin-top: 5mm;
     border: 0.3mm solid #e2e8f0;
-    border-radius: var(--radius);
     background: #f1f5f9;
   }
 
@@ -128,7 +126,6 @@
     flex: none;
     min-width: 10mm;
     padding: 0 2mm;
-    border-radius: var(--radius);
     background: var(--line-colour);
     color: #fff;
     font-size: 13pt;
@@ -179,6 +176,5 @@
     width: 0;
     min-width: 0;
     height: auto;
-    border-radius: var(--radius);
   }
 }

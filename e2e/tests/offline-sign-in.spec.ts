@@ -106,7 +106,7 @@ for (const [how, lose, starts] of [
     await expect
       .poll(() => dayOf(storedTrip(collectionApi, WEEKEND), 1).optional === true)
       .toBe(true);
-    await expect(device()).toContainText('Also opens without a network');
+    await expect(device()).toContainText('Ready offline');
     expect(entra.authorizeVisits).toHaveLength(visits);
   });
 }

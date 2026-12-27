@@ -56,7 +56,7 @@ function createHint({ hint, text, action }) {
   row.dataset.testid = 'trip-hint';
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn btn-secondary trip-btn';
+  button.className = 'text-btn';
   button.textContent = action;
   button.addEventListener('click', () => settle(hint));
   row.append(createIcon('warning'), createTextSpan('trip-hint-text', text), button);

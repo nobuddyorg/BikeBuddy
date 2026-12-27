@@ -13,12 +13,12 @@
 }
 
 .lang-btn .lang-flag {
-  font-size: 1.1rem;
+  font-size: var(--text-l);
   line-height: 1;
 }
 
 .lang-btn .lang-name {
-  font-size: 0.85rem;
+  font-size: var(--text-s);
 }
 
 /* Shows the button opens a menu. */
@@ -41,9 +41,8 @@
   padding: 8px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  z-index: 1200;
+  box-shadow: var(--shadow-float);
+  z-index: var(--z-menu);
 }
 
 .lang-search {
@@ -53,10 +52,9 @@
   margin-bottom: 6px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
   color: var(--color-text);
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 .lang-search:focus {
@@ -81,10 +79,9 @@
   padding: 8px 10px;
   background: transparent;
   border: 0;
-  border-radius: var(--radius);
   color: var(--color-text);
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
   text-align: left;
   cursor: pointer;
 }
@@ -99,14 +96,14 @@
 }
 
 .lang-option .lang-flag {
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
   line-height: 1;
 }
 
 .lang-option .lang-code {
   margin-left: auto;
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .hidden {

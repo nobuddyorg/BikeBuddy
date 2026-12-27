@@ -6,7 +6,7 @@
 
 .upload-form .hosting-link,
 .tour-images .hosting-link {
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .tour-images .upload-error {
@@ -24,15 +24,6 @@
 
 #profile-space .progress {
   margin-top: 4px;
-}
-
-.refusal-modal {
-  text-align: left;
-}
-
-.refusal-modal .profile-name {
-  /* Clears the 44px-wide .modal-close. */
-  margin-right: 28px;
 }
 
 .refusal-modal p {
@@ -56,13 +47,6 @@
 
 .admin-modal {
   width: min(640px, calc(100vw - 32px));
-  text-align: left;
-}
-
-.admin-modal .profile-name {
-  margin-right: 28px;
-  /* Focused only so that it is read out; nothing can be done with it. */
-  outline: none;
 }
 
 .admin-modal .tour-loading {
@@ -74,7 +58,7 @@
 }
 
 .admin-modal h3 {
-  font-size: 15px;
+  font-size: var(--text-m);
 }
 
 .admin-limits {
@@ -88,12 +72,11 @@
 .admin-hint {
   align-self: center;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .admin-limits .btn {
   justify-self: end;
-  min-height: 44px;
 }
 
 .switch-row {
@@ -120,7 +103,6 @@
   background: var(--color-surface-2);
   /* The muted text shade: an empty switch keeps a visible edge (WCAG 1.4.11). */
   border: 1px solid var(--color-text-muted);
-  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -130,7 +112,6 @@
   width: 16px;
   height: 16px;
   background: var(--color-text-muted);
-  border-radius: 50%;
 }
 
 .switch:checked {
@@ -141,11 +122,6 @@
 .switch:checked::before {
   background: #fff;
   transform: translateX(16px);
-}
-
-.switch:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
 }
 
 /* High contrast drops background colours, and the knob with them. */
@@ -169,7 +145,7 @@
 
 #admin-places {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .rider-list {
@@ -204,11 +180,11 @@
 .rider-joined {
   margin-left: auto;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .rider-space {
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 /* The admin's: no switch beside it. */
@@ -223,7 +199,7 @@
 }
 
 .rider .switch-row {
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 @media (max-width: 480px) {

@@ -5,10 +5,6 @@
   gap: 16px;
 }
 
-.first-draft .planner-hint {
-  text-align: left;
-}
-
 /* It stays in the page, so that a screen reader hears what is written into it. */
 .first-draft [role='status']:empty {
   margin-top: -16px;
@@ -27,13 +23,13 @@
 }
 
 .first-draft-label {
-  font-size: 14px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 
 .first-draft .planner-check {
   margin-block: -8px;
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .first-draft .draft-division .planner-check {
@@ -42,7 +38,6 @@
 
 .draft-chosen-list {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
   list-style: none;
 }
 
@@ -81,18 +76,11 @@
 .draft-division select {
   flex: none;
   min-width: 72px;
-  min-height: 44px;
   padding: 8px 12px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-control);
-  border-radius: var(--radius);
   color: var(--color-text);
   font: inherit;
-}
-
-.draft-division select:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -1px;
 }
 
 .first-draft-summary {
@@ -123,13 +111,7 @@
   background: none;
   color: var(--color-text);
   font: inherit;
-  text-align: left;
   cursor: pointer;
-}
-
-.draft-day:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
 }
 
 /* The bar at the edge is what tells it apart without colours. */
@@ -151,6 +133,6 @@
 
 .draft-day-meta {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
 }

@@ -34,12 +34,12 @@ staticTest(
     const { a11y, onTheWay, trip } = on(page);
     const { fuelEnd, fuelPin, hills, findFuel, places } = onTheWay.locators;
     const day = on(page).tripDay(1);
-    const fuelHint = trip.locators.hints.filter({ hasText: 'your range ends' });
+    const fuelHint = trip.locators.hints.filter({ hasText: 'range ends' });
     await day.do.toggle();
     await expect(fuelEnd).toHaveCount(0);
 
     await onTheWay.do.setRange(120);
-    await expect(fuelEnd).toContainText('Range ends after 102 km, with 15% in reserve');
+    await expect(fuelEnd).toContainText('Range ends at 102 km (15% reserve)');
     await expect(hills).toBeVisible();
     await expect(fuelPin).toBeVisible();
     await expect(fuelHint).toHaveCount(1);
@@ -60,7 +60,7 @@ staticTest(
 
     // Without filling up there, the tank ends where it did.
     await day.do.chooseForStop(STATION, 'filled-up');
-    await expect(fuelEnd).toContainText('Range ends after 102 km');
+    await expect(fuelEnd).toContainText('Range ends at 102 km');
     await trip.locators.buttons.undo.click();
     await expect(day.stop(STATION)).toContainText(english['trip.filledUp']);
     await trip.locators.buttons.undo.click();

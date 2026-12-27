@@ -13,41 +13,15 @@
   cursor: default;
 }
 
-/* Placed by script, as the panel scrolls (placeMenu.js). On a phone it is a sheet (responsive.css). */
-@media (min-width: 769px) {
-  .trip-menu,
-  #trip-menu-list {
-    position: fixed;
-    inset: auto;
-    width: max-content;
-    min-width: 200px;
-    max-width: min(300px, calc(100vw - 16px));
-    /* Below the bar, which it never covers. */
-    max-height: calc(100vh - 16px);
-    max-height: calc(100dvh - 16px);
-    overflow-y: auto;
-  }
-
-  .trip-menu {
-    z-index: 1060;
-  }
-}
-
-.trip-menu .sort-menu-option {
-  min-height: 44px;
-}
-
 .trip-dates {
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 8px;
+  padding: 0 6px;
 }
 
 .trip-date-btn {
-  min-height: 44px;
+  padding-inline: 10px;
   color: var(--color-primary-text);
 }
 
@@ -58,7 +32,7 @@
 .trip-route-status {
   padding: 8px 16px 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .trip-route-status:empty {
@@ -80,35 +54,24 @@
   list-style: none;
 }
 
-.trip-hint-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-
+/* What it is about, and at the right what settles it. */
 .trip-hint {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--color-surface-2);
-  font-size: 13px;
-  line-height: 1.4;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  min-height: var(--row);
+  padding-block: 4px;
+  border-bottom: 1px solid var(--color-border);
+  line-height: 1.35;
+}
+
+.trip-hint:last-child {
+  border-bottom: none;
 }
 
 .trip-hint-text {
   overflow-wrap: anywhere;
-}
-
-.trip-hint .trip-btn {
-  grid-column: 2;
-  justify-self: start;
-}
-
-#btn-all-trip-hints {
-  min-height: 44px;
 }
 
 .trip-idea {
@@ -120,7 +83,7 @@
   min-height: 52px;
   padding-block: 4px;
   border-bottom: 1px solid var(--color-border);
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .trip-idea .trip-row-main {
@@ -131,7 +94,7 @@
 
 .trip-idea-found:not(:empty) {
   margin-top: 8px;
-  font-size: 14px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 
@@ -143,20 +106,6 @@
 .trip-choice[aria-current='true'] {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
-}
-
-/* What belongs together in the long menu of a day. */
-.trip-menu > .trip-menu-group:has(> :not(.hidden)) {
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px solid var(--color-border);
-}
-
-/* A choice that is on: a mark, as the words are the same either way. */
-.trip-menu [aria-pressed='true']::after {
-  content: '✓' / '';
-  float: right;
-  font-weight: 700;
 }
 
 .trip-panel .collection-section-head {
@@ -173,7 +122,7 @@
 }
 
 .new-trip-question {
-  font-size: 16px;
+  font-size: var(--text-l);
   font-weight: 600;
 }
 
@@ -186,10 +135,6 @@
 
 .new-trip-sources .btn + .new-trip-question {
   margin-top: 16px;
-}
-
-.new-trip .btn {
-  min-height: 44px;
 }
 
 .new-trip-chosen:not(.hidden) {
@@ -211,27 +156,5 @@
 
 /* Today, the plan or what was ridden (ui/tripView.js). */
 .trip-view {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  padding: 8px 16px 0;
-}
-
-.trip-view-btn {
-  flex: 1;
-  min-height: 44px;
-  font-size: 15px;
-}
-
-.trip-view-btn[aria-pressed='true'],
-.trip-view-btn[aria-pressed='true']:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  background: var(--color-chosen);
-}
-
-@media (forced-colors: active) {
-  .trip-view-btn[aria-pressed='true'] {
-    outline: 3px solid Highlight;
-    outline-offset: -3px;
-  }
+  margin: 12px var(--side) 0;
 }

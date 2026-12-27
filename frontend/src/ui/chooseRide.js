@@ -122,7 +122,7 @@ export async function chooseRide({ collectionId, planId }) {
   if (!plan) return;
   render({ plan, collectionId });
   openModal(dom.chooseRideModal, close);
-  dom.chooseRideModal.firstElementChild.scrollTop = 0;
+  dom.chooseRideModal.querySelector('.modal-body').scrollTop = 0;
 }
 
 dom.chooseRideSearchInput.addEventListener('input', renderRides);

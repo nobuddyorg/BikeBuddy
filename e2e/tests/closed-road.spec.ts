@@ -6,7 +6,7 @@ import { weatherTest } from '../fixtures/weather-test';
 
 const PHONE = { width: 390, height: 844 };
 const OVER_IT = OVER_A_PASS.days[0].id;
-const CLOSED = 'According to OpenStreetMap, a road on this day is closed at this time.';
+const CLOSED = 'Road closed (OpenStreetMap).';
 const NOTHING_KNOWN = { closed: false } as const;
 
 weatherTest.use({ mockAccount: accountWith(OVER_A_PASS, WEEKEND) });
@@ -20,7 +20,7 @@ weatherTest.describe('a road that is closed on the day', () => {
 
     await trip.dayHead(1).click();
     await expect(closedRoad()).toContainText(`${CLOSED} Detour: 51 km.`);
-    await expect(trip.locators.hints).toHaveText([/^Day 1: according to OpenStreetMap/]);
+    await expect(trip.locators.hints).toHaveText([/^Day 1: road closed/]);
     await a11y.check('a closed road');
 
     await trip.dayHead(2).click();
@@ -84,11 +84,11 @@ weatherTest.describe('a road that is closed on the day', () => {
     const { closedRoad, trip } = on(page);
 
     await trip.dayHead(1).click();
-    await expect(closedRoad()).toHaveText(`${CLOSED} No way round it was found.`);
+    await expect(closedRoad()).toHaveText(`${CLOSED} No detour found.`);
     await expect(closedRoad().getByRole('button')).toHaveCount(0);
 
     await trip.dayHead(2).click();
-    await trip.do.settleHint('No way round it was found.');
+    await trip.do.settleHint('No detour found.');
     await expect(trip.dayHead(1)).toHaveAttribute('aria-expanded', 'true');
   });
 

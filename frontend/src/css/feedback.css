@@ -2,7 +2,7 @@
   position: fixed;
   bottom: 16px;
   right: 16px;
-  z-index: 3000;
+  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -15,9 +15,8 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-left: 3px solid var(--color-primary);
-  border-radius: var(--radius);
   padding: 10px 14px;
-  font-size: 13px;
+  font-size: var(--text-s);
   color: var(--color-text);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   max-width: 360px;
@@ -46,7 +45,6 @@
   padding: 0 14px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-control);
-  border-radius: var(--radius);
   color: var(--color-primary-text);
   font: inherit;
   font-weight: 700;
@@ -96,7 +94,6 @@
   width: 44px;
   height: 44px;
   border: 1px solid var(--color-control);
-  border-radius: var(--radius);
   background: var(--color-surface-2);
   color: var(--color-text);
   cursor: pointer;
@@ -113,7 +110,7 @@
   gap: 10px;
   padding: 20px 16px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .spinner {
@@ -145,14 +142,13 @@ body:not(.i18n-loading) .app-skeleton {
 .app-skeleton {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: var(--z-dialog);
   background: var(--color-bg);
   display: flex;
 }
 
 .skeleton-block {
   background: var(--color-surface-2);
-  border-radius: var(--radius);
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
@@ -193,7 +189,6 @@ body:not(.i18n-loading) .app-skeleton {
 .skeleton-line {
   width: 50%;
   height: 44px;
-  border-radius: var(--radius);
 }
 
 .skeleton-row {
@@ -202,7 +197,6 @@ body:not(.i18n-loading) .app-skeleton {
 
 .skeleton-map {
   flex: 1;
-  border-radius: 0;
 }
 
 @media (max-width: 768px) {
@@ -242,4 +236,18 @@ body:not(.i18n-loading) .app-skeleton {
   border: 3px dashed var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 12%, transparent);
   pointer-events: none;
+}
+
+/* As .btn:disabled, but still there for the keyboard, with the reason. */
+.needs-network {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .needs-network {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
+  }
 }

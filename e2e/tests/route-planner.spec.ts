@@ -119,7 +119,7 @@ staticTest.describe('planning a route', () => {
 
     const { result } = on(page).planner.locators;
     await expect(result.overLimit).toBeVisible();
-    await expect(result.overLimit).toHaveText('No route with less motorway was found.');
+    await expect(result.overLimit).toHaveText('No route with less motorway.');
     await expect(result.motorway).toHaveText('8.2 km');
   });
 

@@ -6,7 +6,6 @@ import {
   confirmMessage,
   confirmOkButton,
   confirmCancelButton,
-  confirmCloseButton,
 } from './dom.js';
 
 const settleNothing = () => {};
@@ -23,8 +22,7 @@ function finish(result) {
 const cancelConfirm = () => finish(false);
 
 confirmOkButton.addEventListener('click', () => finish(true));
-confirmCancelButton.addEventListener('click', cancelConfirm);
-wireModalClose({ modal: confirmModal, closeButton: confirmCloseButton, onClose: cancelConfirm });
+wireModalClose({ modal: confirmModal, closeButton: confirmCancelButton, onClose: cancelConfirm });
 
 const NAMES_SHOWN = 3;
 

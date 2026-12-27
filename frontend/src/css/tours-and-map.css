@@ -17,7 +17,7 @@
 
 .tour-pager-label {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .tour-item {
@@ -63,7 +63,6 @@
   height: 20px;
   /* Visual only: the row's click handler toggles selection, so nothing double-toggles. */
   pointer-events: none;
-  accent-color: var(--color-primary);
 }
 
 .tour-item-details {
@@ -87,11 +86,6 @@
 }
 
 /* The default outline reads poorly on this row's hover and active backgrounds. */
-.tour-item-content:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
-
 .tour-item.active .tour-item-content,
 .tour-item .tour-item-content[aria-checked='true'] {
   background: var(--color-chosen-row);
@@ -105,7 +99,7 @@
 }
 
 .tour-item-name {
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -113,7 +107,7 @@
 }
 
 .tour-item-meta {
-  font-size: 13px;
+  font-size: var(--text-s);
   color: var(--color-text-muted);
   margin-top: 2px;
 }
@@ -128,8 +122,8 @@
   color: var(--color-primary-text);
   cursor: pointer;
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--text-s);
+  font-weight: 600;
   text-align: center;
   transition: background 0.15s;
 }
@@ -138,33 +132,9 @@
   background: var(--color-surface);
 }
 
-.selection-bar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.selection-count {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.selection-bar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.selection-bar-actions .btn-ghost {
-  margin-right: -14px;
+/* What is selected and what to do with it, in the place of the list's own head. */
+.selection-bar:not(.hidden) ~ :is(.top-row, #year-ago) {
+  display: none;
 }
 
 .empty-state {
@@ -173,10 +143,12 @@
   flex-direction: column;
   gap: 12px;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .map-container {
+  /* Leaflet's layers (up to 1000) and the buttons over them count only inside the map. */
+  isolation: isolate;
   flex: 1;
   position: relative;
   /* The toolbar sizes itself to this pane, not the viewport (#770). */
@@ -214,7 +186,6 @@
   content: '';
   width: 48px;
   height: 5px;
-  border-radius: var(--radius);
   background: var(--color-text-muted);
 }
 
@@ -243,64 +214,45 @@
   gap: 8px;
 }
 
+/* What a map shows, and how: a picture each, its name in the tooltip. */
 .pin-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  background: var(--color-surface-2);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
   border: 1px solid var(--color-control);
-  border-radius: var(--radius);
-  padding: 7px 14px;
-  /* <button> doesn't inherit the page font. */
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
+  background: var(--color-surface-2);
   color: var(--color-text);
   cursor: pointer;
 }
 
+.pin-toggle svg {
+  display: block;
+  width: var(--icon-m);
+  height: var(--icon-m);
+}
+
 .pin-toggle input {
-  cursor: pointer;
-  accent-color: var(--color-primary);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
 }
 
-/* A narrow map pane keeps its toolbar icon-only, clear of the zoom control; each control's
-   data-i18n-aria-label keeps its name. */
-@container map (max-width: 640px) {
-  .toggle-label-text {
-    display: none;
-  }
-
-  .pin-toggle {
-    padding: 7px 9px;
-  }
-
-  /* Squares up with the expand button once its label is hidden. */
-  #btn-line-style {
-    width: 44px;
-    padding: 0;
-  }
+.pin-toggle:is(:has(input:checked), [aria-pressed='true'], [aria-expanded='true']) {
+  border-color: var(--color-primary);
+  background: var(--color-chosen);
 }
 
-/* So does a wider one that a card covers in part. */
-@container map (max-width: 1000px) {
-  .app-layout:has(> .detail-panel:not(.hidden)) {
-    .toggle-label-text {
-      display: none;
-    }
+.pin-toggle:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
 
-    .pin-toggle {
-      padding: 7px 9px;
-    }
-
-    #btn-line-style {
-      width: 44px;
-      padding: 0;
-    }
-  }
+.toggle-label-text {
+  display: none;
 }
 
 .line-style-wrap {
@@ -319,9 +271,8 @@
   gap: 10px 8px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  z-index: 1200;
+  box-shadow: var(--shadow-float);
+  z-index: var(--z-menu);
 }
 
 .line-style-menu .btn {
@@ -335,7 +286,7 @@
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--text-s);
   cursor: default;
 }
 
@@ -343,7 +294,6 @@
   width: 100%;
   min-width: 0;
   cursor: pointer;
-  accent-color: var(--color-primary);
 }
 
 .line-style-field input[type='color'] {
@@ -351,7 +301,6 @@
   height: 28px;
   padding: 0;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
   background: none;
   cursor: pointer;
 }
@@ -369,7 +318,6 @@
   width: 40px;
   height: 40px;
   object-fit: cover;
-  border-radius: var(--radius);
   border: 3px solid #fff;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
   cursor: pointer;
@@ -407,7 +355,6 @@
   max-width: min(360px, calc(100% - 32px));
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
   padding: 32px 40px;
   text-align: center;
   pointer-events: auto;
@@ -419,13 +366,13 @@
 }
 
 .map-empty-card h2 {
-  font-size: 16px;
+  font-size: var(--text-l);
   margin-bottom: 6px;
 }
 
 .map-empty-card p {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .map-empty-card .btn {
@@ -438,7 +385,7 @@
   gap: 10px;
   padding: 16px 24px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 /* The zoom of the map as the app's own controls: Leaflet's are 30px, and white in any theme. */
@@ -446,7 +393,6 @@
 .leaflet-bar {
   overflow: hidden;
   border: 1px solid var(--color-control);
-  border-radius: var(--radius);
   box-shadow: none;
 }
 
@@ -455,6 +401,12 @@
   width: 44px;
   height: 44px;
   line-height: 44px;
+}
+
+.leaflet-bar.leaflet-bar,
+.leaflet-bar a.leaflet-control-zoom-in,
+.leaflet-bar a.leaflet-control-zoom-out {
+  border-radius: 0;
 }
 
 .leaflet-bar a,

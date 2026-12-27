@@ -7,7 +7,7 @@
 .loop-question {
   margin-bottom: 8px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .loop {
@@ -50,7 +50,7 @@
 
 .loop-notes {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .loop-notes:empty {

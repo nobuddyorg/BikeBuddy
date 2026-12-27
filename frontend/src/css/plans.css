@@ -6,9 +6,4 @@
   flex-direction: column;
   /* Lets the list in it shrink and scroll. */
   min-height: 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.sidebar-panel .empty-state .btn {
-  min-height: 44px;
 }

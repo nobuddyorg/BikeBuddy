@@ -12,11 +12,7 @@
     #nearby-modal,
     #loop-modal
   )
-  :is(.btn, input, select) {
-  min-height: 44px;
-}
-
-.trip-choice-message {
+  .trip-choice-message {
   margin-bottom: 12px;
 }
 
@@ -93,10 +89,6 @@
   }
 }
 
-#trip-plans-modal .profile-name {
-  margin-bottom: 0;
-}
-
 /* Saved plans to tap in the order of the days */
 
 .trip-plan-list {
@@ -120,7 +112,6 @@
   padding: 8px 12px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
   color: var(--color-text);
   font: inherit;
   text-align: left;
@@ -129,12 +120,6 @@
 
 .trip-plan[aria-pressed='true'] {
   border-color: var(--color-primary);
-}
-
-.trip-plan:focus-visible,
-.trip-check-place:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
 }
 
 .trip-plan-number {
@@ -146,7 +131,7 @@
   height: 28px;
   border: 2px solid var(--color-border);
   border-radius: 50%;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
 }
 
@@ -165,7 +150,7 @@
 .trip-plan-meta {
   flex: none;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 /* GPX files */
@@ -216,8 +201,7 @@
   gap: 6px;
   padding: 10px 12px;
   background: var(--color-surface-2);
-  border-radius: var(--radius);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .trip-export-part :is(.btn, .move-night-actions) {
@@ -256,7 +240,6 @@
   flex: none;
   width: 20px;
   height: 20px;
-  accent-color: light-dark(var(--color-primary-strong), var(--color-primary));
 }
 
 .trip-way .planner-hint {
@@ -270,7 +253,7 @@
 /* What a service found on a tap: how it went, line by line, and who the service is. */
 .found-status {
   scroll-margin-top: 16px;
-  font-size: 14px;
+  font-size: var(--text-m);
   text-align: left;
 }
 

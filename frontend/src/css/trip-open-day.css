@@ -2,7 +2,7 @@
 
 .trip-note {
   padding: 0 12px 10px var(--trip-grip);
-  font-size: 14px;
+  font-size: var(--text-m);
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -15,7 +15,7 @@
   gap: 4px 10px;
   min-height: 36px;
   padding: 0 12px 0 var(--trip-grip);
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .trip-place .trip-stop-name {
@@ -29,7 +29,7 @@
   gap: 10px;
   padding: 4px 12px 6px var(--trip-grip);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .trip-depart input,
@@ -37,7 +37,6 @@
   min-height: 36px;
   padding: 4px 8px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
   background: var(--color-surface-2);
   color: var(--color-text);
   font: inherit;
@@ -46,7 +45,6 @@
 @media (pointer: coarse) {
   .trip-depart input,
   .trip-roads select {
-    min-height: 44px;
   }
 }
 
@@ -57,7 +55,7 @@
 .trip-stop {
   display: flex;
   align-items: center;
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .trip-stop .trip-row-main {
@@ -78,14 +76,14 @@
   flex: none;
   min-width: 40px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-variant-numeric: tabular-nums;
 }
 
 .trip-day-notes {
   padding: 6px 12px 0 var(--trip-grip);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .trip-day-actions,
@@ -105,7 +103,7 @@
 }
 
 .trip-exact-line {
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .trip-exact-line .trip-btn {
@@ -122,7 +120,7 @@
   min-height: 44px;
   padding: 0 12px 0 var(--trip-grip);
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   cursor: pointer;
 }
@@ -161,7 +159,7 @@
   align-self: stretch;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 /* How long this rider usually needs, and what can be done about it. */
@@ -170,6 +168,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.5;
 }

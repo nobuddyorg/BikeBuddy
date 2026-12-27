@@ -112,11 +112,9 @@ describe('rain on the way', () => {
 describe('a closed road', () => {
   it('has a detour or none', () => {
     expect(plain(words.closure({ detourKm: 50.8 }))).toBe(
-      'According to OpenStreetMap, a road on this day is closed at this time. Detour: 51 km.',
+      'Road closed (OpenStreetMap). Detour: 51 km.',
     );
-    expect(words.closure({})).toBe(
-      'According to OpenStreetMap, a road on this day is closed at this time. No way round it was found.',
-    );
+    expect(words.closure({})).toBe('Road closed (OpenStreetMap). No detour found.');
   });
 });
 

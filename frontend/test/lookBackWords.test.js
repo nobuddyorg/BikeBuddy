@@ -144,7 +144,7 @@ describe('what is said of all of it', () => {
 
   it('says how long this rider needs, and from what that is known', () => {
     expect(english.pace({ share: 0.08, days: 6 })).toBe(
-      'You usually need 8% longer than planned. Worked out from 6 ridden days.',
+      'You usually need 8% longer than planned. From 6 days.',
     );
     expect(english.pace({ share: 0, days: 5 })).toMatch(/^You usually need 0% less time/);
     expect(english.pace({ share: -0.05, days: 5 })).toMatch(/^You usually need 5% less time/);

@@ -38,6 +38,7 @@
          A disabled one is loaded by ui/styles.js, with the screen it is for. -->
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/frame.css" />
+    <link rel="stylesheet" href="css/dialogs.css" />
     <link rel="stylesheet" href="css/new-menu.css" />
     <link rel="stylesheet" href="css/tours-and-map.css" />
     <link rel="stylesheet" href="css/panels.css" />
@@ -216,6 +217,42 @@
 
         <section id="tours-page" class="place-page hidden" aria-labelledby="sidebar-title">
           <h2 id="sidebar-title" class="visually-hidden" data-i18n="sidebar.myTours"></h2>
+          <div id="selection-bar" class="panel-head selection-bar hidden">
+            <button
+              id="btn-cancel-select"
+              type="button"
+              class="head-close"
+              data-i18n-aria-label="sidebar.cancelSelect"
+              data-i18n-title="sidebar.cancelSelect"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#close" /></svg></button
+            ><span id="selection-count" class="detail-title"></span
+            ><button
+              id="btn-collect-selected"
+              type="button"
+              class="head-close"
+              data-i18n-aria-label="collection.addTours"
+              data-i18n-title="collection.addTours"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#stack" /></svg></button
+            ><button
+              id="btn-trip-from-selected"
+              type="button"
+              class="head-close hidden"
+              data-i18n-aria-label="trip.fromSelected"
+              data-i18n-title="trip.fromSelected"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#trip" /></svg></button
+            ><button
+              id="btn-delete-selected"
+              type="button"
+              class="head-close is-danger"
+              data-i18n-aria-label="sidebar.deleteSelected"
+              data-i18n-title="sidebar.deleteSelected"
+            >
+              <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#trash" /></svg>
+            </button>
+          </div>
           <div class="top-row">
             <div
               id="sidebar-tabs"
@@ -398,54 +435,6 @@
 
           <p id="list-status" class="visually-hidden" role="status"></p>
           <p id="tours-offline" class="place-note hidden" data-i18n="offline.onlyTrip"></p>
-
-          <div id="selection-bar" class="selection-bar hidden">
-            <span id="selection-count" class="selection-count"></span>
-            <div class="selection-bar-actions">
-              <button
-                id="btn-collect-selected"
-                type="button"
-                class="btn btn-secondary"
-                data-i18n-aria-label="collection.addTours"
-                data-i18n-title="collection.addTours"
-              >
-                <span class="btn-icon" aria-hidden="true">
-                  <svg><use href="icons.svg#collect" /></svg>
-                </span>
-                <span class="btn-label" data-i18n="collection.addTours"></span>
-              </button>
-              <button
-                id="btn-trip-from-selected"
-                type="button"
-                class="btn btn-secondary hidden"
-                data-i18n-aria-label="trip.fromSelected"
-                data-i18n-title="trip.fromSelected"
-              >
-                <span class="btn-icon" aria-hidden="true">
-                  <svg><use href="icons.svg#map" /></svg>
-                </span>
-                <span class="btn-label" data-i18n="trip.fromSelected"></span>
-              </button>
-              <button
-                id="btn-delete-selected"
-                class="btn btn-danger"
-                data-i18n-aria-label="sidebar.deleteSelected"
-              >
-                <span class="btn-icon" aria-hidden="true">
-                  <svg fill="currentColor"><use href="icons.svg#trash" /></svg>
-                </span>
-                <span class="btn-label" data-i18n="sidebar.deleteSelected"></span>
-              </button>
-              <button
-                id="btn-cancel-select"
-                class="btn btn-ghost"
-                data-i18n-aria-label="sidebar.cancelSelect"
-              >
-                <span class="btn-icon" aria-hidden="true">✕</span>
-                <span class="btn-label" data-i18n="sidebar.cancelSelect"></span>
-              </button>
-            </div>
-          </div>
 
           <div
             id="planned-panel"
@@ -943,7 +932,7 @@
                 <button
                   id="btn-delete-collection"
                   type="button"
-                  class="sort-menu-option"
+                  class="sort-menu-option is-danger"
                   data-i18n="collection.delete"
                 ></button>
               </li>
@@ -1250,7 +1239,7 @@
                     data-i18n="trip.addIdea"
                   ></button>
                 </li>
-                <li class="trip-menu-group">
+                <li class="menu-group">
                   <button
                     id="btn-trip-list"
                     type="button"
@@ -1283,7 +1272,7 @@
                     data-i18n="trip.riddenRoads"
                   ></button>
                 </li>
-                <li class="trip-menu-group">
+                <li class="menu-group">
                   <button
                     id="btn-copy-trip"
                     type="button"
@@ -1307,17 +1296,45 @@
                     data-i18n="share.picture"
                   ></button>
                 </li>
-                <li class="trip-menu-group">
+                <li class="menu-group">
                   <button
                     id="btn-delete-trip"
                     type="button"
-                    class="sort-menu-option"
+                    class="sort-menu-option is-danger"
                     data-i18n="trip.delete"
                   ></button>
                 </li>
               </ul>
             </div>
           </div>
+        </div>
+        <div
+          id="trip-view"
+          class="sidebar-tabs is-wide trip-view hidden"
+          role="group"
+          aria-labelledby="trip-title"
+        >
+          <button
+            id="btn-trip-today"
+            type="button"
+            class="sidebar-tab hidden"
+            aria-pressed="false"
+            data-i18n="today.open"
+          ></button>
+          <button
+            id="btn-trip-plan"
+            type="button"
+            class="sidebar-tab"
+            aria-pressed="true"
+            data-i18n="today.plan"
+          ></button>
+          <button
+            id="btn-trip-look-back"
+            type="button"
+            class="sidebar-tab hidden"
+            aria-pressed="false"
+            data-i18n="lookBack.open"
+          ></button>
         </div>
         <div id="trip-dates" class="trip-dates hidden">
           <button
@@ -1347,29 +1364,6 @@
         <p id="trip-status" class="visually-hidden" role="status"></p>
         <!-- From when the copy on this device is, or that the trip is shown from it. -->
         <p id="trip-offline" class="trip-offline hidden" role="status"></p>
-        <div id="trip-view" class="trip-view hidden" role="group" aria-labelledby="trip-title">
-          <button
-            id="btn-trip-today"
-            type="button"
-            class="btn btn-secondary trip-view-btn hidden"
-            aria-pressed="false"
-            data-i18n="today.open"
-          ></button>
-          <button
-            id="btn-trip-plan"
-            type="button"
-            class="btn btn-secondary trip-view-btn"
-            aria-pressed="true"
-            data-i18n="today.plan"
-          ></button>
-          <button
-            id="btn-trip-look-back"
-            type="button"
-            class="btn btn-secondary trip-view-btn hidden"
-            aria-pressed="false"
-            data-i18n="lookBack.open"
-          ></button>
-        </div>
         <div id="trip-loading" class="tour-loading hidden">
           <span class="spinner" aria-hidden="true"></span><span data-i18n="trip.loading"></span>
         </div>
@@ -1612,7 +1606,7 @@
             data-i18n="collection.moveLater"
           ></button>
         </li>
-        <li class="trip-menu-group">
+        <li class="menu-group">
           <button
             id="btn-day-duplicate"
             type="button"
@@ -1684,7 +1678,7 @@
             data-i18n="trip.makeMovable"
           ></button>
         </li>
-        <li class="trip-menu-group">
+        <li class="menu-group">
           <button
             id="btn-day-optional"
             type="button"
@@ -1742,7 +1736,7 @@
             data-i18n="trip.restoreDay"
           ></button>
         </li>
-        <li class="trip-menu-group">
+        <li class="menu-group">
           <button
             id="btn-day-gpx"
             type="button"
@@ -1758,11 +1752,11 @@
             data-i18n="trip.dayToPlans"
           ></button>
         </li>
-        <li class="trip-menu-group">
+        <li class="menu-group">
           <button
             id="btn-day-delete"
             type="button"
-            class="sort-menu-option"
+            class="sort-menu-option is-danger"
             data-i18n="trip.deleteDay"
           ></button>
         </li>
@@ -2208,6 +2202,7 @@
             class="pin-toggle hidden"
             aria-pressed="false"
             data-i18n-aria-label="rain.map"
+            data-i18n-title="rain.map"
           >
             <span class="btn-icon" aria-hidden="true">
               <svg><use href="icons.svg#sky-rain" /></svg>
@@ -2218,6 +2213,7 @@
             id="filter-in-view-toggle"
             class="pin-toggle hidden"
             data-i18n-aria-label="sidebar.filterInView"
+            data-i18n-title="sidebar.filterInView"
           >
             <input type="checkbox" id="filter-in-view-input" />
             <span
@@ -2227,7 +2223,12 @@
               <span class="toggle-label-text" data-i18n="sidebar.filterInView"></span
             ></span>
           </label>
-          <label id="pin-toggle" class="pin-toggle hidden" data-i18n-aria-label="map.photoPins">
+          <label
+            id="pin-toggle"
+            class="pin-toggle hidden"
+            data-i18n-aria-label="map.photoPins"
+            data-i18n-title="map.photoPins"
+          >
             <input type="checkbox" id="pin-toggle-input" />
             <span
               ><span class="btn-icon" aria-hidden="true">
@@ -2244,6 +2245,7 @@
               aria-haspopup="dialog"
               aria-expanded="false"
               data-i18n-aria-label="map.lineStyle"
+              data-i18n-title="map.lineStyle"
             >
               <span class="btn-icon" aria-hidden="true">
                 <svg><use href="icons.svg#line-style" /></svg>
@@ -2314,7 +2316,7 @@
       </div>
 
       <section id="detail-panel" class="detail-panel hidden" aria-labelledby="detail-name">
-        <header id="detail-head" class="detail-head">
+        <header id="detail-head" class="panel-head">
           <button
             id="btn-close-detail"
             type="button"
@@ -2416,7 +2418,7 @@
 
       <!-- A saved plan beside its list; what changes it is in the planner. -->
       <section id="plan-card" class="detail-panel hidden" aria-labelledby="plan-card-name">
-        <header class="detail-head">
+        <header class="panel-head">
           <button
             id="btn-close-plan-card"
             type="button"
@@ -2514,61 +2516,75 @@
       aria-modal="true"
       aria-labelledby="new-menu-title"
     >
-      <div class="modal new-menu-sheet">
-        <button id="btn-close-new-menu" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="new-menu-title" data-i18n="nav.new"></h2>
-        <ul class="new-menu-list">
-          <li>
-            <button id="btn-upload" type="button" class="new-menu-item">
-              <svg aria-hidden="true"><use href="icons.svg#upload" /></svg>
-              <span class="new-menu-text">
-                <span
-                  class="new-menu-name"
-                  data-testid="new-menu-name"
-                  data-i18n="nav.upload"
-                ></span>
-                <span class="new-menu-hint" data-i18n="new.uploadHint"></span>
-              </span>
-            </button>
-          </li>
-          <li>
-            <button id="btn-plan-route" type="button" class="new-menu-item">
-              <svg aria-hidden="true"><use href="icons.svg#route" /></svg>
-              <span class="new-menu-text">
-                <span
-                  class="new-menu-name"
-                  data-testid="new-menu-name"
-                  data-i18n="planner.open"
-                ></span>
-                <span class="new-menu-hint" data-i18n="new.planHint"></span>
-              </span>
-            </button>
-          </li>
-          <li>
-            <button id="btn-new-trip" type="button" class="new-menu-item">
-              <svg aria-hidden="true"><use href="icons.svg#trip" /></svg>
-              <span class="new-menu-text">
-                <span class="new-menu-name" data-testid="new-menu-name" data-i18n="trip.new"></span>
-                <span class="new-menu-hint" data-i18n="new.tripHint"></span>
-              </span>
-            </button>
-          </li>
-          <li>
-            <button id="btn-new-collection" type="button" class="new-menu-item">
-              <svg aria-hidden="true"><use href="icons.svg#stack" /></svg>
-              <span class="new-menu-text">
-                <span
-                  class="new-menu-name"
-                  data-testid="new-menu-name"
-                  data-i18n="collection.new"
-                ></span>
-                <span class="new-menu-hint" data-i18n="new.collectionHint"></span>
-              </span>
-            </button>
-          </li>
-        </ul>
+      <div class="modal sheet">
+        <header class="panel-head">
+          <button
+            id="btn-close-new-menu"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="new-menu-title" class="detail-title" data-i18n="nav.new"></h2>
+        </header>
+        <div class="modal-body">
+          <ul class="new-menu-list">
+            <li>
+              <button id="btn-upload" type="button" class="new-menu-item">
+                <svg aria-hidden="true"><use href="icons.svg#upload" /></svg>
+                <span class="new-menu-text">
+                  <span
+                    class="new-menu-name"
+                    data-testid="new-menu-name"
+                    data-i18n="nav.upload"
+                  ></span>
+                  <span class="new-menu-hint" data-i18n="new.uploadHint"></span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button id="btn-plan-route" type="button" class="new-menu-item">
+                <svg aria-hidden="true"><use href="icons.svg#route" /></svg>
+                <span class="new-menu-text">
+                  <span
+                    class="new-menu-name"
+                    data-testid="new-menu-name"
+                    data-i18n="planner.open"
+                  ></span>
+                  <span class="new-menu-hint" data-i18n="new.planHint"></span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button id="btn-new-trip" type="button" class="new-menu-item">
+                <svg aria-hidden="true"><use href="icons.svg#trip" /></svg>
+                <span class="new-menu-text">
+                  <span
+                    class="new-menu-name"
+                    data-testid="new-menu-name"
+                    data-i18n="trip.new"
+                  ></span>
+                  <span class="new-menu-hint" data-i18n="new.tripHint"></span>
+                </span>
+              </button>
+            </li>
+            <li>
+              <button id="btn-new-collection" type="button" class="new-menu-item">
+                <svg aria-hidden="true"><use href="icons.svg#stack" /></svg>
+                <span class="new-menu-text">
+                  <span
+                    class="new-menu-name"
+                    data-testid="new-menu-name"
+                    data-i18n="collection.new"
+                  ></span>
+                  <span class="new-menu-hint" data-i18n="new.collectionHint"></span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
 
@@ -2580,59 +2596,70 @@
       aria-labelledby="help-modal-title"
     >
       <div class="modal help-modal">
-        <button id="btn-close-help" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="help-modal-title" class="profile-name" data-i18n="help.title"></h2>
-        <!-- Focusable so keyboard users can scroll it; it holds no controls. -->
-        <div class="help-content" tabindex="0" role="region" aria-labelledby="help-modal-title">
-          <h3 data-i18n="help.q1"></h3>
-          <p data-i18n="help.a1"></p>
-          <h3 data-i18n="help.q2"></h3>
-          <p data-i18n-html="help.a2"></p>
-          <h3 data-i18n="help.q3"></h3>
-          <p data-i18n-html="help.a3"></p>
-          <h3 data-i18n="help.q4"></h3>
-          <p data-i18n-html="help.a4"></p>
-          <h3 data-i18n="help.q5"></h3>
-          <p data-i18n-html="help.a5"></p>
-          <h3 data-i18n="help.q6"></h3>
-          <p data-i18n-html="help.a6"></p>
-          <h3 data-i18n="help.q9"></h3>
-          <p data-i18n-html="help.a9"></p>
-          <div id="help-trips">
-            <h3 data-i18n="help.q11"></h3>
-            <p data-i18n-html="help.a11"></p>
+        <header class="panel-head">
+          <button
+            id="btn-close-help"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="help-modal-title" class="detail-title" data-i18n="help.title"></h2>
+        </header>
+        <div class="modal-body">
+          <!-- Focusable so keyboard users can scroll it; it holds no controls. -->
+          <div class="help-content" tabindex="0" role="region" aria-labelledby="help-modal-title">
+            <h3 data-i18n="help.q1"></h3>
+            <p data-i18n="help.a1"></p>
+            <h3 data-i18n="help.q2"></h3>
+            <p data-i18n-html="help.a2"></p>
+            <h3 data-i18n="help.q3"></h3>
+            <p data-i18n-html="help.a3"></p>
+            <h3 data-i18n="help.q4"></h3>
+            <p data-i18n-html="help.a4"></p>
+            <h3 data-i18n="help.q5"></h3>
+            <p data-i18n-html="help.a5"></p>
+            <h3 data-i18n="help.q6"></h3>
+            <p data-i18n-html="help.a6"></p>
+            <h3 data-i18n="help.q9"></h3>
+            <p data-i18n-html="help.a9"></p>
+            <div id="help-trips">
+              <h3 data-i18n="help.q11"></h3>
+              <p data-i18n-html="help.a11"></p>
+            </div>
+            <div id="help-planning">
+              <h3 data-i18n="help.q15"></h3>
+              <p data-i18n-html="help.a15"></p>
+              <p class="planner-hint" data-i18n="help.holidays"></p>
+            </div>
+            <div id="help-weather">
+              <h3 data-i18n="help.q12"></h3>
+              <p data-i18n-html="help.a12"></p>
+            </div>
+            <div id="help-road">
+              <h3 data-i18n="help.q13"></h3>
+              <p data-i18n-html="help.a13"></p>
+            </div>
+            <h3 data-i18n="help.q7"></h3>
+            <p data-i18n-html="help.a7"></p>
+            <div id="help-collections">
+              <h3 data-i18n="help.q10"></h3>
+              <p data-i18n-html="help.a10"></p>
+            </div>
+            <div id="help-look-back">
+              <h3 data-i18n="help.q14"></h3>
+              <p data-i18n-html="help.a14"></p>
+            </div>
+            <h3 class="help-mobile" data-i18n="help.q8"></h3>
+            <p class="help-mobile" data-i18n="help.a8"></p>
+            <p class="help-privacy">
+              <a id="link-privacy-help" href="privacy.html" data-i18n="privacy.title"></a>
+              <a id="link-legal-help" href="https://nobuddy.org/about" data-i18n="legal.title"></a>
+            </p>
           </div>
-          <div id="help-planning">
-            <h3 data-i18n="help.q15"></h3>
-            <p data-i18n-html="help.a15"></p>
-            <p class="planner-hint" data-i18n="help.holidays"></p>
-          </div>
-          <div id="help-weather">
-            <h3 data-i18n="help.q12"></h3>
-            <p data-i18n-html="help.a12"></p>
-          </div>
-          <div id="help-road">
-            <h3 data-i18n="help.q13"></h3>
-            <p data-i18n-html="help.a13"></p>
-          </div>
-          <h3 data-i18n="help.q7"></h3>
-          <p data-i18n-html="help.a7"></p>
-          <div id="help-collections">
-            <h3 data-i18n="help.q10"></h3>
-            <p data-i18n-html="help.a10"></p>
-          </div>
-          <div id="help-look-back">
-            <h3 data-i18n="help.q14"></h3>
-            <p data-i18n-html="help.a14"></p>
-          </div>
-          <h3 class="help-mobile" data-i18n="help.q8"></h3>
-          <p class="help-mobile" data-i18n="help.a8"></p>
-          <p class="help-privacy">
-            <a id="link-privacy-help" href="privacy.html" data-i18n="privacy.title"></a>
-            <a id="link-legal-help" href="https://nobuddy.org/about" data-i18n="legal.title"></a>
-          </p>
         </div>
       </div>
     </div>
@@ -2645,7 +2672,7 @@
       aria-labelledby="profile-modal-title"
     >
       <div class="modal">
-        <header class="profile-head">
+        <header class="panel-head profile-head">
           <button
             id="btn-close-profile"
             type="button"
@@ -2665,120 +2692,122 @@
             </p>
           </div>
         </header>
-        <dl class="profile-meta">
-          <div id="profile-space" class="hidden">
-            <dt data-i18n="profile.space"></dt>
-            <dd id="profile-space-used"></dd>
-            <dd class="progress" aria-hidden="true">
-              <div id="profile-space-bar" class="progress-bar"></div>
-            </dd>
-          </div>
-          <div>
-            <dt data-i18n="profile.language"></dt>
-            <dd>
-              <div id="lang-switcher" class="lang-switcher">
-                <button
-                  id="btn-lang"
-                  class="btn btn-ghost lang-btn"
-                  aria-haspopup="listbox"
-                  aria-expanded="false"
-                ></button>
-                <div
-                  id="lang-menu"
-                  class="lang-menu hidden"
-                  role="dialog"
-                  data-i18n-aria-label="profile.language"
-                >
-                  <input
-                    id="lang-search"
-                    class="lang-search"
-                    type="search"
-                    autocomplete="off"
-                    data-i18n-placeholder="lang.searchPlaceholder"
-                    data-i18n-aria-label="lang.searchAria"
-                  />
-                  <ul id="lang-list" class="lang-list" role="listbox"></ul>
+        <div class="modal-body">
+          <dl class="profile-meta">
+            <div id="profile-space" class="hidden">
+              <dt data-i18n="profile.space"></dt>
+              <dd id="profile-space-used"></dd>
+              <dd class="progress" aria-hidden="true">
+                <div id="profile-space-bar" class="progress-bar"></div>
+              </dd>
+            </div>
+            <div>
+              <dt data-i18n="profile.language"></dt>
+              <dd>
+                <div id="lang-switcher" class="lang-switcher">
+                  <button
+                    id="btn-lang"
+                    class="btn btn-ghost lang-btn"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                  ></button>
+                  <div
+                    id="lang-menu"
+                    class="lang-menu hidden"
+                    role="dialog"
+                    data-i18n-aria-label="profile.language"
+                  >
+                    <input
+                      id="lang-search"
+                      class="lang-search"
+                      type="search"
+                      autocomplete="off"
+                      data-i18n-placeholder="lang.searchPlaceholder"
+                      data-i18n-aria-label="lang.searchAria"
+                    />
+                    <ul id="lang-list" class="lang-list" role="listbox"></ul>
+                  </div>
                 </div>
-              </div>
-            </dd>
-          </div>
-        </dl>
-        <form id="profile-name-form" class="profile-name-form">
-          <label class="field">
-            <span data-i18n="profile.displayName"></span>
-            <input
-              id="profile-name-input"
-              type="text"
-              maxlength="200"
-              data-i18n-placeholder="profile.namePlaceholder"
-            />
-          </label>
+              </dd>
+            </div>
+          </dl>
+          <form id="profile-name-form" class="profile-name-form">
+            <label class="field">
+              <span data-i18n="profile.displayName"></span>
+              <input
+                id="profile-name-input"
+                type="text"
+                maxlength="200"
+                data-i18n-placeholder="profile.namePlaceholder"
+              />
+            </label>
+            <button
+              id="btn-save-profile-name"
+              type="submit"
+              class="btn btn-secondary"
+              data-i18n="profile.saveName"
+            ></button>
+            <p id="profile-name-error" class="upload-error hidden" role="alert"></p>
+          </form>
+          <ul class="profile-rows">
+            <li class="phone-only">
+              <button id="btn-help-profile" type="button" class="profile-row">
+                <svg aria-hidden="true"><use href="icons.svg#help" /></svg>
+                <span data-i18n="nav.helpTitle"></span>
+              </button>
+            </li>
+            <li>
+              <button id="btn-export-data" type="button" class="profile-row">
+                <svg aria-hidden="true"><use href="icons.svg#download" /></svg>
+                <span data-i18n="profile.exportData"></span>
+              </button>
+            </li>
+            <li>
+              <a id="link-privacy-profile" class="profile-row" href="privacy.html">
+                <svg aria-hidden="true"><use href="icons.svg#lock" /></svg>
+                <span data-i18n="privacy.title"></span>
+              </a>
+            </li>
+            <li>
+              <a id="link-legal-profile" class="profile-row" href="https://nobuddy.org/about">
+                <svg aria-hidden="true"><use href="icons.svg#info" /></svg>
+                <span data-i18n="legal.title"></span>
+              </a>
+            </li>
+            <!-- Shown to the admin; what the page shows is the server's decision. -->
+            <li>
+              <button id="btn-admin" type="button" class="profile-row hidden">
+                <svg aria-hidden="true"><use href="icons.svg#admin" /></svg>
+                <span data-i18n="admin.title"></span>
+              </button>
+            </li>
+            <li>
+              <button id="btn-logout" type="button" class="profile-row">
+                <svg aria-hidden="true"><use href="icons.svg#sign-out" /></svg>
+                <span data-i18n="nav.signOut"></span>
+              </button>
+            </li>
+            <li>
+              <button id="btn-delete-account" type="button" class="profile-row profile-delete">
+                <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#trash" /></svg>
+                <span data-i18n="profile.deleteAccount"></span>
+              </button>
+            </li>
+          </ul>
           <button
-            id="btn-save-profile-name"
-            type="submit"
-            class="btn btn-secondary"
-            data-i18n="profile.saveName"
-          ></button>
-          <p id="profile-name-error" class="upload-error hidden" role="alert"></p>
-        </form>
-        <ul class="profile-rows">
-          <li class="phone-only">
-            <button id="btn-help-profile" type="button" class="profile-row">
-              <svg aria-hidden="true"><use href="icons.svg#help" /></svg>
-              <span data-i18n="nav.helpTitle"></span>
-            </button>
-          </li>
-          <li>
-            <button id="btn-export-data" type="button" class="profile-row">
-              <svg aria-hidden="true"><use href="icons.svg#download" /></svg>
-              <span data-i18n="profile.exportData"></span>
-            </button>
-          </li>
-          <li>
-            <a id="link-privacy-profile" class="profile-row" href="privacy.html">
-              <svg aria-hidden="true"><use href="icons.svg#lock" /></svg>
-              <span data-i18n="privacy.title"></span>
-            </a>
-          </li>
-          <li>
-            <a id="link-legal-profile" class="profile-row" href="https://nobuddy.org/about">
-              <svg aria-hidden="true"><use href="icons.svg#info" /></svg>
-              <span data-i18n="legal.title"></span>
-            </a>
-          </li>
-          <!-- Shown to the admin; what the page shows is the server's decision. -->
-          <li>
-            <button id="btn-admin" type="button" class="profile-row hidden">
-              <svg aria-hidden="true"><use href="icons.svg#admin" /></svg>
-              <span data-i18n="admin.title"></span>
-            </button>
-          </li>
-          <li>
-            <button id="btn-logout" type="button" class="profile-row">
-              <svg aria-hidden="true"><use href="icons.svg#sign-out" /></svg>
-              <span data-i18n="nav.signOut"></span>
-            </button>
-          </li>
-          <li>
-            <button id="btn-delete-account" type="button" class="profile-row profile-delete">
-              <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#trash" /></svg>
-              <span data-i18n="profile.deleteAccount"></span>
-            </button>
-          </li>
-        </ul>
-        <button
-          id="btn-reload-profile"
-          type="button"
-          class="profile-brand phone-only"
-          data-i18n-aria-label="nav.reloadAria"
-          data-i18n-title="nav.reloadAria"
-        >
-          <img src="logo.svg" alt="" width="40" height="40" />
-          <span class="wordmark"
-            ><span class="wordmark-ruled">Bike</span
-            ><span class="wordmark-accent">Buddy</span></span
+            id="btn-reload-profile"
+            type="button"
+            class="profile-brand phone-only"
+            data-i18n-aria-label="nav.reloadAria"
+            data-i18n-title="nav.reloadAria"
           >
-        </button>
+            <img src="logo.svg" alt="" width="40" height="40" />
+            <span class="wordmark"
+              ><span class="wordmark-ruled">Bike</span
+              ><span class="wordmark-accent">Buddy</span></span
+            >
+          </button>
+        </div>
       </div>
     </div>
 
@@ -2791,69 +2820,83 @@
       aria-describedby="upload-plan-hint"
     >
       <div class="modal">
-        <button id="btn-close-upload" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="upload-modal-title" class="profile-name" data-i18n="upload.title"></h2>
-        <form id="upload-form" class="upload-form">
-          <p id="upload-plan-hint" class="hidden"></p>
-          <div id="dropzone" class="dropzone" tabindex="0" role="button">
-            <input id="upload-file" type="file" accept=".gpx" multiple hidden />
-            <p class="dropzone-text pointer-fine-only" data-i18n-html="upload.dropText"></p>
-            <p class="dropzone-text pointer-coarse-only" data-i18n-html="upload.dropTextTouch"></p>
-            <p id="dropzone-filename" class="dropzone-filename hidden"></p>
-          </div>
-          <!-- One file only: a batch names each tour from its file (#782). -->
-          <div id="upload-single-fields" class="upload-single-fields">
-            <label class="field">
-              <span data-i18n="upload.name"></span>
-              <input
-                id="upload-name"
-                type="text"
-                maxlength="200"
-                data-i18n-placeholder="upload.namePlaceholder"
-              />
-            </label>
-            <label class="field">
-              <span data-i18n="upload.description"></span>
-              <textarea
-                id="upload-description"
-                rows="4"
-                maxlength="2000"
-                data-i18n-placeholder="upload.descPlaceholder"
-              ></textarea>
-            </label>
-          </div>
-          <ul
-            id="upload-batch"
-            class="upload-batch hidden"
-            data-i18n-aria-label="upload.batchFilesAria"
-          ></ul>
-          <div
-            id="upload-progress"
-            class="progress hidden"
-            role="progressbar"
-            aria-labelledby="upload-modal-title"
-          >
-            <div id="upload-progress-bar" class="progress-bar"></div>
-          </div>
-          <p id="upload-error" class="upload-error hidden" role="alert"></p>
-          <a
-            id="link-hosting-upload"
-            class="hosting-link hidden"
-            href="https://github.com/nobuddyorg/BikeBuddy/blob/main/docs/how-to/host-your-own.md"
-            target="_blank"
-            rel="noopener"
-            data-i18n="hosting.link"
-          ></a>
+        <header class="panel-head">
           <button
-            id="btn-submit-upload"
-            type="submit"
-            class="btn btn-primary btn-full"
-            disabled
-            data-i18n="upload.submit"
-          ></button>
-        </form>
+            id="btn-close-upload"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="upload-modal-title" class="detail-title" data-i18n="upload.title"></h2>
+        </header>
+        <div class="modal-body">
+          <form id="upload-form" class="upload-form">
+            <p id="upload-plan-hint" class="hidden"></p>
+            <div id="dropzone" class="dropzone" tabindex="0" role="button">
+              <input id="upload-file" type="file" accept=".gpx" multiple hidden />
+              <p class="dropzone-text pointer-fine-only" data-i18n-html="upload.dropText"></p>
+              <p
+                class="dropzone-text pointer-coarse-only"
+                data-i18n-html="upload.dropTextTouch"
+              ></p>
+              <p id="dropzone-filename" class="dropzone-filename hidden"></p>
+            </div>
+            <!-- One file only: a batch names each tour from its file (#782). -->
+            <div id="upload-single-fields" class="upload-single-fields">
+              <label class="field">
+                <span data-i18n="upload.name"></span>
+                <input
+                  id="upload-name"
+                  type="text"
+                  maxlength="200"
+                  data-i18n-placeholder="upload.namePlaceholder"
+                />
+              </label>
+              <label class="field">
+                <span data-i18n="upload.description"></span>
+                <textarea
+                  id="upload-description"
+                  rows="4"
+                  maxlength="2000"
+                  data-i18n-placeholder="upload.descPlaceholder"
+                ></textarea>
+              </label>
+            </div>
+            <ul
+              id="upload-batch"
+              class="upload-batch hidden"
+              data-i18n-aria-label="upload.batchFilesAria"
+            ></ul>
+            <div
+              id="upload-progress"
+              class="progress hidden"
+              role="progressbar"
+              aria-labelledby="upload-modal-title"
+            >
+              <div id="upload-progress-bar" class="progress-bar"></div>
+            </div>
+            <p id="upload-error" class="upload-error hidden" role="alert"></p>
+            <a
+              id="link-hosting-upload"
+              class="hosting-link hidden"
+              href="https://github.com/nobuddyorg/BikeBuddy/blob/main/docs/how-to/host-your-own.md"
+              target="_blank"
+              rel="noopener"
+              data-i18n="hosting.link"
+            ></a>
+            <button
+              id="btn-submit-upload"
+              type="submit"
+              class="btn btn-primary btn-full"
+              disabled
+              data-i18n="upload.submit"
+            ></button>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -2948,31 +2991,45 @@
       aria-labelledby="edit-modal-title"
     >
       <div class="modal">
-        <button id="btn-close-edit" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="edit-modal-title" class="profile-name" data-i18n="edit.title"></h2>
-        <form id="edit-form" class="upload-form">
-          <label class="field">
-            <span data-i18n="edit.name"></span>
-            <input id="edit-name" type="text" maxlength="200" required />
-          </label>
-          <label class="field">
-            <span data-i18n="edit.date"></span>
-            <input id="edit-date" type="date" required />
-          </label>
-          <label class="field">
-            <span data-i18n="edit.description"></span>
-            <textarea id="edit-description" rows="4" maxlength="2000"></textarea>
-          </label>
-          <p id="edit-error" class="upload-error hidden" role="alert"></p>
+        <header class="panel-head">
+          <button
+            id="btn-close-edit"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="edit-modal-title" class="detail-title" data-i18n="edit.title"></h2>
+        </header>
+        <div class="modal-body">
+          <form id="edit-form" class="upload-form">
+            <label class="field">
+              <span data-i18n="edit.name"></span>
+              <input id="edit-name" type="text" maxlength="200" required />
+            </label>
+            <label class="field">
+              <span data-i18n="edit.date"></span>
+              <input id="edit-date" type="date" required />
+            </label>
+            <label class="field">
+              <span data-i18n="edit.description"></span>
+              <textarea id="edit-description" rows="4" maxlength="2000"></textarea>
+            </label>
+            <p id="edit-error" class="upload-error hidden" role="alert"></p>
+          </form>
+        </div>
+        <div class="dialog-foot">
           <button
             id="btn-submit-edit"
             type="submit"
+            form="edit-form"
             class="btn btn-primary btn-full"
             data-i18n="edit.save"
           ></button>
-        </form>
+        </div>
       </div>
     </div>
 
@@ -2984,37 +3041,44 @@
       aria-labelledby="collection-picker-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-collection-picker"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="collection-picker-title" class="profile-name"></h2>
-        <p id="collection-picker-count" class="collection-picker-count"></p>
-        <ul id="collection-picker-list" class="collection-picker-list"></ul>
-        <form id="collection-picker-new" class="upload-form">
-          <label class="field">
-            <span id="collection-picker-name-label"></span>
-            <input
-              id="collection-picker-name"
-              type="text"
-              maxlength="200"
-              pattern=".*\S.*"
-              autocomplete="off"
-              required
-            />
-          </label>
+        <header class="panel-head">
           <button
-            id="btn-create-collection"
-            type="submit"
-            class="btn btn-primary btn-full"
-            data-i18n="collection.create"
-          ></button>
-        </form>
-        <p id="collection-picker-status" class="collection-save-status" role="status"></p>
-        <p id="collection-picker-error" class="upload-error hidden" role="alert"></p>
+            id="btn-close-collection-picker"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="collection-picker-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="collection-picker-count" class="collection-picker-count"></p>
+          <ul id="collection-picker-list" class="collection-picker-list"></ul>
+          <form id="collection-picker-new" class="upload-form">
+            <label class="field">
+              <span id="collection-picker-name-label"></span>
+              <input
+                id="collection-picker-name"
+                type="text"
+                maxlength="200"
+                pattern=".*\S.*"
+                autocomplete="off"
+                required
+              />
+            </label>
+            <button
+              id="btn-create-collection"
+              type="submit"
+              class="btn btn-primary btn-full"
+              data-i18n="collection.create"
+            ></button>
+          </form>
+          <p id="collection-picker-status" class="collection-save-status" role="status"></p>
+          <p id="collection-picker-error" class="upload-error hidden" role="alert"></p>
+        </div>
       </div>
     </div>
 
@@ -3026,53 +3090,59 @@
       aria-labelledby="collection-items-title"
     >
       <div class="modal collection-items">
-        <button
-          id="btn-close-items"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="collection-items-title" class="profile-name" data-i18n="collection.addItems"></h2>
-        <p id="collection-items-count" class="collection-picker-count"></p>
-        <div
-          id="items-tabs"
-          class="sidebar-tabs"
-          role="tablist"
-          aria-labelledby="collection-items-title"
-        >
+        <header class="panel-head">
           <button
-            id="items-tab-planned"
+            id="btn-close-items"
             type="button"
-            class="sidebar-tab"
-            role="tab"
-            aria-controls="items-panel"
-            data-i18n="sidebar.tabPlanned"
-          ></button>
-          <button
-            id="items-tab-done"
-            type="button"
-            class="sidebar-tab"
-            role="tab"
-            aria-controls="items-panel"
-            data-i18n="sidebar.tabDone"
-          ></button>
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="collection-items-title" class="detail-title" data-i18n="collection.addItems"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="collection-items-count" class="collection-picker-count"></p>
+          <div
+            id="items-tabs"
+            class="sidebar-tabs is-wide"
+            role="tablist"
+            aria-labelledby="collection-items-title"
+          >
+            <button
+              id="items-tab-planned"
+              type="button"
+              class="sidebar-tab"
+              role="tab"
+              aria-controls="items-panel"
+              data-i18n="sidebar.tabPlanned"
+            ></button>
+            <button
+              id="items-tab-done"
+              type="button"
+              class="sidebar-tab"
+              role="tab"
+              aria-controls="items-panel"
+              data-i18n="sidebar.tabDone"
+            ></button>
+          </div>
+          <input
+            id="items-search"
+            type="search"
+            class="tour-search"
+            data-i18n-placeholder="search.placeholder"
+            data-i18n-aria-label="collection.searchItemsAria"
+            autocomplete="off"
+          />
+          <div id="items-panel" class="items-panel" role="tabpanel">
+            <ul id="items-list" class="collection-picker-list items-list"></ul>
+            <p id="items-none" class="place-note hidden" role="status"></p>
+          </div>
+          <p id="items-status" class="collection-save-status" role="status"></p>
+          <p id="items-error" class="upload-error hidden" role="alert"></p>
         </div>
-        <input
-          id="items-search"
-          type="search"
-          class="tour-search"
-          data-i18n-placeholder="search.placeholder"
-          data-i18n-aria-label="collection.searchItemsAria"
-          autocomplete="off"
-        />
-        <div id="items-panel" class="items-panel" role="tabpanel">
-          <ul id="items-list" class="collection-picker-list items-list"></ul>
-          <p id="items-none" class="place-note hidden" role="status"></p>
-        </div>
-        <p id="items-status" class="collection-save-status" role="status"></p>
-        <p id="items-error" class="upload-error hidden" role="alert"></p>
       </div>
     </div>
 
@@ -3084,37 +3154,47 @@
       aria-labelledby="collection-edit-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-collection-edit"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="collection-edit-title" class="profile-name" data-i18n="collection.editTitle"></h2>
-        <form id="collection-edit-form" class="upload-form">
-          <label class="field">
-            <span data-i18n="edit.name"></span>
-            <input
-              id="collection-edit-name"
-              type="text"
-              maxlength="200"
-              pattern=".*\S.*"
-              autocomplete="off"
-              required
-            />
-          </label>
-          <label class="field">
-            <span data-i18n="edit.description"></span>
-            <textarea id="collection-edit-description" rows="4" maxlength="2000"></textarea>
-          </label>
+        <header class="panel-head">
+          <button
+            id="btn-close-collection-edit"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="collection-edit-title" class="detail-title" data-i18n="collection.editTitle"></h2>
+        </header>
+        <div class="modal-body">
+          <form id="collection-edit-form" class="upload-form">
+            <label class="field">
+              <span data-i18n="edit.name"></span>
+              <input
+                id="collection-edit-name"
+                type="text"
+                maxlength="200"
+                pattern=".*\S.*"
+                autocomplete="off"
+                required
+              />
+            </label>
+            <label class="field">
+              <span data-i18n="edit.description"></span>
+              <textarea id="collection-edit-description" rows="4" maxlength="2000"></textarea>
+            </label>
+          </form>
+        </div>
+        <div class="dialog-foot">
           <button
             id="btn-save-collection-edit"
             type="submit"
+            form="collection-edit-form"
             class="btn btn-primary btn-full"
             data-i18n="edit.save"
           ></button>
-        </form>
+        </div>
       </div>
     </div>
 
@@ -3127,31 +3207,45 @@
       aria-describedby="tour-text-about"
     >
       <div class="modal">
-        <button id="btn-close-tour-text" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="tour-text-title" class="profile-name" data-i18n="collection.textTitle"></h2>
-        <p id="tour-text-about" class="collection-picker-count"></p>
-        <form id="tour-text-form" class="upload-form">
-          <label class="field">
-            <span data-i18n="collection.textHeading"></span>
-            <input id="tour-text-heading" type="text" maxlength="200" autocomplete="off" />
-          </label>
-          <label class="field">
-            <span data-i18n="collection.text"></span>
-            <textarea id="tour-text-body" rows="5" maxlength="2000"></textarea>
-          </label>
-          <label class="field">
-            <span data-i18n="collection.quote"></span>
-            <textarea id="tour-text-quote" rows="2" maxlength="2000"></textarea>
-          </label>
+        <header class="panel-head">
+          <button
+            id="btn-close-tour-text"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="tour-text-title" class="detail-title" data-i18n="collection.textTitle"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="tour-text-about" class="collection-picker-count"></p>
+          <form id="tour-text-form" class="upload-form">
+            <label class="field">
+              <span data-i18n="collection.textHeading"></span>
+              <input id="tour-text-heading" type="text" maxlength="200" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span data-i18n="collection.text"></span>
+              <textarea id="tour-text-body" rows="5" maxlength="2000"></textarea>
+            </label>
+            <label class="field">
+              <span data-i18n="collection.quote"></span>
+              <textarea id="tour-text-quote" rows="2" maxlength="2000"></textarea>
+            </label>
+          </form>
+        </div>
+        <div class="dialog-foot">
           <button
             id="btn-save-tour-text"
             type="submit"
+            form="tour-text-form"
             class="btn btn-primary btn-full"
             data-i18n="edit.save"
           ></button>
-        </form>
+        </div>
       </div>
     </div>
 
@@ -3165,56 +3259,71 @@
       aria-describedby="rule-text"
     >
       <div class="modal">
-        <button id="btn-close-rule" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="rule-title" class="profile-name" data-i18n="rule.title"></h2>
-        <p id="rule-text" class="planner-hint" data-i18n="rule.text"></p>
-        <form id="rule-form" class="upload-form">
-          <label class="field">
-            <span data-i18n="rule.year"></span>
-            <select id="rule-year"></select>
-          </label>
-          <fieldset class="field rule-months">
-            <legend data-i18n="rule.months"></legend>
-            <div id="rule-months" class="rule-month-grid"></div>
-          </fieldset>
-          <label class="field">
-            <span data-i18n="rule.region"></span>
-            <select id="rule-region">
-              <option value="" data-i18n="rule.anywhere"></option>
-              <option id="rule-region-map" value="map" data-i18n="rule.mapView"></option>
-              <option id="rule-region-before" value="before" data-i18n="rule.sameRegion"></option>
-            </select>
-          </label>
-          <div class="rule-lengths">
+        <header class="panel-head">
+          <button
+            id="btn-close-rule"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="rule-title" class="detail-title" data-i18n="rule.title"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="rule-text" class="planner-hint" data-i18n="rule.text"></p>
+          <form id="rule-form" class="upload-form">
             <label class="field">
-              <span data-i18n="rule.minKm"></span>
-              <input id="rule-min-km" type="number" min="0" max="100000" step="any" />
+              <span data-i18n="rule.year"></span>
+              <select id="rule-year"></select>
             </label>
+            <fieldset class="field rule-months">
+              <legend data-i18n="rule.months"></legend>
+              <div id="rule-months" class="rule-month-grid"></div>
+            </fieldset>
             <label class="field">
-              <span data-i18n="rule.maxKm"></span>
-              <input id="rule-max-km" type="number" min="0" max="100000" step="any" />
+              <span data-i18n="rule.region"></span>
+              <select id="rule-region">
+                <option value="" data-i18n="rule.anywhere"></option>
+                <option id="rule-region-map" value="map" data-i18n="rule.mapView"></option>
+                <option id="rule-region-before" value="before" data-i18n="rule.sameRegion"></option>
+              </select>
             </label>
-          </div>
-          <label class="field">
-            <span data-i18n="rule.name"></span>
-            <input id="rule-name" type="text" maxlength="200" autocomplete="off" />
-          </label>
-          <p id="rule-fitting" class="rule-fitting" role="status"></p>
+            <div class="rule-lengths">
+              <label class="field">
+                <span data-i18n="rule.minKm"></span>
+                <input id="rule-min-km" type="number" min="0" max="100000" step="any" />
+              </label>
+              <label class="field">
+                <span data-i18n="rule.maxKm"></span>
+                <input id="rule-max-km" type="number" min="0" max="100000" step="any" />
+              </label>
+            </div>
+            <label class="field">
+              <span data-i18n="rule.name"></span>
+              <input id="rule-name" type="text" maxlength="200" autocomplete="off" />
+            </label>
+            <p id="rule-fitting" class="rule-fitting" role="status"></p>
+
+            <button
+              id="btn-end-rule"
+              type="button"
+              class="btn btn-ghost btn-full hidden"
+              data-i18n="rule.end"
+            ></button>
+          </form>
+        </div>
+        <div class="dialog-foot">
           <button
             id="btn-save-rule"
             type="submit"
+            form="rule-form"
             class="btn btn-primary btn-full"
             data-i18n="edit.save"
           ></button>
-          <button
-            id="btn-end-rule"
-            type="button"
-            class="btn btn-ghost btn-full hidden"
-            data-i18n="rule.end"
-          ></button>
-        </form>
+        </div>
       </div>
     </div>
 
@@ -3226,46 +3335,56 @@
       aria-labelledby="take-along-title"
       aria-describedby="take-along-text"
     >
-      <div class="modal">
-        <button id="btn-close-take-along" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="take-along-title" class="profile-name" data-i18n="share.share"></h2>
-        <p id="take-along-text" class="planner-hint" data-i18n="takeAlong.text"></p>
-        <ul class="take-along-choices">
-          <!-- Not of a year. -->
-          <li id="take-picture" class="hidden">
-            <button id="btn-take-picture" type="button" class="take-along-choice">
-              <svg aria-hidden="true"><use href="icons.svg#camera" /></svg
-              ><span data-i18n="takeAlong.picture"></span>
-            </button>
-          </li>
-          <!-- Not in every browser (ui/lookBack.js). -->
-          <li id="take-video" class="hidden">
-            <button id="btn-take-video" type="button" class="take-along-choice">
-              <svg aria-hidden="true"><use href="icons.svg#play" /></svg
-              ><span data-i18n="takeAlong.video"></span>
-            </button>
-          </li>
-          <li>
-            <button id="btn-take-book" type="button" class="take-along-choice">
-              <svg aria-hidden="true"><use href="icons.svg#book" /></svg
-              ><span data-i18n="takeAlong.book"></span>
-            </button>
-          </li>
-          <li>
-            <button id="btn-take-page" type="button" class="take-along-choice">
-              <svg aria-hidden="true"><use href="icons.svg#page" /></svg
-              ><span data-i18n="takeAlong.page"></span>
-            </button>
-          </li>
-          <li>
-            <button id="btn-take-zip" type="button" class="take-along-choice">
-              <svg aria-hidden="true"><use href="icons.svg#download" /></svg
-              ><span data-i18n="takeAlong.zip"></span>
-            </button>
-          </li>
-        </ul>
+      <div class="modal sheet">
+        <header class="panel-head">
+          <button
+            id="btn-close-take-along"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="take-along-title" class="detail-title" data-i18n="share.share"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="take-along-text" class="planner-hint" data-i18n="takeAlong.text"></p>
+          <ul class="take-along-choices">
+            <!-- Not of a year. -->
+            <li id="take-picture" class="hidden">
+              <button id="btn-take-picture" type="button" class="sort-menu-option">
+                <svg aria-hidden="true"><use href="icons.svg#camera" /></svg
+                ><span data-i18n="takeAlong.picture"></span>
+              </button>
+            </li>
+            <!-- Not in every browser (ui/lookBack.js). -->
+            <li id="take-video" class="hidden">
+              <button id="btn-take-video" type="button" class="sort-menu-option">
+                <svg aria-hidden="true"><use href="icons.svg#play" /></svg
+                ><span data-i18n="takeAlong.video"></span>
+              </button>
+            </li>
+            <li>
+              <button id="btn-take-book" type="button" class="sort-menu-option">
+                <svg aria-hidden="true"><use href="icons.svg#book" /></svg
+                ><span data-i18n="takeAlong.book"></span>
+              </button>
+            </li>
+            <li>
+              <button id="btn-take-page" type="button" class="sort-menu-option">
+                <svg aria-hidden="true"><use href="icons.svg#page" /></svg
+                ><span data-i18n="takeAlong.page"></span>
+              </button>
+            </li>
+            <li>
+              <button id="btn-take-zip" type="button" class="sort-menu-option">
+                <svg aria-hidden="true"><use href="icons.svg#download" /></svg
+                ><span data-i18n="takeAlong.zip"></span>
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
 
@@ -3278,67 +3397,77 @@
       aria-labelledby="make-title"
       aria-describedby="make-text"
     >
-      <div class="modal">
-        <button id="btn-close-make" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="make-title" class="profile-name"></h2>
-        <p id="make-text" class="planner-hint"></p>
-        <ul id="make-content" class="make-content"></ul>
-        <form id="make-form" class="share-form">
-          <fieldset id="make-formats" class="share-choices">
-            <legend class="visually-hidden" data-i18n="share.format"></legend>
-            <div class="choice-tiles">
-              <label>
-                <input type="radio" name="video-format" value="story" checked />
-                <span data-i18n="share.formatStory"></span>
-              </label>
-              <label>
-                <input type="radio" name="video-format" value="square" />
-                <span data-i18n="share.formatSquare"></span>
-              </label>
-            </div>
-          </fieldset>
-          <div class="share-home">
-            <label id="make-home" class="planner-check">
-              <input
-                id="make-hide-home"
-                type="checkbox"
-                checked
-                aria-describedby="make-home-hint"
-              />
-              <span data-i18n="share.hideHome"></span>
-            </label>
-            <label id="make-home-radius-field">
-              <span class="visually-hidden" data-i18n="share.homeRadius"></span>
-              <select id="make-home-radius"></select>
-            </label>
-            <p id="make-home-hint" class="planner-hint" aria-live="polite"></p>
-          </div>
-          <button id="btn-make" type="submit" class="btn btn-primary btn-full"></button>
-        </form>
-        <canvas id="make-canvas" class="make-canvas hidden" aria-hidden="true"></canvas>
-        <div id="make-progress" class="make-progress hidden">
-          <div
-            id="make-progress-bar"
-            class="progress"
-            role="progressbar"
-            aria-labelledby="make-title"
-          >
-            <div id="make-progress-done" class="progress-bar"></div>
-          </div>
-          <p id="make-progress-text" class="make-progress-text"></p>
-          <p id="make-keep-open" class="planner-hint" data-i18n="video.keepOpen"></p>
+      <div class="modal sheet">
+        <header class="panel-head">
           <button
-            id="btn-cancel-make"
+            id="btn-close-make"
             type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="common.cancel"
-          ></button>
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="make-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="make-text" class="planner-hint"></p>
+          <ul id="make-content" class="make-content"></ul>
+          <form id="make-form" class="share-form">
+            <fieldset id="make-formats" class="share-choices">
+              <legend class="visually-hidden" data-i18n="share.format"></legend>
+              <div class="choice-tiles">
+                <label>
+                  <input type="radio" name="video-format" value="story" checked />
+                  <span data-i18n="share.formatStory"></span>
+                </label>
+                <label>
+                  <input type="radio" name="video-format" value="square" />
+                  <span data-i18n="share.formatSquare"></span>
+                </label>
+              </div>
+            </fieldset>
+            <div class="share-home">
+              <label id="make-home" class="planner-check">
+                <input
+                  id="make-hide-home"
+                  type="checkbox"
+                  checked
+                  aria-describedby="make-home-hint"
+                />
+                <span data-i18n="share.hideHome"></span>
+              </label>
+              <label id="make-home-radius-field">
+                <span class="visually-hidden" data-i18n="share.homeRadius"></span>
+                <select id="make-home-radius"></select>
+              </label>
+              <p id="make-home-hint" class="planner-hint" aria-live="polite"></p>
+            </div>
+            <button id="btn-make" type="submit" class="btn btn-primary btn-full"></button>
+          </form>
+          <canvas id="make-canvas" class="make-canvas hidden" aria-hidden="true"></canvas>
+          <div id="make-progress" class="make-progress hidden">
+            <div
+              id="make-progress-bar"
+              class="progress"
+              role="progressbar"
+              aria-labelledby="make-title"
+            >
+              <div id="make-progress-done" class="progress-bar"></div>
+            </div>
+            <p id="make-progress-text" class="make-progress-text"></p>
+            <p id="make-keep-open" class="planner-hint" data-i18n="video.keepOpen"></p>
+            <button
+              id="btn-cancel-make"
+              type="button"
+              class="btn btn-secondary btn-full"
+              data-i18n="common.cancel"
+            ></button>
+          </div>
+          <p id="make-error" class="upload-error hidden" role="alert"></p>
+          <p id="make-status" class="planner-hint" role="status"></p>
+          <div id="make-files" class="make-files"></div>
         </div>
-        <p id="make-error" class="upload-error hidden" role="alert"></p>
-        <p id="make-status" class="planner-hint" role="status"></p>
-        <div id="make-files" class="make-files"></div>
       </div>
     </div>
 
@@ -3350,15 +3479,26 @@
       aria-labelledby="highlight-title"
     >
       <div class="modal highlight-picker">
-        <button id="btn-close-highlights" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="highlight-title" class="profile-name"></h2>
-        <p id="highlight-hint" class="collection-picker-count" data-i18n="memory.hint"></p>
-        <p id="highlight-none" class="hidden" data-i18n="memory.none"></p>
-        <p id="highlight-status" class="collection-save-status" role="status"></p>
-        <!-- Per tour a heading and its photos. -->
-        <div id="highlight-tours" class="highlight-tours"></div>
+        <header class="panel-head">
+          <button
+            id="btn-close-highlights"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="highlight-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="highlight-hint" class="collection-picker-count" data-i18n="memory.hint"></p>
+          <p id="highlight-none" class="hidden" data-i18n="memory.none"></p>
+          <p id="highlight-status" class="collection-save-status" role="status"></p>
+          <!-- Per tour a heading and its photos. -->
+          <div id="highlight-tours" class="highlight-tours"></div>
+        </div>
       </div>
     </div>
 
@@ -3370,67 +3510,85 @@
       aria-labelledby="share-title"
     >
       <div class="modal share-dialog">
-        <button id="btn-close-share" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="share-title" class="profile-name" data-i18n="share.picture"></h2>
-        <div class="share-view">
-          <div class="share-frame">
-            <canvas
-              id="share-preview"
-              class="share-preview"
-              role="img"
-              data-i18n-aria-label="share.previewAria"
-            ></canvas>
-          </div>
-          <p id="share-status" class="planner-hint" role="status"></p>
-          <p id="share-error" class="upload-error hidden" role="alert"></p>
-        </div>
-        <form id="share-form" class="share-form">
-          <fieldset id="share-formats" class="share-choices">
-            <legend class="visually-hidden" data-i18n="share.format"></legend>
-            <div class="choice-tiles">
-              <label>
-                <input type="radio" name="share-format" value="story" checked />
-                <span data-i18n="share.formatStory"></span>
-              </label>
-              <label>
-                <input type="radio" name="share-format" value="post" />
-                <span data-i18n="share.formatPost"></span>
-              </label>
-              <label>
-                <input type="radio" name="share-format" value="square" />
-                <span data-i18n="share.formatSquare"></span>
-              </label>
+        <header class="panel-head">
+          <button
+            id="btn-close-share"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="share-title" class="detail-title" data-i18n="share.picture"></h2>
+        </header>
+        <div class="modal-body">
+          <div class="share-view">
+            <div class="share-frame">
+              <canvas
+                id="share-preview"
+                class="share-preview"
+                role="img"
+                data-i18n-aria-label="share.previewAria"
+              ></canvas>
             </div>
-          </fieldset>
-          <fieldset id="share-photo-choice" class="share-choices">
-            <legend class="visually-hidden" data-i18n="share.photo"></legend>
-            <!-- "No photo" first, then a radio for each. -->
-            <div id="share-photos" class="share-photos"></div>
-          </fieldset>
-          <fieldset id="share-figure-choice" class="share-choices">
-            <legend class="visually-hidden" data-i18n="share.figures"></legend>
-            <div id="share-figures" class="share-figures"></div>
-          </fieldset>
-          <div class="share-home">
-            <label class="planner-check">
-              <input
-                id="share-hide-home"
-                type="checkbox"
-                checked
-                aria-describedby="share-home-hint"
-              />
-              <span data-i18n="share.hideHome"></span>
-            </label>
-            <label id="share-home-radius-field">
-              <span class="visually-hidden" data-i18n="share.homeRadius"></span>
-              <select id="share-home-radius"></select>
-            </label>
-            <p id="share-home-hint" class="planner-hint" data-i18n="share.hideHomeHint"></p>
+            <p id="share-status" class="planner-hint" role="status"></p>
+            <p id="share-error" class="upload-error hidden" role="alert"></p>
           </div>
-          <button id="btn-share" type="submit" class="btn btn-primary btn-full"></button>
-        </form>
+          <form id="share-form" class="share-form">
+            <fieldset id="share-formats" class="share-choices">
+              <legend class="visually-hidden" data-i18n="share.format"></legend>
+              <div class="choice-tiles">
+                <label>
+                  <input type="radio" name="share-format" value="story" checked />
+                  <span data-i18n="share.formatStory"></span>
+                </label>
+                <label>
+                  <input type="radio" name="share-format" value="post" />
+                  <span data-i18n="share.formatPost"></span>
+                </label>
+                <label>
+                  <input type="radio" name="share-format" value="square" />
+                  <span data-i18n="share.formatSquare"></span>
+                </label>
+              </div>
+            </fieldset>
+            <fieldset id="share-photo-choice" class="share-choices">
+              <legend class="visually-hidden" data-i18n="share.photo"></legend>
+              <!-- "No photo" first, then a radio for each. -->
+              <div id="share-photos" class="share-photos"></div>
+            </fieldset>
+            <fieldset id="share-figure-choice" class="share-choices">
+              <legend class="visually-hidden" data-i18n="share.figures"></legend>
+              <div id="share-figures" class="share-figures"></div>
+            </fieldset>
+            <div class="share-home">
+              <label class="planner-check">
+                <input
+                  id="share-hide-home"
+                  type="checkbox"
+                  checked
+                  aria-describedby="share-home-hint"
+                />
+                <span data-i18n="share.hideHome"></span>
+              </label>
+              <label id="share-home-radius-field">
+                <span class="visually-hidden" data-i18n="share.homeRadius"></span>
+                <select id="share-home-radius"></select>
+              </label>
+              <p id="share-home-hint" class="planner-hint" data-i18n="share.hideHomeHint"></p>
+            </div>
+          </form>
+        </div>
+        <div class="dialog-foot">
+          <button
+            id="btn-share"
+            type="submit"
+            form="share-form"
+            class="btn btn-primary btn-full"
+          ></button>
+        </div>
       </div>
     </div>
 
@@ -3441,34 +3599,39 @@
       aria-modal="true"
       aria-labelledby="trip-date-title"
     >
-      <div class="modal">
-        <button
-          id="btn-close-trip-date"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-date-title" class="profile-name" data-i18n="trip.firstDay"></h2>
-        <form id="trip-date-form" class="upload-form">
-          <label class="field"
-            ><span data-i18n="share.date"></span
-            ><input id="trip-date-input" type="date" min="2000-01-01" max="2100-12-31" required
-          /></label>
+      <div class="modal sheet">
+        <header class="panel-head">
           <button
-            id="btn-save-trip-date"
-            type="submit"
-            class="btn btn-primary btn-full"
-            data-i18n="edit.save"
-          ></button>
-          <button
-            id="btn-trip-no-date"
+            id="btn-close-trip-date"
             type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="trip.noDate"
-          ></button>
-        </form>
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-date-title" class="detail-title" data-i18n="trip.firstDay"></h2>
+        </header>
+        <div class="modal-body">
+          <form id="trip-date-form" class="upload-form">
+            <label class="field"
+              ><span data-i18n="share.date"></span
+              ><input id="trip-date-input" type="date" min="2000-01-01" max="2100-12-31" required
+            /></label>
+            <button
+              id="btn-save-trip-date"
+              type="submit"
+              class="btn btn-primary btn-full"
+              data-i18n="edit.save"
+            ></button>
+            <button
+              id="btn-trip-no-date"
+              type="button"
+              class="btn btn-secondary btn-full"
+              data-i18n="trip.noDate"
+            ></button>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -3480,65 +3643,78 @@
       aria-labelledby="trip-defaults-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-trip-defaults"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-defaults-title" class="profile-name" data-i18n="trip.defaults"></h2>
-        <p class="planner-hint" data-i18n="trip.defaultsHint"></p>
-        <form id="trip-defaults-form" class="upload-form">
-          <label class="field"
-            ><span data-i18n="trip.leaveAt"></span
-            ><input id="trip-default-depart" type="time" required
-          /></label>
-          <label class="field"
-            ><span data-i18n="trip.breaks"></span
-            ><select id="trip-default-breaks"></select
-          ></label>
-          <label class="field"
-            ><span data-i18n="planner.motorway"></span
-            ><select
-              id="trip-default-motorway"
-              aria-describedby="trip-default-motorway-hint"
-            ></select
-          ></label>
-          <p id="trip-default-motorway-hint" class="planner-hint" data-i18n="trip.motorwayHint"></p>
-          <label class="planner-check"
-            ><input
-              id="trip-default-curvy"
-              type="checkbox"
-              aria-describedby="trip-default-curvy-hint" /><span data-i18n="planner.curvy"></span
-          ></label>
-          <p id="trip-default-curvy-hint" class="planner-hint" data-i18n="planner.curvyHint"></p>
-          <label class="field"
-            ><span data-i18n="trip.longDay"></span
-            ><select id="trip-default-long-day"></select
-          ></label>
-          <div id="trip-default-fuel" class="upload-form">
+        <header class="panel-head">
+          <button
+            id="btn-close-trip-defaults"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-defaults-title" class="detail-title" data-i18n="trip.defaults"></h2>
+        </header>
+        <div class="modal-body">
+          <p class="planner-hint" data-i18n="trip.defaultsHint"></p>
+          <form id="trip-defaults-form" class="upload-form">
             <label class="field"
-              ><span data-i18n="fuel.range"></span
-              ><input
-                id="trip-default-range"
-                type="number"
-                inputmode="numeric"
-                min="50"
-                max="1000"
-                step="1"
-                aria-describedby="trip-default-range-hint"
+              ><span data-i18n="trip.leaveAt"></span
+              ><input id="trip-default-depart" type="time" required
             /></label>
-            <p id="trip-default-range-hint" class="planner-hint" data-i18n="fuel.rangeHint"></p>
-          </div>
+            <label class="field"
+              ><span data-i18n="trip.breaks"></span
+              ><select id="trip-default-breaks"></select
+            ></label>
+            <label class="field"
+              ><span data-i18n="planner.motorway"></span
+              ><select
+                id="trip-default-motorway"
+                aria-describedby="trip-default-motorway-hint"
+              ></select
+            ></label>
+            <p
+              id="trip-default-motorway-hint"
+              class="planner-hint"
+              data-i18n="trip.motorwayHint"
+            ></p>
+            <label class="planner-check"
+              ><input
+                id="trip-default-curvy"
+                type="checkbox"
+                aria-describedby="trip-default-curvy-hint" /><span data-i18n="planner.curvy"></span
+            ></label>
+            <p id="trip-default-curvy-hint" class="planner-hint" data-i18n="planner.curvyHint"></p>
+            <label class="field"
+              ><span data-i18n="trip.longDay"></span
+              ><select id="trip-default-long-day"></select
+            ></label>
+            <div id="trip-default-fuel" class="upload-form">
+              <label class="field"
+                ><span data-i18n="fuel.range"></span
+                ><input
+                  id="trip-default-range"
+                  type="number"
+                  inputmode="numeric"
+                  min="50"
+                  max="1000"
+                  step="1"
+                  aria-describedby="trip-default-range-hint"
+              /></label>
+              <p id="trip-default-range-hint" class="planner-hint" data-i18n="fuel.rangeHint"></p>
+            </div>
+          </form>
+        </div>
+        <div class="dialog-foot">
           <button
             id="btn-save-trip-defaults"
             type="submit"
+            form="trip-defaults-form"
             class="btn btn-primary btn-full"
             data-i18n="edit.save"
           ></button>
-        </form>
+        </div>
       </div>
     </div>
 
@@ -3550,31 +3726,40 @@
       aria-labelledby="trip-day-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-trip-day"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-day-title" class="profile-name"></h2>
-        <form id="trip-day-form" class="upload-form">
-          <label class="field"
-            ><span data-i18n="trip.dayTitle"></span
-            ><input id="trip-day-title-input" type="text" maxlength="200" autocomplete="off"
-          /></label>
-          <label class="field"
-            ><span data-i18n="trip.note"></span
-            ><textarea id="trip-day-note" rows="3" maxlength="2000"></textarea>
-          </label>
+        <header class="panel-head">
+          <button
+            id="btn-close-trip-day"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-day-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <form id="trip-day-form" class="upload-form">
+            <label class="field"
+              ><span data-i18n="trip.dayTitle"></span
+              ><input id="trip-day-title-input" type="text" maxlength="200" autocomplete="off"
+            /></label>
+            <label class="field"
+              ><span data-i18n="trip.note"></span
+              ><textarea id="trip-day-note" rows="3" maxlength="2000"></textarea>
+            </label>
+          </form>
+        </div>
+        <div class="dialog-foot">
           <button
             id="btn-save-trip-day"
             type="submit"
+            form="trip-day-form"
             class="btn btn-primary btn-full"
             data-i18n="edit.save"
           ></button>
-        </form>
+        </div>
       </div>
     </div>
 
@@ -3586,16 +3771,22 @@
       aria-labelledby="trip-place-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-trip-place"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-place-title" class="profile-name"></h2>
-        <div id="trip-place-search" class="trip-search"></div>
+        <header class="panel-head">
+          <button
+            id="btn-close-trip-place"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-place-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <div id="trip-place-search" class="trip-search"></div>
+        </div>
       </div>
     </div>
 
@@ -3607,39 +3798,45 @@
       aria-labelledby="trip-idea-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-trip-idea"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-idea-title" class="profile-name"></h2>
-        <div id="trip-idea-search" class="trip-search"></div>
-        <p id="trip-idea-found" class="trip-idea-found" role="status"></p>
-        <form id="trip-idea-form" class="upload-form">
-          <label class="field"
-            ><span data-i18n="edit.name"></span
-            ><input id="trip-idea-name" type="text" maxlength="200" autocomplete="off" required
-          /></label>
-          <label class="field"
-            ><span data-i18n="trip.note"></span
-            ><textarea id="trip-idea-note" rows="3" maxlength="2000"></textarea>
-          </label>
+        <header class="panel-head">
           <button
-            id="btn-save-trip-idea"
-            type="submit"
-            class="btn btn-primary btn-full"
-            data-i18n="edit.save"
-          ></button>
-          <button
-            id="btn-remove-trip-idea"
+            id="btn-close-trip-idea"
             type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="trip.removeIdea"
-          ></button>
-        </form>
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-idea-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <div id="trip-idea-search" class="trip-search"></div>
+          <p id="trip-idea-found" class="trip-idea-found" role="status"></p>
+          <form id="trip-idea-form" class="upload-form">
+            <label class="field"
+              ><span data-i18n="edit.name"></span
+              ><input id="trip-idea-name" type="text" maxlength="200" autocomplete="off" required
+            /></label>
+            <label class="field"
+              ><span data-i18n="trip.note"></span
+              ><textarea id="trip-idea-note" rows="3" maxlength="2000"></textarea>
+            </label>
+            <button
+              id="btn-save-trip-idea"
+              type="submit"
+              class="btn btn-primary btn-full"
+              data-i18n="edit.save"
+            ></button>
+            <button
+              id="btn-remove-trip-idea"
+              type="button"
+              class="btn btn-secondary btn-full"
+              data-i18n="trip.removeIdea"
+            ></button>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -3651,56 +3848,62 @@
       aria-labelledby="move-night-title"
     >
       <div class="modal stay-dialog">
-        <button
-          id="btn-close-move-night"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="move-night-title" class="profile-name"></h2>
-        <p id="move-night-now" class="stay-about"></p>
-        <div id="move-night-search" class="stay-search"></div>
-        <div class="stay-ways">
+        <header class="panel-head">
           <button
-            id="btn-hotels-nearby"
+            id="btn-close-move-night"
             type="button"
-            class="btn btn-secondary"
-            data-i18n="stay.nearby"
-          ></button>
-          <button
-            id="btn-push-along"
-            type="button"
-            class="btn btn-secondary"
-            data-i18n="stay.push"
-          ></button>
-        </div>
-        <p id="hotels-status" class="planner-hint" role="status"></p>
-        <ul id="hotel-list" class="planner-places" data-i18n-aria-label="stay.nearby"></ul>
-        <div id="push-night" class="push-night hidden">
-          <input id="push-night-range" type="range" step="1" data-i18n-aria-label="stay.push" />
-          <output id="push-night-value" for="push-night-range"></output>
-          <button
-            id="btn-push-night"
-            type="button"
-            class="btn btn-primary btn-full"
-            data-i18n="stay.sleepHere"
-          ></button>
-        </div>
-        <div class="stay-ends">
-          <button
-            id="btn-night-at-start"
-            type="button"
-            class="btn btn-ghost"
-            data-i18n="trip.endAtStart"
-          ></button>
-          <button
-            id="btn-night-open"
-            type="button"
-            class="btn btn-ghost"
-            data-i18n="trip.leaveOpen"
-          ></button>
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="move-night-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="move-night-now" class="stay-about"></p>
+          <div id="move-night-search" class="stay-search"></div>
+          <div class="stay-ways">
+            <button
+              id="btn-hotels-nearby"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="stay.nearby"
+            ></button>
+            <button
+              id="btn-push-along"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="stay.push"
+            ></button>
+          </div>
+          <p id="hotels-status" class="planner-hint" role="status"></p>
+          <ul id="hotel-list" class="planner-places" data-i18n-aria-label="stay.nearby"></ul>
+          <div id="push-night" class="push-night hidden">
+            <input id="push-night-range" type="range" step="1" data-i18n-aria-label="stay.push" />
+            <output id="push-night-value" for="push-night-range"></output>
+            <button
+              id="btn-push-night"
+              type="button"
+              class="btn btn-primary btn-full"
+              data-i18n="stay.sleepHere"
+            ></button>
+          </div>
+          <div class="stay-ends">
+            <button
+              id="btn-night-at-start"
+              type="button"
+              class="btn btn-ghost"
+              data-i18n="trip.endAtStart"
+            ></button>
+            <button
+              id="btn-night-open"
+              type="button"
+              class="btn btn-ghost"
+              data-i18n="trip.leaveOpen"
+            ></button>
+          </div>
         </div>
       </div>
     </div>
@@ -3713,188 +3916,199 @@
       aria-labelledby="stay-title"
     >
       <div class="modal stay-dialog">
-        <button
-          id="btn-close-stay"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="stay-title" class="profile-name"></h2>
-        <p id="stay-about" class="stay-about"></p>
-        <div class="stay-ways">
+        <header class="panel-head">
           <button
-            id="btn-paste-booking"
+            id="btn-close-stay"
             type="button"
-            class="btn btn-secondary"
-            data-i18n="stay.pasteBooking"
-          ></button>
-          <button
-            id="btn-move-this-night"
-            type="button"
-            class="btn btn-secondary"
-            data-i18n="trip.moveNight"
-          ></button>
-          <button
-            id="btn-take-stay"
-            type="button"
-            class="btn btn-secondary"
-            data-i18n="stay.take"
-          ></button>
-        </div>
-        <form id="stay-form" class="upload-form">
-          <label class="field"
-            ><span data-i18n="stay.status"></span
-            ><select id="stay-status"></select
-          ></label>
-          <div id="stay-booking" class="stay-pair">
-            <label class="field"
-              ><span data-i18n="stay.bookedFrom"></span
-              ><input id="stay-booked-from" type="date" min="2000-01-01" max="2100-12-31"
-            /></label>
-            <label class="field"
-              ><span data-i18n="stay.bookedNights"></span
-              ><input
-                id="stay-booked-nights"
-                type="number"
-                inputmode="numeric"
-                min="1"
-                max="42"
-                step="1"
-            /></label>
-          </div>
-          <p id="stay-booking-fit" class="stay-note" role="status"></p>
-          <div class="stay-pair">
-            <label class="field"
-              ><span data-i18n="stay.checkInFrom"></span><input id="stay-check-in-from" type="time"
-            /></label>
-            <label class="field"
-              ><span data-i18n="stay.checkInUntil"></span
-              ><input id="stay-check-in-until" type="time"
-            /></label>
-          </div>
-          <p id="stay-arrival" class="stay-note" role="status"></p>
-          <label class="field"
-            ><span data-i18n="stay.phone"></span
-            ><input id="stay-phone" type="tel" maxlength="30" autocomplete="off"
-          /></label>
-          <label class="field"
-            ><span data-i18n="stay.website"></span
-            ><input
-              id="stay-website"
-              type="text"
-              inputmode="url"
-              maxlength="500"
-              autocomplete="off"
-              autocapitalize="none"
-              spellcheck="false"
-          /></label>
-          <a
-            id="stay-open-website"
-            class="stay-link hidden"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-i18n="stay.openWebsite"
-          ></a>
-          <div class="stay-pair">
-            <label class="field"
-              ><span data-i18n="stay.price"></span
-              ><input
-                id="stay-price"
-                type="number"
-                inputmode="decimal"
-                min="0"
-                max="1000000"
-                step="0.01"
-            /></label>
-            <label class="field"
-              ><span data-i18n="stay.currency"></span
-              ><input
-                id="stay-currency"
-                type="text"
-                maxlength="3"
-                pattern="[A-Za-z]{3}"
-                autocomplete="off"
-            /></label>
-          </div>
-          <label class="field"
-            ><span data-i18n="trip.note"></span
-            ><textarea id="stay-note" rows="3" maxlength="2000"></textarea>
-          </label>
-        </form>
-        <section
-          id="stay-alternatives"
-          class="stay-section"
-          aria-labelledby="stay-alternatives-title"
-        >
-          <h3 id="stay-alternatives-title" class="images-title" data-i18n="stay.alternatives"></h3>
-          <p id="stay-alternative-names"></p>
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="stay-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="stay-about" class="stay-about"></p>
           <div class="stay-ways">
             <button
-              id="btn-compare-stays"
+              id="btn-paste-booking"
               type="button"
               class="btn btn-secondary"
-              data-i18n="stay.compare"
+              data-i18n="stay.pasteBooking"
             ></button>
             <button
-              id="btn-add-alternative"
+              id="btn-move-this-night"
               type="button"
               class="btn btn-secondary"
-              data-i18n="stay.addAlternative"
+              data-i18n="trip.moveNight"
+            ></button>
+            <button
+              id="btn-take-stay"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="stay.take"
             ></button>
           </div>
-        </section>
-        <details id="stay-more" class="stay-section stay-more">
-          <summary data-i18n="stay.more"></summary>
-          <div class="stay-more-fields">
+          <form id="stay-form" class="upload-form">
             <label class="field"
-              ><span data-i18n="stay.name"></span
+              ><span data-i18n="stay.status"></span
+              ><select id="stay-status"></select
+            ></label>
+            <div id="stay-booking" class="stay-pair">
+              <label class="field"
+                ><span data-i18n="stay.bookedFrom"></span
+                ><input id="stay-booked-from" type="date" min="2000-01-01" max="2100-12-31"
+              /></label>
+              <label class="field"
+                ><span data-i18n="stay.bookedNights"></span
+                ><input
+                  id="stay-booked-nights"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="42"
+                  step="1"
+              /></label>
+            </div>
+            <p id="stay-booking-fit" class="stay-note" role="status"></p>
+            <div class="stay-pair">
+              <label class="field"
+                ><span data-i18n="stay.checkInFrom"></span
+                ><input id="stay-check-in-from" type="time"
+              /></label>
+              <label class="field"
+                ><span data-i18n="stay.checkInUntil"></span
+                ><input id="stay-check-in-until" type="time"
+              /></label>
+            </div>
+            <p id="stay-arrival" class="stay-note" role="status"></p>
+            <label class="field"
+              ><span data-i18n="stay.phone"></span
+              ><input id="stay-phone" type="tel" maxlength="30" autocomplete="off"
+            /></label>
+            <label class="field"
+              ><span data-i18n="stay.website"></span
               ><input
-                id="stay-name"
+                id="stay-website"
                 type="text"
-                form="stay-form"
-                maxlength="200"
+                inputmode="url"
+                maxlength="500"
                 autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
             /></label>
+            <a
+              id="stay-open-website"
+              class="stay-link hidden"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="stay.openWebsite"
+            ></a>
+            <div class="stay-pair">
+              <label class="field"
+                ><span data-i18n="stay.price"></span
+                ><input
+                  id="stay-price"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  max="1000000"
+                  step="0.01"
+              /></label>
+              <label class="field"
+                ><span data-i18n="stay.currency"></span
+                ><input
+                  id="stay-currency"
+                  type="text"
+                  maxlength="3"
+                  pattern="[A-Za-z]{3}"
+                  autocomplete="off"
+              /></label>
+            </div>
             <label class="field"
-              ><span data-i18n="stay.address"></span
-              ><input
-                id="stay-address"
-                type="text"
-                form="stay-form"
-                maxlength="200"
-                autocomplete="off"
-            /></label>
-            <label class="field"
-              ><span data-i18n="stay.checkOutUntil"></span
-              ><input id="stay-check-out-until" type="time" form="stay-form"
-            /></label>
-            <div
-              id="stay-wake-up"
-              class="stay-wake-up"
-              role="group"
-              aria-labelledby="stay-wake-up-title"
-            >
-              <h3 id="stay-wake-up-title" data-i18n="stay.wakeUpAt"></h3>
-              <p id="stay-wake-up-place" class="planner-hint"></p>
-              <div id="stay-wake-up-search" class="stay-search"></div>
+              ><span data-i18n="trip.note"></span
+              ><textarea id="stay-note" rows="3" maxlength="2000"></textarea>
+            </label>
+          </form>
+          <section
+            id="stay-alternatives"
+            class="stay-section"
+            aria-labelledby="stay-alternatives-title"
+          >
+            <h3
+              id="stay-alternatives-title"
+              class="images-title"
+              data-i18n="stay.alternatives"
+            ></h3>
+            <p id="stay-alternative-names"></p>
+            <div class="stay-ways">
               <button
-                id="btn-remove-wake-up"
+                id="btn-compare-stays"
                 type="button"
                 class="btn btn-secondary"
-                data-i18n="stay.wakeUpRemove"
+                data-i18n="stay.compare"
+              ></button>
+              <button
+                id="btn-add-alternative"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n="stay.addAlternative"
               ></button>
             </div>
-            <button
-              id="btn-remove-stay"
-              type="button"
-              class="btn btn-danger-quiet btn-full"
-              data-i18n="stay.remove"
-            ></button>
-          </div>
-        </details>
-        <div class="stay-save">
+          </section>
+          <details id="stay-more" class="stay-section stay-more">
+            <summary data-i18n="stay.more"></summary>
+            <div class="stay-more-fields">
+              <label class="field"
+                ><span data-i18n="stay.name"></span
+                ><input
+                  id="stay-name"
+                  type="text"
+                  form="stay-form"
+                  maxlength="200"
+                  autocomplete="off"
+              /></label>
+              <label class="field"
+                ><span data-i18n="stay.address"></span
+                ><input
+                  id="stay-address"
+                  type="text"
+                  form="stay-form"
+                  maxlength="200"
+                  autocomplete="off"
+              /></label>
+              <label class="field"
+                ><span data-i18n="stay.checkOutUntil"></span
+                ><input id="stay-check-out-until" type="time" form="stay-form"
+              /></label>
+              <div
+                id="stay-wake-up"
+                class="stay-wake-up"
+                role="group"
+                aria-labelledby="stay-wake-up-title"
+              >
+                <h3 id="stay-wake-up-title" data-i18n="stay.wakeUpAt"></h3>
+                <p id="stay-wake-up-place" class="planner-hint"></p>
+                <div id="stay-wake-up-search" class="stay-search"></div>
+                <button
+                  id="btn-remove-wake-up"
+                  type="button"
+                  class="btn btn-secondary"
+                  data-i18n="stay.wakeUpRemove"
+                ></button>
+              </div>
+              <button
+                id="btn-remove-stay"
+                type="button"
+                class="btn btn-danger-quiet btn-full"
+                data-i18n="stay.remove"
+              ></button>
+            </div>
+          </details>
+        </div>
+        <div class="dialog-foot">
           <button
             id="btn-save-stay"
             type="submit"
@@ -3914,51 +4128,61 @@
       aria-labelledby="paste-booking-title"
     >
       <div class="modal stay-dialog">
-        <button
-          id="btn-close-paste-booking"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="paste-booking-title" class="profile-name" data-i18n="stay.pasteBooking"></h2>
-        <form id="paste-booking-form" class="upload-form">
-          <div class="field">
-            <span id="paste-booking-hint" data-i18n="stay.pasteHint"></span>
-            <textarea
-              id="paste-booking-text"
-              rows="6"
-              autocomplete="off"
-              spellcheck="false"
-              required
-              aria-labelledby="paste-booking-title"
-              aria-describedby="paste-booking-hint"
-            ></textarea>
-          </div>
+        <header class="panel-head">
           <button
-            id="btn-read-booking"
-            type="submit"
-            class="btn btn-primary btn-full"
-            data-i18n="stay.pasteRead"
-          ></button>
-        </form>
-        <p id="paste-booking-status" class="stay-note" role="status"></p>
-        <form id="booking-found" class="booking-found hidden" aria-labelledby="booking-found-title">
-          <h3
-            id="booking-found-title"
-            tabindex="-1"
-            class="images-title"
-            data-i18n="stay.pasteFound"
-          ></h3>
-          <ul id="booking-found-list" class="booking-found-list"></ul>
-          <button
-            id="btn-take-booking"
-            type="submit"
-            class="btn btn-primary btn-full"
-            data-i18n="stay.pasteTake"
-          ></button>
-        </form>
+            id="btn-close-paste-booking"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="paste-booking-title" class="detail-title" data-i18n="stay.pasteBooking"></h2>
+        </header>
+        <div class="modal-body">
+          <form id="paste-booking-form" class="upload-form">
+            <div class="field">
+              <span id="paste-booking-hint" data-i18n="stay.pasteHint"></span>
+              <textarea
+                id="paste-booking-text"
+                rows="6"
+                autocomplete="off"
+                spellcheck="false"
+                required
+                aria-labelledby="paste-booking-title"
+                aria-describedby="paste-booking-hint"
+              ></textarea>
+            </div>
+            <button
+              id="btn-read-booking"
+              type="submit"
+              class="btn btn-primary btn-full"
+              data-i18n="stay.pasteRead"
+            ></button>
+          </form>
+          <p id="paste-booking-status" class="stay-note" role="status"></p>
+          <form
+            id="booking-found"
+            class="booking-found hidden"
+            aria-labelledby="booking-found-title"
+          >
+            <h3
+              id="booking-found-title"
+              tabindex="-1"
+              class="images-title"
+              data-i18n="stay.pasteFound"
+            ></h3>
+            <ul id="booking-found-list" class="booking-found-list"></ul>
+            <button
+              id="btn-take-booking"
+              type="submit"
+              class="btn btn-primary btn-full"
+              data-i18n="stay.pasteTake"
+            ></button>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -3970,17 +4194,23 @@
       aria-labelledby="stay-compare-title"
     >
       <div class="modal stay-dialog">
-        <button
-          id="btn-close-stay-compare"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="stay-compare-title" class="profile-name" data-i18n="stay.compare"></h2>
-        <p id="stay-compare-about" class="stay-about"></p>
-        <ul id="stay-compare-list" class="stay-compare-list"></ul>
+        <header class="panel-head">
+          <button
+            id="btn-close-stay-compare"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="stay-compare-title" class="detail-title" data-i18n="stay.compare"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="stay-compare-about" class="stay-about"></p>
+          <ul id="stay-compare-list" class="stay-compare-list"></ul>
+        </div>
       </div>
     </div>
 
@@ -3992,26 +4222,32 @@
       aria-labelledby="trip-plans-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-trip-plans"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-plans-title" class="profile-name" data-i18n="trip.fromPlans"></h2>
-        <p id="trip-plans-hint" class="planner-hint" data-i18n="trip.fromPlansHint"></p>
-        <p id="trip-plans-empty" class="hidden"></p>
-        <ul id="trip-plan-list" class="trip-plan-list"></ul>
-        <p id="trip-plans-status" class="planner-hint" role="status"></p>
-        <p id="trip-plans-error" class="upload-error hidden" role="alert"></p>
-        <button
-          id="btn-create-trip-from-plans"
-          type="button"
-          class="btn btn-primary btn-full"
-          data-i18n="trip.create"
-        ></button>
+        <header class="panel-head">
+          <button
+            id="btn-close-trip-plans"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-plans-title" class="detail-title" data-i18n="trip.fromPlans"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="trip-plans-hint" class="planner-hint" data-i18n="trip.fromPlansHint"></p>
+          <p id="trip-plans-empty" class="hidden"></p>
+          <ul id="trip-plan-list" class="trip-plan-list"></ul>
+          <p id="trip-plans-status" class="planner-hint" role="status"></p>
+          <p id="trip-plans-error" class="upload-error hidden" role="alert"></p>
+          <button
+            id="btn-create-trip-from-plans"
+            type="button"
+            class="btn btn-primary btn-full"
+            data-i18n="trip.create"
+          ></button>
+        </div>
       </div>
     </div>
 
@@ -4023,65 +4259,71 @@
       aria-labelledby="trip-gpx-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-trip-gpx"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-gpx-title" class="profile-name" data-i18n="trip.fromGpx"></h2>
-        <form id="trip-gpx-form" class="upload-form">
-          <div id="trip-gpx-dropzone" class="dropzone dropzone-sm" tabindex="0" role="button">
-            <input id="trip-gpx-files" type="file" accept=".gpx" multiple hidden />
-            <p class="dropzone-text" data-i18n="trip.gpxChoose"></p>
-          </div>
-          <ol id="trip-gpx-list" class="trip-plan-list"></ol>
-          <div id="trip-gpx-options" class="trip-gpx-options hidden">
-            <fieldset id="trip-gpx-way" class="trip-ways">
-              <legend class="visually-hidden" data-i18n="trip.settings"></legend>
-              <label class="trip-way"
-                ><input type="radio" name="trip-gpx-way" value="movable" checked /><span
-                  ><span data-i18n="trip.gpxMovable"></span
-                  ><span class="planner-hint" data-i18n="trip.gpxMovableHint"></span></span
-              ></label>
-              <label class="trip-way"
-                ><input type="radio" name="trip-gpx-way" value="exact" /><span
-                  ><span data-i18n="trip.gpxExact"></span
-                  ><span class="planner-hint" data-i18n="trip.gpxExactHint"></span></span
-              ></label>
-            </fieldset>
-            <div class="trip-gpx-split">
-              <label class="field"
-                ><span data-i18n="trip.gpxSplit"></span
-                ><select id="trip-gpx-split">
-                  <option value="none" data-i18n="trip.gpxNoSplit"></option>
-                  <option value="km" data-i18n="trip.gpxKmPerDay"></option>
-                  <option value="hours" data-i18n="trip.gpxHoursPerDay"></option></select
-              ></label>
-              <label id="trip-gpx-limit-field" class="field hidden"
-                ><span id="trip-gpx-limit-label" class="visually-hidden"></span
-                ><input
-                  id="trip-gpx-limit"
-                  type="number"
-                  inputmode="numeric"
-                  min="1"
-                  max="1000"
-                  step="1"
-              /></label>
+        <header class="panel-head">
+          <button
+            id="btn-close-trip-gpx"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-gpx-title" class="detail-title" data-i18n="trip.fromGpx"></h2>
+        </header>
+        <div class="modal-body">
+          <form id="trip-gpx-form" class="upload-form">
+            <div id="trip-gpx-dropzone" class="dropzone dropzone-sm" tabindex="0" role="button">
+              <input id="trip-gpx-files" type="file" accept=".gpx" multiple hidden />
+              <p class="dropzone-text" data-i18n="trip.gpxChoose"></p>
             </div>
-            <ul id="trip-gpx-notices" class="trip-notices" role="status"></ul>
-            <button
-              id="btn-create-trip-from-gpx"
-              type="submit"
-              class="btn btn-primary btn-full"
-              data-i18n="trip.create"
-            ></button>
-          </div>
-          <p id="trip-gpx-status" class="planner-hint" role="status"></p>
-          <p id="trip-gpx-error" class="upload-error hidden" role="alert"></p>
-        </form>
+            <ol id="trip-gpx-list" class="trip-plan-list"></ol>
+            <div id="trip-gpx-options" class="trip-gpx-options hidden">
+              <fieldset id="trip-gpx-way" class="trip-ways">
+                <legend class="visually-hidden" data-i18n="trip.settings"></legend>
+                <label class="trip-way"
+                  ><input type="radio" name="trip-gpx-way" value="movable" checked /><span
+                    ><span data-i18n="trip.gpxMovable"></span
+                    ><span class="planner-hint" data-i18n="trip.gpxMovableHint"></span></span
+                ></label>
+                <label class="trip-way"
+                  ><input type="radio" name="trip-gpx-way" value="exact" /><span
+                    ><span data-i18n="trip.gpxExact"></span
+                    ><span class="planner-hint" data-i18n="trip.gpxExactHint"></span></span
+                ></label>
+              </fieldset>
+              <div class="trip-gpx-split">
+                <label class="field"
+                  ><span data-i18n="trip.gpxSplit"></span
+                  ><select id="trip-gpx-split">
+                    <option value="none" data-i18n="trip.gpxNoSplit"></option>
+                    <option value="km" data-i18n="trip.gpxKmPerDay"></option>
+                    <option value="hours" data-i18n="trip.gpxHoursPerDay"></option></select
+                ></label>
+                <label id="trip-gpx-limit-field" class="field hidden"
+                  ><span id="trip-gpx-limit-label" class="visually-hidden"></span
+                  ><input
+                    id="trip-gpx-limit"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="1000"
+                    step="1"
+                /></label>
+              </div>
+              <ul id="trip-gpx-notices" class="trip-notices" role="status"></ul>
+              <button
+                id="btn-create-trip-from-gpx"
+                type="submit"
+                class="btn btn-primary btn-full"
+                data-i18n="trip.create"
+              ></button>
+            </div>
+            <p id="trip-gpx-status" class="planner-hint" role="status"></p>
+            <p id="trip-gpx-error" class="upload-error hidden" role="alert"></p>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -4092,16 +4334,20 @@
       aria-modal="true"
       aria-labelledby="trip-text-title"
     >
-      <div id="trip-text-dialog" class="modal trip-text-dialog">
-        <button
-          id="btn-close-trip-text"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-text-title" class="profile-name" data-i18n="trip.textTitle"></h2>
+      <div class="modal trip-text-dialog">
+        <header class="panel-head">
+          <button
+            id="btn-close-trip-text"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-text-title" class="detail-title" data-i18n="trip.textTitle"></h2>
+        </header>
         <div id="trip-text-ask">
           <h3 class="trip-text-step" data-i18n="trip.textStep1"></h3>
           <form id="trip-question-form" class="upload-form">
@@ -4231,48 +4477,54 @@
       aria-labelledby="nearby-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-nearby"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="nearby-title" class="profile-name" data-i18n="trip.nearby"></h2>
-        <form id="nearby-form" class="upload-form">
-          <label class="field"
-            ><span data-i18n="nearby.kind"></span
-            ><select id="nearby-kind"></select
-          ></label>
-          <div id="nearby-where" class="field">
-            <label id="nearby-where-label" for="nearby-km"></label>
-            <output id="nearby-km-value" for="nearby-km"></output>
-            <input id="nearby-km" type="range" min="0" step="1" />
-          </div>
+        <header class="panel-head">
           <button
-            id="btn-search-nearby"
-            type="submit"
-            class="btn btn-primary btn-full"
-            data-i18n="nearby.search"
-          ></button>
-        </form>
-        <p id="nearby-status" class="found-status" role="status"></p>
-        <ul id="nearby-list" class="found-list" data-i18n-aria-label="trip.nearby"></ul>
-        <div class="planner-hint service-credit">
-          <p data-i18n="nearby.source"></p>
-          <a
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noopener noreferrer"
-            >© OpenStreetMap</a
+            id="btn-close-nearby"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
           >
-          <a
-            href="https://www.openstreetmap.org/fixthemap"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-i18n="planner.reportMapError"
-          ></a>
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="nearby-title" class="detail-title" data-i18n="trip.nearby"></h2>
+        </header>
+        <div id="trip-text-body" class="modal-body">
+          <form id="nearby-form" class="upload-form">
+            <label class="field"
+              ><span data-i18n="nearby.kind"></span
+              ><select id="nearby-kind"></select
+            ></label>
+            <div id="nearby-where" class="field">
+              <label id="nearby-where-label" for="nearby-km"></label>
+              <output id="nearby-km-value" for="nearby-km"></output>
+              <input id="nearby-km" type="range" min="0" step="1" />
+            </div>
+            <button
+              id="btn-search-nearby"
+              type="submit"
+              class="btn btn-primary btn-full"
+              data-i18n="nearby.search"
+            ></button>
+          </form>
+          <p id="nearby-status" class="found-status" role="status"></p>
+          <ul id="nearby-list" class="found-list" data-i18n-aria-label="trip.nearby"></ul>
+          <div class="planner-hint service-credit">
+            <p data-i18n="nearby.source"></p>
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener noreferrer"
+              >© OpenStreetMap</a
+            >
+            <a
+              href="https://www.openstreetmap.org/fixthemap"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="planner.reportMapError"
+            ></a>
+          </div>
         </div>
       </div>
     </div>
@@ -4285,64 +4537,34 @@
       aria-labelledby="trip-list-title"
     >
       <div class="modal stay-dialog line-dialog">
-        <button
-          id="btn-close-trip-list"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-list-title" class="profile-name" data-i18n="trip.list"></h2>
-        <p id="trip-list-progress" class="stay-about" role="status"></p>
-        <div id="trip-list-groups"></div>
-        <p id="trip-list-empty" class="planner-hint" data-i18n="list.empty"></p>
-        <button
-          id="btn-start-list"
-          type="button"
-          class="btn btn-secondary btn-full"
-          data-i18n="list.start"
-        ></button>
-        <form id="trip-list-add" class="line-form">
-          <label class="field"
-            ><span data-i18n="list.item"></span
-            ><input id="trip-list-add-text" type="text" maxlength="200" required autocomplete="off"
-          /></label>
-          <label class="field"
-            ><span data-i18n="list.group"></span
-            ><input
-              id="trip-list-add-group"
-              type="text"
-              maxlength="200"
-              autocomplete="off"
-              list="trip-list-group-names"
-              aria-describedby="trip-list-group-hint"
-          /></label>
-          <p id="trip-list-group-hint" class="planner-hint" data-i18n="list.groupHint"></p>
-          <button type="submit" class="btn btn-primary btn-full" data-i18n="list.add"></button>
-        </form>
-        <datalist id="trip-list-group-names"></datalist>
-        <section id="trip-list-take-over" class="stay-section">
+        <header class="panel-head">
           <button
-            id="btn-take-over-list"
+            id="btn-close-trip-list"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-list-title" class="detail-title" data-i18n="trip.list"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="trip-list-progress" class="stay-about" role="status"></p>
+          <div id="trip-list-groups"></div>
+          <p id="trip-list-empty" class="planner-hint" data-i18n="list.empty"></p>
+          <button
+            id="btn-start-list"
             type="button"
             class="btn btn-secondary btn-full"
-            aria-expanded="false"
-            aria-controls="trip-list-sources"
-            data-i18n="list.takeOver"
+            data-i18n="list.start"
           ></button>
-          <div id="trip-list-sources" class="hidden">
-            <p id="trip-list-sources-hint" class="planner-hint" data-i18n="list.takeOverHint"></p>
-            <ul id="trip-list-source-choices" class="trip-choice-list"></ul>
-          </div>
-          <p id="trip-list-message" class="planner-hint" role="status"></p>
-        </section>
-        <div id="trip-list-forms" class="hidden">
-          <form id="trip-list-edit" class="line-form">
+          <form id="trip-list-add" class="line-form">
             <label class="field"
-              ><span id="trip-list-edit-label"></span
+              ><span data-i18n="list.item"></span
               ><input
-                id="trip-list-edit-text"
+                id="trip-list-add-text"
                 type="text"
                 maxlength="200"
                 required
@@ -4351,43 +4573,88 @@
             <label class="field"
               ><span data-i18n="list.group"></span
               ><input
-                id="trip-list-edit-group"
+                id="trip-list-add-group"
                 type="text"
                 maxlength="200"
                 autocomplete="off"
                 list="trip-list-group-names"
+                aria-describedby="trip-list-group-hint"
             /></label>
-            <div class="line-form-ends">
-              <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
-              <button
-                id="btn-cancel-list-item"
-                type="button"
-                class="btn btn-secondary"
-                data-i18n="common.cancel"
-              ></button>
-              <button id="btn-remove-list-item" type="button" class="btn btn-danger-quiet"></button>
-            </div>
+            <p id="trip-list-group-hint" class="planner-hint" data-i18n="list.groupHint"></p>
+            <button type="submit" class="btn btn-primary btn-full" data-i18n="list.add"></button>
           </form>
-          <form id="trip-list-rename" class="line-form">
-            <label class="field"
-              ><span id="trip-list-rename-label"></span
-              ><input
-                id="trip-list-rename-name"
-                type="text"
-                maxlength="200"
-                required
-                autocomplete="off"
-            /></label>
-            <div class="line-form-ends">
-              <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
-              <button
-                id="btn-cancel-list-group"
-                type="button"
-                class="btn btn-secondary"
-                data-i18n="common.cancel"
-              ></button>
+          <datalist id="trip-list-group-names"></datalist>
+          <section id="trip-list-take-over" class="stay-section">
+            <button
+              id="btn-take-over-list"
+              type="button"
+              class="btn btn-secondary btn-full"
+              aria-expanded="false"
+              aria-controls="trip-list-sources"
+              data-i18n="list.takeOver"
+            ></button>
+            <div id="trip-list-sources" class="hidden">
+              <p id="trip-list-sources-hint" class="planner-hint" data-i18n="list.takeOverHint"></p>
+              <ul id="trip-list-source-choices" class="trip-choice-list"></ul>
             </div>
-          </form>
+            <p id="trip-list-message" class="planner-hint" role="status"></p>
+          </section>
+          <div id="trip-list-forms" class="hidden">
+            <form id="trip-list-edit" class="line-form">
+              <label class="field"
+                ><span id="trip-list-edit-label"></span
+                ><input
+                  id="trip-list-edit-text"
+                  type="text"
+                  maxlength="200"
+                  required
+                  autocomplete="off"
+              /></label>
+              <label class="field"
+                ><span data-i18n="list.group"></span
+                ><input
+                  id="trip-list-edit-group"
+                  type="text"
+                  maxlength="200"
+                  autocomplete="off"
+                  list="trip-list-group-names"
+              /></label>
+              <div class="line-form-ends">
+                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+                <button
+                  id="btn-cancel-list-item"
+                  type="button"
+                  class="btn btn-secondary"
+                  data-i18n="common.cancel"
+                ></button>
+                <button
+                  id="btn-remove-list-item"
+                  type="button"
+                  class="btn btn-danger-quiet"
+                ></button>
+              </div>
+            </form>
+            <form id="trip-list-rename" class="line-form">
+              <label class="field"
+                ><span id="trip-list-rename-label"></span
+                ><input
+                  id="trip-list-rename-name"
+                  type="text"
+                  maxlength="200"
+                  required
+                  autocomplete="off"
+              /></label>
+              <div class="line-form-ends">
+                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+                <button
+                  id="btn-cancel-list-group"
+                  type="button"
+                  class="btn btn-secondary"
+                  data-i18n="common.cancel"
+                ></button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </div>
@@ -4400,125 +4667,135 @@
       aria-labelledby="trip-costs-title"
     >
       <div class="modal stay-dialog line-dialog">
-        <button
-          id="btn-close-trip-costs"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-costs-title" class="profile-name" data-i18n="trip.costs"></h2>
-        <section id="trip-costs-total" class="cost-total" aria-labelledby="trip-costs-total-title">
-          <h3 id="trip-costs-total-title" class="images-title" data-i18n="costs.sum"></h3>
-          <ul id="trip-costs-sums" class="cost-sums"></ul>
-          <p id="trip-costs-currencies" class="planner-hint" data-i18n="costs.currencies"></p>
-        </section>
-        <p id="trip-costs-without-price" class="planner-hint"></p>
-        <ul id="trip-cost-rows" class="line-rows"></ul>
-        <p id="trip-costs-empty" class="planner-hint" data-i18n="costs.empty"></p>
-        <button
-          id="btn-add-cost"
-          type="button"
-          class="btn btn-secondary btn-full"
-          data-edit="new"
-          data-i18n="costs.add"
-        ></button>
-        <div id="trip-cost-new"></div>
-        <details id="trip-cost-settings" class="stay-section stay-more">
-          <summary data-i18n="costs.settings"></summary>
-          <form id="trip-cost-settings-form" class="line-form">
-            <p id="trip-cost-fuel-missing" class="planner-hint" data-i18n="costs.fuelMissing"></p>
-            <label class="field"
-              ><span data-i18n="costs.litres"></span
-              ><input
-                id="trip-cost-litres"
-                type="text"
-                inputmode="decimal"
-                maxlength="6"
-                autocomplete="off"
-            /></label>
-            <fieldset id="trip-cost-litre-price" class="field money-field">
-              <legend data-i18n="costs.pricePerLitre"></legend>
-              <input
-                id="trip-cost-litre-price-amount"
-                type="text"
-                inputmode="decimal"
-                maxlength="12"
-                autocomplete="off"
-                data-i18n-aria-label="costs.amount"
-              /><input
-                id="trip-cost-litre-price-currency"
-                type="text"
-                maxlength="3"
-                pattern="[A-Za-z]{3}"
-                autocomplete="off"
-                autocapitalize="characters"
-                data-i18n-aria-label="stay.currency"
-              />
-            </fieldset>
-            <label class="field"
-              ><span data-i18n="costs.people"></span
-              ><input id="trip-cost-people" type="number" min="1" max="20" step="1"
-            /></label>
-            <button type="submit" class="btn btn-primary btn-full" data-i18n="edit.save"></button>
-          </form>
-        </details>
-        <div id="trip-cost-forms" class="hidden">
-          <form id="trip-cost-form" class="line-form">
-            <label id="trip-cost-name-field" class="field"
-              ><span data-i18n="costs.what"></span
-              ><input id="trip-cost-name" type="text" maxlength="200" required autocomplete="off"
-            /></label>
-            <fieldset id="trip-cost-planned" class="field money-field">
-              <legend data-i18n="costs.planned"></legend>
-              <input
-                id="trip-cost-planned-amount"
-                type="text"
-                inputmode="decimal"
-                maxlength="12"
-                autocomplete="off"
-                data-i18n-aria-label="costs.amount"
-              /><input
-                id="trip-cost-planned-currency"
-                type="text"
-                maxlength="3"
-                pattern="[A-Za-z]{3}"
-                autocomplete="off"
-                autocapitalize="characters"
-                data-i18n-aria-label="stay.currency"
-              />
-            </fieldset>
-            <fieldset id="trip-cost-paid" class="field money-field">
-              <legend data-i18n="costs.paid"></legend>
-              <input
-                id="trip-cost-paid-amount"
-                type="text"
-                inputmode="decimal"
-                maxlength="12"
-                autocomplete="off"
-                data-i18n-aria-label="costs.amount"
-              /><input
-                id="trip-cost-paid-currency"
-                type="text"
-                maxlength="3"
-                pattern="[A-Za-z]{3}"
-                autocomplete="off"
-                autocapitalize="characters"
-                data-i18n-aria-label="stay.currency"
-              />
-            </fieldset>
-            <div class="line-form-ends">
-              <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
-              <button
-                id="btn-cancel-cost"
-                type="button"
-                class="btn btn-secondary"
-                data-i18n="common.cancel"
-              ></button>
-              <button id="btn-remove-cost" type="button" class="btn btn-danger-quiet"></button>
-            </div>
-          </form>
+        <header class="panel-head">
+          <button
+            id="btn-close-trip-costs"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-costs-title" class="detail-title" data-i18n="trip.costs"></h2>
+        </header>
+        <div class="modal-body">
+          <section
+            id="trip-costs-total"
+            class="cost-total"
+            aria-labelledby="trip-costs-total-title"
+          >
+            <h3 id="trip-costs-total-title" class="images-title" data-i18n="costs.sum"></h3>
+            <ul id="trip-costs-sums" class="cost-sums"></ul>
+            <p id="trip-costs-currencies" class="planner-hint" data-i18n="costs.currencies"></p>
+          </section>
+          <p id="trip-costs-without-price" class="planner-hint"></p>
+          <ul id="trip-cost-rows" class="line-rows"></ul>
+          <p id="trip-costs-empty" class="planner-hint" data-i18n="costs.empty"></p>
+          <button
+            id="btn-add-cost"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-edit="new"
+            data-i18n="costs.add"
+          ></button>
+          <div id="trip-cost-new"></div>
+          <details id="trip-cost-settings" class="stay-section stay-more">
+            <summary data-i18n="costs.settings"></summary>
+            <form id="trip-cost-settings-form" class="line-form">
+              <p id="trip-cost-fuel-missing" class="planner-hint" data-i18n="costs.fuelMissing"></p>
+              <label class="field"
+                ><span data-i18n="costs.litres"></span
+                ><input
+                  id="trip-cost-litres"
+                  type="text"
+                  inputmode="decimal"
+                  maxlength="6"
+                  autocomplete="off"
+              /></label>
+              <fieldset id="trip-cost-litre-price" class="field money-field">
+                <legend data-i18n="costs.pricePerLitre"></legend>
+                <input
+                  id="trip-cost-litre-price-amount"
+                  type="text"
+                  inputmode="decimal"
+                  maxlength="12"
+                  autocomplete="off"
+                  data-i18n-aria-label="costs.amount"
+                /><input
+                  id="trip-cost-litre-price-currency"
+                  type="text"
+                  maxlength="3"
+                  pattern="[A-Za-z]{3}"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  data-i18n-aria-label="stay.currency"
+                />
+              </fieldset>
+              <label class="field"
+                ><span data-i18n="costs.people"></span
+                ><input id="trip-cost-people" type="number" min="1" max="20" step="1"
+              /></label>
+              <button type="submit" class="btn btn-primary btn-full" data-i18n="edit.save"></button>
+            </form>
+          </details>
+          <div id="trip-cost-forms" class="hidden">
+            <form id="trip-cost-form" class="line-form">
+              <label id="trip-cost-name-field" class="field"
+                ><span data-i18n="costs.what"></span
+                ><input id="trip-cost-name" type="text" maxlength="200" required autocomplete="off"
+              /></label>
+              <fieldset id="trip-cost-planned" class="field money-field">
+                <legend data-i18n="costs.planned"></legend>
+                <input
+                  id="trip-cost-planned-amount"
+                  type="text"
+                  inputmode="decimal"
+                  maxlength="12"
+                  autocomplete="off"
+                  data-i18n-aria-label="costs.amount"
+                /><input
+                  id="trip-cost-planned-currency"
+                  type="text"
+                  maxlength="3"
+                  pattern="[A-Za-z]{3}"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  data-i18n-aria-label="stay.currency"
+                />
+              </fieldset>
+              <fieldset id="trip-cost-paid" class="field money-field">
+                <legend data-i18n="costs.paid"></legend>
+                <input
+                  id="trip-cost-paid-amount"
+                  type="text"
+                  inputmode="decimal"
+                  maxlength="12"
+                  autocomplete="off"
+                  data-i18n-aria-label="costs.amount"
+                /><input
+                  id="trip-cost-paid-currency"
+                  type="text"
+                  maxlength="3"
+                  pattern="[A-Za-z]{3}"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  data-i18n-aria-label="stay.currency"
+                />
+              </fieldset>
+              <div class="line-form-ends">
+                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+                <button
+                  id="btn-cancel-cost"
+                  type="button"
+                  class="btn btn-secondary"
+                  data-i18n="common.cancel"
+                ></button>
+                <button id="btn-remove-cost" type="button" class="btn btn-danger-quiet"></button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </div>
@@ -4531,56 +4808,67 @@
       aria-labelledby="trip-papers-title"
     >
       <div class="modal stay-dialog line-dialog">
-        <button
-          id="btn-close-trip-papers"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-papers-title" class="profile-name" data-i18n="trip.papers"></h2>
-        <p class="planner-hint" data-i18n="papers.hint"></p>
-        <ul id="trip-paper-rows" class="line-rows"></ul>
-        <p id="trip-papers-empty" class="planner-hint" data-i18n="papers.empty"></p>
-        <button
-          id="btn-add-paper"
-          type="button"
-          class="btn btn-secondary btn-full"
-          data-edit="new"
-          data-i18n="papers.add"
-        ></button>
-        <div id="trip-paper-new"></div>
-        <div id="trip-paper-forms" class="hidden">
-          <form id="trip-paper-form" class="line-form">
-            <label class="field"
-              ><span data-i18n="papers.name"></span
-              ><input id="trip-paper-name" type="text" maxlength="200" required autocomplete="off"
-            /></label>
-            <label class="field"
-              ><span data-i18n="papers.url"></span
-              ><input
-                id="trip-paper-url"
-                type="text"
-                inputmode="url"
-                maxlength="500"
-                required
-                autocomplete="off"
-                autocapitalize="none"
-                spellcheck="false"
-                placeholder="https://"
-            /></label>
-            <div class="line-form-ends">
-              <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
-              <button
-                id="btn-cancel-paper"
-                type="button"
-                class="btn btn-secondary"
-                data-i18n="common.cancel"
-              ></button>
-              <button id="btn-remove-paper" type="button" class="btn btn-danger-quiet"></button>
-            </div>
-          </form>
+        <header class="panel-head">
+          <button
+            id="btn-close-trip-papers"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-papers-title" class="detail-title" data-i18n="trip.papers"></h2>
+        </header>
+        <div class="modal-body">
+          <p class="planner-hint" data-i18n="papers.hint"></p>
+          <ul id="trip-paper-rows" class="line-rows"></ul>
+          <p id="trip-papers-empty" class="planner-hint" data-i18n="papers.empty"></p>
+          <button
+            id="btn-add-paper"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-edit="new"
+            data-i18n="papers.add"
+          ></button>
+          <div id="trip-paper-new"></div>
+          <div id="trip-paper-forms" class="hidden">
+            <form id="trip-paper-form" class="line-form">
+              <label class="field"
+                ><span data-i18n="papers.name"></span
+                ><input
+                  id="trip-paper-name"
+                  type="text"
+                  maxlength="200"
+                  required
+                  autocomplete="off"
+              /></label>
+              <label class="field"
+                ><span data-i18n="papers.url"></span
+                ><input
+                  id="trip-paper-url"
+                  type="text"
+                  inputmode="url"
+                  maxlength="500"
+                  required
+                  autocomplete="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  placeholder="https://"
+              /></label>
+              <div class="line-form-ends">
+                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+                <button
+                  id="btn-cancel-paper"
+                  type="button"
+                  class="btn btn-secondary"
+                  data-i18n="common.cancel"
+                ></button>
+                <button id="btn-remove-paper" type="button" class="btn btn-danger-quiet"></button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </div>
@@ -4593,43 +4881,49 @@
       aria-labelledby="loop-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-loop"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="loop-title" class="profile-name"></h2>
-        <form id="loop-form" class="upload-form">
-          <fieldset class="share-choices">
-            <legend class="loop-question" data-i18n="loop.howLong"></legend>
-            <div id="loop-hours" class="choice-tiles"></div>
-          </fieldset>
+        <header class="panel-head">
           <button
-            id="btn-find-loops"
-            type="submit"
-            class="btn btn-primary btn-full"
-            data-i18n="loop.search"
-          ></button>
-        </form>
-        <p id="loop-status" class="found-status" role="status"></p>
-        <ul id="loop-list" class="found-list" aria-labelledby="loop-title"></ul>
-        <div class="planner-hint service-credit">
-          <p data-i18n="planner.credit"></p>
-          <a
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noopener noreferrer"
-            >© OpenStreetMap</a
+            id="btn-close-loop"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
           >
-          <a
-            href="https://www.openstreetmap.org/fixthemap"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-i18n="planner.reportMapError"
-          ></a>
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="loop-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <form id="loop-form" class="upload-form">
+            <fieldset class="share-choices">
+              <legend class="loop-question" data-i18n="loop.howLong"></legend>
+              <div id="loop-hours" class="choice-tiles"></div>
+            </fieldset>
+            <button
+              id="btn-find-loops"
+              type="submit"
+              class="btn btn-primary btn-full"
+              data-i18n="loop.search"
+            ></button>
+          </form>
+          <p id="loop-status" class="found-status" role="status"></p>
+          <ul id="loop-list" class="found-list" aria-labelledby="loop-title"></ul>
+          <div class="planner-hint service-credit">
+            <p data-i18n="planner.credit"></p>
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener noreferrer"
+              >© OpenStreetMap</a
+            >
+            <a
+              href="https://www.openstreetmap.org/fixthemap"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="planner.reportMapError"
+            ></a>
+          </div>
         </div>
       </div>
     </div>
@@ -4642,85 +4936,91 @@
       aria-labelledby="trip-export-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-trip-export"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-export-title" class="profile-name" data-i18n="trip.exportTitle"></h2>
-        <section class="trip-export-part" aria-labelledby="trip-export-calendar">
-          <h3 id="trip-export-calendar" class="images-title" data-i18n="trip.calendar"></h3>
-          <p class="planner-hint" data-i18n="trip.calendarHint"></p>
+        <header class="panel-head">
           <button
-            id="btn-export-calendar"
+            id="btn-close-trip-export"
             type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="trip.download"
-          ></button>
-        </section>
-        <section class="trip-export-part" aria-labelledby="trip-export-gpx">
-          <h3 id="trip-export-gpx" class="images-title">GPX</h3>
-          <p class="planner-hint" data-i18n="trip.gpxHint"></p>
-          <div class="move-night-actions">
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-export-title" class="detail-title" data-i18n="trip.exportTitle"></h2>
+        </header>
+        <div class="modal-body">
+          <section class="trip-export-part" aria-labelledby="trip-export-calendar">
+            <h3 id="trip-export-calendar" class="images-title" data-i18n="trip.calendar"></h3>
+            <p class="planner-hint" data-i18n="trip.calendarHint"></p>
             <button
-              id="btn-export-gpx"
+              id="btn-export-calendar"
               type="button"
-              class="btn btn-secondary"
-              data-i18n="trip.gpxOneFile"
+              class="btn btn-secondary btn-full"
+              data-i18n="trip.download"
             ></button>
+          </section>
+          <section class="trip-export-part" aria-labelledby="trip-export-gpx">
+            <h3 id="trip-export-gpx" class="images-title">GPX</h3>
+            <p class="planner-hint" data-i18n="trip.gpxHint"></p>
+            <div class="move-night-actions">
+              <button
+                id="btn-export-gpx"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n="trip.gpxOneFile"
+              ></button>
+              <button
+                id="btn-export-gpx-days"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n="trip.gpxPerDay"
+              ></button>
+            </div>
+          </section>
+          <section class="trip-export-part" aria-labelledby="trip-export-print">
+            <h3 id="trip-export-print" class="images-title" data-i18n="trip.print"></h3>
+            <p class="planner-hint" data-i18n="trip.printHint"></p>
             <button
-              id="btn-export-gpx-days"
+              id="btn-print-trip"
               type="button"
-              class="btn btn-secondary"
-              data-i18n="trip.gpxPerDay"
+              class="btn btn-secondary btn-full"
+              data-i18n="trip.printDo"
             ></button>
-          </div>
-        </section>
-        <section class="trip-export-part" aria-labelledby="trip-export-print">
-          <h3 id="trip-export-print" class="images-title" data-i18n="trip.print"></h3>
-          <p class="planner-hint" data-i18n="trip.printHint"></p>
-          <button
-            id="btn-print-trip"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="trip.printDo"
-          ></button>
-        </section>
-        <section class="trip-export-part" aria-labelledby="trip-export-file">
-          <h3 id="trip-export-file" class="images-title" data-i18n="trip.file"></h3>
-          <p class="planner-hint" data-i18n="trip.fileHint"></p>
-          <label class="planner-check"
-            ><input id="trip-file-hide-home" type="checkbox" checked /><span
-              data-i18n="share.hideHome"
-            ></span
-          ></label>
-          <label class="planner-check"
-            ><input id="trip-file-notes" type="checkbox" /><span
-              data-i18n="trip.includeNotes"
-            ></span
-          ></label>
-          <label class="planner-check"
-            ><input id="trip-file-contacts" type="checkbox" /><span
-              data-i18n="trip.includeContacts"
-            ></span
-          ></label>
-          <label class="planner-check"
-            ><input id="trip-file-prices" type="checkbox" /><span
-              data-i18n="trip.includePrices"
-            ></span
-          ></label>
-          <button
-            id="btn-export-file"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="trip.download"
-          ></button>
-        </section>
-        <p id="trip-export-status" class="planner-hint" role="status"></p>
-        <p id="trip-export-error" class="upload-error hidden" role="alert"></p>
+          </section>
+          <section class="trip-export-part" aria-labelledby="trip-export-file">
+            <h3 id="trip-export-file" class="images-title" data-i18n="trip.file"></h3>
+            <p class="planner-hint" data-i18n="trip.fileHint"></p>
+            <label class="planner-check"
+              ><input id="trip-file-hide-home" type="checkbox" checked /><span
+                data-i18n="share.hideHome"
+              ></span
+            ></label>
+            <label class="planner-check"
+              ><input id="trip-file-notes" type="checkbox" /><span
+                data-i18n="trip.includeNotes"
+              ></span
+            ></label>
+            <label class="planner-check"
+              ><input id="trip-file-contacts" type="checkbox" /><span
+                data-i18n="trip.includeContacts"
+              ></span
+            ></label>
+            <label class="planner-check"
+              ><input id="trip-file-prices" type="checkbox" /><span
+                data-i18n="trip.includePrices"
+              ></span
+            ></label>
+            <button
+              id="btn-export-file"
+              type="button"
+              class="btn btn-secondary btn-full"
+              data-i18n="trip.download"
+            ></button>
+          </section>
+          <p id="trip-export-status" class="planner-hint" role="status"></p>
+          <p id="trip-export-error" class="upload-error hidden" role="alert"></p>
+        </div>
       </div>
     </div>
 
@@ -4731,18 +5031,23 @@
       aria-modal="true"
       aria-labelledby="trip-choice-title"
     >
-      <div class="modal">
-        <button
-          id="btn-close-trip-choice"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="trip-choice-title" class="profile-name"></h2>
-        <p id="trip-choice-message" class="trip-choice-message"></p>
-        <ul id="trip-choice-list" class="trip-choice-list"></ul>
+      <div class="modal sheet">
+        <header class="panel-head">
+          <button
+            id="btn-close-trip-choice"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="trip-choice-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="trip-choice-message" class="trip-choice-message"></p>
+          <ul id="trip-choice-list" class="trip-choice-list"></ul>
+        </div>
       </div>
     </div>
 
@@ -4753,41 +5058,46 @@
       aria-modal="true"
       aria-labelledby="navigate-title"
     >
-      <div class="modal today-dialog">
-        <button
-          id="btn-close-navigate"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="navigate-title" class="profile-name" data-i18n="navigate.title"></h2>
-        <div class="today-choices">
-          <a
-            id="btn-navigate-google"
-            class="btn btn-secondary btn-full today-btn"
-            target="_blank"
-            rel="noopener"
-            data-i18n="navigate.google"
-          ></a>
-          <a
-            id="btn-navigate-apple"
-            class="btn btn-secondary btn-full today-btn hidden"
-            target="_blank"
-            rel="noopener"
-            data-i18n="navigate.apple"
-          ></a>
+      <div class="modal sheet today-dialog">
+        <header class="panel-head">
           <button
-            id="btn-navigate-gpx"
+            id="btn-close-navigate"
             type="button"
-            class="btn btn-secondary btn-full today-btn"
-            data-i18n="navigate.gpx"
-          ></button>
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="navigate-title" class="detail-title" data-i18n="navigate.title"></h2>
+        </header>
+        <div class="modal-body">
+          <div class="today-choices">
+            <a
+              id="btn-navigate-google"
+              class="btn btn-secondary btn-full today-btn"
+              target="_blank"
+              rel="noopener"
+              data-i18n="navigate.google"
+            ></a>
+            <a
+              id="btn-navigate-apple"
+              class="btn btn-secondary btn-full today-btn hidden"
+              target="_blank"
+              rel="noopener"
+              data-i18n="navigate.apple"
+            ></a>
+            <button
+              id="btn-navigate-gpx"
+              type="button"
+              class="btn btn-secondary btn-full today-btn"
+              data-i18n="navigate.gpx"
+            ></button>
+          </div>
+          <!-- How many stops fit into the link, and once whose roads the app takes. -->
+          <p id="navigate-hint" class="planner-hint" role="status"></p>
+          <p class="planner-hint" data-i18n="navigate.remembered"></p>
         </div>
-        <!-- How many stops fit into the link, and once whose roads the app takes. -->
-        <p id="navigate-hint" class="planner-hint" role="status"></p>
-        <p class="planner-hint" data-i18n="navigate.remembered"></p>
       </div>
     </div>
 
@@ -4799,56 +5109,62 @@
       aria-labelledby="emergency-title"
     >
       <div class="modal today-dialog">
-        <button
-          id="btn-close-emergency"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="emergency-title" class="profile-name" data-i18n="emergency.open"></h2>
-        <a
-          id="emergency-call"
-          class="btn btn-danger btn-full today-btn"
-          href="tel:112"
-          data-i18n="emergency.call"
-        ></a>
-        <p class="planner-hint" data-i18n="emergency.callHint"></p>
-        <!-- The rider's own numbers, a link each. -->
-        <ul id="emergency-numbers" class="today-choices"></ul>
-        <button
-          id="btn-edit-emergency-numbers"
-          type="button"
-          class="btn btn-ghost emergency-edit"
-        ></button>
-        <form id="emergency-form" class="upload-form hidden">
-          <label class="field"
-            ><span data-i18n="emergency.breakdown"></span
-            ><input id="emergency-breakdown" type="tel" maxlength="40" autocomplete="off"
-          /></label>
-          <label class="field"
-            ><span data-i18n="emergency.insurance"></span
-            ><input id="emergency-insurance" type="tel" maxlength="40" autocomplete="off"
-          /></label>
-          <p class="planner-hint" data-i18n="emergency.numbersHint"></p>
-          <p id="emergency-error" class="upload-error hidden" role="alert"></p>
+        <header class="panel-head">
           <button
-            type="submit"
-            class="btn btn-primary btn-full today-btn"
-            data-i18n="emergency.save"
+            id="btn-close-emergency"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="emergency-title" class="detail-title" data-i18n="emergency.open"></h2>
+        </header>
+        <div class="modal-body">
+          <a
+            id="emergency-call"
+            class="btn btn-danger btn-full today-btn"
+            href="tel:112"
+            data-i18n="emergency.call"
+          ></a>
+          <p class="planner-hint" data-i18n="emergency.callHint"></p>
+          <!-- The rider's own numbers, a link each. -->
+          <ul id="emergency-numbers" class="today-choices"></ul>
+          <button
+            id="btn-edit-emergency-numbers"
+            type="button"
+            class="btn btn-ghost emergency-edit"
           ></button>
-        </form>
-        <h3 class="images-title" data-i18n="emergency.position"></h3>
-        <p id="emergency-position" class="emergency-position" role="status"></p>
-        <button
-          id="btn-emergency-position"
-          type="button"
-          class="btn btn-secondary btn-full today-btn"
-          data-i18n="position.find"
-          aria-describedby="emergency-position-hint"
-        ></button>
-        <p id="emergency-position-hint" class="planner-hint" data-i18n="position.hint"></p>
+          <form id="emergency-form" class="upload-form hidden">
+            <label class="field"
+              ><span data-i18n="emergency.breakdown"></span
+              ><input id="emergency-breakdown" type="tel" maxlength="40" autocomplete="off"
+            /></label>
+            <label class="field"
+              ><span data-i18n="emergency.insurance"></span
+              ><input id="emergency-insurance" type="tel" maxlength="40" autocomplete="off"
+            /></label>
+            <p class="planner-hint" data-i18n="emergency.numbersHint"></p>
+            <p id="emergency-error" class="upload-error hidden" role="alert"></p>
+            <button
+              type="submit"
+              class="btn btn-primary btn-full today-btn"
+              data-i18n="emergency.save"
+            ></button>
+          </form>
+          <h3 class="images-title" data-i18n="emergency.position"></h3>
+          <p id="emergency-position" class="emergency-position" role="status"></p>
+          <button
+            id="btn-emergency-position"
+            type="button"
+            class="btn btn-secondary btn-full today-btn"
+            data-i18n="position.find"
+            aria-describedby="emergency-position-hint"
+          ></button>
+          <p id="emergency-position-hint" class="planner-hint" data-i18n="position.hint"></p>
+        </div>
       </div>
     </div>
 
@@ -4859,35 +5175,40 @@
       aria-modal="true"
       aria-labelledby="tell-title"
     >
-      <div class="modal today-dialog">
-        <button
-          id="btn-close-tell"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="tell-title" class="profile-name" data-i18n="tell.open"></h2>
-        <div class="today-choices">
+      <div class="modal sheet today-dialog">
+        <header class="panel-head">
           <button
-            id="btn-tell-arrival"
+            id="btn-close-tell"
             type="button"
-            class="btn btn-secondary btn-full today-btn"
-            data-i18n="tell.arrival"
-          ></button>
-          <button
-            id="btn-tell-position"
-            type="button"
-            class="btn btn-secondary btn-full today-btn"
-            data-i18n="tell.position"
-            aria-describedby="tell-position-hint"
-          ></button>
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="tell-title" class="detail-title" data-i18n="tell.open"></h2>
+        </header>
+        <div class="modal-body">
+          <div class="today-choices">
+            <button
+              id="btn-tell-arrival"
+              type="button"
+              class="btn btn-secondary btn-full today-btn"
+              data-i18n="tell.arrival"
+            ></button>
+            <button
+              id="btn-tell-position"
+              type="button"
+              class="btn btn-secondary btn-full today-btn"
+              data-i18n="tell.position"
+              aria-describedby="tell-position-hint"
+            ></button>
+          </div>
+          <p id="tell-position-hint" class="planner-hint" data-i18n="tell.positionHint"></p>
+          <p id="tell-status" class="planner-hint" role="status"></p>
+          <!-- What could be neither shared nor copied, to be marked by hand. -->
+          <p id="tell-message" class="tell-message hidden"></p>
         </div>
-        <p id="tell-position-hint" class="planner-hint" data-i18n="tell.positionHint"></p>
-        <p id="tell-status" class="planner-hint" role="status"></p>
-        <!-- What could be neither shared nor copied, to be marked by hand. -->
-        <p id="tell-message" class="tell-message hidden"></p>
       </div>
     </div>
 
@@ -4899,26 +5220,32 @@
       aria-labelledby="note-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-note"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="note-title" class="profile-name"></h2>
-        <form id="note-form" class="upload-form">
-          <label class="field"
-            ><span data-i18n="note.label"></span
-            ><textarea id="note-text" rows="4" maxlength="2000" required></textarea>
-          </label>
+        <header class="panel-head">
           <button
-            type="submit"
-            class="btn btn-primary btn-full today-btn"
-            data-i18n="note.save"
-          ></button>
-        </form>
+            id="btn-close-note"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="note-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <form id="note-form" class="upload-form">
+            <label class="field"
+              ><span data-i18n="note.label"></span
+              ><textarea id="note-text" rows="4" maxlength="2000" required></textarea>
+            </label>
+            <button
+              type="submit"
+              class="btn btn-primary btn-full today-btn"
+              data-i18n="note.save"
+            ></button>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -4930,17 +5257,23 @@
       aria-labelledby="day-rides-title"
     >
       <div class="modal">
-        <button
-          id="btn-close-day-rides"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="day-rides-title" class="profile-name" data-i18n="rides.choose"></h2>
-        <p id="day-rides-none" class="planner-hint hidden" data-i18n="rides.none"></p>
-        <ul id="day-ride-list" class="ride-offer-list"></ul>
+        <header class="panel-head">
+          <button
+            id="btn-close-day-rides"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="day-rides-title" class="detail-title" data-i18n="rides.choose"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="day-rides-none" class="planner-hint hidden" data-i18n="rides.none"></p>
+          <ul id="day-ride-list" class="ride-offer-list"></ul>
+        </div>
       </div>
     </div>
 
@@ -4952,19 +5285,20 @@
       aria-labelledby="confirm-modal-title"
       aria-describedby="confirm-modal-message"
     >
-      <div class="modal confirm-modal">
-        <button id="btn-close-confirm" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="confirm-modal-title" class="profile-name"></h2>
-        <p id="confirm-modal-message"></p>
-        <div class="confirm-modal-actions">
-          <button
-            id="btn-confirm-cancel"
-            class="btn btn-secondary"
-            data-i18n="common.cancel"
-          ></button>
-          <button id="btn-confirm-ok" class="btn btn-danger"></button>
+      <div class="modal sheet">
+        <header class="panel-head">
+          <h2 id="confirm-modal-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="confirm-modal-message"></p>
+          <div class="dialog-pair">
+            <button
+              id="btn-confirm-cancel"
+              class="btn btn-secondary"
+              data-i18n="common.cancel"
+            ></button>
+            <button id="btn-confirm-ok" class="btn btn-danger"></button>
+          </div>
         </div>
       </div>
     </div>
@@ -4978,29 +5312,36 @@
       aria-describedby="delete-account-modal-warning"
     >
       <div class="modal">
-        <button
-          id="btn-close-delete-account"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2
-          id="delete-account-modal-title"
-          class="profile-name"
-          data-i18n="confirm.deleteAccountTitle"
-        ></h2>
-        <p id="delete-account-modal-warning" data-i18n="confirm.deleteAccount"></p>
-        <label class="field">
-          <span id="delete-account-hint"></span>
-          <input id="delete-account-input" type="text" autocomplete="off" />
-        </label>
-        <button
-          id="btn-delete-account-confirm"
-          class="btn btn-danger btn-full"
-          disabled
-          data-i18n="profile.deleteAccount"
-        ></button>
+        <header class="panel-head">
+          <button
+            id="btn-close-delete-account"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2
+            id="delete-account-modal-title"
+            class="detail-title"
+            data-i18n="confirm.deleteAccountTitle"
+          ></h2>
+        </header>
+        <div class="modal-body">
+          <p id="delete-account-modal-warning" data-i18n="confirm.deleteAccount"></p>
+          <label class="field">
+            <span id="delete-account-hint"></span>
+            <input id="delete-account-input" type="text" autocomplete="off" />
+          </label>
+          <button
+            id="btn-delete-account-confirm"
+            class="btn btn-danger btn-full"
+            disabled
+            data-i18n="profile.deleteAccount"
+          ></button>
+        </div>
       </div>
     </div>
 
@@ -5012,41 +5353,52 @@
       aria-labelledby="stats-modal-title"
     >
       <div class="modal stats-modal">
-        <button id="btn-close-stats" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="stats-modal-title" class="profile-name" data-i18n="stats.title"></h2>
-        <dl class="stats-grid">
-          <div class="stat-tile" data-testid="stat-tile">
-            <dt data-i18n="stats.totalDistance"></dt>
-            <dd id="stats-total-distance">—</dd>
-          </div>
-          <div class="stat-tile" data-testid="stat-tile">
-            <dt data-i18n="stats.totalRides"></dt>
-            <dd id="stats-total-count">—</dd>
-          </div>
-          <div class="stat-tile" data-testid="stat-tile">
-            <dt data-i18n="stats.thisYear"></dt>
-            <dd id="stats-this-year">—</dd>
-          </div>
-          <div class="stat-tile" data-testid="stat-tile">
-            <dt data-i18n="stats.lastYear"></dt>
-            <dd id="stats-last-year">—</dd>
-          </div>
-          <div class="stat-tile" data-testid="stat-tile">
-            <dt data-i18n="stats.average"></dt>
-            <dd id="stats-average">—</dd>
-          </div>
-        </dl>
-        <button id="btn-stats-longest" type="button" class="stats-longest hidden">
-          <span class="stats-longest-label" data-i18n="stats.longest"></span>
-          <span id="stats-longest-detail" class="stats-longest-detail"></span>
-          <svg class="stats-longest-chevron" aria-hidden="true">
-            <use href="icons.svg#chevron-right" />
-          </svg>
-        </button>
-        <p id="stats-empty" class="stats-empty hidden" data-i18n="stats.noRides"></p>
-        <ul id="stats-per-year" class="stats-per-year"></ul>
+        <header class="panel-head">
+          <button
+            id="btn-close-stats"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="stats-modal-title" class="detail-title" data-i18n="stats.title"></h2>
+        </header>
+        <div class="modal-body">
+          <dl class="stats-grid">
+            <div class="stat-tile" data-testid="stat-tile">
+              <dt data-i18n="stats.totalDistance"></dt>
+              <dd id="stats-total-distance">—</dd>
+            </div>
+            <div class="stat-tile" data-testid="stat-tile">
+              <dt data-i18n="stats.totalRides"></dt>
+              <dd id="stats-total-count">—</dd>
+            </div>
+            <div class="stat-tile" data-testid="stat-tile">
+              <dt data-i18n="stats.thisYear"></dt>
+              <dd id="stats-this-year">—</dd>
+            </div>
+            <div class="stat-tile" data-testid="stat-tile">
+              <dt data-i18n="stats.lastYear"></dt>
+              <dd id="stats-last-year">—</dd>
+            </div>
+            <div class="stat-tile" data-testid="stat-tile">
+              <dt data-i18n="stats.average"></dt>
+              <dd id="stats-average">—</dd>
+            </div>
+          </dl>
+          <button id="btn-stats-longest" type="button" class="stats-longest hidden">
+            <span class="stats-longest-label" data-i18n="stats.longest"></span>
+            <span id="stats-longest-detail" class="stats-longest-detail"></span>
+            <svg class="stats-longest-chevron" aria-hidden="true">
+              <use href="icons.svg#chevron-right" />
+            </svg>
+          </button>
+          <p id="stats-empty" class="stats-empty hidden" data-i18n="stats.noRides"></p>
+          <ul id="stats-per-year" class="stats-per-year"></ul>
+        </div>
       </div>
     </div>
 
@@ -5059,27 +5411,38 @@
       aria-describedby="refusal-reason"
     >
       <div class="modal refusal-modal">
-        <button id="btn-close-refusal" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="refusal-modal-title" class="profile-name" data-i18n="refused.title"></h2>
-        <p id="refusal-reason"></p>
-        <a
-          id="link-hosting-refusal"
-          class="hosting-link"
-          href="https://github.com/nobuddyorg/BikeBuddy/blob/main/docs/how-to/host-your-own.md"
-          target="_blank"
-          rel="noopener"
-          data-i18n="hosting.link"
-        ></a>
-        <p id="refusal-account" data-i18n="refused.signInAccount"></p>
-        <p id="refusal-status" role="status"></p>
-        <p id="refusal-error" class="upload-error hidden" role="alert"></p>
-        <button
-          id="btn-refusal-delete"
-          class="btn btn-danger-quiet btn-full"
-          data-i18n="refused.deleteAccount"
-        ></button>
+        <header class="panel-head">
+          <button
+            id="btn-close-refusal"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="refusal-modal-title" class="detail-title" data-i18n="refused.title"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="refusal-reason"></p>
+          <a
+            id="link-hosting-refusal"
+            class="hosting-link"
+            href="https://github.com/nobuddyorg/BikeBuddy/blob/main/docs/how-to/host-your-own.md"
+            target="_blank"
+            rel="noopener"
+            data-i18n="hosting.link"
+          ></a>
+          <p id="refusal-account" data-i18n="refused.signInAccount"></p>
+          <p id="refusal-status" role="status"></p>
+          <p id="refusal-error" class="upload-error hidden" role="alert"></p>
+          <button
+            id="btn-refusal-delete"
+            class="btn btn-danger-quiet btn-full"
+            data-i18n="refused.deleteAccount"
+          ></button>
+        </div>
       </div>
     </div>
 
@@ -5092,54 +5455,77 @@
       aria-labelledby="admin-modal-title"
     >
       <div class="modal admin-modal">
-        <button id="btn-close-admin" class="modal-close" data-i18n-aria-label="common.close">
-          ✕
-        </button>
-        <h2 id="admin-modal-title" class="profile-name" tabindex="-1" data-i18n="admin.title"></h2>
-        <div id="admin-loading" class="tour-loading">
-          <span class="spinner" aria-hidden="true"></span>
-          <span data-i18n="admin.loading"></span>
-        </div>
-        <div id="admin-problem" class="hidden">
-          <p id="admin-problem-text" role="alert"></p>
+        <header class="panel-head">
           <button
-            id="btn-admin-retry"
-            class="btn btn-primary btn-full"
-            data-i18n="sidebar.retry"
-          ></button>
-        </div>
-        <div id="admin-content" class="hidden">
-          <section aria-labelledby="admin-limits-title">
-            <h3 id="admin-limits-title" data-i18n="admin.limits"></h3>
-            <form id="admin-limits-form" class="admin-limits">
-              <label class="field">
-                <span data-i18n="admin.riderLimit"></span>
-                <input id="admin-rider-limit" type="number" min="1" max="100" step="1" required />
+            id="btn-close-admin"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2
+            id="admin-modal-title"
+            class="detail-title"
+            tabindex="-1"
+            data-i18n="admin.title"
+          ></h2>
+        </header>
+        <div class="modal-body">
+          <div id="admin-loading" class="tour-loading">
+            <span class="spinner" aria-hidden="true"></span>
+            <span data-i18n="admin.loading"></span>
+          </div>
+          <div id="admin-problem" class="hidden">
+            <p id="admin-problem-text" role="alert"></p>
+            <button
+              id="btn-admin-retry"
+              class="btn btn-primary btn-full"
+              data-i18n="sidebar.retry"
+            ></button>
+          </div>
+          <div id="admin-content" class="hidden">
+            <section aria-labelledby="admin-limits-title">
+              <h3 id="admin-limits-title" data-i18n="admin.limits"></h3>
+              <form id="admin-limits-form" class="admin-limits">
+                <label class="field">
+                  <span data-i18n="admin.riderLimit"></span>
+                  <input id="admin-rider-limit" type="number" min="1" max="100" step="1" required />
+                </label>
+                <label class="field">
+                  <span data-i18n="admin.spaceLimit"></span>
+                  <input
+                    id="admin-space-limit"
+                    type="number"
+                    min="50"
+                    max="5120"
+                    step="1"
+                    required
+                  />
+                </label>
+                <p class="admin-hint" data-i18n="admin.limitsHint"></p>
+                <button
+                  id="btn-admin-save-limits"
+                  type="submit"
+                  class="btn btn-primary"
+                  data-i18n="admin.saveLimits"
+                ></button>
+              </form>
+              <label class="switch-row admin-pause">
+                <span data-i18n="admin.pause"></span>
+                <input id="admin-pause" class="switch" type="checkbox" role="switch" />
               </label>
-              <label class="field">
-                <span data-i18n="admin.spaceLimit"></span>
-                <input id="admin-space-limit" type="number" min="50" max="5120" step="1" required />
-              </label>
-              <p class="admin-hint" data-i18n="admin.limitsHint"></p>
-              <button
-                id="btn-admin-save-limits"
-                type="submit"
-                class="btn btn-primary"
-                data-i18n="admin.saveLimits"
-              ></button>
-            </form>
-            <label class="switch-row admin-pause">
-              <span data-i18n="admin.pause"></span>
-              <input id="admin-pause" class="switch" type="checkbox" role="switch" />
-            </label>
-          </section>
-          <section aria-labelledby="admin-riders-title">
-            <div class="admin-riders-head">
-              <h3 id="admin-riders-title" data-i18n="admin.riders"></h3>
-              <p id="admin-places"></p>
-            </div>
-            <ul id="admin-riders" class="rider-list"></ul>
-          </section>
+            </section>
+            <section aria-labelledby="admin-riders-title">
+              <div class="admin-riders-head">
+                <h3 id="admin-riders-title" data-i18n="admin.riders"></h3>
+                <p id="admin-places"></p>
+              </div>
+              <ul id="admin-riders" class="rider-list"></ul>
+            </section>
+          </div>
         </div>
       </div>
     </div>
@@ -5152,32 +5538,37 @@
       aria-labelledby="ridden-title"
       aria-describedby="ridden-text ridden-collections"
     >
-      <div class="modal ridden-dialog">
-        <button
-          id="btn-close-ridden"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="ridden-title" class="profile-name"></h2>
-        <ul id="ridden-list" class="ridden-list"></ul>
-        <p id="ridden-text"></p>
-        <ul id="ridden-collections" class="ridden-collections"></ul>
-        <div class="confirm-modal-actions">
+      <div class="modal sheet ridden-dialog">
+        <header class="panel-head">
           <button
-            id="btn-ridden-no"
+            id="btn-close-ridden"
             type="button"
-            class="btn btn-secondary"
-            data-i18n="common.no"
-          ></button>
-          <button
-            id="btn-ridden-yes"
-            type="button"
-            class="btn btn-primary"
-            data-i18n="common.yes"
-          ></button>
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="ridden-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <ul id="ridden-list" class="ridden-list"></ul>
+          <p id="ridden-text"></p>
+          <ul id="ridden-collections" class="ridden-collections"></ul>
+          <div class="dialog-pair">
+            <button
+              id="btn-ridden-no"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="common.no"
+            ></button>
+            <button
+              id="btn-ridden-yes"
+              type="button"
+              class="btn btn-primary"
+              data-i18n="common.yes"
+            ></button>
+          </div>
         </div>
       </div>
     </div>
@@ -5191,34 +5582,40 @@
       aria-describedby="choose-ride-text choose-ride-collections"
     >
       <div class="modal ridden-dialog">
-        <button
-          id="btn-close-choose-ride"
-          type="button"
-          class="modal-close"
-          data-i18n-aria-label="common.close"
-        >
-          ✕
-        </button>
-        <h2 id="choose-ride-title" class="profile-name"></h2>
-        <p id="choose-ride-text" data-i18n="ridden.takesPlace"></p>
-        <ul id="choose-ride-collections" class="ridden-collections"></ul>
-        <input
-          id="choose-ride-search"
-          type="search"
-          class="tour-search"
-          data-i18n-placeholder="search.placeholder"
-          data-i18n-aria-label="ridden.searchAria"
-          autocomplete="off"
-        />
-        <p id="choose-ride-none" class="hidden" role="status"></p>
-        <section id="choose-ride-fitting" aria-labelledby="choose-ride-fitting-title">
-          <h3 id="choose-ride-fitting-title" data-i18n="rides.offers"></h3>
-          <ul id="choose-ride-fitting-list" class="ridden-list"></ul>
-        </section>
-        <section id="choose-ride-others" aria-labelledby="choose-ride-others-title">
-          <h3 id="choose-ride-others-title" data-i18n="ridden.others"></h3>
-          <ul id="choose-ride-others-list" class="ridden-list"></ul>
-        </section>
+        <header class="panel-head">
+          <button
+            id="btn-close-choose-ride"
+            type="button"
+            class="head-close"
+            data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
+          >
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+          </button>
+          <h2 id="choose-ride-title" class="detail-title"></h2>
+        </header>
+        <div class="modal-body">
+          <p id="choose-ride-text" data-i18n="ridden.takesPlace"></p>
+          <ul id="choose-ride-collections" class="ridden-collections"></ul>
+          <input
+            id="choose-ride-search"
+            type="search"
+            class="tour-search"
+            data-i18n-placeholder="search.placeholder"
+            data-i18n-aria-label="ridden.searchAria"
+            autocomplete="off"
+          />
+          <p id="choose-ride-none" class="hidden" role="status"></p>
+          <section id="choose-ride-fitting" aria-labelledby="choose-ride-fitting-title">
+            <h3 id="choose-ride-fitting-title" data-i18n="rides.offers"></h3>
+            <ul id="choose-ride-fitting-list" class="ridden-list"></ul>
+          </section>
+          <section id="choose-ride-others" aria-labelledby="choose-ride-others-title">
+            <h3 id="choose-ride-others-title" data-i18n="ridden.others"></h3>
+            <ul id="choose-ride-others-list" class="ridden-list"></ul>
+          </section>
+        </div>
       </div>
     </div>
 

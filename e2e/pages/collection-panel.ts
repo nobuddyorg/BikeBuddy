@@ -133,7 +133,8 @@ export function initCollectionPanel(page: Page): CollectionPanel {
 
   const dragOf = ({ from, to }: TourMove) => ({
     grip: locators.grips.nth(from),
-    target: locators.tours.nth(to),
+    // The whole row: a text below its name counts too.
+    target: locators.tours.nth(to).locator('xpath=ancestor::li[1]'),
   });
 
   const interactions = {

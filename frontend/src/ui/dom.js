@@ -267,7 +267,6 @@ export const retryPlansButton = byId('btn-retry-plans');
 
 // Confirm modal
 export const confirmModal = byId('confirm-modal');
-export const confirmCloseButton = byId('btn-close-confirm');
 export const confirmTitle = byId('confirm-modal-title');
 export const confirmMessage = byId('confirm-modal-message');
 export const confirmCancelButton = byId('btn-confirm-cancel');

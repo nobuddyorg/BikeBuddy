@@ -32,8 +32,8 @@ describe('the copy on this device', () => {
   });
 
   it('says beforehand that the trip opens without a network', () => {
-    expect(words.ready(THIS_MORNING)).toBe('Also opens without a network. As of 08:12.');
-    expect(words.ready(LAST_NIGHT)).toBe('Also opens without a network. As of Fri 2 Jun, 21:50.');
+    expect(words.ready(THIS_MORNING)).toBe('Ready offline, 08:12');
+    expect(words.ready(LAST_NIGHT)).toBe('Ready offline, Fri 2 Jun, 21:50');
   });
 });
 

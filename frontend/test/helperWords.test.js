@@ -46,7 +46,7 @@ describe('the sentences of what helps to plan', () => {
   });
 
   it('say where the range of the tank ends, and what was taken off it', () => {
-    expect(plain(words.fuelEnds(212))).toBe('Range ends after 212 km, with 15% in reserve');
+    expect(plain(words.fuelEnds(212))).toBe('Range ends at 212 km (15% reserve)');
   });
 
   it('say what each pays, and what does not divide', () => {

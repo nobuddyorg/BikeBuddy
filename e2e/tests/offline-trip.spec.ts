@@ -64,7 +64,7 @@ roadTest(
     const saves = savesOf(page);
     await network.restore();
     await expect.poll(optional).toBe(true);
-    await expect(device()).toContainText('Also opens without a network');
+    await expect(device()).toContainText('Ready offline');
     await expect(trip.locators.saveStatus).not.toHaveText(WAITING);
     await expect(device.locators.needsNetwork).toHaveCount(0);
     expect(saves()).toBe(1);

@@ -11,6 +11,7 @@ const PRECACHE_URLS = [
   'config.js',
   'css/base.css',
   'css/frame.css',
+  'css/dialogs.css',
   'css/new-menu.css',
   'css/tours-and-map.css',
   'css/panels.css',

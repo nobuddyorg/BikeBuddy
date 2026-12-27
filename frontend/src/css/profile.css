@@ -1,17 +1,6 @@
 /* The name at the head of any dialog. */
-.profile-name {
-  font-size: 18px;
-  font-weight: 700;
-  margin-bottom: 16px;
-}
-
 .stats-modal {
   width: min(420px, calc(100vw - 32px));
-  text-align: left;
-}
-
-.stats-modal .profile-name {
-  text-align: center;
 }
 
 .stats-grid {
@@ -23,18 +12,17 @@
 
 .stat-tile {
   background: var(--color-surface-2);
-  border-radius: var(--radius);
   padding: 8px 10px;
 }
 
 .stat-tile dt {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
 .stat-tile dd {
   margin: 2px 0 0;
-  font-size: 16px;
+  font-size: var(--text-l);
   font-weight: 600;
 }
 
@@ -47,13 +35,11 @@
   margin-top: 10px;
   background: var(--color-surface-2);
   border: 1px solid transparent;
-  border-radius: var(--radius);
   min-height: 44px;
   padding: 8px 10px;
   color: var(--color-text);
   font: inherit;
   cursor: pointer;
-  text-align: left;
 }
 
 .stats-longest:hover {
@@ -92,7 +78,7 @@
 
 .stats-empty {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: var(--text-s);
   color: var(--color-text-muted);
 }
 
@@ -103,7 +89,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .stats-per-year li {
@@ -116,28 +102,19 @@
   font-weight: 600;
 }
 
-.confirm-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 20px;
-}
-
 .upload-form {
   display: flex;
   flex-direction: column;
   gap: 14px;
   margin-top: 8px;
-  text-align: left;
 }
 
 .field {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--text-s);
   color: var(--color-text-muted);
-  text-align: left;
 }
 
 .field input,
@@ -145,7 +122,6 @@
 .field textarea {
   background: var(--color-surface-2);
   border: 1px solid var(--color-control);
-  border-radius: var(--radius);
   padding: 8px 12px;
   color: var(--color-text);
   font: inherit;
@@ -176,8 +152,7 @@
   max-height: 240px;
   overflow-y: auto;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .upload-batch-row {
@@ -214,7 +189,6 @@
 
 .dropzone {
   border: 2px dashed var(--color-border);
-  border-radius: var(--radius);
   padding: 24px 16px;
   text-align: center;
   cursor: pointer;
@@ -231,27 +205,21 @@
 }
 
 /* An outline, as high contrast replaces border and background colours. */
-.dropzone:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
 .dropzone-text {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .dropzone-filename {
   margin-top: 8px;
   color: var(--color-text);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
 .progress {
   height: 6px;
   background: var(--color-surface-2);
-  border-radius: var(--radius);
   overflow: hidden;
 }
 
@@ -264,5 +232,5 @@
 
 .upload-error {
   color: var(--color-danger-text);
-  font-size: 13px;
+  font-size: var(--text-s);
 }

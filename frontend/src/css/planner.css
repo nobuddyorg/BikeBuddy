@@ -24,7 +24,7 @@
   align-items: center;
   gap: 8px;
   margin-top: 8px;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .planner-head {
@@ -50,7 +50,6 @@
 }
 
 .planner-panel .btn {
-  min-height: 44px;
   overflow-wrap: break-word;
   white-space: normal;
 }
@@ -84,7 +83,7 @@
 
 .planner-hint {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .planner-search {
@@ -97,7 +96,6 @@
 .planner-search input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
 }
 
 /* Chrome draws it in blue. */
@@ -114,7 +112,7 @@
 .planner-search-status:not(:empty) {
   margin-top: 8px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .planner-places {
@@ -146,19 +144,14 @@
   background: var(--color-surface-2);
 }
 
-.planner-place:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
-
 .planner-place-name {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .planner-place-detail {
   overflow: hidden;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -170,7 +163,6 @@
 }
 
 .planner-save input {
-  min-height: 44px;
   text-overflow: ellipsis;
 }
 
@@ -205,7 +197,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .planner-field-row {
@@ -221,14 +213,12 @@
   margin-block: -12px -14px;
   outline: none;
   /* Chrome sets the unused part off against the shade: nearly black, or white, for the wrong one. */
-  accent-color: light-dark(var(--color-primary-strong), var(--color-primary));
 }
 
 /* Around the slider's own 44px it would cross the texts above and below. */
 .planner-field:has(input:focus-visible) {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
-  border-radius: var(--radius);
 }
 
 /* 44px to touch; the margins take the room around its one line back from the gaps. */
@@ -238,7 +228,7 @@
   gap: 10px;
   min-height: 44px;
   margin-block: -12px;
-  font-size: 13px;
+  font-size: var(--text-s);
   cursor: pointer;
 }
 
@@ -246,7 +236,6 @@
   flex: none;
   width: 20px;
   height: 20px;
-  accent-color: var(--color-primary);
 }
 
 /*
@@ -276,7 +265,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 14px;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -285,7 +274,7 @@
   display: flex;
   gap: 5px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 400;
 }
 
@@ -312,7 +301,7 @@
 
 .planner-busy {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .planner-busy .spinner {
@@ -331,7 +320,7 @@
   border-radius: 50%;
   background: var(--color-primary-strong);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
 }

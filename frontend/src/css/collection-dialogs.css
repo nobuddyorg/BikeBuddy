@@ -1,9 +1,9 @@
 /* The dialogs of a collection, and what the lightbox offers for its photos. */
 
 .collection-picker-count {
-  margin: -12px 0 12px;
+  margin: 0 0 12px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .collection-picker-list {
@@ -12,7 +12,6 @@
   overflow-y: auto;
   border-block: 1px solid var(--color-border);
   list-style: none;
-  text-align: left;
 }
 
 .collection-picker-list:empty {
@@ -36,7 +35,6 @@
   flex: none;
   width: 20px;
   height: 20px;
-  accent-color: var(--color-primary-strong);
 }
 
 .collection-choice-name {
@@ -49,23 +47,18 @@
 
 /* As high whatever is in the list, so that nothing moves with the tab or the search. */
 .collection-items {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   height: min(640px, calc(100dvh - 32px));
-}
 
-.collection-items .collection-picker-count {
-  margin: -8px 0 0;
-}
-
-.collection-items .sidebar-tabs {
-  align-self: center;
+  & > .modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 0;
+  }
 }
 
 .collection-items .tour-search {
   flex: none;
-  min-height: 44px;
 }
 
 .items-panel {
@@ -99,7 +92,7 @@
 .item-choice-meta {
   display: block;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .collection-choice:has(:focus-visible) {
@@ -115,26 +108,13 @@
   margin-top: 12px;
 }
 
-:is(#collection-picker-modal, #collection-edit-modal, #tour-text-modal) .field input {
-  min-height: 44px;
-}
-
 #btn-create-collection[aria-disabled='true'] {
   opacity: 0.6;
   cursor: progress;
 }
 
 .highlight-picker {
-  display: flex;
-  flex-direction: column;
   width: min(640px, calc(100vw - 32px));
-  overflow: hidden;
-}
-
-.highlight-tours {
-  min-height: 0;
-  overflow-y: auto;
-  text-align: left;
 }
 
 .highlight-tours section + section {
@@ -143,7 +123,7 @@
 
 .highlight-tour-name {
   margin: 0 4px 8px;
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .highlight-tours .collection-highlight-list {
@@ -196,10 +176,6 @@ body:has(.lightbox:not(.hidden) > .lightbox-memory:not(.hidden)) .toasts {
 
 .lightbox-memory .lightbox-icon-btn {
   position: static;
-}
-
-.lightbox-memory .btn {
-  min-height: 44px;
 }
 
 .lightbox-memory [aria-pressed='true'] {
@@ -267,12 +243,10 @@ body:has(.lightbox:not(.hidden) > .lightbox-memory:not(.hidden)) .toasts {
   width: 30px;
   height: 30px;
   padding: 6px;
-  border-radius: 50%;
   background: rgb(15 17 23 / 55%);
 }
 
 .highlight-star:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
-  border-radius: 50%;
 }

@@ -5,26 +5,6 @@
   }
 }
 
-/* Too long for one line with "Add to collection": the cross goes up beside the count. */
-@media (min-width: 769px) and (min-height: 501px) {
-  .selection-bar:has(:is(#btn-collect-selected, #btn-trip-from-selected):not(.hidden))
-    .selection-bar-actions {
-    flex: 1 0 100%;
-  }
-
-  .selection-bar-actions :is(#btn-collect-selected, #btn-trip-from-selected):not(.hidden) {
-    flex: 1 1 auto;
-  }
-
-  :is(#btn-collect-selected, #btn-trip-from-selected):not(.hidden) ~ #btn-cancel-select {
-    position: absolute;
-    top: 6px;
-    right: 16px;
-    padding-inline: 8px;
-    margin-right: -8px;
-  }
-}
-
 @media (max-width: 768px) {
   /* A focused row stays clear of the selection bar and the bar at the bottom. */
   html {
@@ -70,10 +50,16 @@
     overflow-y: visible;
   }
 
-  /* Full width, above the bar instead of over it. */
+  /* Full width, above what stands at the lower edge. */
   .toasts {
     left: 16px;
-    bottom: calc(var(--bar-height) + 16px);
+    bottom: calc(max(var(--bar-height), var(--foot-height, 0px)) + 16px);
+  }
+
+  /* A dialog or a menu has its buttons there. */
+  body:is(.modal-open, .menu-sheet-open) .toasts {
+    top: calc(var(--panel-head-height) + 8px);
+    bottom: auto;
   }
 
   .toast {
@@ -95,24 +81,6 @@
     display: none;
   }
 
-  .selection-bar {
-    padding-block: 8px;
-  }
-
-  /* Icon-only here; each button's data-i18n-aria-label keeps its name. */
-  .selection-bar-actions .btn-label {
-    display: none;
-  }
-
-  .selection-bar-actions .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-  }
-
   /* Off-screen until expanded (.map-expanded) or moved into the detail panel (.in-detail). */
   .map-container {
     display: none;
@@ -122,7 +90,7 @@
     display: flex;
     position: fixed;
     inset: 0;
-    z-index: 1050;
+    z-index: var(--z-page);
   }
 
   .map-container.in-detail {
@@ -137,27 +105,10 @@
     inset: 0;
     width: 100%;
     max-height: none;
-    padding: 0 16px 20px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
     border-left: none;
     /* Above Leaflet's controls (1000; #map has no stacking context), below .main-nav (1100). */
-    z-index: 1050;
-  }
-
-  /* The way back stays while the rest scrolls, above the controls of the map in it. */
-  .detail-head {
-    flex-direction: row;
-    position: sticky;
-    top: 0;
-    z-index: 1300;
-    min-height: 56px;
-    margin: 0 -16px;
-    padding: 6px 16px 6px 6px;
-    border-bottom: 1px solid var(--color-border);
-    background: var(--color-ground);
-  }
-
-  .detail-panel > .detail-head + :not(.map-container) {
-    margin-top: 14px;
+    z-index: var(--z-page);
   }
 
   /* Mobile never keeps the map on one tour, so there is nothing to reset. */
@@ -172,7 +123,7 @@
 
   /* iOS Safari zooms into a focused field under 16px and never zooms back; :root outranks .field input. */
   :root :is(input, textarea, select) {
-    font-size: 16px;
+    font-size: var(--text-l);
   }
 }
 
@@ -180,110 +131,11 @@
 @media (max-width: 768px), (pointer: coarse) {
   .confirm-modal-actions .btn,
   .map-empty-card .btn {
-    min-height: 44px;
-  }
-}
-
-@media (max-width: 480px) {
-  .btn {
-    padding: 7px 10px;
-  }
-
-  .confirm-modal {
-    padding: 28px 20px;
-  }
-}
-
-/* On a phone, upright or sideways, a dialog is a page of its own. Only a short question stays small. */
-@media (max-width: 768px), (max-height: 500px) {
-  .modal:not(.confirm-modal, .stay-dialog, .new-menu-sheet) {
-    width: 100%;
-    height: 100%;
-    max-height: none;
-    padding: 20px max(16px, 50% - 240px) calc(20px + env(safe-area-inset-bottom));
-    border: none;
-    border-radius: 0;
-    background: var(--color-ground);
-  }
-
-  .modal:not(.confirm-modal) > .modal-close {
-    position: fixed;
-    z-index: 2;
-    border-radius: 50%;
-    background: var(--color-ground);
-  }
-}
-
-/* A menu is a sheet at the thumb, under its name, as what the + offers (ui/menuSheet.js). */
-@media (max-width: 768px) {
-  .sort-menu-list {
-    /* Over the place beside its button, which is set by script. */
-    inset: auto 0 0 !important;
-    width: 100%;
-    max-height: calc(100dvh - 24px);
-    padding: 0 12px calc(16px + env(safe-area-inset-bottom));
-    border-width: 1px 0 0;
-    border-radius: var(--radius);
-    box-shadow: none;
-    overscroll-behavior: contain;
-  }
-
-  .sort-menu-list::before {
-    content: attr(aria-label);
-    display: block;
-    padding: 18px 48px 10px 10px;
-    font-size: 17px;
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-
-  .sort-menu-list .sort-menu-option {
-    min-height: 52px;
-    font-size: 16px;
-  }
-
-  .menu-sheet-close {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    display: flex;
-  }
-
-  .menu-sheet-close svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  .menu-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 1199;
-    background: rgba(0, 0, 0, 0.6);
-  }
-
-  body.menu-sheet-open {
-    overflow: hidden;
   }
 }
 
 /* A phone held sideways: the fixed controls would leave the list half a row. */
 @media (min-width: 769px) and (max-height: 500px) {
-  /* No height for a second line, which would also hide a focused row. */
-  .selection-bar {
-    padding-block: 8px;
-  }
-
-  .selection-bar-actions .btn-label {
-    display: none;
-  }
-
-  .selection-bar-actions .btn {
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-  }
-
   .sidebar {
     overflow-y: auto;
     /* A focused row stays clear of the selection bar. */

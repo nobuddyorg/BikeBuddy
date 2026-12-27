@@ -1,6 +1,7 @@
 // The places of the app, which take turns in the list column: the tours, the collections, and on a phone
 // the map. What opens over one of them (a tour, a collection, the planner, a dialog …) is a layer of
 // router.js: it says so with pushLayer, and the phone's bar makes way for all but a dialog.
+import { exitSelectMode } from './selectMode.js';
 import { DEFAULT_PLACE } from '../lib/url.js';
 import { state } from './state.js';
 import {
@@ -46,7 +47,8 @@ function renderPlaces() {
 
 function renderCovered() {
   const ofPlace = openLayers().includes(leavePlace) ? 1 : 0;
-  const layers = openLayers().filter((layer) => !isMenuSheet(layer));
+  // A menu and a selection leave the place where it is.
+  const layers = openLayers().filter((layer) => layer !== exitSelectMode && !isMenuSheet(layer));
   const isCovered = layers.length - ofPlace - openModalCount() > 0;
   document.body.classList.toggle('is-covered', isCovered);
 }

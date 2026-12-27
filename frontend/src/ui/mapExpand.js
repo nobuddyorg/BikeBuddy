@@ -44,7 +44,7 @@ export function setupMapExpand() {
     dom.mapExpandButton.focus();
     refreshMapSize();
     if (!expanded) releaseLayer(collapseMap);
-    else if (isMobileLayout()) pushLayer(collapseMap);
+    else pushLayer(collapseMap);
   });
 
   // A turned phone changes what the button does, and may only now owe the map its Back step, which

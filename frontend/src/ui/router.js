@@ -104,6 +104,8 @@ function closeDownTo(depth) {
     const close = layerStack.pop();
     reportLayers();
     close();
+    // Again, as only now a dialog no longer counts as open.
+    reportLayers();
   }
 }
 

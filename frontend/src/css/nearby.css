@@ -11,7 +11,6 @@
   padding: 0;
   border: none;
   background: none;
-  accent-color: var(--color-primary-strong);
 }
 
 #nearby-km-value {
@@ -39,7 +38,7 @@
 
 .nearby-fact {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
 }
 
 .nearby-actions {
@@ -55,5 +54,5 @@
   align-items: center;
   min-height: 44px;
   color: var(--color-primary-text);
-  font-size: 14px;
+  font-size: var(--text-m);
 }

@@ -16,10 +16,9 @@
   height: 26px;
   padding: 0 5px;
   border: 2px solid #fff;
-  border-radius: var(--radius);
   background: var(--line-colour);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -100,14 +99,13 @@
   padding: 6px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-float);
 }
 
 .line-chooser-title {
   padding: 6px 10px;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -126,7 +124,6 @@
   padding: 6px 10px;
   background: transparent;
   border: 0;
-  border-radius: var(--radius);
   color: var(--color-text);
   font: inherit;
   text-align: left;
@@ -137,11 +134,6 @@
   background: var(--color-surface-2);
 }
 
-.line-choice:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
-
 .line-choice-texts {
   display: flex;
   flex-direction: column;
@@ -150,14 +142,14 @@
 
 .line-choice-name {
   overflow: hidden;
-  font-weight: 500;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .line-choice-meta {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .line-chooser .btn {

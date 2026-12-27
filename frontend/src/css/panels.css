@@ -3,125 +3,33 @@
   flex-shrink: 0;
   background: var(--color-ground);
   border-left: 1px solid var(--color-border);
-  padding: 14px 20px 20px;
+  padding: 0 var(--side) 16px;
   overflow-y: auto;
   position: relative;
 }
 
-.detail-head {
-  display: flex;
-  /* The way out is first to focus, last to see. */
-  flex-direction: row-reverse;
-  align-items: center;
-  gap: 4px;
+.detail-panel > .panel-head {
+  margin: 0 calc(-1 * var(--side)) 12px;
 }
 
-.detail-head .detail-title {
-  flex: 1;
-  margin: 0;
-  padding: 0;
-}
-
-/* The way out of what is open: an arrow back on a phone, a cross beside the lists. */
-.head-close {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: none;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-
-.detail-head .head-close {
-  align-self: flex-start;
-}
-
-.head-close:hover {
-  color: var(--color-text);
-}
-
-.head-close:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -4px;
-}
-
-.head-close svg {
-  width: 24px;
-  height: 24px;
+.detail-panel > .panel-head:has(+ .map-container) {
+  margin-bottom: 0;
 }
 
 @media (min-width: 769px) {
-  /* Its cross sits in the corner, not its hit area. */
-  .detail-head .head-close {
-    margin-right: -12px;
+  .detail-panel .head-close {
+    order: 1;
   }
-}
 
-.detail-title {
-  font-size: 20px;
-  line-height: 1.3;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-  margin-bottom: 2px;
-}
-
-/* The way back, the name and what else there is to do, for a collection, a trip, a new one and the planner. */
-.panel-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  height: var(--panel-head-height);
-  padding: 0 5px;
-  background: var(--color-ground);
-}
-
-.panel-head .detail-title {
-  display: -webkit-box;
-  flex: 1;
-  min-width: 0;
-  /* At a larger text size its first line stays whole. */
-  max-height: 100%;
-  margin: 0;
-  padding: 0 4px;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-size: 18px;
-  line-height: 1.25;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.panel-head .detail-title:focus-visible {
-  outline-offset: 0;
-}
-
-@media (max-width: 768px) {
-  /* Its place is above the map, which is another column. */
-  .panel-head {
-    position: fixed;
-    inset: 0 0 auto;
-    /* Over the map (3) and what stays at the lower edge. */
-    z-index: 4;
-    border-bottom: 1px solid var(--color-border);
+  .detail-panel .detail-title {
+    padding-left: 10px;
   }
-}
-
-/* Focused when a tour opens (ui/tourPanel.js), so keyboard users see where they are. */
-.detail-title:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-  border-radius: var(--radius);
 }
 
 .detail-date {
   margin-bottom: 16px;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-m);
 }
 
 .detail-meta {
@@ -141,18 +49,19 @@
 
 .detail-meta dt {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-s);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .detail-meta dd {
-  font-size: 16px;
+  font-size: var(--text-l);
   font-weight: 700;
 }
 
 .detail-description {
-  font-size: 14px;
+  white-space: pre-line;
+  font-size: var(--text-m);
   color: var(--color-text-muted);
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -167,9 +76,8 @@
 
 /* Half the panel is too narrow for some labels on one line (e.g. "Télécharger le GPX"). */
 .detail-actions .btn {
-  min-height: 46px;
   padding-inline: 8px;
-  font-size: 14px;
+  font-size: var(--text-m);
   white-space: normal;
 }
 
@@ -186,10 +94,9 @@
 
 .btn {
   border: none;
-  border-radius: var(--radius);
   cursor: pointer;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--text-s);
   font-weight: 600;
   padding: 7px 14px;
   transition:
@@ -287,9 +194,21 @@
   color: var(--color-text);
 }
 
+/* What a row or a section offers, in a word at its right. */
+.text-btn {
+  min-height: var(--control);
+  padding: 0 0 0 8px;
+  border: none;
+  background: none;
+  color: var(--color-primary-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: right;
+  cursor: pointer;
+}
+
 .btn-full {
   width: 100%;
-  min-height: 44px;
   text-align: center;
 }
 
@@ -315,71 +234,17 @@
   min-height: 44px;
 }
 
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2000;
-}
-
-.modal {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: 32px 36px;
-  /* One readable width for every dialog, 16px clear of the viewport edge at any size. */
-  width: min(440px, calc(100vw - 32px));
-  /* A long unbroken tour name wraps instead of widening the dialog. */
-  overflow-wrap: anywhere;
-  max-height: calc(100vh - 48px);
-  overflow-y: auto;
-  text-align: center;
-  position: relative;
-}
-
-/* A 44x44 hit area (WCAG 2.5.5). */
-.modal-close {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  font-size: 16px;
-  line-height: 1;
-}
-
-.modal-close:hover {
-  color: var(--color-text);
-}
-
 .help-modal {
   width: min(480px, calc(100vw - 32px));
 }
 
-.help-content {
-  text-align: left;
-  margin-top: 8px;
-  max-height: 60vh;
-  overflow-y: auto;
-}
-
 .help-content h3 {
-  font-size: 14px;
+  font-size: var(--text-m);
   margin: 14px 0 4px;
 }
 
 .help-content p {
-  font-size: 13px;
+  font-size: var(--text-s);
   color: var(--color-text-muted);
 }
 
@@ -387,9 +252,8 @@
   /* Full-strength text: the paragraph's muted colour is below 4.5:1 on the chip. */
   color: var(--color-text);
   background: var(--color-surface-2);
-  border-radius: var(--radius);
   padding: 1px 5px;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 /* One line per name of what is about to be deleted. */

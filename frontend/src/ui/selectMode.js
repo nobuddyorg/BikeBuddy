@@ -7,6 +7,7 @@ import {
   renderSelectedToursRoutes,
 } from './routes.js';
 import { listStatus } from './dom.js';
+import { pushLayer, releaseLayer } from './router.js';
 import { announce, PLANS_CHANGED, TOURS_CHANGED } from './events.js';
 
 const LIST_CHANGED = { planned: PLANS_CHANGED, done: TOURS_CHANGED };
@@ -38,10 +39,12 @@ export function togglePlanSelection(planId) {
 
 export function enterSelectMode() {
   state.selectMode = true;
+  pushLayer(exitSelectMode);
   announceShownList();
 }
 
 export function clearSelection() {
+  releaseLayer(exitSelectMode);
   state.selectMode = false;
   state.selectedIds.clear();
   state.selectedPlanIds.clear();

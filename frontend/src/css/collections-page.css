@@ -24,7 +24,6 @@
   overflow: hidden;
   isolation: isolate;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
   background-color: #475569;
   color: #fff;
   font: inherit;
@@ -75,7 +74,7 @@
 .collection-card-name {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--text-m);
   font-weight: 700;
   line-height: 1.25;
   -webkit-box-orient: vertical;
@@ -84,7 +83,7 @@
 
 .collection-card-meta,
 .collection-card-state {
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .collection-card .ridden-bar {
@@ -92,7 +91,6 @@
   height: 4px;
   margin: 8px 0 4px;
   overflow: hidden;
-  border-radius: var(--radius);
   background: rgb(255 255 255 / 0.35);
 }
 
