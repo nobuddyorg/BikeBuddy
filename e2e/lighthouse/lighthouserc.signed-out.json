@@ -1,13 +1,13 @@
 {
   "ci": {
     "collect": {
-      "url": ["http://127.0.0.1:4173/BikeBuddy/"],
-      "startServerCommand": "node lighthouse/serve-pages.mjs 4173 signed-out",
+      "url": ["https://127.0.0.1:4173/BikeBuddy/"],
+      "startServerCommand": "node lighthouse/serve-pages.mjs 4173 signed-out h2",
       "startServerReadyPattern": "Accepting connections",
       "numberOfRuns": 3,
       "settings": {
         "onlyCategories": ["performance", "accessibility", "best-practices", "seo"],
-        "chromeFlags": "--no-sandbox --headless=new"
+        "chromeFlags": "--no-sandbox --headless=new --ignore-certificate-errors"
       }
     },
     "assert": {

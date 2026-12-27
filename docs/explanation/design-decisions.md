@@ -29,7 +29,10 @@ their button. A plan kept from an earlier visit is the exception: its planner lo
 before the tours, as the rider was in it. A screen that arrives late opens only if nothing
 else was tapped or opened meanwhile (`openOnTap`). `frontend/test/startupModules.test.js`
 fails once one of them is imported at the start again. Naming all modules up front
-(`modulepreload`) was measured too and gained nothing in Lighthouse.
+(`modulepreload`) was measured too and gained nothing in Lighthouse. Lighthouse measures over
+HTTP/2, as the live site is served: over HTTP/1.1, six files at a time, the signed-in page took
+5.6 seconds for its largest paint instead of 3.5, and failed only when a fast machine
+painted the tours after the first picture and not with it.
 
 MSAL is on 5.x, and `.github/dependabot.yml` still ignores its major updates:
 each changed how the browser receives Entra's answer, and no CI job can sign in
