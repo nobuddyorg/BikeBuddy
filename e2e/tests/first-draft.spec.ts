@@ -10,6 +10,7 @@ import {
   sentLookups,
   sentWishes,
 } from '../fixtures/planner-journeys';
+import { takesEveryTap } from '../geometry';
 
 // "Suggest a route" in a new trip: one route, cut into days, on the map before anything is saved.
 
@@ -73,6 +74,27 @@ async function fillRoundTrip(page: Page, on: On) {
 }
 
 staticTest.use({ mockAccount: { tours: [], trips: [] } });
+
+staticTest.describe('with a finger', () => {
+  staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  staticTest('a button that was tapped keeps its shade', async ({ on, page }) => {
+    await openDraft(page, on);
+    const { useLocation } = on(page).firstDraft.locators;
+    const shade = () => useLocation.evaluate((button) => getComputedStyle(button).backgroundColor);
+    const before = await shade();
+
+    // What a tap leaves behind, without what the button does.
+    await useLocation.hover();
+
+    expect(await useLocation.evaluate((button) => button.matches(':hover'))).toBe(true);
+    // Past the fading from one shade to the other.
+    await useLocation.evaluate((button) =>
+      Promise.all(button.getAnimations().map(({ finished }) => finished)),
+    );
+    expect(await shade()).toBe(before);
+  });
+});
 
 staticTest('draws a round trip, and makes a trip of it', async ({ on, page, collectionApi }) => {
   const wishes = sentWishes(page);
@@ -221,6 +243,7 @@ staticTest.describe('on a narrow phone, in the dark', () => {
     await show.click();
     await expect(problem).toBeInViewport({ ratio: 1 });
     await expect(solve).toBeInViewport({ ratio: 1 });
+    expect(await takesEveryTap(solve)).toBe(true);
     await fillRoundTrip(page, on);
     expect(await fits()).toBe(true);
     // No row lies partly below the button then.

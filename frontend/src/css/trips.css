@@ -76,7 +76,19 @@ button.trip-hint {
   cursor: pointer;
 }
 
+/* A long action goes below its text instead of squeezing it. */
+.trip-hint:not(button) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.trip-hint:not(button) .text-btn {
+  margin-left: auto;
+}
+
 .trip-hint-text {
+  flex: 1 1 calc(50% - 16px);
   overflow-wrap: anywhere;
 }
 

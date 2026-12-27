@@ -23,7 +23,7 @@ const t = i18n.t;
 
 const inWords = (distance) => formatDistance(distance, i18n.intlLocale());
 
-/** "2,720 km · 14 rides" */
+/** "14 rides · 2,720 km" */
 const figuresOf = ({ distance, count }) =>
   t('stats.perYearRow', { distance: inWords(distance), count });
 

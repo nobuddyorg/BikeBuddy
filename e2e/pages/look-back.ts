@@ -32,7 +32,7 @@ interface LookBack {
     rests: Locator;
     records: Locator;
     /** A band for each ridden day or ride, which selects it. */
-    heights: { root: Locator; bands: Locator; text: Locator; status: Locator };
+    heights: { root: Locator; chart: Locator; bands: Locator; text: Locator; status: Locator };
     buttons: {
       show: Locator;
       showPlan: Locator;
@@ -119,6 +119,7 @@ export function initLookBack(page: Page): LookBack {
     records: page.getByTestId('record'),
     heights: {
       root: page.locator('#heights'),
+      chart: page.locator('#heights-chart'),
       bands: page.getByTestId('heights-band'),
       text: page.locator('#heights-text'),
       status: page.locator('#heights-status'),

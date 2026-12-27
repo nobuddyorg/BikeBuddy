@@ -24,6 +24,8 @@ staticTest.describe('photos of a collection', () => {
     await expect(photos).toHaveCount(4);
     await expect(photos.first()).toHaveAccessibleName('Photo 1, Along the Rhine');
     await expect(stars.first()).toHaveAttribute('aria-pressed', 'false');
+    // Once the photos are there nothing keeps the phone busy.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 
     await stars.first().click();
     await expect(stars.first()).toHaveAttribute('aria-pressed', 'true');

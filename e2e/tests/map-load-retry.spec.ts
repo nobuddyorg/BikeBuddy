@@ -1,12 +1,12 @@
-import { expect, json, mockTour, staticTest } from '../fixtures/api-mocks';
+import { expect, json, mockPhoto, mockTour, staticTest } from '../fixtures/api-mocks';
 import { boxOf } from '../geometry';
-import { messagesIn } from '../fixtures/planner-journeys';
+import { gate, messagesIn } from '../fixtures/planner-journeys';
 
 const messages = messagesIn('en');
 
 staticTest.use({
   allowedConsoleErrors: {
-    matching: [/status of (429|503)/, /GET \/api\/v1\/map answered (429|503)/],
+    matching: [/status of (429|503)/, /GET \/api\/v1\/(map|tours\/.*) answered (429|503)/],
   },
   mockAccount: {
     tours: [
@@ -135,5 +135,54 @@ staticTest.describe('when the map data fails to load but the tours do not', () =
       expect(card.y).toBeGreaterThanOrEqual(map.y);
       expect(card.y + card.height).toBeLessThanOrEqual(map.y + map.height);
     });
+  });
+});
+
+staticTest.describe('when the details of a tour are slow and then fail', () => {
+  const TOUR = mockTour({
+    id: '33333333-3333-4333-8333-333333333333',
+    name: 'Slow Pass',
+    heatmapData: [
+      [48.1, 11.5],
+      [48.2, 11.6],
+    ],
+    images: [mockPhoto({ id: '44444444-4444-4444-8444-444444444444' })],
+  });
+  staticTest.use({ mockAccount: { tours: [TOUR] }, viewport: { width: 390, height: 844 } });
+
+  staticTest('it says so, and loads them on a tap', async ({ on, page }) => {
+    const { a11y, detail, list, main, map } = on(page);
+    const { loadError, name, photos } = detail.locators;
+    const answer = gate();
+    let isFailing = true;
+    await page.route(`**/api/v1/tours/${TOUR.id}`, async (route) => {
+      await answer.opened;
+      return isFailing ? json(route, { status: 503, body: {} }) : route.fallback();
+    });
+    await page.goto('/');
+    await list.row(TOUR.name).do.click();
+    await expect(map.locators.loading).toBeVisible();
+    await expect(photos.section).toHaveAttribute('aria-busy', 'true');
+    // Closed, the map is no longer about to show it.
+    await detail.do.close();
+    await expect(map.locators.loading).toBeHidden();
+    await list.row(TOUR.name).do.click();
+    await expect(map.locators.loading).toBeVisible();
+
+    answer.open();
+
+    await expect(loadError.getByRole('alert')).toHaveText(messages['toast.tourDetailError']);
+    await expect(map.locators.loading).toBeHidden();
+    await expect(photos.section).toHaveAttribute('aria-busy', 'false');
+    await expect(main.locators.toasts).toHaveCount(0);
+    await a11y.check('a tour without its details');
+
+    isFailing = false;
+    await detail.do.retryLoad();
+
+    await expect(photos.thumbnails).toHaveCount(1);
+    await expect(loadError).toBeHidden();
+    await expect(name).toBeFocused();
+    await expect(map()).toHaveAttribute('data-route-lines', '1');
   });
 });

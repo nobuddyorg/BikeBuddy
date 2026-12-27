@@ -145,6 +145,7 @@ body:has(:is(#stay-compare-modal, #move-night-modal, #paste-booking-modal):not(.
 .stay-more summary {
   display: flex;
   align-items: center;
+  min-height: var(--control);
   cursor: pointer;
   font-size: var(--text-m);
   font-weight: 600;
@@ -169,10 +170,6 @@ body:has(:is(#stay-compare-modal, #move-night-modal, #paste-booking-modal):not(.
 
 .booking-found {
   margin-top: 16px;
-}
-
-.booking-found h3:focus-visible {
-  outline: none;
 }
 
 .booking-found-list,

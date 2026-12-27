@@ -137,6 +137,14 @@ export function initCollectionPanel(page: Page): CollectionPanel {
     target: locators.tours.nth(to).locator('xpath=ancestor::li[1]'),
   });
 
+  // They are read once in sight; if that fails, their place goes and moves the end of the page.
+  const readHeights = async () => {
+    const heights = page.locator('#heights');
+    if (!(await heights.isVisible())) return;
+    await heights.scrollIntoViewIfNeeded();
+    await expect(heights.locator('#heights-chart:empty').filter({ visible: true })).toHaveCount(0);
+  };
+
   const interactions = {
     close: async () => locators.buttons.close.click(),
     openTourMenu: async (name: string) => {
@@ -156,8 +164,14 @@ export function initCollectionPanel(page: Page): CollectionPanel {
       await locators.buttons.delete.click();
       await initConfirmModal(page).do.confirm();
     },
-    dragTour: (move: TourMove) => dragRow(page, { list, ...dragOf(move) }),
-    touchDragTour: (move: TourMove) => touchDragRow(page, dragOf(move)),
+    dragTour: async (move: TourMove) => {
+      await readHeights();
+      await dragRow(page, { list, ...dragOf(move) });
+    },
+    touchDragTour: async (move: TourMove) => {
+      await readHeights();
+      await touchDragRow(page, dragOf(move));
+    },
   };
   return Object.assign(() => root, { tour, more, locators, do: interactions });
 }

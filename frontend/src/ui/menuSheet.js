@@ -1,11 +1,28 @@
 // On a phone a menu is a sheet at the lower edge (.sort-menu-list in responsive.css), which Back closes too.
 import * as i18n from './i18n.js';
 import { createIcon, createTextSpan } from './dom.js';
-import { isMobileLayout } from './map.js';
+import { isMobileLayout, whenLayoutChanges } from './map.js';
 import { pushLayer, releaseLayer } from './router.js';
 
 /** The `close` of each. */
 const sheets = new WeakSet();
+
+const noop = () => {};
+let closeOpenMenu = noop;
+// A sheet of the one layout has no place, or no way out, in the other.
+whenLayoutChanges(() => closeOpenMenu());
+
+/** @param {() => void} close */
+function enterLayer(close) {
+  closeOpenMenu = close;
+  pushLayer(close);
+}
+
+/** @param {() => void} close */
+function leaveLayer(close) {
+  if (closeOpenMenu === close) closeOpenMenu = noop;
+  releaseLayer(close);
+}
 
 /** What is behind it stays in sight. @param {() => void} layer of router.js */
 export const isMenuSheet = (layer) => sheets.has(layer);
@@ -17,7 +34,7 @@ export const isMenuSheet = (layer) => sheets.has(layer);
  */
 export function createMapSheet({ close }) {
   sheets.add(close);
-  return { enter: () => pushLayer(close), leave: () => releaseLayer(close) };
+  return { enter: () => enterLayer(close), leave: () => leaveLayer(close) };
 }
 
 /** @param {() => void} close */
@@ -64,7 +81,7 @@ export function createMenuSheet({ menu, close }) {
   sheets.add(close);
   return {
     enter() {
-      pushLayer(close);
+      enterLayer(close);
       if (!isMobileLayout()) return;
       document.body.classList.add('menu-sheet-open');
       showName(menu.getAttribute('aria-label') ?? '');
@@ -77,7 +94,7 @@ export function createMenuSheet({ menu, close }) {
       document.body.classList.remove('menu-sheet-open');
       scrim.remove();
       head.remove();
-      releaseLayer(close);
+      leaveLayer(close);
     },
   };
 }

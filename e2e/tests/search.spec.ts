@@ -8,6 +8,7 @@ import {
   RHINE,
   VOSGES,
 } from '../fixtures/collection-journeys';
+import { boxOf } from '../geometry';
 
 const PLAN = mockPlan({
   id: '33333333-3333-4333-8333-333333333333',
@@ -159,9 +160,11 @@ staticTest.describe('beside the rail', () => {
   staticTest('goes by the keyboard alone', async ({ on, page }) => {
     await page.goto('/');
     const { a11y, detail, list, search, tabs } = on(page);
-    const { field, hits, lastSearches, more, names } = search.locators;
+    const { buttons, field, hits, lastSearches, more, names } = search.locators;
     await field.fill('forest');
     await expect(names).toHaveText([FOREST.name]);
+    const [fieldBox, clearBox] = [await boxOf(field), await boxOf(buttons.clear)];
+    expect([clearBox.y, clearBox.height]).toEqual([fieldBox.y, fieldBox.height]);
     await expect(list.locators.container).toBeHidden();
     await expect(page).toHaveURL('/?q=forest');
     await field.press('ArrowDown');

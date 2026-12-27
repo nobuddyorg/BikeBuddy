@@ -165,7 +165,11 @@ roadTest(
     await expect(choice.rides).toHaveCount(3);
     await expect(choice.rides.last()).toContainText(RIDE_A_DAY_LATER.name);
     await a11y.check('rides to choose from');
-    await choice.rides.filter({ hasText: RIDE_ELSEWHERE.name }).click();
+    await choice.search.fill('nowhere');
+    await expect(choice.none).toHaveText('Nothing for “nowhere”.');
+    await choice.search.fill('harbour');
+    await expect(choice.rides).toHaveText([new RegExp(RIDE_ELSEWHERE.name)]);
+    await choice.rides.click();
     await expect(choice.root).toBeHidden();
     await expect.poll(() => ridesOfDay(collectionApi, 1)).toEqual([RIDE_ELSEWHERE.id]);
     await expect(tripDay(1).locators.head).toContainText('ridden 40 km');

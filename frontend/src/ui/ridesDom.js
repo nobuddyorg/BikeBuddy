@@ -8,5 +8,6 @@ export const dayChooseRideButton = byId('btn-day-choose-ride');
 export const dayMarkButton = byId('btn-day-mark');
 export const dayRidesModal = byId('day-rides-modal');
 export const closeDayRidesButton = byId('btn-close-day-rides');
+export const dayRideSearchInput = byId('day-ride-search');
 export const dayRidesNone = byId('day-rides-none');
 export const dayRideList = byId('day-ride-list');

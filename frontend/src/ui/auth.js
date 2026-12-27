@@ -163,6 +163,10 @@ export async function signOut() {
   await whenHistorySettled();
   // Before the page is left: whoever opens it next without a network must not find a trip.
   await forgetDevice();
+  // Back brings this page as it was left, with a sign-out under way that lets nobody sign in.
+  dropSearch();
+  clearSignedInState();
+  window.addEventListener('pageshow', ({ persisted }) => persisted && location.reload());
   try {
     await signOutAtProvider();
   } catch (error) {

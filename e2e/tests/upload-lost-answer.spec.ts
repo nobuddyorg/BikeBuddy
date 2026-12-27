@@ -1,4 +1,5 @@
 import { expect, mockPhoto, mockPlan, mockTour, staticTest } from '../fixtures/api-mocks';
+import { acceptPhotos } from '../fixtures/photo-uploads';
 import { messagesIn } from '../fixtures/planner-journeys';
 import { RECORDING, acceptRide } from '../fixtures/ride-upload';
 
@@ -15,7 +16,7 @@ const RIDE = mockTour({ id: '22222222-2222-4222-8222-222222222222', name: 'Morni
 const PLAN = mockPlan({ id: '44444444-4444-4444-8444-444444444444', name: 'Swabian Alb' });
 
 staticTest.use({
-  allowedConsoleErrors: { matching: [/net::ERR_FAILED/] },
+  allowedConsoleErrors: { matching: [/net::ERR_(FAILED|CONNECTION_RESET)/] },
   mockAccount: { tours: [ALPINE], plans: [PLAN] },
 });
 
@@ -89,4 +90,22 @@ staticTest('each file of a batch says so in its row', async ({ on, page }) => {
 
   await expect(upload.locators.batchRows.nth(1)).toContainText(english['errors.tourUploadNetwork']);
   await expect(on(page).list.row(RIDE.name)()).toBeVisible();
+});
+
+staticTest('a photo whose answer got lost is stored once', async ({ on, page }) => {
+  const uploads = await acceptPhotos(page);
+  uploads.loseNextAnswer();
+  const { photos } = on(page).detail.locators;
+  await page.goto('/');
+  await on(page).list.row(ALPINE.name).do.click();
+  await on(page).detail.do.addPhotos([
+    { name: 'pass.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('pass') },
+  ]);
+  await expect(photos.errorTiles).toHaveCount(1);
+
+  await on(page).detail.do.retryPhoto();
+
+  await expect(photos.thumbnails).toHaveCount(3);
+  expect(uploads.requests()).toBe(2);
+  expect(uploads.storedFor(ALPINE)).toHaveLength(1);
 });

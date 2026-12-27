@@ -70,9 +70,9 @@ async function mark(dayId) {
 export async function markAsRidden(dayId) {
   if (marking.has(dayId)) return;
   const isWanted = await askChoice({
-    title: t('rides.mark'),
+    title: t('planner.markDone'),
     message: t('rides.markHint'),
-    choices: [{ value: 'mark', label: t('rides.mark') }],
+    choices: [{ value: 'mark', label: t('planner.markDone') }],
   });
   if (!isWanted) return;
   marking.add(dayId);

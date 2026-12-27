@@ -1,5 +1,6 @@
 // @ts-check
 
+import { daysBetween } from './localDates.js';
 import { isOver } from './tripSummaries.js';
 
 /** @typedef {{ isRidden: boolean, km?: number }} Item a ride, a planned route, or a day of a trip */
@@ -15,7 +16,8 @@ import { isOver } from './tripSummaries.js';
 /**
  * @typedef {Summary & {
  *   progress: Progress, count: number, km?: number, riddenKm: number, time: 'now' | 'ahead' | 'over' | '',
- * }} Card `count`: what a collection holds, or the days of a trip; `km` is unknown while a trip waits
+ *   dayNumber?: number,
+ * }} Card `dayNumber`: that of today while a trip runs; `count`: what a collection holds, or the days of a trip; `km` is unknown while a trip waits
  *   for a route, or a list is missing
  */
 
@@ -79,13 +81,15 @@ function tripCard(trip, { tours, today }) {
   const days = ridesByDay.map((rides) => ({
     isRidden: withIdIn(own, rides).length > 0,
   }));
+  const time = timeOf(trip, today);
   return {
     ...trip,
     progress: ridden(days),
     count: dayCount,
     ...(distanceKm !== undefined && { km: distanceKm }),
     riddenKm: kilometres(own.map(({ distance }) => ({ km: distance ?? 0 }))),
-    time: timeOf(trip, today),
+    time,
+    ...(time === 'now' && { dayNumber: daysBetween(String(trip.startDate), today) + 1 }),
   };
 }
 

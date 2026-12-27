@@ -105,8 +105,7 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   ids in it are the rider's claims, never trusted: tours are only looked up in the
   caller's partition, and blob names are built from the caller's own id. So another
   rider's tour id finds nothing, is left out of the answer, and nothing says whether
-  it exists; the cover link of the list then names a blob under the caller's own
-  prefix that is not there. The new id, the refusal while the account is queued for
+  it exists. The new id, the refusal while the account is queued for
   deletion, the export and the account deletion are as for plans. A document of a
   kind this version does not know answers 404, so that no save or delete here can
   destroy what a later release stored.
@@ -173,6 +172,8 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   app without a network sees the copy without signing in, also after the browser itself has
   forgotten the account or the session has ended; only a sign-out takes it away. Whoever can read
   the browser's profile on the disk can read it there.
+- Before a sign-out leaves for the provider the page forgets the rider, too. Browsers keep a page they leave
+  for Back, and would show the next person at the device its rides; brought back that way it loads anew.
 - A GPX that another app shares waits in a cache of its own until the page has read it, at the
   latest until the next start. Any website can send the same form, so a file is never uploaded
   without the rider's tap.

@@ -42,7 +42,7 @@ import { resumeKeptDraft } from './plannerEntry.js';
 import { renderNav, startIn } from './places.js';
 import { riderId } from './rider.js';
 import { loadProfile } from './profileEntry.js';
-import { consumeAccountLeft, consumeAdminLink } from './router.js';
+import { consumeAccountLeftAt, consumeAdminLink } from './router.js';
 import { loadTours, refreshTours, renderSidebar } from './sidebar.js';
 import {
   isDevSignedOut,
@@ -99,9 +99,11 @@ async function openLinkedAdminPage() {
 }
 
 async function reopenAccount() {
-  if (!consumeAccountLeft()) return;
+  const controlId = consumeAccountLeftAt();
+  if (!controlId) return;
   const { openProfile } = await loadProfile();
   await openProfile();
+  document.getElementById(controlId).focus();
 }
 
 /** Once all is on the screen, with the list of trips as it is now. */

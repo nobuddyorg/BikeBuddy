@@ -53,12 +53,17 @@ const routesOf = ({ userId = 'u1', dayRoutes = dayRoutesOf(TRIP_BODY) } = {}) =>
     }),
   );
 
+const rideWith = (id, userId, ...imageIds) => ({
+  ...{ id, userId },
+  images: imageIds.map((imageId) => ({ id: imageId })),
+});
+
 function setUp({
   authenticate = signedInAs('u1'),
   documents = [WITHOUT_COVER, NEWER, TRIP, JOURNAL, FOREIGN],
   capacity = 10,
   dayRoutes = routesOf(),
-  tours = [],
+  tours = [rideWith(TOUR_ID, 'u1', IMAGE_ID)],
 } = {}) {
   const rides = fakeToursContainer(tours);
   const routes = fakeCollectionRoutesContainer(dayRoutes);
@@ -80,6 +85,8 @@ function setUp({
     );
   return { collections, routes, rides, images, run };
 }
+
+const asHighlight = ({ id: imageId }) => ({ tourId: TOUR_ID, imageId });
 
 describe('GET /api/collections', () => {
   it("lists the caller's collections and trips, the last saved first, and no kind it does not know", async () => {
@@ -120,6 +127,7 @@ describe('GET /api/collections', () => {
             tourCount: 2,
             tourIds: [TOUR_ID, OTHER_TOUR_ID],
             planIds: [PLAN_ID],
+            coverUrl: expect.any(String),
             updatedAt: '2026-01-01T00:00:00.000Z',
           },
         ],
@@ -190,10 +198,6 @@ describe('GET /api/collections', () => {
   });
 
   describe('without a chosen cover', () => {
-    const rideWith = (id, userId, ...imageIds) => ({
-      ...{ id, userId },
-      images: imageIds.map((imageId) => ({ id: imageId })),
-    });
     const pathOf = ({ jsonBody }) => {
       const [{ coverUrl }] = jsonBody.collections;
       return coverUrl && signedUrlParts(coverUrl).path;
@@ -221,20 +225,35 @@ describe('GET /api/collections', () => {
       expect(rides.calls.map(({ options }) => options.partitionKey)).toEqual(['u1']);
     });
 
-    it('reads the rides of all such collections at once, and none for the others', async () => {
+    it('takes the sharpest wide one', async () => {
+      const facts = { width: 1200, height: 800, takenAt: '2026-01-01T10:00:00', lat: 48, lon: 8 };
+      const images = [
+        { id: IMAGE_ID, ...facts, sharpness: 1, look: '0000000000000000' },
+        { id: OTHER_IMAGE_ID, ...facts, sharpness: 2, look: 'ffffffffffffffff' },
+      ];
+      const { run } = setUp({
+        documents: [{ ...WITHOUT_COVER, highlights: images.map(asHighlight) }],
+        tours: [{ id: TOUR_ID, userId: 'u1', images }],
+      });
+
+      expect(pathOf(await run())).toContain(OTHER_IMAGE_ID);
+    });
+
+    it('reads the rides of all collections at once, in one page, and none for trips alone', async () => {
       const { rides, run } = setUp({
-        documents: [WITHOUT_COVER, { ...WITHOUT_COVER, id: 'c5' }, NEWER, TRIP],
+        documents: [NEWER, { ...WITHOUT_COVER, id: 'c5' }, WITHOUT_COVER, TRIP],
       });
       await run();
 
       expect(rides.calls).toHaveLength(1);
-      const [{ spec }] = rides.calls;
+      const [{ spec, options }] = rides.calls;
+      expect(options.maxItemCount).toBe(1000);
       expect(spec.query).not.toContain('*');
       expect(spec.parameters).toContainEqual({ name: '@tourIds', value: [TOUR_ID, OTHER_TOUR_ID] });
 
-      const withCovers = setUp({ documents: [NEWER, TRIP] });
-      await withCovers.run();
-      expect(withCovers.rides.calls).toEqual([]);
+      const onlyTrips = setUp({ documents: [TRIP] });
+      await onlyTrips.run();
+      expect(onlyTrips.rides.calls).toEqual([]);
     });
   });
 

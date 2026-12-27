@@ -63,6 +63,7 @@ roadTest.describe('a trip that runs', () => {
     // The switch is no step of its own.
     await page.goBack();
     await expect(trip()).toBeHidden();
+    await expect(on(page).trips.row(WEEKEND.name)).toContainText('Today: day 2 of 3');
   });
 
   roadTest('goes on stop by stop, as the rider ticks them', async ({ collectionApi, on, page }) => {
@@ -139,8 +140,9 @@ roadTest.describe('a trip that runs', () => {
 
   roadTest('ends here if the rider wants it to', async ({ collectionApi, on, page }) => {
     await openTrip(page, { on, trip: WEEKEND });
-    const { buttons, message } = on(page).today.locators;
+    const { buttons, message, title } = on(page).today.locators;
     await buttons.endHere.click();
+    await expect(title).toBeFocused();
     await expect(message).toHaveText('Last day of the trip');
     await expect(buttons.endHere).toBeHidden();
     await expect.poll(() => dayOf(storedTrip(collectionApi, WEEKEND), 3).skipped).toBe(true);

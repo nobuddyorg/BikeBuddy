@@ -16,9 +16,17 @@
   }
 }
 
-#choose-ride-search {
+#choose-ride-search,
+#day-ride-search {
   width: 100%;
+}
+
+#choose-ride-search {
   margin-top: 16px;
+}
+
+#day-ride-search + .planner-hint {
+  margin-top: 12px;
 }
 
 .ridden-list {

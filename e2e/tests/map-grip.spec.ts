@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, staticTest } from '../fixtures/api-mocks';
+import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
 import { account, openAlps, RHINE } from '../fixtures/collection-journeys';
 import { boxOf } from '../geometry';
 
@@ -35,12 +35,17 @@ staticTest('the map grows and shrinks with its grip, and stays so', async ({ on,
   expect(small).toBeLessThan(normal - 50);
 
   // A drag stops at the nearest of the three, and is no tap.
-  const { x, y, width, height } = (await grip.boundingBox())!;
+  const { x, y, width, height } = await boxOf(grip);
+  expect(height).toBeGreaterThanOrEqual(32);
   const middle = { x: x + width / 2, y: y + height / 2 };
+  const rootStyle = () => page.evaluate(() => document.documentElement.style.cssText);
+  const styleBefore = await rootStyle();
   await page.mouse.move(middle.x, middle.y);
   await page.mouse.down();
   await page.mouse.move(middle.x, middle.y + normal - small - 20, { steps: 4 });
   expect(await heightOf(page)).toBe(normal - 20);
+  // A property of the root would restyle the whole page at each move.
+  expect(await rootStyle()).toBe(styleBefore);
   await page.mouse.up();
   await expect(grip).toHaveAccessibleName('Map height: normal');
   expect(await heightOf(page)).toBe(normal);
@@ -77,12 +82,29 @@ staticTest('one height is kept for a collection and a tour', async ({ on, page }
   expect(await heightOf(page)).toBe(small);
 });
 
-staticTest(
-  'a tour fills its map, clear of the buttons, and again enlarged',
-  async ({ on, page }) => {
+staticTest.describe('a tour fills its map', () => {
+  const EAST = mockTour({
+    id: '11111111-1111-4111-8111-111111111111',
+    name: 'From west to east',
+    heatmapData: [
+      [48.1, 7.2],
+      [48.3, 8],
+    ],
+  });
+  const NORTH = mockTour({
+    id: '22222222-2222-4222-8222-222222222222',
+    name: 'From south to north',
+    heatmapData: [
+      [48, 7.2],
+      [48.42, 7.3],
+    ],
+  });
+  staticTest.use({ mockAccount: { tours: [EAST, NORTH] } });
+
+  staticTest('clear of the buttons, and again enlarged', async ({ on, page }) => {
     const { list, main, map } = on(page);
     await page.goto('/');
-    await list.row(RHINE.name).do.click();
+    await list.row(EAST.name).do.click();
     const zoom = Number(await map.do.settle());
     const drawnOn = await boxOf(map());
     const north = await map.do.lineSpot('north');
@@ -102,5 +124,15 @@ staticTest(
     await page.goBack();
     await expect.poll(async () => Number(await map.do.settle())).toBe(zoom);
     expect((await map.do.lineSpot('north')).y).toBeCloseTo(north.y, -1);
-  },
-);
+  });
+
+  staticTest('up to its edge where it fits between the buttons', async ({ on, page }) => {
+    const { list, map } = on(page);
+    await page.goto('/');
+    await list.row(NORTH.name).do.click();
+    await map.do.settle();
+    const { height } = await boxOf(map());
+    const [north, south] = [await map.do.lineSpot('north'), await map.do.lineSpot('south')];
+    expect(south.y - north.y).toBeGreaterThan(height * 0.7);
+  });
+});

@@ -14,6 +14,7 @@ import { showSpace } from './spaceBar.js';
 import {
   showElement,
   hideElement,
+  languageButton,
   setVisible,
   profileModal,
   profileAvatar,
@@ -66,7 +67,10 @@ function renderProfile() {
 // Saving is offered only for a name that differs from the saved one and is not blank.
 function updateSaveNameState() {
   const name = profileNameInput.value.trim();
-  setVisible(saveProfileNameButton, name !== '' && name !== (state.user.name || ''));
+  const isOffered = name !== '' && name !== (state.user.name || '');
+  setVisible(saveProfileNameButton, isOffered);
+  // Enter in the field presses a hidden button, too.
+  saveProfileNameButton.disabled = !isOffered;
 }
 
 export async function openProfile() {
@@ -131,7 +135,7 @@ async function saveProfileName(event) {
   toast(t('toast.nameUpdated'), { type: 'success' });
 }
 
-// Persisted first: setLanguage reloads the page, so nothing after it runs.
+// Persisted first: setLanguage reloads the page, which then opens the account again.
 export async function selectLanguage(code) {
   const { response, networkError } = await patchMe({ language: code });
   if (networkError) {
@@ -143,6 +147,7 @@ export async function selectLanguage(code) {
     toast(i18n.tApi(message), { type: 'error' });
     return;
   }
+  leaveAccount(languageButton.id);
   i18n.setLanguage(code);
 }
 
@@ -205,7 +210,10 @@ async function deleteMyAccount() {
 }
 
 export function setup() {
-  profileModal.addEventListener('click', ({ target }) => target.closest('a') && leaveAccount());
+  profileModal.addEventListener('click', ({ target }) => {
+    const link = target.closest('a');
+    if (link) leaveAccount(link.id);
+  });
   wireModalClose({ modal: profileModal, closeButton: closeProfileButton, onClose: closeProfile });
   wireModalClose({
     modal: deleteAccountModal,

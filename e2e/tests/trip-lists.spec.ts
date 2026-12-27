@@ -1,5 +1,6 @@
 import { expect, staticTest } from '../fixtures/api-mocks';
 import { expectNoAxeViolations } from '../axe';
+import { takesEveryTap } from '../geometry';
 import { roadTest } from '../fixtures/road-test';
 import {
   accountWith,
@@ -41,6 +42,10 @@ staticTest(
     await expect(list.start).toBeHidden();
     await expect(list.takeOver).toBeHidden();
     await expect(tick('Driving licence')).toBeFocused();
+    // The page is at its top, so nothing under the notice could be scrolled free.
+    await expect(on(page).main.locators.toasts).toHaveCount(1);
+    const renameFirst = groups.first().getByRole('button', { name: 'Rename group' });
+    expect(await takesEveryTap(renameFirst)).toBe(true);
 
     // The form stays at the end of its group for the next one.
     await act.toggleAdding('Luggage');
@@ -77,6 +82,7 @@ staticTest(
     await expect(line('Charging cable')).toBeHidden();
     await on(page).main.do.undo();
     await expect(line('Charging cable')).toBeVisible();
+    await expect(on(page).tripLists('list').locator(':focus')).toHaveCount(1);
 
     await groups.last().getByRole('button', { name: 'Rename group' }).click();
     await list.rename.fill('Bags');
@@ -219,6 +225,56 @@ staticTest('papers are links, and only safe ones', async ({ collectionApi, on, p
   await papers.remove.click();
   await expect(links).toHaveCount(1);
   await expect.poll(urls).toEqual(['https://insurance.example/card']);
+});
+
+staticTest('what was typed is saved before another line opens', async ({ on, page }) => {
+  const { line, locators, do: act } = on(page).tripLists;
+  const { costs, list, papers } = locators;
+  await page.setViewportSize(PHONE);
+  await openTrip(page, { on, trip: PACKED });
+  await act.open('list');
+  await act.toggleAdding('Camping');
+  await list.addText.fill('Stove');
+  await act.edit('Passport');
+  await expect(list.editText).toHaveValue('Passport');
+  await expect(line('Stove')).toBeVisible();
+  // Its only item goes to another group, which takes its own group away.
+  await list.editGroup.fill('Camping');
+  await act.toggleAdding('Papers');
+  await expect(list.groups).toHaveCount(1);
+  await expect(list.addText).toBeHidden();
+  // Nothing was typed, so nothing is asked.
+  await list.newGroup.click();
+  await act.edit('Tent');
+  await expect(list.editText).toHaveValue('Tent');
+  await act.close('list');
+
+  await act.open('costs');
+  await costs.add.click();
+  await costs.name.fill('Toll');
+  await costs.planned.fill('12,50');
+  await act.edit('Hotel at the Gate');
+  await expect(line('Toll')).toContainText('12.50 EUR');
+  await costs.planned.fill('about ninety');
+  await act.edit('Toll');
+  await expect(costs.planned).toHaveValue('about ninety');
+  await expect(costs.planned).toBeFocused();
+  await costs.planned.fill('1,234.50');
+  await act.edit('Toll');
+  await expect(costs.name).toHaveValue('Toll');
+  await expect(line('Hotel at the Gate')).toContainText('1,234.50 EUR');
+  await act.close('costs');
+
+  await act.open('papers');
+  await papers.add.click();
+  await papers.name.fill('Insurance');
+  await papers.url.fill('https://insurance.example/card');
+  await papers.save.click();
+  await act.edit('Insurance');
+  await papers.name.fill('Green card');
+  await papers.add.click();
+  await expect(papers.name).toHaveValue('');
+  await expect(line('Green card')).toBeVisible();
 });
 
 roadTest.describe('without a network', () => {

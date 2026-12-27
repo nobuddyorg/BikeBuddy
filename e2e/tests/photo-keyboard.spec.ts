@@ -98,6 +98,8 @@ staticTest('a photo deleted in the viewer comes back there', async ({ on, page }
   await expect(lightbox.locators.counter).toHaveText('2 of 2');
   await on(page).main.do.undo();
   await expect(lightbox.locators.counter).toHaveText('2 of 3');
+  // Not on the page behind it, which is out of reach.
+  await expect(lightbox().locator(':focus')).toHaveCount(1);
   await lightbox.do.close();
   await expect(openers).toHaveCount(3);
 

@@ -37,17 +37,25 @@ describe('what a card says', () => {
     expect(said('ridden')).toBe('Ridden');
   });
 
+  it('says of a trip that runs which day it is, whatever was ridden of it', () => {
+    const said = (state) =>
+      english.state({ progress: { ...partly, state }, time: 'now', dayNumber: 2, count: 3 });
+    expect(said('planned')).toBe('Today: day 2 of 3');
+    expect(said('partly')).toBe('Today: day 2 of 3');
+    expect(said('empty')).toBe('');
+  });
+
   it('says how much of the way was ridden, the unit once', () => {
     expect(plain(english.ridden({ riddenKm: 1335.4, km: 2800 }))).toBe('1,335 of 2,800 km ridden');
   });
 
   it.each([
-    ['de', '2 von 5 gefahren', '335 von 800 km gefahren'],
+    ['de', '2 von 5 erledigt', '335 von 800 km erledigt'],
     ['es', 'Hecho: 2 de 5', 'Hecho: 335 de 800 km'],
-    ['fr', 'Fait : 2 sur 5', 'Fait : 335 sur 800 km'],
-    ['it', 'Fatto: 2 su 5', 'Fatto: 335 su 800 km'],
+    ['fr', 'Terminé : 2 sur 5', 'Terminé : 335 sur 800 km'],
+    ['it', 'Completato: 2 su 5', 'Completato: 335 su 800 km'],
     ['nl', '2 van 5 gereden', '335 van 800 km gereden'],
-    ['pt', 'Feito: 2 de 5', 'Feito: 335 de 800 km'],
+    ['pt', 'Concluído: 2 de 5', 'Concluído: 335 de 800 km'],
   ])('fits rides, days and kilometres alike in %s', (code, state, ridden) => {
     const words = wordsIn(code);
     expect(plain(words.state({ progress: partly, time: '' }))).toBe(state);

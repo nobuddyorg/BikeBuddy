@@ -61,14 +61,22 @@ describe('the size of the map', () => {
 });
 
 describe('the room around a route', () => {
+  const roomIn = (map) =>
+    roomAroundRoute({ mapHeight: 380, mapWidth: 390, routeWidth: 247, hasPins: false, ...map });
+
   it('is clear of the buttons at the top, and more of the photo pins', () => {
-    expect(roomAroundRoute({ mapHeight: 380, hasPins: false })).toEqual({ top: 56, side: 20 });
-    expect(roomAroundRoute({ mapHeight: 380, hasPins: true })).toEqual({ top: 104, side: 20 });
+    expect(roomIn({})).toEqual({ top: 56, side: 20 });
+    expect(roomIn({ hasPins: true })).toEqual({ top: 104, side: 20 });
+  });
+
+  it('goes up to the edge where the route fits between the buttons, but not with photo pins', () => {
+    expect(roomIn({ routeWidth: 246 })).toEqual({ top: 20, side: 20 });
+    expect(roomIn({ routeWidth: 246, hasPins: true })).toEqual({ top: 104, side: 20 });
   });
 
   it('leaves a low map to the line', () => {
-    expect(roomAroundRoute({ mapHeight: 200, hasPins: true }).top).toBe(80);
-    expect(roomAroundRoute({ mapHeight: 100, hasPins: true }).top).toBe(56);
-    expect(roomAroundRoute({ mapHeight: 100, hasPins: false }).top).toBe(56);
+    expect(roomIn({ mapHeight: 200, hasPins: true }).top).toBe(80);
+    expect(roomIn({ mapHeight: 100, hasPins: true }).top).toBe(56);
+    expect(roomIn({ mapHeight: 100 }).top).toBe(56);
   });
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   cutText,
   formatBytes,
@@ -31,6 +31,31 @@ describe('formatDate', () => {
   it('returns an em dash for empty input', () => {
     expect(formatDate('', EN)).toBe('—');
     expect(formatDate(null, EN)).toBe('—');
+  });
+});
+
+describe('the formats a list of rides needs for every row', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('are made once for a locale', () => {
+    const [dates, numbers] = ['DateTimeFormat', 'NumberFormat'].map((name) => {
+      const Format = Intl[name];
+      return vi.spyOn(Intl, name).mockImplementation(function create(...options) {
+        return new Format(...options);
+      });
+    });
+
+    const rows = [12, 14].map((number) => [
+      formatDate(`2026-03-${number}T10:00:00Z`, 'en-NZ'),
+      formatDistance(number, 'en-NZ'),
+    ]);
+
+    expect(rows).toEqual([
+      ['12 Mar 2026', '12 km'],
+      ['14 Mar 2026', '14 km'],
+    ]);
+    expect(dates).toHaveBeenCalledTimes(1);
+    expect(numbers).toHaveBeenCalledTimes(1);
   });
 });
 

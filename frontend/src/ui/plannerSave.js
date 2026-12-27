@@ -19,16 +19,18 @@ import {
   replacePlan,
   uploadPlannedRoute,
 } from './planAsRide.js';
+import { openNewRide, openRiddenPlan } from './newRide.js';
 import { openUploadForPlan } from './uploadModal.js';
 import { lazily } from './screens.js';
-import { loadTours } from './sidebar.js';
 import { showTab } from './sidebarTabs.js';
-import { selectNewTour } from './tourPanel.js';
 
 const t = i18n.t;
 
 // Changed or deleted on another device: what is on screen is now a plan of its own.
 const DETACHING_STATUSES = [404, CONFLICT];
+
+// As long as an Undo.
+const UNSAVED_NOTICE_MS = 6000;
 
 const loadPlanAsDay = lazily(() => import('./planAsDay.js'));
 
@@ -47,6 +49,7 @@ let sending = false;
 let saving = Promise.resolve();
 // The id that save writes to; empty once the rider has deleted that plan.
 let savingId = '';
+let withdrawUnsavedNotice = () => {};
 
 function currentPlan() {
   const draft = planner.draft();
@@ -100,7 +103,17 @@ function renderMenu({ hasRoute, hasPlan }) {
   dom.setVisible(dom.plannerMenu, hasPlan);
 }
 
+/** For a plan just closed: only a stored one has a row that says so. @param {() => void} goOn opens it again */
+export function tellIfUnsaved(goOn) {
+  if (sending || isSaved() || !isUnsaved()) return;
+  withdrawUnsavedNotice = toast(t('toast.planUnsaved'), {
+    durationMs: UNSAVED_NOTICE_MS,
+    action: { label: t('planner.resume'), onClick: goOn },
+  });
+}
+
 export function renderSaveControls() {
+  if (state.planning) withdrawUnsavedNotice();
   const draft = planner.draft();
   const { stops, route } = draft;
   // A name changed behind a save would leave the plan unsaved once that is answered.
@@ -157,6 +170,7 @@ export const saveState = () => ({
 
 /** Puts a plan on screen, with its stored version if that differs, or null for a new one. */
 export function showSavedPlan(plan, stored = plan) {
+  withdrawUnsavedNotice();
   shownCount += 1;
   saved = stored;
   newPlanId = plan?.newPlanId ?? '';
@@ -270,7 +284,8 @@ async function removeRiddenPlan(ridden, tourIds) {
 async function finishRiddenPlan(ridden, tourIds) {
   await saving;
   const removed = !isSavedSince(ridden) && (await removeRiddenPlan(ridden, tourIds));
-  if (!state.planning) showTab('done');
+  // Another tab would end a selection of plans.
+  if (!state.planning && !state.selectMode) showTab('done');
   return removed;
 }
 
@@ -291,6 +306,7 @@ async function markDone() {
   showSaveProblem('');
   setSending(true);
   const { tour, problem } = await uploadPlannedRoute(plan);
+  const isAwaited = state.planning;
   const removed = tour && (await finishRiddenPlan(plan, [tour.id]));
   setSending(false);
   if (!tour) {
@@ -298,8 +314,8 @@ async function markDone() {
     return;
   }
   if (removed) toast(t('toast.planDone'), { type: 'success' });
-  await loadTours();
-  await selectNewTour(tour.id);
+  if (isAwaited) await openNewRide(tour.id);
+  else await openRiddenPlan(tour.id);
 }
 
 async function askToMarkDone() {

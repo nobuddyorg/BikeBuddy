@@ -235,7 +235,10 @@ staticTest.describe('on a phone', () => {
     for (const button of [on(page).map.locators.zoomIn, on(page).map.locators.zoomOut]) {
       const { width, height } = await boxOf(button);
       expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+      await expect(button).toHaveCSS('border-radius', '0px');
     }
+    // As wide as the other buttons of the map.
+    expect((await boxOf(on(page).map.locators.zoomControl)).width).toBe(44);
   });
 });
 

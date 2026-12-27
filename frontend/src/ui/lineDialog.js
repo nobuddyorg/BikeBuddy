@@ -43,6 +43,10 @@ export function createLineDialog({ modal, closeButton, render, forget }) {
  */
 export function createLineForm({ form, holder, cancelButton, elsewhere, render }) {
   let place = '';
+  // What was in the fields as it unfolded.
+  let filled = '';
+  const fields = () =>
+    JSON.stringify([...form.querySelectorAll('input')].map(({ value }) => value.trim()));
   const root = holder.parentElement;
 
   /** @param {string} [key] of the line that gets the focus */
@@ -61,12 +65,20 @@ export function createLineForm({ form, holder, cancelButton, elsewhere, render }
     place: () => place,
     unfold(key) {
       place = key;
+      filled = fields();
       render();
       const first = [...form.querySelectorAll('input')].find(({ offsetParent }) => offsetParent);
       first.focus();
       form.scrollIntoView({ block: 'nearest' });
     },
     fold,
+    /** Saves what was typed before another line takes its place; `false` where it cannot be saved, and the form says why. */
+    leave() {
+      // Without its line, which another device took away, there is nothing to save.
+      const isLeft = () => place === '' || !form.isConnected || fields() === filled;
+      if (!isLeft()) form.requestSubmit();
+      return isLeft();
+    },
     /** Without moving the focus, for a dialog that starts anew. */
     reset() {
       place = '';

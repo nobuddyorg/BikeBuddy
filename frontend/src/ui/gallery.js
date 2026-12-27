@@ -16,6 +16,16 @@ import { refreshSelectedTourImages } from './tourData.js';
 
 const t = i18n.t;
 
+/** Each tile of a photo that is not stored yet, by the id of its tour: also while another tour is open. */
+const unstoredTiles = new Map();
+
+export function addUnstoredTile({ tile, tourId }) {
+  unstoredTiles.set(tile, tourId);
+  imageGrid.append(tile);
+}
+
+export const forgetUnstoredTile = (tile) => unstoredTiles.delete(tile);
+
 export function resetImageSection() {
   imageGrid.innerHTML = '';
   hideElement(imageError);
@@ -126,14 +136,14 @@ export function createImageTile(image) {
   return tile;
 }
 
-export function renderErrorTile({ tile, message }) {
+export function renderErrorTile({ tile, message, role = 'paragraph' }) {
   tile.className = 'image-tile image-tile-error';
   tile.dataset.testid = 'image-tile-error';
   tile.innerHTML = '';
 
   const messageElement = document.createElement('p');
   messageElement.className = 'image-tile-error-message';
-  messageElement.textContent = message;
+  messageElement.setAttribute('role', role);
 
   const actions = document.createElement('div');
   actions.className = 'image-tile-actions';
@@ -143,16 +153,21 @@ export function renderErrorTile({ tile, message }) {
       testId: 'image-tile-dismiss',
       label: t('detail.dismissPhotoAria'),
       glyph: createIcon('close'),
-      onClick: () => tile.remove(),
+      onClick: () => {
+        forgetUnstoredTile(tile);
+        tile.remove();
+      },
     }),
   );
 
   tile.append(messageElement, actions);
+  // A screen reader hears what changes in an alert that is there already.
+  messageElement.textContent = message;
   labelThumbnails();
 }
 
-export function renderRetryableErrorTile({ tile, message, retryLabel, onRetry }) {
-  renderErrorTile({ tile, message });
+export function renderRetryableErrorTile({ tile, message, role, retryLabel, onRetry }) {
+  renderErrorTile({ tile, message, role });
   tile.querySelector('.image-tile-actions').prepend(
     createIconButton({
       className: 'image-tile-retry',
@@ -176,6 +191,7 @@ export function renderGallery(tour) {
   );
   imageGrid.innerHTML = '';
   (tour.images || []).forEach((image) => imageGrid.appendChild(createImageTile(image)));
+  unstoredTiles.forEach((tourId, tile) => tourId === tour.id && imageGrid.append(tile));
   labelThumbnails();
   if (focusedIndex !== -1) focusPhotoAt(focusedIndex);
 }

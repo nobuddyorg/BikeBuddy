@@ -1,5 +1,5 @@
 import { queueMapDataLoads } from '../lib/mapData.js';
-import { roomAroundRoute } from '../lib/mapSizes.js';
+import { FREE_PX, roomAroundRoute } from '../lib/mapSizes.js';
 import { dottedLine, paleLine } from '../lib/lineStyle.js';
 import { hasNoPoints, routePointSets, selectionKey, tourOfPoints } from '../lib/routes.js';
 import * as i18n from './i18n.js';
@@ -120,22 +120,33 @@ export function redrawRoutes() {
   drawnLines.forEach((line, points) => line.setStyle(styleOf(points)));
 }
 
-/** What stays free around the lines: on a phone the same around any, so that they fill the map. */
-function roomAround(paddingPx) {
-  if (!isMobileLayout()) return { top: paddingPx, side: paddingPx };
-  const mapHeight = map.getContainer().offsetHeight;
-  return roomAroundRoute({ mapHeight, hasPins: showsPins() });
+/** On the map, as close as it can come. */
+function widthOf(bounds) {
+  const zoom = map.getBoundsZoom(bounds, false, L.point(2 * FREE_PX, 2 * FREE_PX));
+  const [east, west] = [bounds.getNorthEast(), bounds.getSouthWest()];
+  return map.project(east, zoom).x - map.project(west, zoom).x;
 }
 
-/** For map.fitBounds. @param {number} paddingPx beside a list or a card */
-function paddingAround(paddingPx) {
-  const { top, side } = roomAround(paddingPx);
+/** What stays free around the lines: on a phone as little as can be, so that they fill the map. */
+function roomAround(bounds, paddingPx) {
+  if (!isMobileLayout()) return { top: paddingPx, side: paddingPx };
+  const { offsetHeight: mapHeight, offsetWidth: mapWidth } = map.getContainer();
+  return roomAroundRoute({
+    ...{ mapHeight, mapWidth },
+    routeWidth: widthOf(bounds),
+    hasPins: showsPins(),
+  });
+}
+
+/** For map.fitBounds. @param {L.LatLngBounds} bounds @param {number} paddingPx beside a list or a card */
+function paddingAround(bounds, paddingPx) {
+  const { top, side } = roomAround(bounds, paddingPx);
   return { paddingTopLeft: [side, top], paddingBottomRight: [side + coveredByCard(), side] };
 }
 
-/** For map.getBoundsZoom, which takes both sides as one. @param {number} paddingPx */
-function paddingSum(paddingPx) {
-  const { paddingTopLeft, paddingBottomRight } = paddingAround(paddingPx);
+/** For map.getBoundsZoom, which takes both sides as one. */
+function paddingSum(bounds, paddingPx) {
+  const { paddingTopLeft, paddingBottomRight } = paddingAround(bounds, paddingPx);
   return L.point(paddingTopLeft).add(paddingBottomRight);
 }
 
@@ -149,7 +160,7 @@ export function keepFit() {
   const bounds = L.latLngBounds(points);
   const isShown =
     map.getBounds().contains(bounds) &&
-    map.getZoom() === map.getBoundsZoom(bounds, false, paddingSum(paddingPx));
+    map.getZoom() === map.getBoundsZoom(bounds, false, paddingSum(bounds, paddingPx));
   return () => isShown && fitToPoints([points], paddingPx);
 }
 
@@ -160,7 +171,8 @@ export function fitToPoints(pointSets, paddingPx) {
   whenCameraFree((moveOptions) => {
     // The container may have resized since Leaflet last measured it (mobile sidebar, toolbar).
     map.invalidateSize();
-    map.fitBounds(L.latLngBounds(allPoints), { ...paddingAround(paddingPx), ...moveOptions });
+    const bounds = L.latLngBounds(allPoints);
+    map.fitBounds(bounds, { ...paddingAround(bounds, paddingPx), ...moveOptions });
   });
 }
 

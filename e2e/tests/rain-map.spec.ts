@@ -488,6 +488,7 @@ weatherTest.describe('on a map lower than its controls', () => {
 // The credit takes a second line where there is no room for it, and a low map grows until the line is seen.
 for (const { width, height, tallest, grows } of [
   { width: 390, height: 844, tallest: 88, grows: 0 },
+  { width: 360, height: 640, tallest: 88, grows: 94 },
   { width: 320, height: 700, tallest: 104, grows: 34 },
 ]) {
   weatherTest.describe(`on a phone, ${width} pixels wide`, () => {

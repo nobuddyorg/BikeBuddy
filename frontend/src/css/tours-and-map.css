@@ -175,6 +175,8 @@
 /* The zoom of the map as the app's own controls: Leaflet's are 30px, and white in any theme. */
 .leaflet-touch .leaflet-bar,
 .leaflet-bar {
+  box-sizing: border-box;
+  width: var(--control);
   overflow: hidden;
   border: 1px solid var(--color-control);
   box-shadow: none;
@@ -188,8 +190,7 @@
 }
 
 .leaflet-bar.leaflet-bar,
-.leaflet-bar a.leaflet-control-zoom-in,
-.leaflet-bar a.leaflet-control-zoom-out {
+.leaflet-touch .leaflet-bar.leaflet-bar a {
   border-radius: 0;
 }
 

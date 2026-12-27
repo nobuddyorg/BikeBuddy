@@ -23,6 +23,8 @@ interface DetailPanel {
     openPhoto(index: number): Promise<void>;
     retryPhoto(): Promise<void>;
     dismissPhotoError(): Promise<void>;
+    /** Loads the track and the photos once more. */
+    retryLoad(): Promise<void>;
     /** Turns the mouse wheel over the panel and waits for the page to apply the scroll. */
     scrollWithWheel(deltaY: number): Promise<void>;
   };
@@ -31,6 +33,8 @@ interface DetailPanel {
     name: Locator;
     description: Locator;
     date: Locator;
+    /** In the panel of a tour whose track and photos could not be loaded. */
+    loadError: Locator;
     stats: {
       distance: Locator;
       elevationGain: Locator;
@@ -50,6 +54,8 @@ interface DetailPanel {
       close: Locator;
     };
     photos: {
+      /** Points to all that is about photos. */
+      section: Locator;
       input: Locator;
       /** Beside the title, for a finger. */
       add: Locator;
@@ -78,6 +84,7 @@ export function initDetailPanel(page: Page): DetailPanel {
     name: page.locator('#detail-name'),
     description: page.locator('#detail-description'),
     date: page.locator('#detail-date'),
+    loadError: page.locator('#detail-load-error'),
     stats: {
       distance: page.locator('#detail-distance'),
       elevationGain: page.locator('#detail-elevation-gain'),
@@ -96,6 +103,7 @@ export function initDetailPanel(page: Page): DetailPanel {
       close: page.locator('#btn-close-detail'),
     },
     photos: {
+      section: page.locator('#tour-images'),
       input: page.locator('#image-file'),
       add: page.locator('#btn-add-photos'),
       dropzone: page.locator('#image-dropzone'),
@@ -124,6 +132,7 @@ export function initDetailPanel(page: Page): DetailPanel {
     openPhoto: async (index: number) => locators.photos.thumbnails.nth(index).click(),
     retryPhoto: async () => locators.photos.retryButtons.first().click(),
     dismissPhotoError: async () => locators.photos.dismissButtons.first().click(),
+    retryLoad: async () => page.locator('#btn-retry-detail').click(),
     scrollWithWheel: async (deltaY: number) => {
       await root.hover();
       await page.mouse.wheel(0, deltaY);

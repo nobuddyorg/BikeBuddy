@@ -32,7 +32,7 @@
   resize: vertical;
 }
 
-:where(::placeholder) {
+::placeholder {
   color: var(--color-text-muted);
   opacity: 1;
 }
@@ -138,27 +138,15 @@
   color: #fff;
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-strong-hover);
-}
-
 .btn-secondary {
   border: 1px solid var(--color-control);
   background: var(--color-surface-2);
   color: var(--color-text);
 }
 
-.btn-secondary:hover:not(:disabled) {
-  background: var(--color-border);
-}
-
 .btn-danger {
   background: var(--color-danger-strong);
   color: #fff;
-}
-
-.btn-danger:hover:not(:disabled) {
-  background: var(--color-danger-strong-hover);
 }
 
 /* The way to delete something: far from loud, and the last of its page. */
@@ -167,17 +155,32 @@
   color: var(--color-danger-text);
 }
 
-.btn-danger-quiet:hover:not(:disabled) {
-  background: var(--color-surface-2);
-}
-
 .btn-ghost {
   background: none;
   color: var(--color-text-muted);
 }
 
-.btn-ghost:hover:not(:disabled) {
-  color: var(--color-text);
+/* A finger leaves the shade behind on what it has tapped. */
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-primary-strong-hover);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--color-border);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: var(--color-danger-strong-hover);
+  }
+
+  .btn-danger-quiet:hover:not(:disabled) {
+    background: var(--color-surface-2);
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    color: var(--color-text);
+  }
 }
 
 /* What a row or a section offers, in a word at its right. */

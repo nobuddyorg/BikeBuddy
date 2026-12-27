@@ -64,17 +64,22 @@ function toTripSummary(trip, distanceKm) {
 }
 
 /** The same as in the open collection. @param {any} row @param {Map<string, any>} toursById */
-function coverOfRow({ tourIds, highlights: chosen, dismissedImages: dismissed }, toursById) {
-  const tours = tourIds.flatMap((/** @type {string} */ id) => toursById.get(id) ?? []);
-  return coverOf({ tours, chosen, suggested: suggestHighlights({ tours, chosen, dismissed }) });
+function coverOfRow({ tourIds, cover, highlights: chosen, dismissedImages: dismissed }, toursById) {
+  const tours = tourIds.map((/** @type {string} */ id) => toursById.get(id)).filter(Boolean);
+  return coverOf({
+    tours,
+    cover,
+    chosen,
+    suggested: suggestHighlights({ tours, chosen, dismissed }),
+  });
 }
 
 /**
- * A row of the list. A chosen cover is not looked up, so the link of a deleted photo reads nothing.
+ * A row of the list.
  *
  * @param {any} row a collection's or a trip's
  * @param {Signing & { distanceKm?: number, toursById: Map<string, any> }} known `distanceKm` of a
- *   trip whose routes are all there; `toursById` with the photos of collections without a chosen cover
+ *   trip whose routes are all there; `toursById` with the photos of the rides in all collections
  */
 async function toCollectionSummary(row, { distanceKm, toursById, ...signing }) {
   if (row.kind === 'trip') return toTripSummary(row, distanceKm);
@@ -83,7 +88,7 @@ async function toCollectionSummary(row, { distanceKm, toursById, ...signing }) {
     ...{ id, kind, name, tourCount: tourIds.length, tourIds, planIds, updatedAt },
     ...(rule && { rule }),
   };
-  const cover = row.cover ?? coverOfRow(row, toursById);
+  const cover = coverOfRow(row, toursById);
   if (!cover) return summary;
   const blobName = imageBlobName({ ...cover, userId: signing.userId });
   return { ...summary, coverUrl: await signing.signUrl(thumbnailBlobName(blobName)) };

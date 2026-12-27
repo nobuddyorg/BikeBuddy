@@ -11,7 +11,7 @@ import { showPlan } from './planCardEntry.js';
 import { detachPlan, hasChangesTo } from './plannerEntry.js';
 import { confirmDialog } from './confirm.js';
 import { clearSelection, enterSelectMode, isSelecting, togglePlanSelection } from './selectMode.js';
-import { createListRow, createNoMatchRow, showRows } from './listRow.js';
+import { listRow, NO_MATCH_ROW, showRows } from './listRow.js';
 
 const t = i18n.t;
 
@@ -62,7 +62,7 @@ export async function deleteSelectedPlans() {
 
 function planRow(plan) {
   const { id, name } = plan;
-  return createListRow({
+  return listRow({
     item: { id, name, meta: rowMeta(plan) },
     status: {
       active: id === state.openPlan.id,
@@ -70,13 +70,15 @@ function planRow(plan) {
       checked: state.selectedPlanIds.has(id),
     },
     actions: {
+      isSelecting: () => isSelecting('planned'),
       onOpen: (row) => openFromRow(row, id),
       onToggle: () => togglePlanSelection(id),
       onHold: () => {
         enterSelectMode();
         togglePlanSelection(id);
       },
-      onDelete: () => deletePlans([plan]),
+      // As it is by then: the row outlives a plan that is saved again.
+      onDelete: () => deletePlans(state.plans.filter((saved) => saved.id === id)),
     },
   });
 }
@@ -90,7 +92,7 @@ function renderPlanRows() {
       ? t('sidebar.filteredCount', { count: visible.length, total: plans.length })
       : formatCount(plans.length, locale);
   const nothingMatches = plans.length > 0 && visible.length === 0;
-  showRows(dom.planList, nothingMatches ? [createNoMatchRow()] : visible.map(planRow));
+  showRows(dom.planList, nothingMatches ? [NO_MATCH_ROW] : visible.map(planRow));
 }
 
 export function renderPlans() {

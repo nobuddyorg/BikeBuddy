@@ -11,13 +11,14 @@ const OWN_IDS_QUERY = 'SELECT c.id FROM c WHERE c.userId = @userId';
 const DELETE_CONCURRENCY = 10;
 
 /**
- * Tracks are listed on their own: one left behind by a failed delete has no tour to find it by.
+ * Tracks are listed on their own: one left behind by a failed delete has no tour to find it by. The
+ * user document goes even when a listing fails: only without it does the deletion job take over.
  *
  * @param {{ userId: string, containers: any[], usersContainer: () => any }} account `containers`
  *   hold the user's items in the partition of the user id
  */
 async function deleteDocuments({ userId, containers, usersContainer }) {
-  const deletionsByContainer = await Promise.all(
+  const listings = await Promise.allSettled(
     containers.map(async (container) => {
       const items = await db.queryUserItems(container, { userId, query: OWN_IDS_QUERY });
       return items.map(
@@ -29,7 +30,9 @@ async function deleteDocuments({ userId, containers, usersContainer }) {
   );
   await settleAllLimited(
     [
-      ...deletionsByContainer.flat(),
+      ...listings.flatMap((listing) =>
+        listing.status === 'fulfilled' ? listing.value : () => Promise.reject(listing.reason),
+      ),
       () => db.deleteItemIfExists(usersContainer(), { id: userId, partitionKey: userId }),
     ],
     { limit: DELETE_CONCURRENCY, failureMessage: 'Some documents of the account were not deleted' },

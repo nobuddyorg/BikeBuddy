@@ -172,8 +172,8 @@ short-lived **SAS URLs** rather than public containers.
   photo it has with what is stored, before it reads the upload or counts the 20
   of a ride. Of two such requests at once one records the photo, and the other
   leaves the blobs, which both wrote under the same names. The document keeps no
-  field of its own for that. The normal upload names no id: its tile offers a
-  retry, and after a lost answer the photo may be there twice, as before.
+  field of its own for that. Every upload of the page names one, and its retry
+  the same, so after a lost answer the photo is there once.
 - **Photos of a trip wait on the device** until their day has a ride, as a photo
   is stored with a ride (`ui/waitingPhotos.js`, `lib/photoWaiting.js`).
   - The original file waits, not a smaller copy, which would have lost the
@@ -398,8 +398,7 @@ which the number of tours per rider bounds.
   `aria-current` follow it, and Back leads from the others to the tours. A tour, a plan, a
   collection, a trip or the search is no place: it opens through `ui/router.js`
   (`pushLayer`) on top of one, and closing it leads back there. The bar of a phone shows only
-  while nothing lies on top, so a screen never names the bar. You is not a place
-  either: it stays the dialog it was, which fills the screen of a phone.
+  while nothing lies on top, but for You: a dialog that on a phone is a place of the bar as well, and ends above it.
 - **Back closes what was opened last, at every width**: a menu, a selection, the large map, a dialog, a page. All of
   them are layers of `ui/router.js`.
 - **What a dialog opens lies on top of it and leads back to it** (`openOnTap` in `ui/screens.js`): the picture, video
@@ -407,11 +406,12 @@ which the number of tours per rider bounds.
   typed before one moves the night, and stay open below; only a choice that makes them pointless closes both.
 - **The rider sets how much is map.** One height was too small for a trip and too large for a list, so a grip
   below the map (`ui/mapGrip.js`) has three; the browser keeps one choice for the planner, a collection, a
-  trip and an open tour, and a window under 600 px starts with the small map. The rain map and the choice of
-  a road lie on the map and need its height: meanwhile the grip has only the two larger ones and stores nothing.
+  trip and an open tour, and a window under 600 px starts with the small map. The rain map
+  lies on the map and needs its height: meanwhile the grip has only the two larger ones and stores nothing.
   The map fits its lines again only if they were all in view before.
-- **A route fills a phone's map**: 20 px stay free around it, 56 at the top for the buttons, 104 with photo pins,
-  which stand on their place (`roomAroundRoute` in `lib/mapSizes.js`). Leaflet goes in whole zoom steps, so up to
+- **A route fills a phone's map**: 20 px stay free around it. At the top there are 56 for the buttons, unless the
+  route is narrow enough to go up between them, and 104 with photo pins, which stand on their place
+  (`roomAroundRoute` in `lib/mapSizes.js`). Leaflet goes in whole zoom steps, so up to
   half the width can still stay free: steps in between would scale the tiles and blur their names.
 - **What is chosen for the map does not lie on it.** Line style, the line chooser and the choice of a road
   are sheets of the page (`createMapSheet` in `ui/menuSheet.js`), without a veil: their effect is on the map.
@@ -433,8 +433,11 @@ which the number of tours per rider bounds.
   Photo pin markers persist across renders to avoid flicker.
 - A list has all its rows, without pages: a rider scrolls through a season, and a page of ten hid what a
   sort had moved. A row out of sight costs no layout (`content-visibility: auto` with the height of a row
-  kept free). With 300 tours, drawing all rows anew takes about 0.3 s on a browser slowed down fourfold,
-  and no frame of scrolling through them took more than 0.1 s.
+  kept free). The browser remembers the height of a row it has shown, so rows are kept and only their
+  status changes (`ui/keyedList.js`): made anew for each tick, they threw the list hundreds of pixels
+  away. On a browser slowed down fourfold a tick takes about 0.1 s with 300 tours and with 1,000.
+- A ride opens by itself when it is stored only if its rider still waits for it, at the upload or in the
+  planner (`ui/newRide.js`). An upload takes long on the road, and whatever is read or typed meanwhile stays.
 - The selection bar takes the place of the tabs, the sort and **Select**, so that nothing else
   can be meant while rows are ticked. The search field stays beside it where there is room.
 - Ticking tours in select mode fits the map to them, except while the in-view
@@ -589,12 +592,14 @@ part exists once, and a screen says only what is its own.
 
 - **Values** are properties of `css/base.css`: the colours, six sizes of text, the heights (44 px for what is tapped,
   52 for a row, 56 under Today), the layers and one shadow. Gaps are 4, 8, 12, 16 or 24 px. `css/controls.css` has what is
-  tapped, ticked, dragged or written in, `css/dialogs.css` heads, dialogs and menus.
+  tapped, ticked, dragged or written in, `css/dialogs.css` heads, dialogs and menus. The sizes of text are `rem`, so all of
+  it follows the text size set in the browser.
 - **Two forms on a phone.** A page (`.modal`) fills the screen, with the way back at the left: a form needs the height for
   the keyboard, a list for its length. A sheet (`.modal.sheet`, and the menus of `ui/menuSheet.js`) is as wide as the
   screen and lies at its lower edge, with a cross at the right: a menu, a question or a few buttons are at the thumb
-  there, and the page behind stays in sight. Beside a map both are a card, and a menu hangs at its button.
-- **One head** (`.panel-head`, 56 px): the way back, the name and what else there is to do, for a dialog, a menu, an open tour,
+  there, and the page behind stays in sight. Beside a map both are a card, and a menu hangs at its button. Turning the
+  phone from one to the other closes an open menu.
+- **One head** (`.panel-head`, 56 px, more where larger text needs it): the way back, the name and what else there is to do, for a dialog, a menu, an open tour,
   a plan, a collection, a trip, the planner and the privacy notice. Only what is below it (`.modal-body`, or the panel)
   scrolls, and what ends a form stands in `.dialog-foot` below that, in reach however long the form is.
 - **Chosen looks the same everywhere**: tab, chip, tile and map button have the ground `--color-chosen` and an orange frame.
@@ -605,7 +610,8 @@ part exists once, and a screen says only what is its own.
 - **A test holds it** (`frontend/test/stylesheets.test.js`): it refuses a size of text outside `css/base.css` and a rounded corner that
   is no circle.
 - **A notice covers nothing that can be used** (`css/feedback.css`): above the bar or the buttons at the lower edge,
-  and below the head while a dialog or a menu is open. One without a button takes the place of the one before;
+  also of a page that is open over the app; above a menu; and below the head of a page while a sheet lies over it, or
+  of a dialog beside a map. Whoever used the keyboard in it is back where they came from when it goes. One without a button takes the place of the one before;
   an Undo and an error stay their time, and the same error is shown once.
 
 ## Route planner
@@ -764,7 +770,8 @@ downloads as GPX and can be saved as a plan.
   would not see it, and hides the number, as 0 would read as no rides at all. The
   done tab is named after the rides where "done" alone would mislead: "Ridden" in English, where "Done"
   reads as a button; "Completati" and "Concluídos", as "Fatti" and "Feitos" also
-  mean facts and deeds; "Erledigt" in German, as "Gefahren" also means dangers.
+  mean facts and deeds; "Erledigt" in German, as "Gefahren" also means dangers. Cards,
+  rows and menus say the word of the tab, so one state has one name.
 - **A suggested name follows the stops** (`ui/plannerName.js`), as a plan saved
   without a name would otherwise be called the wrong way round once it is reversed.
   A name the rider typed stays, and so does that of a stored plan nobody has
@@ -909,8 +916,8 @@ downloads as GPX and can be saved as a plan.
   before these facts were stored is judged by what is known of it and comes last.
   The cover is the chosen one, else the best of the starred photos, else the best of the suggested
   ones: the sharpest wide one, else the first. The list finds it by the same rule, so the card shows
-  the picture of the open collection, with one more query for the photos of the rides in all collections
-  without a chosen cover.
+  the picture of the open collection, also after the chosen photo was deleted, with one more query for the
+  photos of the rides in all collections: only what the rule judges a photo by, and only of rides that have any.
 - **Links for the highlights and the cover only**, not for every photo of up to
   200 tours; the rest come with `GET /tours/{tourId}` when a ride is opened.
 
@@ -1530,10 +1537,13 @@ fakes; a change to it is security-relevant):
   never empty, never with a `/`, which would widen the blob prefix), and that
   user's document must already be gone, as `DeleteAccount` leaves it (#570).
   Anything else is rejected before any purge or Graph call: it stays queued
-  and fails the run. An entry from before #538 has no `userId`, and one whose
-  user document the API failed to delete still has it. Either needs a human:
-  after checking the account, delete the identity in the Entra admin center
-  and remove the entry, or ask the user to delete the account again.
+  and fails the run. The API deletes the user document whatever else fails, so
+  that the job can finish what is left. What stays rejected is an entry from before
+  #538, which has no `userId`, and one where just the delete of the user document
+  failed. Either needs a human: after checking the account, delete the identity in
+  the Entra admin center and remove the entry; for the second, delete the user
+  document instead, and the next run finishes. The user cannot repeat the request: the
+  app refuses an account that is queued.
 - The `userId` is purged before the Graph call; the identity is deleted and
   the entry removed only when the purge succeeded.
 - A Graph 404 removes the queue entry; a 204 keeps it for the next run, which

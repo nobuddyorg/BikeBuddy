@@ -1,6 +1,7 @@
+import type { Page } from '@playwright/test';
 import { expect, json, mockPlan, mockTour, staticTest } from '../fixtures/api-mocks';
 import { FAILED } from '../fixtures/api-responses';
-import { gate, messagesIn, planRouteFromHere } from '../fixtures/planner-journeys';
+import { gate, messagesIn, planRouteFromHere, type On } from '../fixtures/planner-journeys';
 import { boxOf, takesEveryTap } from '../geometry';
 
 // What search, selection and order of the sidebar's lists do beyond the happy path.
@@ -13,7 +14,7 @@ const PLANS = ['Harz', 'Taunus', 'Eifel', 'Spessart'].map((name, index) =>
 const tours = (count: number) =>
   Array.from({ length: count }, (_, index) =>
     mockTour({
-      id: `11111111-1111-4111-8111-${String(10 + index).padStart(12, '1')}`,
+      id: `11111111-1111-4111-8111-${String(10 + index).padStart(12, '0')}`,
       name: `Ride ${10 + index}`,
       distance: 40 + index,
       createdAt: new Date(Date.UTC(2026, 0, 28 - index)).toISOString(),
@@ -194,10 +195,12 @@ staticTest.describe('on a phone', () => {
   staticTest.use({ viewport: { width: 390, height: 600 }, hasTouch: true, isMobile: true });
 
   staticTest('the selection bar stays in reach at the end of a list', async ({ on, page }) => {
-    const { rows, selection } = on(page).list.locators;
+    const { buttons, rows, selection } = on(page).list.locators;
     await page.goto('/');
     await on(page).list.do.enterSelectMode();
+    await expect(buttons.deleteSelected).toHaveCSS('opacity', '0.4');
     await on(page).list.row('Ride 10').do.click();
+    await expect(buttons.deleteSelected).toHaveCSS('opacity', '1');
 
     await rows.last().scrollIntoViewIfNeeded();
 
@@ -263,6 +266,9 @@ staticTest.describe('on a phone held sideways', () => {
 staticTest.describe('three hundred rides', () => {
   staticTest.use({ mockAccount: { tours: tours(300) } });
 
+  // A day without a ride a year ago, whose line would come late and push the list down.
+  staticTest.beforeEach(async ({ page }) => page.clock.setFixedTime('2027-03-01T10:00:00Z'));
+
   for (const { layout, viewport } of [
     { layout: 'the list of a desktop', viewport: { width: 1280, height: 700 } },
     { layout: 'the page of a phone', viewport: { width: 390, height: 664 } },
@@ -280,4 +286,51 @@ staticTest.describe('three hundred rides', () => {
       expect(await takesEveryTap(rows.last())).toBe(true);
     });
   }
+
+  staticTest.describe('with long names, on a phone', () => {
+    const ending = 'over the high passes and home along the lake in the evening';
+    staticTest.use({
+      viewport: { width: 390, height: 844 },
+      mockAccount: {
+        tours: tours(300).map((tour) => ({ ...tour, name: `${tour.name} ${ending}` })),
+      },
+    });
+
+    /** Row after row, as a finger does: only what was in view has its height. Returns where one is then. */
+    async function scrollDeep(page: Page, on: On) {
+      const { rows } = on(page).list.locators;
+      const row = on(page).list.row(`Ride 113 ${ending}`);
+      for (let index = 0; index <= 105; index += 5) await rows.nth(index).scrollIntoViewIfNeeded();
+      const top = async () => (await boxOf(row())).y;
+      return { row, top, before: await top() };
+    }
+
+    staticTest('stay in their place while some are selected', async ({ on, page }) => {
+      const { selection } = on(page).list.locators;
+      await page.goto('/');
+      await on(page).list.do.enterSelectMode();
+      const { before, row, top } = await scrollDeep(page, on);
+
+      await row.do.click();
+      await expect(selection.count).toHaveText('1 selected');
+      expect(await top()).toBe(before);
+
+      // Not by its cross: Playwright scrolls to what sticks to the top before it clicks.
+      await page.goBack();
+      await expect(selection.bar).toBeHidden();
+      await expect.poll(top).toBe(before);
+    });
+
+    staticTest('stay in their place while one is open', async ({ on, page }) => {
+      await page.goto('/');
+      const { before, row, top } = await scrollDeep(page, on);
+
+      await row.do.click();
+      await expect(on(page).detail()).toBeVisible();
+      await page.goBack();
+
+      await expect(on(page).detail()).toBeHidden();
+      await expect.poll(top).toBe(before);
+    });
+  });
 });

@@ -69,6 +69,7 @@ function checkLink() {
 
 /** @param {{ id: string, name: string, url: string }} paper */
 function editLine(paper) {
+  if (!lineForm.leave()) return;
   paperShown = paper;
   const { id, name, url } = paper;
   dom.paperName.value = name;

@@ -19,6 +19,20 @@ staticTest('help and the profile link the privacy notice', async ({ on, page }) 
   await expect(on(page).privacy.locators.title).toHaveText('Privacy notice');
   await on(page).privacy.locators.back.click();
   await expect(on(page).modal.profile()).toBeVisible();
+  await expect(on(page).modal.profile.locators.privacyLink).toBeFocused();
+});
+
+staticTest('in a tab of its own the arrow leads to the app', async ({ on, page, context }) => {
+  await page.goto('/');
+  await on(page).main.do.openHelp();
+  const opened = context.waitForEvent('page');
+  await on(page).modal.help.locators.privacyLink.click({ button: 'middle' });
+  const tab = await opened;
+  await expect(on(tab).privacy.locators.title).toHaveText('Privacy notice');
+
+  await on(tab).privacy.locators.back.click();
+
+  await expect(tab).toHaveURL('/');
 });
 
 staticTest('the sign-in prompt links the notice before anyone signs in', async ({ on, page }) => {

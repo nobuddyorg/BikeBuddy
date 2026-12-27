@@ -53,7 +53,13 @@ function unfold(form, key) {
   form.unfold(key);
 }
 
+/** Saves what is typed in the form that is open. */
+const leaveForms = () => [itemForm, groupForm, addForm].every((form) => form.leave());
+/** The last item of a group may just have moved to another one. */
+const hasGroup = (name) => groupsOf(list()).some((group) => group.name === name);
+
 function editItem(itemId) {
+  if (!leaveForms()) return;
   itemShown = itemOf(itemId);
   const { text, group } = itemShown;
   dom.listEditLabel.textContent = t('list.edit', { name: text });
@@ -87,6 +93,7 @@ function removeItem() {
 }
 
 function editGroup(name) {
+  if (!leaveForms() || !hasGroup(name)) return;
   dom.listRenameLabel.textContent = t('list.renameGroup', { name });
   dom.listRenameName.value = name;
   unfold(groupForm, name);
@@ -199,12 +206,13 @@ function render() {
   setVisible(dom.listTakeOver, all === 0 && otherTrips().length > 0);
 }
 
-/** Of a group, or with NEW_LINE of one that is not there yet. */
 function toggleAdding(key) {
-  if (addForm.place() === key) {
-    addForm.fold();
-    return;
-  }
+  if (addForm.place() === key) addForm.fold();
+  else if (leaveForms() && (key === NEW_LINE || hasGroup(key.slice(1)))) startAdding(key);
+}
+
+/** To a group, or with NEW_LINE to one that is not there yet. */
+function startAdding(key) {
   const isNewGroup = key === NEW_LINE;
   dom.listAddForm.reset();
   setVisible(dom.listAddGroupField, isNewGroup);
@@ -222,7 +230,7 @@ function addItem(event) {
   if (!applyChange(addListItems(trip(), { items: [item] }), listChanged())) return;
   dom.listAddText.value = '';
   // The next one most likely belongs to the same group.
-  if (isNewGroup) toggleAdding(addingTo(group));
+  if (isNewGroup) startAdding(addingTo(group));
   dom.listAddText.focus();
   dom.listAddForm.scrollIntoView({ block: 'nearest' });
 }

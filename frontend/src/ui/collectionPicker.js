@@ -187,7 +187,10 @@ async function submitNew(event) {
   isCreating = false;
   dom.createCollectionButton.setAttribute('aria-disabled', 'false');
   // Closed meanwhile, the new one is in the list.
-  if (!isOpen()) return;
+  if (!isOpen()) {
+    if (problem && state.user) toast(t('toast.problemWith', { name, problem }), { type: 'error' });
+    return;
+  }
   if (id) showCreated({ id, name });
   else if (problem) showProblem(problem);
 }

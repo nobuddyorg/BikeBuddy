@@ -30,6 +30,7 @@ import { createPlaceField } from './placeField.js';
 import { openStayCompare } from './stayCompare.js';
 import { dayText, takeAlternative } from './stayMoves.js';
 import { showNote } from './stayNote.js';
+import { applyWithUndo } from './tripNotice.js';
 import { tripWords } from './tripSentences.js';
 import { routes, trip } from './tripStore.js';
 import { applyChange } from './tripTalk.js';
@@ -213,7 +214,7 @@ const changeMorning = (morning) =>
 function remove() {
   const stay = stayOf(shownId);
   close();
-  applyChange(removeStay(trip(), { stayId: shownId }), {
+  applyWithUndo(removeStay(trip(), { stayId: shownId }), {
     label: t('trip.did.stayRemoved', { place: nameOf(stay) }),
   });
 }

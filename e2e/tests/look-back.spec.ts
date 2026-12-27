@@ -160,6 +160,7 @@ staticTest.describe('with a storage that refuses the files at first', () => {
     await heights.root.scrollIntoViewIfNeeded();
     await expect(heights.status).toHaveText(message('lookBack.loadError'));
     await expect(heights.bands).toHaveCount(0);
+    await expect(heights.chart).toBeHidden();
 
     // Coming back to the box asks again.
     isStorageUp = true;

@@ -199,8 +199,66 @@ describe('locale files', () => {
     expect(keys.filter((key) => !(key in en))).toEqual([]);
   });
 
+  it.each(codes)('%s: help and privacy notice call each button by its name', (code) => {
+    const messages = load(code);
+    const labels = Object.values(messages);
+    const quotedIn = (part, quote) =>
+      Object.keys(messages)
+        .filter((key) => key.startsWith(part))
+        .flatMap((key) => [...messages[key].matchAll(quote)].map((match) => match[1].trim()));
+    const quoted = [
+      ...quotedIn('help.', /<strong>(.+?)<\/strong>/g),
+      ...quotedIn('privacy.', /[„“«](.+?)[“”»]/g),
+    ];
+    expect(quoted.length).toBeGreaterThan(20);
+    expect(quoted.filter((name) => name !== '+' && !labels.includes(name))).toEqual([]);
+  });
+
   it('isSupported reflects SUPPORTED_LOCALES', () => {
     expect(isSupported('en')).toBe(true);
     expect(isSupported('ja')).toBe(false);
+  });
+});
+
+describe('the user guide', () => {
+  const KEYS_AND_SIGNS = /^(\+|−|⋯|!|Back|Esc|Escape|Enter|Shift\+Tab|(Ctrl|Cmd)\+Z)$/;
+  // Bold because a paragraph begins with it, or as a word of the text.
+  const NO_LABELS = [
+    'share',
+    'Tap a day',
+    'optional',
+    'transfer',
+    'in parts of the region',
+    'Tap the day',
+    'On the day itself',
+    'Grey',
+    'How far does the tank last?',
+    'range ends',
+    'Tick a stop',
+    'slide show',
+    '+ Add',
+    'Open it',
+    'Pick a tour',
+    'Rename, describe or delete',
+    'Was that a trip?',
+    'Tap the hotel',
+  ];
+
+  it('calls each button by its name', () => {
+    const guide = readFileSync(resolve(here, '../../docs/how-to/user-guide.md'), 'utf8');
+    const labels = Object.values(load('en'));
+    const isLabel = (name) =>
+      labels.some((label) => {
+        const parts = label.split(/\{\w+\}/);
+        const isFilledIn = parts.length > 1 && parts.every((part) => name.includes(part));
+        return label.startsWith(name) || isFilledIn;
+      });
+    // With a colon behind it, bold is the heading of a list entry.
+    const named = [...guide.replace(/\s+/g, ' ').matchAll(/\*\*(.+?)\*\*:?/g)]
+      .filter(([marked]) => !/:(\*\*)?$/.test(marked))
+      .map((match) => match[1])
+      .filter((name) => !KEYS_AND_SIGNS.test(name) && !NO_LABELS.includes(name));
+    expect(named.length).toBeGreaterThan(200);
+    expect(named.filter((name) => !isLabel(name))).toEqual([]);
   });
 });

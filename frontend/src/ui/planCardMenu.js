@@ -2,6 +2,7 @@
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { wirePanelMenu } from './panelMenu.js';
+import { openRiddenPlan } from './newRide.js';
 import {
   askWhetherRidden,
   isSavedSince,
@@ -13,11 +14,9 @@ import { removePlans } from './planRemoval.js';
 import { detachPlan } from './plannerEntry.js';
 import { saveFile } from './saveFile.js';
 import { lazily } from './screens.js';
-import { loadTours } from './sidebar.js';
 import { showTab } from './sidebarTabs.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
-import { selectNewTour } from './tourPanel.js';
 import { openUploadForPlan } from './uploadModal.js';
 
 const t = i18n.t;
@@ -31,7 +30,8 @@ let isMarking = false;
 async function giveWayToRide(plan, tourIds) {
   const isGone = !isSavedSince(plan) && (await replacePlan(plan, tourIds));
   if (isGone) detachPlan(plan.id);
-  showTab('done');
+  // Another tab would end a selection of plans.
+  if (!state.selectMode) showTab('done');
   return isGone;
 }
 
@@ -49,8 +49,7 @@ async function storeAsRide(plan) {
     return;
   }
   if (await giveWayToRide(plan, [tour.id])) toast(t('toast.planDone'), { type: 'success' });
-  await loadTours();
-  await selectNewTour(tour.id);
+  await openRiddenPlan(tour.id);
 }
 
 async function markDone(plan) {

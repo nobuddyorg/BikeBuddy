@@ -79,16 +79,14 @@ export function renderBatch({ entries, onRemove }) {
   entries.forEach((entry) => showStatus(entry));
 }
 
+/** What is on its way can no longer be taken out. @param {boolean} isSending */
+export const setSending = (isSending) => uploadBatchList.classList.toggle('is-sending', isSending);
+
 /** Sends what is left of the batch; `uploadFile` reports progress as a percentage. */
-export async function sendBatch({ entries, uploadFile }) {
-  const { classList } = uploadBatchList;
-  classList.add('is-sending');
-  const outcome = await runGpxBatch({
+export const sendBatch = ({ entries, uploadFile }) =>
+  runGpxBatch({
     entries,
     upload: (entry) =>
       uploadFile({ file: entry.file, onProgress: (percent) => showStatus(entry, percent) }),
     onChange: (entry) => showStatus(entry),
   });
-  classList.remove('is-sending');
-  return outcome;
-}

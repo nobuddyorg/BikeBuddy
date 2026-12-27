@@ -55,7 +55,7 @@ staticTest(
     // The longest one does not fit, but was put in by hand.
     await expect(collection.locators.tours).toHaveCount(5);
     await expect(collection.locators.rule).toHaveText(
-      'Rides by a rule: 2026 · May, Aug · up to 300 km',
+      'Tours by a rule: 2026 · May, Aug · up to 300 km',
     );
 
     await collection.do.openTourMenu(DELETED.name);

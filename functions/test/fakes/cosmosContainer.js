@@ -19,12 +19,13 @@ function applyPatch(document, { op, path, value }) {
 }
 
 // SELECT VALUE COUNT(1) FROM c WHERE ... | SELECT [TOP n] <* | c.a, ARRAY_LENGTH(c.b) AS n, ARRAY(SELECT VALUE i.x FROM i IN c.b) AS n,
-//   ARRAY(SELECT VALUE t FROM d IN c.b JOIN t IN d.x) AS n, ...> FROM c
-// [WHERE c.x = @x [AND c.y < @y | AND IS_DEFINED(c.y) | AND ARRAY_CONTAINS(@ids, c.id) ...]]
+//   ARRAY(SELECT i.x, i.y FROM i IN c.b) AS n, ARRAY(SELECT VALUE t FROM d IN c.b JOIN t IN d.x) AS n, ...> FROM c
+// [WHERE c.x = @x [AND c.y < @y | AND IS_DEFINED(c.y) | AND ARRAY_LENGTH(c.b) > 0 | AND ARRAY_CONTAINS(@ids, c.id) ...]]
 // [ORDER BY c.y [ASC|DESC]] [OFFSET @offset LIMIT @limit]
 const VALUES_OF_ITEMS = String.raw`ARRAY\(SELECT VALUE i\.\w+ FROM i IN c\.\w+\) AS \w+`;
+const PARTS_OF_ITEMS = String.raw`ARRAY\(SELECT i\.\w+(?:, i\.\w+)* FROM i IN c\.\w+\) AS \w+`;
 const LISTS_OF_ITEMS = String.raw`ARRAY\(SELECT VALUE t FROM d IN c\.\w+ JOIN t IN d\.\w+\) AS \w+`;
-const FIELD = String.raw`(?:c\.\w+|ARRAY_LENGTH\(c\.\w+\) AS \w+|${VALUES_OF_ITEMS}|${LISTS_OF_ITEMS})`;
+const FIELD = String.raw`(?:c\.\w+|ARRAY_LENGTH\(c\.\w+\) AS \w+|${VALUES_OF_ITEMS}|${PARTS_OF_ITEMS}|${LISTS_OF_ITEMS})`;
 const QUERY_PATTERN = new RegExp(
   String.raw`^SELECT (?:TOP (?<top>\d+) )?(?<fields>\*|VALUE COUNT\(1\)|${FIELD}(?:, ${FIELD})*) FROM c(?: WHERE (?<where>.+?))?` +
     String.raw`(?: ORDER BY c\.(?<orderBy>\w+)(?: (?<direction>ASC|DESC))?)?` +
@@ -34,6 +35,8 @@ const QUERY_PATTERN = new RegExp(
 function conditionOf(condition, valueOf) {
   const defined = /^IS_DEFINED\(c\.(\w+)\)$/.exec(condition);
   if (defined) return (document) => defined[1] in document;
+  const filled = /^ARRAY_LENGTH\(c\.(\w+)\) > 0$/.exec(condition);
+  if (filled) return (document) => document[filled[1]]?.length > 0;
   const contains = /^ARRAY_CONTAINS\((@\w+), c\.(\w+)\)$/.exec(condition);
   if (contains) return (document) => valueOf(contains[1]).includes(document[contains[2]]);
   const below = /^c\.(\w+) < (@\w+)$/.exec(condition);
@@ -61,6 +64,14 @@ function projectionOf(field) {
           .filter((value) => value !== undefined),
       ],
     ];
+  }
+  const parts = /^ARRAY\(SELECT (i\..+) FROM i IN c\.(\w+)\) AS (\w+)$/.exec(field);
+  if (parts) {
+    const [, columns, source, alias] = parts;
+    const names = columns.split(', ').map((column) => column.slice(2));
+    const partOf = (item) =>
+      Object.fromEntries(names.filter((name) => name in item).map((name) => [name, item[name]]));
+    return (document) => [[alias, (document[source] ?? []).map(partOf)]];
   }
   const lists = /^ARRAY\(SELECT VALUE t FROM d IN c\.(\w+) JOIN t IN d\.(\w+)\) AS (\w+)$/.exec(
     field,

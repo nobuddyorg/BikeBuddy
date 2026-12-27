@@ -1,4 +1,7 @@
-/* Below what is open over the page, and on a phone above what stands at its lower edge: it covers no button. */
+/*
+ * Below the head of a dialog, else above what stands at the lower edge: it covers no button. On a phone that edge is
+ * the bar, or the foot of the page that is open; over a sheet, whose buttons are down there, it is at the top.
+ */
 .toasts {
   position: fixed;
   right: 16px;
@@ -21,8 +24,19 @@ body.modal-open .toasts {
     bottom: calc(max(var(--bar-height), var(--foot-height, 0px)) + 16px);
   }
 
-  body:is(.modal-open, .menu-sheet-open) .toasts {
+  body.modal-open .toasts {
     top: calc(var(--panel-head-height) + 8px);
+  }
+
+  /* As high as a foot with one button. */
+  body.modal-open:not(.menu-sheet-open, :has(.modal-overlay:not(.hidden) > .sheet)) .toasts {
+    top: auto;
+    bottom: calc(69px + env(safe-area-inset-bottom) + 16px);
+  }
+
+  /* Above a menu, the highest of which leaves 72px free. */
+  body.menu-sheet-open .toasts {
+    top: 8px;
     bottom: auto;
   }
 }

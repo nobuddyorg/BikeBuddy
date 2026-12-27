@@ -47,6 +47,11 @@ describe('stylesheets', () => {
     ).toEqual([]);
   });
 
+  // Such a rule matches nothing at all.
+  it.each(stylesheets)('%s names no pseudo-element inside :where() or :is()', (name) => {
+    expect(readFileSync(join(cssDir, name), 'utf8')).not.toMatch(/:(where|is)\([^)]*::/);
+  });
+
   it('never @import each other, so the browser fetches them in parallel', () => {
     for (const name of stylesheets) {
       expect(readFileSync(join(cssDir, name), 'utf8')).not.toMatch(/@import/);

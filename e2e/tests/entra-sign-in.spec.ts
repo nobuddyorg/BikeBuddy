@@ -146,8 +146,8 @@ test('signing out ends the session at Entra and stays signed out', async ({ on, 
 
   await on(page).main.do.logout();
 
+  await expect.poll(() => entra.logoutVisits).toBe(1);
   await expect(on(page).main.locators.buttons.login).toBeVisible();
-  expect(entra.logoutVisits).toBe(1);
 
   await page.reload();
   await expect(on(page).main.locators.buttons.login).toBeVisible();

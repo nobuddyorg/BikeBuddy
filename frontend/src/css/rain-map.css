@@ -12,12 +12,12 @@
   max-height: calc(100% - 36px);
   margin-inline: auto;
   overflow-y: auto;
-  padding: 0 8px 4px;
+  padding: 4px 8px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: var(--text-s);
-  line-height: 1.3;
+  line-height: 1.2;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
@@ -25,6 +25,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-bottom: 4px;
 }
 
 .rain-map-row input {
@@ -49,7 +50,7 @@
 
 .rain-map-text {
   /* One line even while it says nothing: the controls would jump at each step. */
-  min-height: 1.3em;
+  min-height: 1.2em;
 }
 
 /* In the place of the legend, so that no row more covers the map. */

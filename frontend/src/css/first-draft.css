@@ -10,6 +10,12 @@
   margin-top: -16px;
 }
 
+/* Scrolled to, they stand clear of the foot. */
+#btn-draft-solve,
+#first-draft-problem {
+  scroll-margin-bottom: calc(var(--foot-height) + 8px);
+}
+
 /* `disabled` would take the focus off the button. */
 .first-draft [aria-disabled='true'] {
   opacity: 0.6;

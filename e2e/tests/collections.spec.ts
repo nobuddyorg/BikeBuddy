@@ -118,6 +118,28 @@ staticTest.describe('an account without a collection', () => {
   );
 });
 
+staticTest.describe('a new one refused after its dialog closed', () => {
+  staticTest.use({ mockAccount: account(), allowedConsoleErrors: { matching: [/status of 409/] } });
+
+  staticTest('says after Back that a new one could not be made', async ({ on, page }) => {
+    const answer = gate();
+    await page.route('**/api/v1/collections', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      await answer.opened;
+      return json(route, { status: 409, body: { error: 'errors.collectionLimit' } });
+    });
+    await page.goto('/');
+    const { main, modal } = on(page);
+    await on(page).places.do.start('collection');
+    await modal.collection.picker.create('Alps');
+    await page.goBack();
+    await expect(modal.collection.picker()).toBeHidden();
+    answer.open();
+    await expect(main.locators.toasts).toContainText('Alps');
+    await expect(main.locators.toasts).toContainText(english['errors.collectionLimit']);
+  });
+});
+
 staticTest.describe('an account with a collection', () => {
   staticTest.use({ mockAccount: account() });
 
@@ -509,6 +531,23 @@ staticTest.describe('planned routes in a collection', () => {
       await expect(tours).toHaveText([/Rhine/, /lake/, /Alb/]);
     },
   );
+});
+
+staticTest.describe('a collection and a trip', () => {
+  staticTest.use({ mockAccount: { ...account(), trips: [WEEKEND] } });
+
+  staticTest('have their panels loaded before the first tap', async ({ on, page }) => {
+    const panels: string[] = [];
+    page.on('requestfinished', (request) => {
+      const [, panel] = /\/ui\/(tripPanel|collectionPanel)\.js$/.exec(request.url()) ?? [];
+      if (panel) panels.push(panel);
+    });
+    await page.goto('/');
+    await expect(on(page).list.locators.rows).toHaveCount(4);
+    expect(panels).toEqual([]);
+    await on(page).places.do.showCollections();
+    await expect.poll(() => [...panels].sort()).toEqual(['collectionPanel', 'tripPanel']);
+  });
 });
 
 staticTest.describe('collections that do not load', () => {

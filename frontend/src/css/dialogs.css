@@ -48,8 +48,15 @@
   cursor: pointer;
 }
 
-.head-close:hover {
-  color: var(--color-text);
+@media (hover: hover) {
+  .head-close:hover {
+    color: var(--color-text);
+  }
+}
+
+.head-close:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 :is(.panel-head, .head-close) svg {
@@ -240,8 +247,10 @@
   cursor: pointer;
 }
 
-.sort-menu-option:hover {
-  background: var(--color-surface-2);
+@media (hover: hover) {
+  .sort-menu-option:hover {
+    background: var(--color-surface-2);
+  }
 }
 
 .sort-menu-option:disabled {
@@ -309,6 +318,11 @@
     display: flex;
     flex-direction: column;
     padding: 0 0 calc(8px + env(safe-area-inset-bottom));
+    /* A light edge while there is more below: what scrolls along covers it at the end. */
+    background:
+      linear-gradient(var(--page), var(--page)) bottom / 100% 16px no-repeat local,
+      linear-gradient(transparent, var(--color-control)) bottom / 100% 16px no-repeat,
+      var(--page);
   }
 
   .sort-menu-list > li {

@@ -217,6 +217,10 @@ staticTest('an alternative is found, looked at and removed', async ({ on, page }
   await expect(stay()).toBeHidden();
   await stay.do.open(1);
   await expect(buttons.compare).toBeHidden();
+  await stay.do.close();
+  await on(page).main.do.undo();
+  await stay.do.open(1);
+  await expect(alternatives).toHaveText('Inn on the Pass');
 });
 
 staticTest('moving from the details keeps what was typed', async ({ on, page, collectionApi }) => {

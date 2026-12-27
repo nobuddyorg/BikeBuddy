@@ -38,6 +38,7 @@ interface TripLists {
       | 'newGroup'
       | 'addText'
       | 'editText'
+      | 'editGroup'
       | 'save'
       | 'remove'
       | 'rename'
@@ -75,6 +76,7 @@ const listLocators = (page: Page) => ({
   newGroup: page.locator('#btn-new-list-group'),
   addText: page.locator('#trip-list-add-text'),
   editText: page.locator('#trip-list-edit-text'),
+  editGroup: page.locator('#trip-list-edit-group'),
   save: page.locator('#trip-list-edit [type="submit"]'),
   remove: page.locator('#btn-remove-list-item'),
   rename: page.locator('#trip-list-rename-name'),

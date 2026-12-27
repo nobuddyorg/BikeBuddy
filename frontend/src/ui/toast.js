@@ -1,6 +1,7 @@
 import * as i18n from './i18n.js';
 import { createPausableTimer } from '../lib/pausableTimer.js';
 import { createIcon, createTextSpan, toastContainer } from './dom.js';
+import { currentOpenModal } from './modal.js';
 
 const t = i18n.t;
 
@@ -78,6 +79,19 @@ function holdWhileAttended({ toastElement, timer, onHold, onRelease }) {
   };
 }
 
+/** Keeps what had the focus before it came into the toast; answers how to give it back. */
+function rememberFocus(toastElement) {
+  let before = null;
+  toastElement.addEventListener('focusin', ({ relatedTarget }) => {
+    if (!toastElement.contains(relatedTarget)) before = relatedTarget;
+  });
+  return () => {
+    before?.focus({ preventScroll: true });
+    // What is gone, hidden or behind a dialog takes none.
+    if (document.activeElement !== before) currentOpenModal()?.querySelector('button').focus();
+  };
+}
+
 /**
  * Only its own buttons dismiss a toast: a near miss on Undo must not take Undo away with it.
  * An action has a label, and may have an icon that is shown in its place. Its shortcut ({ keys, hint }) is only announced here; the caller listens for the keys.
@@ -100,9 +114,12 @@ export function toast(
   function remove() {
     timer.cancel();
     releaseHolds();
+    const hadFocus = toastElement.contains(document.activeElement);
     toastElement.remove();
     replaceable.delete(place);
+    if (hadFocus) returnFocus();
   }
+  const returnFocus = rememberFocus(toastElement);
   replaceable.set(place, remove);
 
   const text = document.createElement('span');

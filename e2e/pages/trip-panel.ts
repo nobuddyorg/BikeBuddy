@@ -31,6 +31,8 @@ interface TripPanel {
     choose(answer: string): Promise<void>;
     /** In the dialog that asks for a place: searches and takes the first that is found. */
     findPlace(text: string): Promise<void>;
+    /** From the menu of the trip. */
+    openDefaults(): Promise<void>;
     /** What applies to every day, by the options of its lists. */
     setMotorwayForAll(km: number): Promise<void>;
     setLongDay(hours: number): Promise<void>;
@@ -76,7 +78,8 @@ interface TripPanel {
     stopMenu: Locator;
     dayDialog: Locator;
     dateDialog: Locator;
-    defaultsDialog: Locator;
+    /** "For all days". */
+    defaults: { root: Locator; departure: Locator; breaks: Locator };
     moveNight: Locator;
   };
 }
@@ -128,7 +131,11 @@ export function initTripPanel(page: Page): TripPanel {
     stopMenu: page.locator('#trip-stop-menu'),
     dayDialog: page.locator('#trip-day-modal'),
     dateDialog: page.locator('#trip-date-modal'),
-    defaultsDialog: page.locator('#trip-defaults-modal'),
+    defaults: {
+      root: page.locator('#trip-defaults-modal'),
+      departure: page.locator('#trip-default-depart'),
+      breaks: page.locator('#trip-default-breaks'),
+    },
     moveNight: page.locator('#move-night-modal'),
     choice,
     place,
@@ -136,9 +143,12 @@ export function initTripPanel(page: Page): TripPanel {
     buttons,
   };
   const day = (number: number) => locators.days.nth(number - 1);
-  const setForAll = async (select: Locator, value: number) => {
+  const openDefaults = async () => {
     await buttons.menu.click();
     await page.locator('#btn-trip-defaults').click();
+  };
+  const setForAll = async (select: Locator, value: number) => {
+    await openDefaults();
     await select.selectOption(String(value));
     await page.locator('#btn-save-trip-defaults').click();
   };
@@ -184,6 +194,7 @@ export function initTripPanel(page: Page): TripPanel {
       await page.locator('#btn-trip-start').click();
       await findPlace(text);
     },
+    openDefaults,
     setMotorwayForAll: (km: number) => setForAll(page.locator('#trip-default-motorway'), km),
     setLongDay: (hours: number) => setForAll(page.locator('#trip-default-long-day'), hours),
     writeDay: async ({ title, note }: { title: string; note: string }) => {

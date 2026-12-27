@@ -122,7 +122,7 @@ roadTest('a day is marked as ridden, and its line is a tour', async ({ on, page,
   const { today, trip, tripDay } = on(page);
   await today.do.showPlan();
   await tripDay(1).do.choose('mark');
-  await trip.do.choose(message('rides.mark'));
+  await trip.do.choose(message('planner.markDone'));
   await expect(tripDay(1).locators.head).toContainText('ridden');
   const [tour] = await devUserTours();
   expect(tour.createdAt).toBe('2090-06-02T12:00:00.000Z');

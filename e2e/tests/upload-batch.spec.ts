@@ -124,6 +124,37 @@ staticTest('a file can be taken out before the upload', async ({ on, page }) => 
   await expect(name).toHaveValue('');
 });
 
+staticTest(
+  'a file on its way cannot be taken out, the next one can',
+  async ({ on, page, mockAccount }) => {
+    const answer = gate();
+    const { batchRows, buttons, progress, removeFile } = on(page).modal.upload.locators;
+    await page.goto('/');
+    await mockUploads(page, mockAccount.tours);
+    await page.route('**/api/v1/tours', async (route) => {
+      if (route.request().method() === 'POST') await answer.opened;
+      return route.fallback();
+    });
+    await on(page).main.do.openUpload();
+    await on(page).modal.upload.do.pickFile(gpxFile('Alps.gpx'));
+    await expect(removeFile).toBeVisible();
+    await on(page).modal.upload.do.submit();
+
+    await expect(progress).toBeVisible();
+    await expect(removeFile).toBeHidden();
+    await on(page).main.do.dropGpx('Lake.gpx');
+    await expect(batchRows).toHaveText(['Lake.gpx']);
+    await expect(removeFile).toBeVisible();
+    await expect(progress).toBeHidden();
+
+    answer.open();
+
+    await expect(on(page).list.row('Alps')()).toHaveCount(1);
+    await expect(batchRows).toHaveText(['Lake.gpx']);
+    await expect(buttons.submit).toBeEnabled();
+  },
+);
+
 staticTest('a batch that all arrives closes the dialog', async ({ on, page, mockAccount }) => {
   await page.goto('/');
   await mockUploads(page, mockAccount.tours);

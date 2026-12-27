@@ -38,10 +38,6 @@
   line-height: 1.3;
 }
 
-.today-title:focus {
-  outline: none;
-}
-
 .today-day {
   margin-top: -12px;
   color: var(--color-text-muted);
@@ -267,8 +263,6 @@
 
 .today-more-btn {
   min-height: 56px;
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
   font-size: var(--text-m);
   white-space: normal;
 }

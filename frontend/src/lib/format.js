@@ -8,23 +8,44 @@ const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const WHOLE_KILOMETRES_FROM = 10;
 const BYTES_PER_KILOBYTE = 1024;
 
-/** @param {{ locale: string, unit: string, fractionDigits: number, unitDisplay?: 'short' | 'narrow' }} options */
-function unitFormat({ locale, unit, fractionDigits, unitDisplay = 'short' }) {
-  return new Intl.NumberFormat(locale, {
-    style: 'unit',
-    unit,
-    unitDisplay,
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  });
+/** @type {Map<string, Intl.NumberFormat>} */
+const unitFormats = new Map();
+/** @type {Map<string, Intl.DateTimeFormat>} */
+const dateFormats = new Map();
+
+/**
+ * Making one costs forty times as much as using it, and a list of rides needs it for every row.
+ *
+ * @template Format
+ * @param {Map<string, Format>} formats @param {string} key @param {() => Format} create
+ */
+function keptFormat(formats, key, create) {
+  const format = formats.get(key) ?? create();
+  formats.set(key, format);
+  return format;
 }
+
+/** @param {{ locale: string, unit: string, fractionDigits: number }} options */
+const unitFormat = ({ locale, unit, fractionDigits }) =>
+  keptFormat(
+    unitFormats,
+    [locale, unit, fractionDigits].join(),
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: 'unit',
+        unit,
+        minimumFractionDigits: fractionDigits,
+        maximumFractionDigits: fractionDigits,
+      }),
+  );
 
 /** @type {Intl.DateTimeFormatOptions} */
 const DATE_PARTS = { day: 'numeric', month: 'short', year: 'numeric' };
 
 export function formatDate(iso, locale) {
   if (!iso) return UNKNOWN;
-  return new Date(iso).toLocaleDateString(locale, DATE_PARTS);
+  const format = keptFormat(dateFormats, locale, () => new Intl.DateTimeFormat(locale, DATE_PARTS));
+  return format.format(new Date(iso));
 }
 
 /** Says only once what both have in common. @param {{ from: string, to: string }} days */

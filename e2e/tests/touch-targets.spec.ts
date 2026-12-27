@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+import { accountWith, openTrip } from '../fixtures/trip-journeys';
+import { WEEKEND } from '../fixtures/trips';
 import { boxOf } from '../geometry';
 
 // The main actions and the way out of each dialog are thumb-sized, upright and held sideways.
@@ -90,6 +92,22 @@ for (const viewport of [
           expect(await tooSmall([ok, cancel])).toEqual([]);
         },
       );
+    });
+
+    staticTest.describe('with a trip', () => {
+      staticTest.use({ mockAccount: accountWith(WEEKEND) });
+
+      staticTest('what unfolds in the dialogs of a trip', async ({ on, page }) => {
+        await openTrip(page, { on, trip: WEEKEND });
+        const { stay, tripLists } = on(page);
+        await tripLists.do.open('costs');
+        await expect(tripLists.locators.costs.settings).toBeVisible();
+        expect(await tooSmall([tripLists.locators.costs.settings])).toEqual([]);
+        await tripLists.do.close('costs');
+        await stay.do.open(1);
+        await expect(stay.locators.more).toBeVisible();
+        expect(await tooSmall([stay.locators.more])).toEqual([]);
+      });
     });
 
     staticTest('signing in', async ({ on, page }) => {

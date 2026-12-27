@@ -112,7 +112,7 @@ describe('what is said of all of it', () => {
 
   it('names a record, the longest one by what it is among', () => {
     expect(english.recordName(TRIP, 'longest')).toBe('Longest day');
-    expect(english.recordName(COLLECTION, 'longest')).toBe('Longest ride');
+    expect(english.recordName(COLLECTION, 'longest')).toBe('Longest tour');
     expect(english.recordName(TRIP, 'highest')).toBe('Highest point');
   });
 

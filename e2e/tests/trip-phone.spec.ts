@@ -64,6 +64,24 @@ for (const viewport of [PHONE, NARROW]) {
   });
 }
 
+staticTest.describe('in German, with a hotel booked for another day', () => {
+  const [gate, ...others] = WEEKEND.stays;
+  staticTest.use({
+    mockAccount: accountWith({
+      ...WEEKEND,
+      stays: [{ ...gate, bookedFrom: '2090-06-05' }, ...others],
+    }),
+    ...{ viewport: PHONE, hasTouch: true, locale: 'de-DE' },
+  });
+
+  staticTest('a long action leaves its hint the width of the page', async ({ on, page }) => {
+    await openTrip(page, { on, trip: WEEKEND });
+    const hint = on(page).trip.locators.hints.filter({ hasText: gate.name });
+    const [row, text] = [await boxOf(hint), await boxOf(hint.getByText(gate.name))];
+    expect(text.width).toBeGreaterThan(row.width * 0.8);
+  });
+});
+
 staticTest.describe('in French, on the narrowest', () => {
   const NAME = 'Quatre semaines à travers les Alpes, les Dolomites et la Forêt-Noire en 2090';
   staticTest.use({
@@ -88,6 +106,18 @@ staticTest.describe('in French, on the narrowest', () => {
       }),
     );
     expect(new Set(lines)).toEqual(new Set([1]));
+  });
+
+  staticTest('shows two whole lines of it at 200 % text size', async ({ on, page }) => {
+    await openTrip(page, { on, trip: { ...WEEKEND, name: NAME } });
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+
+    const title = await on(page).trip.locators.title.evaluate((heading) => {
+      const { fontSize, lineHeight } = getComputedStyle(heading);
+      return { fontSize, lines: heading.clientHeight / parseFloat(lineHeight) };
+    });
+
+    expect(title).toEqual({ fontSize: '36px', lines: 2 });
   });
 
   staticTest('gives a long name the whole width below its buttons', async ({ on, page }) => {
@@ -129,6 +159,11 @@ staticTest.describe('with a finger', () => {
     await on(page).tripDay(3).locators.menuButton.tap();
     await on(page).tripDay(3).entry('delete').tap();
     await expect(trip.locators.days).toHaveCount(2);
+    // As high as a menu can be, below the notice.
+    await page.setViewportSize({ width: 360, height: 640 });
+    await on(page).tripDay(2).locators.menuButton.tap();
+    expect(await takesEveryTap(on(page).menuSheet.locators.close)).toBe(true);
+    await on(page).menuSheet.locators.close.tap();
     await main.locators.toastActions.tap();
     await expect(trip.locators.days).toHaveCount(3);
   });
@@ -168,8 +203,15 @@ for (const viewport of [PHONE, { width: 360, height: 640 }]) {
       const head = await boxOf(menuSheet());
       // A strip of the page stays in sight above it.
       expect(head.y).toBeGreaterThanOrEqual(56);
+      const { height } = viewport;
+      const lowerEdge = { x: 0, y: height - 4, width: 4, height: 4 };
+      const withMoreBelow = await page.screenshot({ clip: lowerEdge });
 
       await day.entry('delete').scrollIntoViewIfNeeded();
+      await menuSheet().evaluate(({ parentElement: menu }) =>
+        menu!.scrollTo(0, menu!.scrollHeight),
+      );
+      expect((await page.screenshot({ clip: lowerEdge })).equals(withMoreBelow)).toBe(false);
 
       await expect(day.entry('delete')).toBeInViewport({ ratio: 1 });
       expect(await boxOf(menuSheet())).toEqual(head);

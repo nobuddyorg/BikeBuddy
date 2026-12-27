@@ -3,7 +3,14 @@ import { sidebarViewState } from '../lib/sidebarView.js';
 import { state } from './state.js';
 import { apiFetch } from './api.js';
 import { loadMapData, redrawSelectedToursInPlace, renderAllRoutes } from './routes.js';
-import { announce, LISTS_REDRAWN, TOURS_LOADED, TOURS_WANTED, whenAnnounced } from './events.js';
+import {
+  announce,
+  LISTS_REDRAWN,
+  TOURS_CHANGED,
+  TOURS_LOADED,
+  TOURS_WANTED,
+  whenAnnounced,
+} from './events.js';
 import { isMapShown, isMobileLayout, listFollowsMap } from './map.js';
 import { selectTour } from './tourPanel.js';
 import { openCollection, renderCollectionsOfTour } from './collectionList.js';
@@ -75,7 +82,7 @@ async function showFetchedTours() {
 export async function refreshTours() {
   state.tours = await readTours();
   state.toursLoadFailed = false;
-  renderSidebar();
+  announce(TOURS_CHANGED);
   const mapShowsTours = isMapShown() && !state.planning && !state.selectedTourId;
   if (mapShowsTours) await redrawSelectedToursInPlace();
   else if (listFollowsMap()) await loadMapData();

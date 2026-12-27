@@ -177,6 +177,7 @@ const hotelOf = ({ stayId }) => trip().stays.find(({ id }) => id === stayId);
 const isOwn = ({ stayId, isFuel }) => !stayId && !isFuel;
 
 function editRow(key) {
+  if (!lineForm.leave()) return;
   const row = rowOf(key);
   rowShown = row;
   const isHotel = hotelOf(row) !== undefined;

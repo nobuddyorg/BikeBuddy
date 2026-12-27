@@ -7,7 +7,7 @@ import { listFollowsMap, mapBoundsPlain } from './map.js';
 import { selectTour, closeDetailPanel } from './tourPanel.js';
 import { deleteTourById } from './tourRemoval.js';
 import { enterSelectMode, isSelecting, toggleTourSelection } from './selectMode.js';
-import { createListRow, createNoMatchRow, showRows } from './listRow.js';
+import { listRow, NO_MATCH_ROW, showRows } from './listRow.js';
 import { setVisible, tourList, tourCountBadge, toursFailedMark } from './dom.js';
 
 const t = i18n.t;
@@ -27,7 +27,7 @@ function openOrClose(tourId) {
 
 function tourRow(tour) {
   const { id } = tour;
-  return createListRow({
+  return listRow({
     item: { id, name: tour.name || '', meta: rowMeta(tour) },
     status: {
       active: id === state.selectedTourId,
@@ -35,6 +35,7 @@ function tourRow(tour) {
       checked: state.selectedIds.has(id),
     },
     actions: {
+      isSelecting: () => isSelecting('done'),
       onOpen: () => openOrClose(id),
       onToggle: () => toggleTourSelection(id),
       onHold: () => {
@@ -68,5 +69,5 @@ export function renderTourList({ signedIn, loading, failed, hasTours }) {
   tourCountBadge.textContent = filtered
     ? t('sidebar.filteredCount', { count: items.length, total: totalCount })
     : formatCount(totalCount, i18n.intlLocale());
-  showRows(tourList, items.length === 0 ? [createNoMatchRow()] : items.map(tourRow));
+  showRows(tourList, items.length === 0 ? [NO_MATCH_ROW] : items.map(tourRow));
 }

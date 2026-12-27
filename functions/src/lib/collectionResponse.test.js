@@ -152,12 +152,19 @@ describe('toCollectionSummary', () => {
   const thumbnailOf = (imageId) => `signed:u1/${TOUR_ID}/${imageId}_thumb.jpg`;
 
   it('links the thumbnail of the chosen cover, named from the ids and the caller', async () => {
-    const cover = { tourId: TOUR_ID, imageId: IMAGE_ID, userId: 'u2' };
+    const cover = { tourId: TOUR_ID, imageId: OTHER_IMAGE_ID, userId: 'u2' };
 
-    expect(await toCollectionSummary({ ...row, cover }, SIGNING)).toStrictEqual({
+    expect(await toCollectionSummary({ ...coverless, cover }, withPhotos)).toStrictEqual({
       ...summary,
-      coverUrl: `signed:u1/${TOUR_ID}/${IMAGE_ID}_thumb.jpg`,
+      coverUrl: thumbnailOf(OTHER_IMAGE_ID),
     });
+  });
+
+  it('links another photo once the chosen cover is deleted, and none once all are', async () => {
+    const row = { ...coverless, cover: { tourId: TOUR_ID, imageId: 'gone' } };
+
+    expect((await toCollectionSummary(row, withPhotos)).coverUrl).toBe(thumbnailOf(IMAGE_ID));
+    expect(await toCollectionSummary(row, known)).toStrictEqual(summary);
   });
 
   it('links the best favourite where no cover was chosen, else the best one suggested', async () => {

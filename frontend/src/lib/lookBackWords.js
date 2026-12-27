@@ -124,7 +124,7 @@ export function lookBackWords({ t, locale }) {
       ...leftOut(lookBack),
     ],
 
-    /** "Longest day", in a collection "Longest ride". @param {Pick<LookBack, 'kind'>} lookBack @param {RecordKind} record */
+    /** "Longest day", in a collection "Longest tour". @param {Pick<LookBack, 'kind'>} lookBack @param {RecordKind} record */
     recordName({ kind }, record) {
       if (record !== 'longest') return t(`records.${record}`);
       return t(kind === 'trip' ? 'records.longestDay' : 'records.longestRide');

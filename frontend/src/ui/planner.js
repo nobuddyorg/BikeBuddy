@@ -45,6 +45,7 @@ import {
   isUnsaved,
   mayDropPlan,
   saveState,
+  tellIfUnsaved,
 } from './plannerSave.js';
 import { loadPlans } from './planData.js';
 import { keepDraft, keepDraftIfHidden, keepDraftWhileAway, takeDraft } from './keptDraft.js';
@@ -292,6 +293,7 @@ function closePlanner() {
   const planId = savedPlanId();
   stopPlanning();
   keepOnlyUnsaved();
+  tellIfUnsaved(openPlanner);
   if (state.selectedTourId) {
     selectTour(state.selectedTourId);
     return;

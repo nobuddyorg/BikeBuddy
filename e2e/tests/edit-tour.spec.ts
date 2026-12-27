@@ -143,6 +143,33 @@ staticTest.describe('an edit that is answered late', () => {
   });
 });
 
+staticTest('what is typed on while an edit is saved stays', async ({ on, page }) => {
+  const { open, opened } = gate();
+  const edits = await acceptEdits(page, { before: opened });
+  const { edit } = on(page).modal;
+  await page.goto('/');
+  await on(page).list.row('Alpine Loop').do.click();
+  await on(page).detail.do.openEdit();
+  await edit.do.setDescription('First part');
+  await edit.do.setDate('2026-07-04');
+  await edit.do.submit();
+  await edit.do.setDescription('First part and more');
+  open();
+
+  await expect(on(page).detail.locators.description).toHaveText('First part');
+  await expect(edit()).toBeVisible();
+  await expect(edit.locators.description).toHaveValue('First part and more');
+  await expect(edit.locators.buttons.submit).toBeEnabled();
+  await edit.do.submit();
+
+  await expect(edit()).toBeHidden();
+  await expect(on(page).detail.locators.description).toHaveText('First part and more');
+  expect(edits).toEqual([
+    { description: 'First part', createdAt: '2026-07-04T08:00:00.000Z' },
+    { description: 'First part and more' },
+  ]);
+});
+
 staticTest.describe('an edit that fails late', () => {
   staticTest.use({ allowedConsoleErrors: { matching: [/net::ERR_FAILED/, /Failed to fetch/] } });
 

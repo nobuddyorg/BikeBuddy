@@ -27,6 +27,8 @@ for (const viewport of [
       await expect(lang.option('pt')).toBeInViewport({ ratio: 1 });
       await lang.option('pt').click();
       await expect(page.locator('html')).toHaveAttribute('lang', 'pt');
+      await expect(on(page).modal.profile()).toBeVisible();
+      await expect(lang.button).toBeFocused();
     },
   );
 }

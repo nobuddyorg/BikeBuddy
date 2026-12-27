@@ -43,13 +43,14 @@
   --color-danger-strong-hover: #991b1b;
   /* Orange text on a surface (wordmark, search highlight): --color-primary is ~3:1 there. */
   --color-primary-text: #964f1c;
-  /* Text: small print, what goes with a row, rows and running text, fields and figures, titles, the one big thing. */
-  --text-xs: 12px;
-  --text-s: 13px;
-  --text-m: 15px;
-  --text-l: 16px;
-  --text-xl: 18px;
-  --text-2xl: 26px;
+  /* Text: small print, what goes with a row, rows and running text, fields and figures, titles, the one big thing.
+     12, 13, 15, 16, 18 and 26px, unless the browser is set to larger text. */
+  --text-xs: 0.75rem;
+  --text-s: 0.8125rem;
+  --text-m: 0.9375rem;
+  --text-l: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.625rem;
   /* What is tapped; a line of a menu or list; what is tapped while riding. */
   --control: 44px;
   --row: 52px;
@@ -72,8 +73,8 @@
   --detail-width: 352px;
   /* Narrower, the German selection bar wraps onto two rows. */
   --sidebar-width: 372px;
-  /* On top of what takes the list's place, on a phone above its map. */
-  --panel-head-height: 56px;
+  /* On top of what takes the list's place, on a phone above its map; two lines of a title fit in at any text size. */
+  --panel-head-height: max(56px, calc(2.5 * var(--text-xl) + 8px));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -106,7 +107,7 @@
   :root {
     /* On a short phone tall enough for a route above the rain map's controls. */
     --panel-map-height: var(--chosen-map-height, clamp(38vh, 310px, 45vh));
-    --map-grip-height: 24px;
+    --map-grip-height: 32px;
   }
 
   /* As the rider chose it (ui/mapGrip.js). */
@@ -125,14 +126,23 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background: var(--color-bg);
   color: var(--color-text);
-  font-size: var(--text-m);
   line-height: 1.5;
+}
+
+/* Not of html, which every rem is measured by. */
+body {
+  font-size: var(--text-m);
 }
 
 /* One way to show the focus; on a filled button orange would not be seen. */
 :where(:focus-visible) {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
+}
+
+/* A heading that gets the focus by itself, so that it is read out, is no field to type in. */
+:is(h1, h2, h3)[tabindex='-1']:focus-visible {
+  outline: none;
 }
 
 :where(.btn-primary, .btn-danger, .main-nav-new):focus-visible {

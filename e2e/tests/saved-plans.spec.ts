@@ -276,6 +276,17 @@ staticTest.describe('a saved plan', () => {
     await planRoute(page, on);
     await on(page).planner.do.close();
     await expect(locators.offer).toHaveText(english['planner.resume']);
+    // No row shows it, so a notice does, with the way back.
+    const { toastActions, toasts } = on(page).main.locators;
+    await expect(toasts).toContainText(english['toast.planUnsaved']);
+    await toastActions.click();
+    await expect(locators.stops).toHaveCount(2);
+    await expect(toasts).toHaveCount(0);
+    await on(page).planner.do.close();
+    await expect(toasts).toHaveCount(1);
+    await on(page).planner.do.open();
+    await expect(toasts).toHaveCount(0);
+    await on(page).planner.do.close();
 
     await on(page).plans.do.pick(LAKE.name);
     await on(page).planCard.do.edit();

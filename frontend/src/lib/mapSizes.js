@@ -55,12 +55,21 @@ export function nearestMapSize(height, heights) {
 /** Below the buttons at a map's top edge, and with room for a photo pin, which stands on its place. */
 const BUTTONS_PX = 56;
 const PINS_PX = 104;
-const FREE_PX = 20;
+export const FREE_PX = 20;
+/** At either side, with half a number tile of the route beside them. */
+const BUTTON_COLUMN_PX = 72;
 /** Of a low map the line gets the greater part. */
 const MOST_AT_TOP = 0.4;
 
-/** What stays free around a route on a phone's map. @param {{ mapHeight: number, hasPins: boolean }} map */
-export const roomAroundRoute = ({ mapHeight, hasPins }) => ({
-  top: Math.min(hasPins ? PINS_PX : BUTTONS_PX, Math.max(BUTTONS_PX, MOST_AT_TOP * mapHeight)),
-  side: FREE_PX,
-});
+/**
+ * What stays free around a route on a phone's map. One that fits between the buttons goes up to the edge.
+ *
+ * @param {{ mapHeight: number, mapWidth: number, routeWidth: number, hasPins: boolean }} map `routeWidth`
+ *   with no more than FREE_PX around the route
+ */
+export function roomAroundRoute({ mapHeight, mapWidth, routeWidth, hasPins }) {
+  const mostAtTop = Math.max(BUTTONS_PX, MOST_AT_TOP * mapHeight);
+  if (hasPins) return { top: Math.min(PINS_PX, mostAtTop), side: FREE_PX };
+  const isBetweenButtons = routeWidth <= mapWidth - 2 * BUTTON_COLUMN_PX;
+  return { top: isBetweenButtons ? FREE_PX : BUTTONS_PX, side: FREE_PX };
+}

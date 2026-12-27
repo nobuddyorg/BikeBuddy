@@ -8,7 +8,6 @@ interface StayDialog {
   do: {
     /** Opens it from the night at this place in the list, counted from 1. */
     open(night: number): Promise<void>;
-    /** Unfolds what is asked for less often. */
     showMore(): Promise<void>;
     /** Pastes a booking text and has it read. */
     readBooking(text: string): Promise<void>;
@@ -39,6 +38,8 @@ interface StayDialog {
     address: Locator;
     checkOutUntil: Locator;
     alternatives: Locator;
+    /** Unfolds what is asked for less often. */
+    more: Locator;
     /** What is said above Save when a draft was kept. */
     unsaved: Locator;
     /** Where one starts in the morning, if not from the hotel. */
@@ -98,6 +99,7 @@ export function initStayDialog(page: Page): StayDialog {
     name: page.locator('#stay-name'),
     address: page.locator('#stay-address'),
     checkOutUntil: page.locator('#stay-check-out-until'),
+    more: page.locator('#stay-more > summary'),
     alternatives: page.locator('#stay-alternative-names'),
     unsaved: page.locator('#stay-unsaved'),
     morning: {
@@ -136,7 +138,7 @@ export function initStayDialog(page: Page): StayDialog {
       if (!(await night.locators.details.isVisible())) await night.locators.hotel.click();
       await night.locators.details.click();
     },
-    showMore: () => page.locator('#stay-more > summary').click(),
+    showMore: () => locators.more.click(),
     readBooking: async (text: string) => {
       await locators.buttons.paste.click();
       await locators.paste.text.fill(text);

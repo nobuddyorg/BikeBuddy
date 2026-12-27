@@ -18,8 +18,7 @@ const DRAG_FROM_PX = 6;
 
 const LABEL_KEYS = { small: 'map.sizeSmall', normal: 'map.sizeNormal', large: 'map.sizeLarge' };
 
-const { style, dataset } = document.documentElement;
-const setHeight = (height) => style.setProperty('--chosen-map-height', height);
+const { dataset } = document.documentElement;
 
 /** @type {{ startY: number, height: number, isMoving: boolean, refit: () => void } | undefined} */
 let drag;
@@ -32,7 +31,7 @@ const sizes = () => (ownSize ? TALL_SIZES : MAP_SIZES);
 const choice = () => ({ size: dataset.mapSize, sizes: sizes() });
 
 function apply(size) {
-  style.removeProperty('--chosen-map-height');
+  mapContainer.style.height = '';
   dataset.mapSize = size;
   mapGrip.dataset.i18nAriaLabel = LABEL_KEYS[size];
   mapGrip.setAttribute('aria-label', i18n.t(LABEL_KEYS[size]));
@@ -73,7 +72,8 @@ function move({ clientY }) {
   if (!drag) return;
   const movedPx = clientY - drag.startY;
   drag.isMoving ||= Math.abs(movedPx) >= DRAG_FROM_PX;
-  if (drag.isMoving) setHeight(`${Math.max(0, drag.height + movedPx)}px`);
+  // Of the map alone: a changed property of the root would restyle the whole page at each move.
+  if (drag.isMoving) mapContainer.style.height = `${Math.max(0, drag.height + movedPx)}px`;
 }
 
 function end() {

@@ -15,6 +15,7 @@ import {
   selectTour,
   openEdit,
   closeEdit,
+  retryDetail,
   submitEdit,
   downloadSelectedGpx,
 } from './ui/tourPanel.js';
@@ -168,6 +169,7 @@ async function takeDroppedFiles(files) {
 
 function wireTourActions() {
   dom.closeDetailButton.addEventListener('click', closeDetailPanel);
+  dom.retryDetailButton.addEventListener('click', retryDetail);
   wirePanelMenu({
     trigger: dom.tourMenuButton,
     menu: dom.tourMenuList,

@@ -59,8 +59,12 @@ staticTest(
 
     await undoToast.click({ position: { x: 8, y: 8 } });
     await expect(on(page).main.locators.toastActions).toHaveCount(1);
+    const { search } = on(page).list.locators;
+    await search.focus();
+    await on(page).main.locators.toastActions.focus();
 
     await on(page).main.do.dismissToast();
+    await expect(search).toBeFocused();
     await expect(on(page).main.locators.toasts).toHaveCount(0);
     // Dismissed, not undone: the tour stays deleted.
     await expect(on(page).list.row('Alps crossing')()).toHaveCount(0);
@@ -139,6 +143,7 @@ staticTest.describe('an error toast', () => {
     );
     await page.goto('/');
     await on(page).list.row('Alps crossing').do.click();
+    await on(page).detail.do.downloadGpx();
     await expect(on(page).main.locators.alerts).toHaveCount(1);
 
     await page.clock.runFor(8_000);
@@ -154,11 +159,13 @@ staticTest.describe('an error toast', () => {
     );
     await page.goto('/');
     await on(page).list.row('Alps crossing').do.click();
+    await on(page).detail.do.downloadGpx();
     const { alerts } = on(page).main.locators;
     await expect(alerts).toHaveCount(1);
     const first = await alerts.elementHandle();
 
     await on(page).list.row('Lake loop').do.click();
+    await on(page).detail.do.downloadGpx();
 
     // A new element, which a screen reader reads out again.
     await expect.poll(() => first?.evaluate((element) => element.isConnected)).toBe(false);

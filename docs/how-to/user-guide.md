@@ -46,9 +46,11 @@ Delete tours or photos to free space, or [host your own copy](host-your-own.md).
 1. Click **+**, then **Upload GPX**.
 2. Enter a name (defaults to the file name) and an optional description.
 3. Drop or choose a `.gpx` file (max 10 MB) and click **Upload**. On a computer you can drop
-   files anywhere on the page, without opening this first. The cross beside the file takes it out again.
+   files anywhere on the page, without opening this first. Until you press **Upload**, the cross beside the
+   file takes it out again.
 
-The tour appears under **Tours** and on the map; the view jumps to its route.
+The tour appears under **Tours** and on the map; the view jumps to its route. You can close the window
+while the upload runs: the tour is then added to the list, and what you are looking at stays open.
 
 If the connection drops during the upload, the tour may have been saved all the
 same. BikeBuddy reads your list again; look there before you upload it a second time.
@@ -196,8 +198,8 @@ Both have the menu **⋯** at the top, with **Download GPX**, **Upload recording
   asks only if changes are not saved.
 
 **New plan** in the menu starts an empty one. If you close the planner without saving, your
-draft stays: **Continue planning** brings it back, and so does a tap on its plan
-in the list. It also survives a reload and
+draft stays, and a notice says so: **Continue planning** there or behind **+** brings it back, and
+so does a tap on its plan in the list. It also survives a reload and
 the change to another app on your phone, in the same browser tab; it is gone once
 you sign out, which asks first, or close the tab. If your session ends while you plan, the route
 stays on screen, and it is back after you sign in again in that tab.
@@ -249,7 +251,7 @@ first draft. You can also start from something you have:
 **Picture to share** makes a [picture](#picture-to-share) of all its days.
 **Copy trip** makes a second one without a date. In the menu of a day,
 **Copy to my plans** saves it as a plan and **Download GPX** gives you its file.
-The other way round, **Use as a day of a trip** below a saved plan adds it to the
+The other way round, **Use as a day of a trip** in the menu of a saved plan adds it to the
 end of a trip, or starts a new one.
 
 ### Suggest a route
@@ -282,8 +284,8 @@ for every day that has nothing of its own.
   marked as one you may leave out; a **transfer** day gets there fast. **Skip this
   day** takes it out without losing it. **Plan B** is a second route, for rain for
   example.
-- **Order:** drag a day or a stop by its grip, or use **Move earlier** and **Move
-  later**. A stop goes to another day from its own menu.
+- **Order:** drag a day or a stop by its grip, or use **Move up** and **Move
+  down**. A stop goes to another day from its own menu.
 - **Rest days:** tap the hotel, then **+** and **−**. The days after it move along.
 - **Date:** tap it to set the first day; the arrows beside it move the whole trip by
   a day. A trip works without a date too.
@@ -348,7 +350,7 @@ the evening before.
 - What the pictures show counts for the opened day too: if only they have rain, the day
   says so. **The two forecasts do not agree** means that rain is forecast where the
   pictures have none.
-- Another day, the cross, **Back** or **Esc** ends it. On a phone the map is at least half the screen
+- Another day, the cross, **Back** or **Esc** ends it. On a phone the map is never the small one
   meanwhile, and gets its old height back.
 
 ## Find petrol and places on the way
@@ -407,7 +409,7 @@ says **Ready offline**, it is there with its days, hotels, routes and the last f
 **Rides that fit**: **Add to day 2** puts it there, **Not now** leaves it out. Nothing is added by
 itself. After an upload of several rides, one button adds all that fit.
 
-- **Choose a ride** in the menu of a day takes any other one, up to five for a day.
+- **Choose a ride** in the menu of a day takes any other one, up to five for a day; a word finds it.
 - **Mark as ridden** makes a ride of the planned line, for a day without a recording. It counts in your
   statistics, and its description says that it is no recording.
 - A ridden day shows what was planned and what you rode. The cross beside a ride takes it off the day; the
@@ -476,8 +478,8 @@ such as elevation from a file without heights, is not there.
 ## See your statistics
 
 Click the statistics button beside the sort button to see your total distance, your
-number of rides and your average ride in one line. **Longest ride** opens that tour, and below it each
-year has its distance and rides; a click on a year opens its page.
+number of tours and your average tour in one line. **Longest tour** opens that tour, and below it each
+year has its distance and tours; a click on a year opens its page.
 
 ## Photos
 
@@ -487,7 +489,7 @@ year has its distance and rides; a click on a year opens its page.
    for a few seconds. On a phone, swipe to the next one.
 
 What else you can do with a tour is in its menu at the top (**⋯**): **Edit**, **Picture to share**, **Add to
-collection**, **Download GPX** and **Delete Tour**.
+collection**, **Download GPX** and **Delete tour**.
 
 ![An open tour with its date, figures and photos](../assets/screenshots/tour-detail.png)
 
@@ -515,7 +517,7 @@ they are: check that they don't tell where you live.
 
 ## Edit or delete a tour
 
-Open a tour, then choose **Edit** (name, date and description) or **Delete Tour** in
+Open a tour, then choose **Edit** (name, date and description) or **Delete tour** in
 its menu (**⋯**). A deleted one comes back with **Undo** for a few seconds. An edit changes only what you changed in the form, so a name or
 description you wrote on another device in the meantime stays.
 
@@ -542,7 +544,7 @@ change. The sort button also offers the name and the last change alone.
   [picture to share](#picture-to-share) of it, move it, or remove it from the
   collection. A click beside every line, or **Escape**, lets go.
 - **Order:** by date, with the plans after the tours, until you drag one by its grip or
-  use **Move earlier** and **Move later**. **Sort by date** in the collection's menu goes
+  use **Move up** and **Move down**. **Sort by date** in the collection's menu goes
   back.
 - **Plans** are drawn as dotted lines and count in no sum of what you rode. After an upload that
   fits one of them, BikeBuddy asks once whether this was it; for several rides there is one question,
@@ -554,7 +556,7 @@ change. The sort button also offers the name and the last change alone.
 - **Cover:** the best of the photos with a star, else the best of all. **Choose cover picture** in the
   collection's menu takes another one.
 - **Share** makes one picture of all its tours, and more once something in it is ridden.
-- **Fill by a rule** in the collection's menu: choose a year, months, what the map shows at the moment,
+- **Fill automatically** in the collection's menu: choose a year, months, what the map shows at the moment,
   a length or a word of the name. Every ride that fits comes in by itself, later ones as well; what you
   add by hand stays too. A ride you take out stays out: it is listed below the rule, with **Put back
   in**. **Change the rule** also ends it, and then the rides stay.

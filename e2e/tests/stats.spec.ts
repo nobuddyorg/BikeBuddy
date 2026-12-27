@@ -19,7 +19,7 @@ staticTest(
     await on(page).main.do.openStats();
 
     await expect(on(page).modal.stats()).toBeVisible();
-    await expect(on(page).modal.stats.locators.figures).toHaveText('50 km · 2 rides · Avg 25 km');
+    await expect(on(page).modal.stats.locators.figures).toHaveText('2 tours · 50 km · Avg 25 km');
     await on(page).a11y.check('stats modal');
 
     await on(page).modal.stats.do.close();
@@ -33,7 +33,7 @@ staticTest(
     await page.goto('/');
     await on(page).main.do.openStats();
     const { years } = on(page).modal.stats.locators;
-    await expect(years).toHaveText([/2026.*50 km · 2 rides/]);
+    await expect(years).toHaveText([/2026.*2 tours · 50 km/]);
 
     await years.first().click();
 

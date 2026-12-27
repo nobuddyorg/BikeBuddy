@@ -69,7 +69,7 @@ staticTest('moves a stop, and stays there', async ({ on, page }) => {
   await day.do.toggle();
   const menuButton = day.stop('Château du Haut-Barr').getByTestId('trip-stop-menu');
   await menuButton.focus();
-  await takeEntry(page, stopMenu.getByRole('button', { name: english['collection.moveLater'] }));
+  await takeEntry(page, stopMenu.getByRole('button', { name: english['planner.moveDown'] }));
   await expect(day.locators.stops.last()).toContainText('Château du Haut-Barr');
   await expect(menuButton).toBeFocused();
   await expect(status).toHaveText(english['trip.did.stopMoved']);
