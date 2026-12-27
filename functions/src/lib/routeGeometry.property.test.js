@@ -1,7 +1,7 @@
 'use strict';
 
 const fc = require('fast-check');
-const { decodePolyline, placesApart, sharedPart } = require('./routeGeometry');
+const { decodePolyline, placesAlong, placesApart, sharedPart } = require('./routeGeometry');
 const { encodePolyline } = require('../../test/fixtures/valhallaAnswers');
 
 const microdegrees = (limit) =>
@@ -31,11 +31,14 @@ describe('placesApart (properties)', () => {
   it('are the rest of what two roads share, and none beside itself', () => {
     fc.assert(
       fc.property(road, road, (points, other) => {
-        const apart = placesApart(points, other);
-        const all = placesApart(points, []);
+        const apart = placesApart(points, placesAlong(other));
+        const all = placesApart(points, placesAlong([]));
         fc.pre(all.length > 0);
-        expect(sharedPart(points, other)).toBeCloseTo(1 - apart.length / all.length, 9);
-        expect(placesApart(points, points)).toEqual([]);
+        expect(sharedPart(points, placesAlong(other))).toBeCloseTo(
+          1 - apart.length / all.length,
+          9,
+        );
+        expect(placesApart(points, placesAlong(points))).toEqual([]);
       }),
     );
   });

@@ -51,8 +51,8 @@ export function drawItems({ items, selected, onSelect, onMenu }) {
   }));
   // A ride has the line it has; that of a plan is another once it was changed, however many points it has.
   const key = JSON.stringify(
-    lines.map(({ id, parts, label, meta, isPlanned }) => [
-      ...[id, label, meta],
+    lines.map(({ id, parts, colour, dashed, number, label, meta, isPlanned }) => [
+      ...[id, colour, dashed, number, label, meta],
       isPlanned ? parts : parts.map(({ length }) => length),
     ]),
   );

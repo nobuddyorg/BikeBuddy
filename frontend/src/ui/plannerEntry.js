@@ -6,7 +6,13 @@ import { followRider, lazily, openOnTap } from './screens.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
 
-const importPlanner = lazily(() => import('./planner.js'));
+// From app.js: what shows a saved plan imports this module.
+let showPlan;
+
+const importPlanner = lazily(async () => {
+  const screen = await import('./planner.js');
+  return { ...screen, setup: () => screen.setup({ showPlan }) };
+});
 
 // Until it is loaded there is no plan to ask about, to keep or to drop.
 let planner;
@@ -69,7 +75,9 @@ export const hasChangesTo = (planId) => planner?.hasChangesTo(planId) ?? false;
 
 export const escapePlanner = () => planner?.escapePlanner();
 
-export function setupPlannerEntry() {
+/** @param {{ showPlan: (planId: string) => Promise<void> }} lists `showPlan` opens the card of a saved plan */
+export function setupPlannerEntry(lists) {
+  showPlan = lists.showPlan;
   for (const button of planRouteButtons) {
     button.addEventListener('click', () => enterPlanner(() => planner.openPlanner()));
   }

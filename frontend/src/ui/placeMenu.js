@@ -4,7 +4,7 @@ import { menuPlace } from '../lib/layout.js';
 const MARGIN_PX = 8;
 const OFFSET_PX = 4;
 
-/** @param {{ menu: HTMLElement, anchor: { top: number, right: number, bottom: number } }} choice */
+/** @param {{ menu: HTMLElement, anchor: { top: number, left: number, right: number, bottom: number } }} choice */
 export function placeMenu({ menu, anchor }) {
   const { top, left } = menuPlace({
     anchor,

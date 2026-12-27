@@ -2,6 +2,7 @@
 // choice is remembered on this device; the links are plain ones, which no popup blocker stops.
 import { avoidsMotorways, isAppleDevice, navigationLinks } from '../lib/navigationLinks.js';
 import { placesAhead } from '../lib/todayView.js';
+import { readStored, store } from './deviceStorage.js';
 import * as i18n from './i18n.js';
 import { setVisible } from './dom.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
@@ -21,12 +22,8 @@ let chosenHere = '';
 
 /** '' for none yet. */
 function chosenApp() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY) ?? '';
-    return APPS.includes(stored) ? stored : chosenHere;
-  } catch {
-    return chosenHere;
-  }
+  const stored = readStored(STORAGE_KEY);
+  return APPS.includes(stored) ? stored : chosenHere;
 }
 
 /** @type {{ dayId: string, count: number, links: Record<string, { href: string, taken: number }> }} */
@@ -71,11 +68,7 @@ export function showNavigation({ today, known: { trip } }) {
 
 function choose(app) {
   chosenHere = app;
-  try {
-    localStorage.setItem(STORAGE_KEY, app);
-  } catch {
-    // Kept for this visit only.
-  }
+  store(STORAGE_KEY, app);
   closeModal(dom.navigateModal);
   showButtons();
 }

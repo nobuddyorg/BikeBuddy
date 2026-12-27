@@ -42,7 +42,10 @@ function plainText(text) {
 function withoutTricks({ kind, name, lat, lon, hours = '', phone, website }) {
   const hoursText = plainText(hours);
   return {
-    ...{ kind, name: plainText(name), lat, lon },
+    kind,
+    name: plainText(name),
+    lat,
+    lon,
     ...(hoursText && { hours: hoursText }),
     ...(phone && phoneLink(phone) && { phone: phone.trim() }),
     ...(website && isSafeLink(website) && { website }),

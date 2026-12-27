@@ -53,7 +53,8 @@ staticTest.describe('BikeBuddy static UI', () => {
     staticTest('shows a retry-able error, and recovers', async ({ on, page }) => {
       await expect(on(page).list.locators.loadError).toBeVisible();
       await expect(on(page).list.locators.empty).toBeHidden();
-      await expect(on(page).map.locators.loadError).toBeVisible();
+      // Said once: beside the list the map does not repeat it.
+      await expect(on(page).map.locators.loadError).toBeHidden();
       await on(page).a11y.check('tour load error');
 
       load.failing = false;

@@ -1,38 +1,20 @@
-import { expect, json, mockPlan, PLANNED_ROUTE, staticTest } from '../fixtures/api-mocks';
+import { expect, json, PLANNED_ROUTE, staticTest } from '../fixtures/api-mocks';
 import {
   PLAN_URL,
   messagesIn,
   openPlanner,
+  openVillages,
+  planOf,
   sentWishes,
-  type On,
+  villages,
   type Wish,
 } from '../fixtures/planner-journeys';
 import { boxOf } from '../geometry';
-import type { Page } from '@playwright/test';
 
 // The stops go into any order: dragged by their grip, or without dragging by arrows and keys.
 // A selected stop is replaced by the next place.
 
 const english = messagesIn('en');
-
-const planOf = (count: number) =>
-  mockPlan({
-    id: '33333333-3333-4333-8333-333333333333',
-    name: 'Villages',
-    stops: Array.from({ length: count }, (_, index) => ({
-      lat: 48.5 + index * 0.05,
-      lon: 9.5 + (index % 3) * 0.1,
-      name: `Village ${index + 1}`,
-    })),
-  });
-
-const villages = (...numbers: number[]) => numbers.map((number) => `Village ${number}`);
-
-async function openVillages(page: Page, on: On) {
-  await page.goto('/');
-  await on(page).plans.do.open('Villages');
-  await expect(on(page).planner.locators.result.root).toBeVisible();
-}
 
 staticTest.describe('four stops', () => {
   staticTest.use({ mockAccount: { tours: [], plans: [planOf(4)] } });
@@ -211,7 +193,9 @@ staticTest.describe('a stop chosen by mistake', () => {
     await on(page).planner.do.removeStop(2);
     await on(page).planner.do.removeStop(0);
     await expect(locators.stopPlaces).toHaveText(villages(2, 4));
-    await expect(toasts).toContainText(['Village 3 removed', 'Village 1 removed']);
+    // A notice is about the newest change; the keys take back the ones before it as well.
+    await expect(toasts).toHaveCount(1);
+    await expect(toasts).toContainText('Village 1 removed');
 
     await page.keyboard.press('Control+z');
     await expect(locators.stopPlaces).toHaveText(villages(1, 2, 4));
@@ -266,6 +250,37 @@ staticTest.describe('the other way round', () => {
     await on(page).planner.do.makeRoundTrip();
     await on(page).planner.do.reverse();
     await expect(locators.stopPlaces).toHaveText(villages(4, 1, 2, 3));
+  });
+});
+
+staticTest.describe('selecting on a desktop', () => {
+  staticTest.use({ mockAccount: { tours: [], plans: [planOf(10)] } });
+
+  staticTest('moves nothing in the list', async ({ on, page }) => {
+    const { locators } = on(page).planner;
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openVillages(page, on);
+    const before = await boxOf(locators.stops.nth(1));
+
+    await on(page).planner.do.selectStop(1);
+
+    await expect(locators.selection.root).toBeInViewport({ ratio: 1 });
+    expect(await boxOf(locators.stops.nth(1))).toEqual(before);
+    await on(page).planner.do.endSelection();
+    expect(await boxOf(locators.stops.nth(1))).toEqual(before);
+  });
+
+  staticTest('leaves the last stop in view in a low window', async ({ on, page }) => {
+    const { locators } = on(page).planner;
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await openVillages(page, on);
+
+    await on(page).planner.do.selectStop(9);
+
+    const [last, bar] = [await boxOf(locators.stops.last()), await boxOf(locators.selection.root)];
+    expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
+    expect(bar.y + bar.height).toBeLessThanOrEqual((await boxOf(locators.outcome)).y + 1);
+    await expect(locators.stops.last()).toBeInViewport({ ratio: 1 });
   });
 });
 

@@ -1,6 +1,7 @@
 // 112, the rider's own numbers, which stay on this device, and the position in large digits. None of it
 // needs a network.
 import { phoneLink } from '../lib/navigationLinks.js';
+import { readStored, store } from './deviceStorage.js';
 import * as i18n from './i18n.js';
 import { createTextSpan, isHidden, setVisible } from './dom.js';
 import { onceAtATime, showProblem } from './dialogTalk.js';
@@ -26,7 +27,7 @@ let typedHere = {};
 
 function savedNumbers() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const saved = JSON.parse(readStored(STORAGE_KEY));
     return saved?.riderId === riderId() ? saved : typedHere;
   } catch {
     return typedHere;
@@ -34,12 +35,8 @@ function savedNumbers() {
 }
 
 function saveNumbers(numbers) {
-  typedHere = {};
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...numbers, riderId: riderId() }));
-  } catch {
-    typedHere = numbers;
-  }
+  const isKept = store(STORAGE_KEY, JSON.stringify({ ...numbers, riderId: riderId() }));
+  typedHere = isKept ? {} : numbers;
 }
 
 function createCall({ name, number }) {

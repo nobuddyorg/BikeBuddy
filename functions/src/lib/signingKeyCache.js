@@ -10,8 +10,9 @@ const KEY_SET_MAX_STALENESS_MS = 24 * 60 * 60 * 1000;
 /** @typedef {{ kid?: string, getPublicKey: () => string }} SigningKey */
 
 // The name authenticate() answers 401 for: the token's fault, not the fetch's.
-function keyNotFound(kid) {
-  return Object.assign(new Error(`No signing key matches kid '${kid}'`), {
+function keyNotFound() {
+  // Without the kid: the message is logged, and anybody can choose it, at any length.
+  return Object.assign(new Error("No signing key matches the token's kid"), {
     name: 'SigningKeyNotFoundError',
   });
 }
@@ -74,12 +75,12 @@ function createSigningKeyCache({ fetchSigningKeys, now }) {
     await ensureCurrent(jwksUri);
     const key = keysOf(jwksUri).get(kid);
     if (key) return key;
-    if (!mayRefresh()) throw keyNotFound(kid);
+    if (!mayRefresh()) throw keyNotFound();
 
     // A key the tenant rotated in since the last fetch.
     await refresh(jwksUri);
     const rotatedKey = keysOf(jwksUri).get(kid);
-    if (!rotatedKey) throw keyNotFound(kid);
+    if (!rotatedKey) throw keyNotFound();
     return rotatedKey;
   }
 

@@ -12,6 +12,7 @@ import * as i18n from './i18n.js';
 import * as dom from './helperDom.js';
 import { createTextSpan, isHidden, setVisible } from './dom.js';
 import { TRIP_CHANGED, whenAnnounced } from './events.js';
+import { clearFound, showFound } from './foundPins.js';
 import { lookUpNearby } from './mapServices.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
 import { createGroup, createParagraph } from './tripElements.js';
@@ -43,6 +44,7 @@ const stopsOf = ({ stops }) => JSON.stringify(stops.map(({ id }) => id));
 
 function clearAnswer() {
   pending = NOTHING_PENDING;
+  clearFound();
   dom.nearbyList.replaceChildren();
   dom.nearbyStatus.textContent = '';
 }
@@ -53,10 +55,15 @@ function close() {
 }
 
 function showKm() {
-  const distance = formatDistance(Number(dom.nearbyKm.value), i18n.intlLocale());
+  const km = Number(dom.nearbyKm.value);
+  const distance = formatDistance(km, i18n.intlLocale());
   const text = t('nearby.after', { distance });
   dom.nearbyKmValue.textContent = text;
   dom.nearbyKm.setAttribute('aria-valuetext', text);
+  const route = routeOf(about.dayId);
+  if (!hasPoints(route)) return;
+  const [lat, lon] = pointAtKm(route, km);
+  showFound([{ lat, lon }]);
 }
 
 /** Puts the place where the list was asked for; a station is there to fill up at. @param {FoundPlace} place */
@@ -137,9 +144,13 @@ function foundText({ places: { length: count }, isMore }) {
 }
 
 /** @param {ReturnType<typeof nearestPlaces>} found */
-function showFound(found) {
+function showPlaces(found) {
   dom.nearbyStatus.textContent = foundText(found);
   dom.nearbyList.replaceChildren(...found.places.map(createPlace));
+  showFound(
+    found.places.map((place) => ({ ...place, name: helperWords().nearbyName(place) })),
+    dom.nearbyList.children,
+  );
   if (found.places.length > 0) dom.nearbyStatus.scrollIntoView({ block: 'start' });
 }
 
@@ -152,7 +163,8 @@ async function readSpot(isWanted) {
   const { dayId, leg, place } = about;
   if (!routeOf(dayId)) return { asked: { at: place, leg } };
   const { found, problem } = await loadRoutes([dayId], {
-    ...{ isEnough: hasPoints, isWanted },
+    isEnough: hasPoints,
+    isWanted,
     onProgress() {},
   });
   const route = found.get(dayId);
@@ -183,7 +195,7 @@ async function search() {
   const outcome = asked ? await lookUpNearby({ kind, at: asked.at }, { isWanted }) : { problem };
   if (!isWanted()) return;
   pending = NOTHING_PENDING;
-  if (outcome.answer) showFound(nearestPlaces(outcome.answer, asked));
+  if (outcome.answer) showPlaces(nearestPlaces(outcome.answer, asked));
   else dom.nearbyStatus.textContent = failureText(outcome);
 }
 

@@ -9,6 +9,7 @@ import {
   refuseSaves,
   storedNow,
 } from '../fixtures/collection-journeys';
+import { boxOf } from '../geometry';
 
 // The best photos of a collection: stars, "Not this one", the cover, and photos that are gone.
 
@@ -74,6 +75,18 @@ staticTest.describe('photos of a collection', () => {
     await main.do.undo();
     await expect(photos).toHaveCount(4);
     await expect.poll(() => storedNow(collectionApi)?.dismissedImages).toEqual([]);
+  });
+
+  staticTest('stand beside each other where there is room', async ({ on, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await openAlps(page, on);
+    const { collection, modal } = on(page);
+    const { photos } = modal.collection.highlights.locators;
+    await collection.locators.buttons.chooseHighlights.click();
+    await expect(photos).toHaveCount(4);
+    const [first, last] = [await boxOf(photos.first()), await boxOf(photos.last())];
+    expect(last.y).toBeCloseTo(first.y, 0);
+    expect(last.x).toBeGreaterThan(960);
   });
 
   staticTest('are all in one dialog, tour by tour', async ({ on, page, collectionApi }) => {

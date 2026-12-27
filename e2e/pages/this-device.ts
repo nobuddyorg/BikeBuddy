@@ -21,8 +21,12 @@ interface ThisDevice {
     startAppInNewTab(): Promise<void>;
     /** Shares a file to the installed app from another one, as the operating system does. */
     shareFile(file: { name: string; text: string }): Promise<void>;
+    /** What a sign-out, the end of the account and another rider's sign-in do to this device. */
+    forget(): Promise<void>;
   };
   kept: () => Promise<Kept>;
+  /** The trips whose dates went into a calendar. */
+  exportedTripIds: () => Promise<string[]>;
   /** Raw locators. */
   locators: {
     /** What says that it needs a network. */
@@ -71,6 +75,10 @@ export function initThisDevice(page: Page): ThisDevice {
       );
       await page.waitForURL((url) => url.pathname === '/' && url.search === '');
     },
+    forget: () =>
+      page.evaluate<void>(
+        `import('/ui/offlineStore.js').then(({ forgetDevice }) => forgetDevice())`,
+      ),
   };
   const kept = () =>
     page.evaluate<Kept>(`(async () => {
@@ -85,6 +93,12 @@ export function initThisDevice(page: Page): ThisDevice {
         sharedFiles: Number(isShared),
       };
     })()`);
+  const exportedTripIds = () =>
+    page.evaluate(() =>
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('bikebuddy-calendar-'))
+        .map((key) => key.replace('bikebuddy-calendar-', '')),
+    );
   const locators = { needsNetwork: page.locator('[aria-describedby~="needs-network"]') };
-  return Object.assign(() => root, { locators, do: interactions, kept });
+  return Object.assign(() => root, { locators, do: interactions, kept, exportedTripIds });
 }

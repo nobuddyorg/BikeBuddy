@@ -9,6 +9,8 @@ const t = i18n.t;
 // The API refuses a shorter text; the input's maxlength holds the upper limit.
 const MIN_TEXT_LENGTH = 2;
 
+const KEY_STEPS = { ArrowUp: -1, ArrowDown: 1 };
+
 /** What tells the place from others of its name, such as "Castle · Château de …, Alsace". */
 export function placeDetail({ kind, detail }) {
   const kindName = kind ? t(`planner.placeKind.${kind}`) : '';
@@ -46,9 +48,11 @@ export function createPlaceRow(place, { onPick, describe = saysNothing }) {
  *   form: HTMLFormElement, input: HTMLInputElement, button: HTMLButtonElement, status: HTMLElement,
  *   list: HTMLElement, isWaiting: () => boolean, onPick: (place: object) => void,
  *   describe?: (place: object) => string, near?: () => { lat: number, lon: number }, noneKey?: string,
+ *   onList?: (places: { name: string, lat: number, lon: number }[], rows: Iterable<Element>) => void,
  * }} parts `isWaiting`: whether the rider still looks at the search when the answer comes; `near`: what
  *   places of the same name are preferred by, else the middle of the map; `noneKey`: what is said when
- *   nothing is found, if the map is not there to be tapped
+ *   nothing is found, if the map is not there to be tapped; `onList` hears what is listed, also when that
+ *   is nothing any more
  * @returns {{ clear: () => boolean, setEnabled: (enabled: boolean) => void }} `clear` answers whether
  *   there was anything to clear
  */
@@ -63,9 +67,14 @@ export function createPlaceSearch({
   describe,
   near = () => positionOf(map.getCenter()),
   noneKey = 'planner.searchNone',
+  onList = () => {},
 }) {
   // The text being looked up; an answer to any other one is dropped.
   let pendingText = '';
+  // The text whose places are listed, until it is typed in again.
+  let listedText = '';
+
+  const placeButtons = () => [...list.querySelectorAll('button')];
 
   // Found places are listed below, so their count is only for a screen reader.
   function showStatus(message, { listed = false } = {}) {
@@ -75,8 +84,10 @@ export function createPlaceSearch({
 
   function clearAnswer() {
     pendingText = '';
+    listedText = '';
     form.classList.remove('searching');
     list.replaceChildren();
+    onList([], []);
     showStatus('');
   }
 
@@ -88,6 +99,12 @@ export function createPlaceSearch({
     return wasInUse;
   }
 
+  // In a dialog they stay listed, and Enter is a search again.
+  function pick(place) {
+    listedText = '';
+    onPick(place);
+  }
+
   function showPlaces(places) {
     if (places.length === 0) {
       showStatus(t(noneKey));
@@ -95,7 +112,10 @@ export function createPlaceSearch({
     }
     const goesToPlaces = isMobileLayout() && isWaiting();
     showStatus(t('planner.searchFound', { count: places.length }), { listed: true });
-    list.replaceChildren(...places.map((place) => createPlaceRow(place, { onPick, describe })));
+    list.replaceChildren(
+      ...places.map((place) => createPlaceRow(place, { onPick: pick, describe })),
+    );
+    onList(places, list.children);
     if (!goesToPlaces) return;
     if (document.activeElement === button) list.querySelector('button').focus();
     // The keyboard and the sticky map leave a phone little room for the list.
@@ -105,6 +125,12 @@ export function createPlaceSearch({
   async function search() {
     const text = input.value.trim();
     if (text === pendingText && text !== '') return;
+    // The button and a phone's keyboard send the search again.
+    const isEnter = document.activeElement === input && !isMobileLayout();
+    if (isEnter && text === listedText && text !== '') {
+      placeButtons()[0].click();
+      return;
+    }
     clearAnswer();
     if (text.length < MIN_TEXT_LENGTH) {
       showStatus(t('errors.placeInvalid'));
@@ -120,6 +146,16 @@ export function createPlaceSearch({
     clearAnswer();
     if (problem) showStatus(problem);
     else showPlaces(answer.places);
+    if (answer?.places.length > 0) listedText = text;
+  }
+
+  /** Down from the field into the list, and up from its first place back again. */
+  function moveByArrows(event) {
+    const buttons = placeButtons();
+    if (!(event.key in KEY_STEPS) || buttons.length === 0) return;
+    event.preventDefault();
+    const stations = [input, ...buttons];
+    stations[stations.indexOf(document.activeElement) + KEY_STEPS[event.key]]?.focus();
   }
 
   // Only submitting asks: the place service forbids search as you type.
@@ -128,8 +164,11 @@ export function createPlaceSearch({
     search();
   });
   input.addEventListener('input', () => {
+    listedText = '';
     if (input.value === '') clearAnswer();
   });
+  input.addEventListener('keydown', moveByArrows);
+  list.addEventListener('keydown', moveByArrows);
 
   return {
     clear,

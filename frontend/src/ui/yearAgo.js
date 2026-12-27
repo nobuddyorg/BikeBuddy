@@ -3,7 +3,6 @@ import { onThisDay } from '../lib/onThisDay.js';
 import { yearWords } from '../lib/yearWords.js';
 import { readList, writeList } from './deviceList.js';
 import {
-  focusRowAt,
   hideYearAgoButton,
   isHidden,
   setVisible,
@@ -11,6 +10,7 @@ import {
   yearAgo,
   yearAgoButton,
 } from './dom.js';
+import { focusRowAt } from './listFocus.js';
 import { TOURS_CHANGED, whenAnnounced } from './events.js';
 import * as i18n from './i18n.js';
 import { localToday } from './localToday.js';

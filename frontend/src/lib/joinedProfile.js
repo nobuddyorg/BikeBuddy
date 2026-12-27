@@ -85,7 +85,8 @@ export function joinedProfile(ridden) {
       km += lengthOf(heights);
       return {
         ...part,
-        ...{ fromKm, toKm: km },
+        fromKm,
+        toKm: km,
         ...rangeOf(heights.map(([, metres]) => ({ lowest: metres, highest: metres }))),
         heights: heights.map(([along, metres]) => /** @type {Height} */ ([fromKm + along, metres])),
       };

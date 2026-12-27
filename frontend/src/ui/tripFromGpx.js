@@ -8,7 +8,7 @@ import { splitTrack } from '../lib/trackSplit.js';
 import { tripOf } from '../lib/tripDrafts.js';
 import { lineDaysFromTracks, movableDaysFromTracks } from '../lib/tripImport.js';
 import * as i18n from './i18n.js';
-import { createIcon, createTextSpan, isHidden, setVisible } from './dom.js';
+import { createIconButton, createTextSpan, isHidden, setVisible } from './dom.js';
 import { onceAtATime, showProblem, whenSessionEnds } from './dialogTalk.js';
 import { closeModal, openModal, wireDropzone, wireModalClose } from './modal.js';
 import * as dom from './newTripDom.js';
@@ -58,13 +58,13 @@ function createRow(file) {
   const text = document.createElement('span');
   text.className = 'trip-file-text';
   text.append(createTextSpan('trip-plan-name', fileName), createTextSpan('trip-plan-meta', meta));
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'btn btn-ghost icon-btn';
-  button.dataset.testid = 'trip-file-remove';
-  button.setAttribute('aria-label', t('planner.removeAria', { stop: fileName }));
-  button.append(createIcon('close'));
-  button.addEventListener('click', () => removeFile(id));
+  const button = createIconButton({
+    icon: 'close',
+    label: t('planner.removeAria', { stop: fileName }),
+    className: 'btn btn-ghost icon-btn',
+    testId: 'trip-file-remove',
+    onClick: () => removeFile(id),
+  });
   const item = document.createElement('li');
   item.className = 'trip-file';
   item.dataset.testid = 'trip-file';

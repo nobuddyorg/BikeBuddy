@@ -320,6 +320,45 @@ staticTest.describe('the lines of a collection', () => {
     await expect(detail()).toBeHidden();
   });
 
+  staticTest('the mouse on a row shows its line, and on a line its row', async ({ on, page }) => {
+    const { collection, map } = on(page);
+    const { discs } = map.locators;
+    const { rows } = collection.locators;
+    const zoom = await openCollection(page, on);
+    await rows.first().click();
+    await map.do.settle();
+    await rows.nth(2).hover();
+    await expect(map.locators.discMarkers.nth(2)).toContainClass('pointed');
+    await expect(map.locators.discMarkers.nth(2)).not.toContainClass('dimmed');
+    await expect(map()).toHaveAttribute('data-selected-line', idOf(1));
+    expect(await map.do.settle()).toBe(zoom);
+    await rows.nth(1).hover();
+    await expect(map.locators.discMarkers.nth(1)).toContainClass('pointed');
+    await expect(map.locators.discMarkers.nth(2)).not.toContainClass('pointed');
+
+    await discs.nth(1).hover();
+    await expect(rows.nth(1)).toContainClass('pointed');
+    await expect(map.locators.discMarkers.nth(1)).toContainClass('dimmed');
+    await map.do.hoverLine('south');
+    await expect(rows.nth(3)).toContainClass('pointed');
+    await expect(rows.nth(1)).not.toContainClass('pointed');
+    await collection.locators.title.hover();
+    await expect(rows.nth(3)).not.toContainClass('pointed');
+  });
+
+  staticTest.describe('with a finger', () => {
+    staticTest.use({ hasTouch: true });
+
+    staticTest('a row is only selected', async ({ on, page }) => {
+      const { collection, map } = on(page);
+      await openCollection(page, on);
+      await collection.locators.rows.nth(2).tap();
+      const third = map.locators.discMarkers.nth(2);
+      await expect(third).toContainClass('selected');
+      await expect(third).not.toContainClass('pointed');
+    });
+  });
+
   staticTest('a number belongs to its line, also where two meet', async ({ on, page }) => {
     await openCollection(page, on);
 

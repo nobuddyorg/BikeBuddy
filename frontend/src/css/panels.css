@@ -75,6 +75,14 @@
   margin-top: 16px;
 }
 
+/* On the narrow card the duration in the middle takes what it needs. */
+@media (min-width: 769px) {
+  .detail-meta {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    white-space: nowrap;
+  }
+}
+
 #plan-card-figures {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -121,6 +129,12 @@
     font-size: var(--text-m);
     list-style: none;
     cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    > summary:hover {
+      background: var(--color-surface-2);
+    }
   }
 
   > summary::-webkit-details-marker {

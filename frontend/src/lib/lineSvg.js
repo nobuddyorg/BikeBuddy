@@ -1,5 +1,6 @@
 // @ts-check
 
+import { PLANNED_TINT } from './lineColours.js';
 import { escapeMarkup } from './markup.js';
 import { discsOn } from './shareDiscs.js';
 import { scaledLines } from './shareLayout.js';
@@ -43,8 +44,10 @@ function dashOf({ dashed, isPlanned }) {
 /** @param {{ parts: Point[][], colour: string, dashed: boolean, isPlanned: boolean }} line */
 function lineMarkup({ parts, ...line }) {
   const path = parts.map(pathOf).join('');
+  const tint = `<path d="${path}" stroke="${line.colour}" stroke-width="${LINE_WIDTH}" stroke-opacity="${PLANNED_TINT}"/>`;
   return [
     `<path d="${path}" stroke="${GROUND}" stroke-width="${LINE_WIDTH + 2 * CASING}"/>`,
+    ...(line.isPlanned ? [tint] : []),
     `<path d="${path}" stroke="${line.colour}" stroke-width="${LINE_WIDTH}" stroke-dasharray="${dashOf(line)}"/>`,
   ].join('');
 }
@@ -74,15 +77,17 @@ export function lineSvg(parts, { width, height, label }) {
   const lines = parts
     .filter((part) => part.lines.length > 0)
     .map(({ lines: points, colour, dashed, number, kind }) => ({
-      ...{ parts: points, colour, dashed, number },
+      parts: points,
+      colour,
+      dashed,
+      number,
       isPlanned: kind === 'planned',
     }));
   if (lines.length === 0) return '';
   // As a picture it is XML, which holds no control characters.
   const readable = escapeMarkup(label.replace(/\p{Cc}/gu, ''));
   const drawn = scaledLines({ lines, map: { x: 0, y: 0, width, height } });
-  const tiles =
-    drawn.length > 1 ? discsOn({ lines: drawn, diameter: 2 * (TILE_HALF + CASING) }) : [];
+  const tiles = drawn.length > 1 ? discsOn({ lines: drawn, side: 2 * (TILE_HALF + CASING) }) : [];
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${readable}">`,
     '<g fill="none" stroke-linecap="round" stroke-linejoin="round">',

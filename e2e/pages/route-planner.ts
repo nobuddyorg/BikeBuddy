@@ -31,6 +31,10 @@ interface RoutePlanner {
     touchMap(spot: MapSpot): Promise<void>;
     /** Two quick taps on one spot, which zoom in there. */
     doubleTapMap(spot: MapSpot): Promise<void>;
+    /** Presses the mouse at one spot of the map and drags it to another, without letting go. */
+    holdMapOver(drag: { from: MapSpot; to: MapSpot }): Promise<void>;
+    /** The same, and lets go there. */
+    dragMap(drag: { from: MapSpot; to: MapSpot }): Promise<void>;
     addMapCentre(): Promise<void>;
     /** Double-clicks a found place near its right end, above where a stop's buttons come to lie. */
     doubleClickPlace(index: number): Promise<void>;
@@ -55,7 +59,15 @@ interface RoutePlanner {
     /** The same with a finger, which needs `hasTouch`. */
     touchDragStop(move: StopMove): Promise<void>;
     removeStop(index: number): Promise<void>;
-    /** Drags a stop's pin across the map by this many pixels. */
+    /** Clicks a stop's pin on the map, which selects it as its row does. */
+    clickPin(index: number): Promise<void>;
+    /** Rests the mouse on a stop in the list. */
+    pointAtStop(index: number): Promise<void>;
+    /** The same on its pin on the map. */
+    pointAtPin(index: number): Promise<void>;
+    /** Drags a stop's pin across the map by this many pixels, without letting go. */
+    holdPin(drag: { index: number; dx: number; dy: number }): Promise<void>;
+    /** The same, and lets go there. */
     dragPin(drag: { index: number; dx: number; dy: number }): Promise<void>;
     /** Turns the mouse wheel over the panel, which scrolls a phone's page. */
     scrollWithWheel(deltaY: number): Promise<void>;
@@ -108,6 +120,8 @@ interface RoutePlanner {
     stopButtons: Locator;
     /** One pin per stop on the map. */
     pins: Locator;
+    /** Where the mouse is on the line, which it can take there. */
+    lineDot: Locator;
     /** Shown once the route has as many stops as it can. */
     fullNotice: Locator;
     /** One row that says what is chosen, and opens. */
@@ -205,6 +219,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     },
     stopButtons: stops.getByRole('button'),
     pins: map.getByTestId('planner-pin'),
+    lineDot: map.getByTestId('planner-line-dot'),
     fullNotice: page.locator('#planner-full'),
     options: page.locator('#planner-options'),
     motorwayLimit: page.locator('#planner-motorway'),
@@ -267,6 +282,22 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     return { x: width * x, y: height * y };
   };
 
+  const holdMapOver = async ({ from, to }: { from: MapSpot; to: MapSpot }) => {
+    const { x, y } = await boxOf(map);
+    const [start, end] = [await positionOf(from), await positionOf(to)];
+    await page.mouse.move(x + start.x, y + start.y);
+    await page.mouse.down();
+    await page.mouse.move(x + end.x, y + end.y, { steps: DRAG_STEPS });
+  };
+
+  const holdPin = async ({ index, dx, dy }: { index: number; dx: number; dy: number }) => {
+    const pin = locators.pins.nth(index);
+    await pin.hover();
+    const { x, y, width, height } = await boxOf(pin);
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2 + dx, y + height / 2 + dy, { steps: DRAG_STEPS });
+  };
+
   const gripOf = (index: number) => locators.stopGrips.nth(index);
 
   const middleOf = async (locator: Locator) => {
@@ -295,6 +326,12 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     tapMap: async (spot: MapSpot) => map.click({ position: await positionOf(spot) }),
     touchMap: async (spot: MapSpot) => map.tap({ position: await positionOf(spot) }),
     doubleTapMap: async (spot: MapSpot) => map.dblclick({ position: await positionOf(spot) }),
+    holdMapOver,
+    dragMap: async (drag: { from: MapSpot; to: MapSpot }) => {
+      await holdMapOver(drag);
+      await page.mouse.up();
+      await expect(map).not.toHaveAttribute('data-click-guard');
+    },
     addMapCentre: async () => locators.buttons.addMapCentre.click(),
     searchPlace: async (text: string) => {
       await locators.search.input.fill(text);
@@ -337,12 +374,12 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     },
     removeStop: async (index: number) =>
       stops.nth(index).getByTestId('planner-stop-remove').click(),
-    dragPin: async ({ index, dx, dy }: { index: number; dx: number; dy: number }) => {
-      const pin = locators.pins.nth(index);
-      await pin.hover();
-      const { x, y, width, height } = await boxOf(pin);
-      await page.mouse.down();
-      await page.mouse.move(x + width / 2 + dx, y + height / 2 + dy, { steps: DRAG_STEPS });
+    clickPin: async (index: number) => locators.pins.nth(index).click(),
+    pointAtStop: async (index: number) => locators.stopMains.nth(index).hover(),
+    pointAtPin: async (index: number) => locators.pins.nth(index).hover(),
+    holdPin,
+    dragPin: async (drag: { index: number; dx: number; dy: number }) => {
+      await holdPin(drag);
       await page.mouse.up();
     },
     scrollWithWheel: async (deltaY: number) => {

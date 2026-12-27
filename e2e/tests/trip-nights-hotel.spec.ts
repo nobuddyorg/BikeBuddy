@@ -5,6 +5,7 @@ import { english } from '../fixtures/collection-journeys';
 import type { On } from '../fixtures/planner-journeys';
 import { accountWith, openTrip, storedTrip } from '../fixtures/trip-journeys';
 import { TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
+import { cardOf } from '../pages/dialog-card';
 
 // The details of a hotel: its booking beside the trip, a pasted booking text, and alternatives.
 
@@ -267,9 +268,10 @@ staticTest.describe('on a phone', () => {
     await expect(stay.locators.buttons.save).toBeInViewport();
     await stay.do.showMore();
     await a11y.check('the details of a hotel');
-    const { scrollWidth, clientWidth } = await stay()
-      .locator('.modal')
-      .evaluate((modal) => ({ scrollWidth: modal.scrollWidth, clientWidth: modal.clientWidth }));
+    const { scrollWidth, clientWidth } = await cardOf(stay()).evaluate((modal) => ({
+      scrollWidth: modal.scrollWidth,
+      clientWidth: modal.clientWidth,
+    }));
     expect(scrollWidth).toBe(clientWidth);
     await stay.do.readBooking(GERMAN_BOOKING);
     await expect(stay.locators.paste.take).toBeVisible();

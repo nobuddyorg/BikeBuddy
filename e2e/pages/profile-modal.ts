@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { cardOf } from './dialog-card';
 
 interface ProfileModal {
   /** Points to self (the modal dialog). */
@@ -67,7 +68,7 @@ interface ProfileModal {
 export function initProfileModal(page: Page): ProfileModal {
   const root = page.locator('#profile-modal');
   const locators = {
-    card: page.locator('#profile-modal .modal'),
+    card: cardOf(page.locator('#profile-modal')),
     title: page.locator('#profile-modal-title'),
     avatar: page.locator('#profile-avatar'),
     email: page.locator('#profile-email'),
@@ -92,7 +93,7 @@ export function initProfileModal(page: Page): ProfileModal {
     },
     deleteAccountModal: {
       root: page.locator('#delete-account-modal'),
-      card: page.locator('#delete-account-modal .modal'),
+      card: cardOf(page.locator('#delete-account-modal')),
       warning: page.locator('#delete-account-modal p'),
       label: page.locator('#delete-account-hint'),
       input: page.locator('#delete-account-input'),

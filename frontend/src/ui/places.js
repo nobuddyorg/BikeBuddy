@@ -1,7 +1,6 @@
 // The places of the app, which take turns in the list column: the tours, the collections, and on a phone
 // the map. What opens over one of them (a tour, a collection, the planner, a dialog …) is a layer of
 // router.js: it says so with pushLayer, and the phone's bar makes way for all but a dialog.
-import { exitSelectMode } from './selectMode.js';
 import { DEFAULT_PLACE } from '../lib/url.js';
 import { state } from './state.js';
 import {
@@ -17,10 +16,16 @@ import {
   toursPage,
 } from './dom.js';
 import { announce, PLACE_CHANGED } from './events.js';
-import { isMenuSheet } from './menuSheet.js';
 import { isMobileLayout, refreshMapSize, whenLayoutChanges } from './map.js';
 import { currentOpenModal, openModalCount } from './modal.js';
-import { closeLayers, openLayers, pushLayer, syncUrl, whenLayersChange } from './router.js';
+import {
+  closeLayers,
+  layersOverPage,
+  openLayers,
+  pushLayer,
+  syncUrl,
+  whenLayersChange,
+} from './router.js';
 
 /** Beside the rail the map needs no place of its own: there it is the tours' (a turned phone has both). */
 const shownPlace = () => (state.place === 'map' && !isMobileLayout() ? DEFAULT_PLACE : state.place);
@@ -57,9 +62,7 @@ function markPlace() {
 
 function renderCovered() {
   const ofPlace = openLayers().includes(leavePlace) ? 1 : 0;
-  // A menu and a selection leave the place where it is.
-  const layers = openLayers().filter((layer) => layer !== exitSelectMode && !isMenuSheet(layer));
-  const isCovered = layers.length - ofPlace - openModalCount() > 0;
+  const isCovered = layersOverPage().length - ofPlace - openModalCount() > 0;
   document.body.classList.toggle('is-covered', isCovered);
   markPlace();
 }
@@ -88,6 +91,8 @@ export function leavePlace() {
 function openPlace(place) {
   const isAway = place !== DEFAULT_PLACE;
   closeLayers({ keep: isAway ? leavePlace : undefined });
+  // Nor what one of them, on closing, wanted to bring back.
+  state.awaitedScreen = { name: '' };
   show(place);
   if (isAway && !openLayers().includes(leavePlace)) pushLayer(leavePlace);
   syncUrl();

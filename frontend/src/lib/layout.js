@@ -1,11 +1,11 @@
 // @ts-check
 
 /**
- * A menu at a button or at a spot on the map: below it, above it where that has no room, and in any
- * case whole.
+ * A menu at a button or at a spot on the map: below it, above it where that has no room, beside it
+ * where that has none either, as the second click of a double click must not choose. In any case whole.
  *
  * @param {{
- *   anchor: { top: number, right: number, bottom: number },
+ *   anchor: { top: number, left: number, right: number, bottom: number },
  *   menu: { width: number, height: number },
  *   viewport: { width: number, height: number },
  *   offset: number, margin: number,
@@ -13,11 +13,20 @@
  */
 export function menuPlace({ anchor, menu, viewport, offset, margin }) {
   const below = anchor.bottom + offset;
-  const fitsBelow = below + menu.height + margin <= viewport.height;
-  const top = fitsBelow ? below : anchor.top - offset - menu.height;
+  const above = anchor.top - offset - menu.height;
+  const lowest = viewport.height - margin - menu.height;
+  const furthest = viewport.width - margin - menu.width;
+  if (below > lowest && above < margin) {
+    const beside = anchor.right + offset;
+    const left = beside <= furthest ? beside : anchor.left - offset - menu.width;
+    return {
+      top: Math.max(margin, Math.min(anchor.top, lowest)),
+      left: Math.max(margin, left),
+    };
+  }
   return {
-    top: Math.max(margin, top),
-    left: Math.max(margin, Math.min(anchor.right, viewport.width - margin) - menu.width),
+    top: below <= lowest ? below : above,
+    left: Math.max(margin, Math.min(anchor.right - menu.width, furthest)),
   };
 }
 

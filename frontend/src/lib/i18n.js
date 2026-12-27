@@ -48,11 +48,10 @@ function lookUp({ tables, keys }) {
 }
 
 function interpolate({ template, params, locale }) {
-  const numberFormat = new Intl.NumberFormat(locale);
   return template.replace(/\{(\w+)\}/g, (placeholder, name) => {
     if (!(name in params)) return placeholder;
     const value = params[name];
-    return typeof value === 'number' ? numberFormat.format(value) : String(value);
+    return typeof value === 'number' ? new Intl.NumberFormat(locale).format(value) : String(value);
   });
 }
 

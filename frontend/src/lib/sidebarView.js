@@ -60,3 +60,15 @@ export function plansViewState({ plansLoaded, plansLoadFailed, planCount }) {
     countKnown: plansLoaded,
   };
 }
+
+/**
+ * The rows from one to another, in the order they are shown; only the second where the first is not shown.
+ *
+ * @param {string[]} ids
+ * @param {{ from: string, to: string }} ends
+ */
+export function idsBetween(ids, { from, to }) {
+  if (!ids.includes(from)) return [to];
+  const [first, last] = [ids.indexOf(from), ids.indexOf(to)].sort((one, other) => one - other);
+  return ids.slice(first, last + 1);
+}

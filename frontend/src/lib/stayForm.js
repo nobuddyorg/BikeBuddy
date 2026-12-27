@@ -72,7 +72,10 @@ function stayValues({ status, name, address, note, phone, website, currency, ...
   const optional = (/** @type {string} */ text, /** @type {(text: string) => any} */ read) =>
     text === '' ? undefined : read(text);
   return {
-    ...{ status, name, address, note },
+    status,
+    name,
+    address,
+    note,
     bookedFrom: isBooking ? fields.bookedFrom : undefined,
     bookedNights: isBooking ? Number(fields.bookedNights) : undefined,
     checkInFromMinute: optional(fields.checkInFrom, minuteOf),

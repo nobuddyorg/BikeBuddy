@@ -120,6 +120,8 @@ staticTest(
     await a11y.check('a replay over the map of a phone');
     await replay.place.press('PageUp');
     await expect(replay.text).toHaveText(/^Tour 2 of 3/);
+    // Behind the enlarged map.
+    await expect(collection.locators.tours.nth(1)).toHaveAttribute('aria-pressed', 'true');
     await replay.place.press('PageUp');
     await expect(replay.text).toHaveText('That was it: 314 km');
     // The map was enlarged for it, and goes back with it.
@@ -127,6 +129,7 @@ staticTest(
     await expect(replay.root).toBeHidden();
     await expect(buttons.replay).toBeFocused();
     await expect(collection.locators.tours.first()).toBeVisible();
+    await expect(collection.locators.tours.nth(1)).toHaveAttribute('aria-pressed', 'false');
   },
 );
 

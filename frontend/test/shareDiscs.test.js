@@ -4,13 +4,13 @@ import { discsOn } from '../src/lib/shareDiscs.js';
 
 const at = (x, y = 0) => ({ x, y });
 const line = (...parts) => ({ id: 'a', parts });
-const centres = (lines, diameter = 10) =>
-  discsOn({ lines, diameter }).map(({ centre: { x, y } }) => [Math.round(x), Math.round(y)]);
+const centres = (lines, side = 10) =>
+  discsOn({ lines, side }).map(({ centre: { x, y } }) => [Math.round(x), Math.round(y)]);
 
 describe('discsOn', () => {
   it('stands in the middle of the way, not of the points', () => {
     const ride = line([at(0), at(1), at(2), at(100)]);
-    const discs = discsOn({ lines: [ride], diameter: 10 });
+    const discs = discsOn({ lines: [ride], side: 10 });
     expect(discs).toEqual([{ line: ride, centre: { x: 50, y: 0 } }]);
   });
 
@@ -68,7 +68,7 @@ describe('discsOn', () => {
     const ride = fc.record({ parts: fc.array(fc.array(point)) });
     fc.assert(
       fc.property(fc.array(ride, { maxLength: 8 }), (lines) => {
-        const places = discsOn({ lines, diameter: 40 }).map(({ centre }) => centre);
+        const places = discsOn({ lines, side: 40 }).map(({ centre }) => centre);
         const distances = places.flatMap((one, index) =>
           places
             .slice(index + 1)

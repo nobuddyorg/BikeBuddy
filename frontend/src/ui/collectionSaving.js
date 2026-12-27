@@ -62,7 +62,11 @@ function publish(entry) {
     const coverUrl = highlights.cover?.thumbUrl;
     const held = { tourCount: tourIds.length, tourIds, planIds };
     showSummary({
-      ...{ id, kind, name, ...held, updatedAt },
+      id,
+      kind,
+      name,
+      ...held,
+      updatedAt,
       ...(hasConditions(rule) && { rule }),
       ...(coverUrl && { coverUrl }),
     });

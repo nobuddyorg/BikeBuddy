@@ -36,7 +36,7 @@
 
 .link-button {
   min-width: 44px;
-  min-height: 44px;
+  min-height: var(--control);
   padding: 0;
   overflow-wrap: anywhere;
   border: none;
@@ -48,6 +48,12 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+@media (hover: hover) {
+  .link-button:hover {
+    color: var(--color-text);
+  }
 }
 
 /* An open collection */

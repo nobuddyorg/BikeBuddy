@@ -24,7 +24,6 @@ import { lazily } from './screens.js';
 import { pendingKeys } from './undoableAction.js';
 import { tourKey, withKnownTours } from '../lib/tours.js';
 import {
-  focusRowAt,
   hideElement,
   mapLoadingOverlay,
   setVisible,
@@ -45,6 +44,7 @@ import {
   deleteSelectedButton,
   authPrompt,
 } from './dom.js';
+import { focusRowAt } from './listFocus.js';
 
 const t = i18n.t;
 
@@ -185,7 +185,7 @@ export function renderSidebar() {
   setVisible(noToursState, empty);
   setVisible(lineStyleControl, hasTours);
   setVisible(tourList, hasTours);
-  // Outside its panel, but the done tab's: plans are not on the map.
+  // Outside its panel, but the done tab's: only ticked plans are on the map.
   setVisible(inViewToggle, hasTours && state.sidebarTab === 'done');
   renderShowAllButton(hasTours);
   renderListControls();

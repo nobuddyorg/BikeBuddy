@@ -30,7 +30,6 @@ import {
   hideElement,
   setVisible,
   isHidden,
-  focusTourRow,
   appLayout,
   mapEmptyOverlay,
   mapLoadErrorOverlay,
@@ -56,6 +55,7 @@ import {
   editError,
   submitEditButton,
 } from './dom.js';
+import { focusTourRow } from './listFocus.js';
 import { openModal, closeModal, currentOpenModal } from './modal.js';
 import { pushLayer, releaseLayer, syncUrl } from './router.js';
 
@@ -277,6 +277,7 @@ function renderStats(tour, locale) {
 function renderDetailMeta(tour) {
   const locale = i18n.intlLocale();
   detailName.textContent = tour.name;
+  detailName.title = tour.name;
   detailDate.textContent = formatDate(tour.createdAt, locale);
   renderFigures(tour, locale);
   renderStats(tour, locale);

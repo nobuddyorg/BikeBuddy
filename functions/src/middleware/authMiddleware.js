@@ -114,15 +114,18 @@ async function identifyCaller(request, { jwksClientFactory, configLoader, enviro
   if (!authorization?.startsWith(BEARER_PREFIX)) return null;
 
   const token = authorization.slice(BEARER_PREFIX.length);
-  const decoded = jwt.decode(token, { complete: true });
-  if (!decoded) {
+  let kid;
+  try {
+    // Fails for whatever is no JWT: decode() answers null for most, and throws for a payload that is not JSON.
+    ({ kid } = jwt.decode(token, { complete: true }).header); // nosemgrep: javascript.jsonwebtoken.security.audit.jwt-decode-without-verify.jwt-decode-without-verify -- only names the key that verifyToken() checks the signature with
+  } catch {
     console.warn('auth: rejected malformed bearer token');
     return null;
   }
 
   try {
     return await verifyToken(token, {
-      kid: decoded.header.kid,
+      kid,
       jwksClientFactory,
       configLoader,
       environment,

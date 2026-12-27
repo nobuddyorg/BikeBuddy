@@ -7,7 +7,7 @@ import * as i18n from './i18n.js';
 import { hideElement, mapExpandButton, setVisible, showElement } from './dom.js';
 import { everyFrame } from './everyFrame.js';
 import { LOOK_BACK_LEFT, whenAnnounced } from './events.js';
-import { liftLine } from './lineSelection.js';
+import { liftLine, selectedLine } from './lineSelection.js';
 import * as dom from './lookBackDom.js';
 import { isMobileLayout, map, rememberCamera } from './map.js';
 import { collapseMap, isPhoneMapOpen } from './mapExpand.js';
@@ -33,6 +33,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
  *   lookBack: LookBack, timeline: import('../lib/replayTimeline.js').Timeline,
  *   images: Map<Photo, HTMLImageElement>, below: (() => void)[], hasEnlarged: boolean,
  *   goBack: () => void, reading: AbortController, selected: string,
+ *   markPart: (partId: string) => void,
  * }} Played `images`: those that are loaded; `below`: what was open before it; `selected`: the part that
  *   was selected on the map
  */
@@ -98,6 +99,7 @@ function showRide(index) {
   shown = { index, isOver: isOver() };
   const { partId } = played.timeline.spans[index];
   map.getContainer().dataset.replayed = partId;
+  played.markPart(partId);
   dom.replayText.textContent = textAt(index);
   describeSlider();
   lookAtRide(index);
@@ -208,7 +210,9 @@ async function readPictures({ timeline, images, reading: { signal } }) {
 function closeReplay() {
   if (!played) return;
   pause();
-  const { goBack, hasEnlarged, reading, selected } = played;
+  const { goBack, hasEnlarged, markPart, reading } = played;
+  // Another one may have been selected in the list beside it.
+  const selected = selectedLine() || played.selected;
   played = undefined;
   reading.abort();
   closeReplayMap();
@@ -218,11 +222,16 @@ function closeReplay() {
   if (hasEnlarged) collapseMap();
   goBack();
   liftLine(selected);
+  markPart(selected);
   dom.replayButton.focus();
 }
 
-/** @param {{ lookBack: LookBack }} shown one with a ridden part */
-export function openReplay({ lookBack }) {
+/**
+ * Begins with the part that is selected.
+ *
+ * @param {{ lookBack: LookBack, markPart?: (partId: string) => void }} shown one with a ridden part
+ */
+export function openReplay({ lookBack, markPart = () => {} }) {
   closeReplay();
   const goBack = rememberCamera();
   const hasEnlarged = isMobileLayout() && !isPhoneMapOpen();
@@ -230,13 +239,17 @@ export function openReplay({ lookBack }) {
   const parts = riddenParts(lookBack);
   const timeline = replayTimeline(parts);
   played = {
-    ...{ lookBack, timeline, goBack, hasEnlarged },
+    lookBack,
+    markPart,
+    timeline,
+    goBack,
+    hasEnlarged,
     images: new Map(),
     below: openLayers(),
     reading: new AbortController(),
-    selected: map.getContainer().dataset.selectedLine,
+    selected: selectedLine(),
   };
-  second = 0;
+  second = timeline.spans.find(({ partId }) => partId === played.selected)?.fromSecond ?? 0;
   shown = NOTHING_SHOWN;
   dom.replayStatus.textContent = '';
   // One line lifted would lie over the others that wait.

@@ -72,7 +72,8 @@ export function replayTimeline(parts) {
       partId: id,
       way,
       stops: stops.map(({ photo, share }, index) => ({
-        ...{ photo, share },
+        photo,
+        share,
         fromSecond: fromSecond + riding * share + PICTURE_SECONDS * index,
       })),
       fromSecond,

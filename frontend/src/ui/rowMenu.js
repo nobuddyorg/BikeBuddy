@@ -6,7 +6,7 @@ import { placeMenu } from './placeMenu.js';
 /**
  * @template T
  * @typedef {{
- *   about: T, label: string, anchor: { top: number, right: number, bottom: number },
+ *   about: T, label: string, anchor: { top: number, left: number, right: number, bottom: number },
  *   opener: () => HTMLElement | null | undefined,
  * }} Opening `anchor` in the window; `opener` answers what gets the focus back, as a change draws the
  *   rows anew
@@ -40,6 +40,14 @@ export function createRowMenu({ menu, elsewhere }) {
     if (!opening || opening.opener()?.contains(/** @type {Node} */ (target))) return;
     if (!menu.contains(/** @type {Node} */ (target))) close();
   });
+  // Not on scroll: rows drawn anew scroll too, and what moves a row leaves its menu open.
+  document.addEventListener(
+    'wheel',
+    ({ target }) => {
+      if (!menu.contains(/** @type {Node} */ (target))) close();
+    },
+    { capture: true, passive: true },
+  );
   menu.addEventListener('focusout', ({ relatedTarget }) => {
     if (relatedTarget && !menu.contains(/** @type {Node} */ (relatedTarget))) close();
   });

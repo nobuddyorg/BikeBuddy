@@ -278,7 +278,10 @@ export function lookBackOfCollection({ collection, items, highlights }) {
   );
   const rides = /** @type {Ride[]} */ (items.map(({ tour }) => tour).filter(Boolean));
   return {
-    ...{ id, kind: 'collection', name, description },
+    id,
+    kind: 'collection',
+    name,
+    description,
     ...endsOf(parts.map(({ date }) => date)),
     parts,
     totals: totalsOf(parts, rides),

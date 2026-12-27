@@ -86,6 +86,11 @@
   }
 }
 
+/* After typing, the browser takes a click on the map for the keyboard's. */
+#map.by-pointer {
+  outline: none;
+}
+
 /* Above Leaflet's panes, which cover its own outline. Two tones, as tiles have every colour. */
 .map-container:has(#map:focus-visible:not(.by-pointer))::after {
   content: '';

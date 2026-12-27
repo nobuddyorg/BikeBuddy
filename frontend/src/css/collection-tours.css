@@ -43,6 +43,11 @@
   }
 }
 
+/* The mouse is on its line. */
+.collection-tour.pointed:not(.selected) {
+  background: var(--color-surface-2);
+}
+
 /* As wide as a thumb, though its dots stand near the edge. */
 .collection-tour-grip {
   display: flex;

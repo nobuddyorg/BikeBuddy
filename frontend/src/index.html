@@ -59,6 +59,7 @@
     <link rel="stylesheet" href="css/ridden.css" data-screen="ridden trip" disabled />
     <link rel="stylesheet" href="css/trips.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/trip-days.css" data-screen="trip" disabled />
+    <link rel="stylesheet" href="css/trip-wide.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/trip-open-day.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/stays.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/trip-dialogs.css" data-screen="trip" disabled />
@@ -88,6 +89,7 @@
     <link rel="stylesheet" href="css/feedback.css" />
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="css/language-and-utilities.css" />
+    <link rel="stylesheet" href="css/print.css" media="print" />
   </head>
   <body class="i18n-loading">
     <!-- Shown until ui/i18n.js has translated the markup it covers. -->
@@ -1216,7 +1218,7 @@
             >
               <svg aria-hidden="true"><use href="icons.svg#undo" /></svg>
             </button>
-            <div id="trip-menu" class="trip-menu-wrap">
+            <div id="trip-menu">
               <button
                 id="btn-trip-menu"
                 type="button"
@@ -2142,6 +2144,7 @@
               type="button"
               class="btn btn-secondary icon-btn"
               data-i18n-aria-label="rain.play"
+              data-i18n-title="rain.play"
             >
               <svg aria-hidden="true"><use id="rain-play-icon" href="icons.svg#play" /></svg>
             </button>
@@ -2270,7 +2273,15 @@
             </span>
           </button>
         </div>
-        <button id="map-grip" type="button" class="map-grip"></button>
+        <button
+          id="map-grip"
+          type="button"
+          class="map-grip"
+          data-i18n-aria-label="map.sizeNormal"
+          data-i18n-title="map.sizeNormal"
+        >
+          <svg aria-hidden="true"><use href="icons.svg#resize" /></svg>
+        </button>
         <div id="map-empty" class="map-empty-overlay hidden">
           <div class="map-empty-card">
             <p id="map-empty-text" data-i18n="map.emptyTitle"></p>
@@ -2655,9 +2666,9 @@
         <div class="modal-body">
           <ul class="new-menu-list">
             <li>
-              <button id="btn-upload" type="button" class="new-menu-item">
+              <button id="btn-upload" type="button" class="row-btn new-menu-item">
                 <svg aria-hidden="true"><use href="icons.svg#upload" /></svg>
-                <span class="new-menu-text">
+                <span>
                   <span
                     class="new-menu-name"
                     data-testid="new-menu-name"
@@ -2668,9 +2679,9 @@
               </button>
             </li>
             <li>
-              <button id="btn-plan-route" type="button" class="new-menu-item">
+              <button id="btn-plan-route" type="button" class="row-btn new-menu-item">
                 <svg aria-hidden="true"><use href="icons.svg#route" /></svg>
-                <span class="new-menu-text">
+                <span>
                   <span
                     class="new-menu-name"
                     data-testid="new-menu-name"
@@ -2681,9 +2692,9 @@
               </button>
             </li>
             <li>
-              <button id="btn-new-trip" type="button" class="new-menu-item">
+              <button id="btn-new-trip" type="button" class="row-btn new-menu-item">
                 <svg aria-hidden="true"><use href="icons.svg#trip" /></svg>
-                <span class="new-menu-text">
+                <span>
                   <span
                     class="new-menu-name"
                     data-testid="new-menu-name"
@@ -2694,9 +2705,9 @@
               </button>
             </li>
             <li>
-              <button id="btn-new-collection" type="button" class="new-menu-item">
+              <button id="btn-new-collection" type="button" class="row-btn new-menu-item">
                 <svg aria-hidden="true"><use href="icons.svg#stack" /></svg>
-                <span class="new-menu-text">
+                <span>
                   <span
                     class="new-menu-name"
                     data-testid="new-menu-name"
@@ -2861,6 +2872,7 @@
             type="button"
             class="head-close"
             data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
           >
             <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
@@ -2923,44 +2935,52 @@
           </form>
           <ul class="profile-rows">
             <li class="phone-only">
-              <button id="btn-help-profile" type="button" class="profile-row">
+              <button id="btn-help-profile" type="button" class="row-btn profile-row">
                 <svg aria-hidden="true"><use href="icons.svg#help" /></svg>
                 <span data-i18n="nav.helpTitle"></span>
               </button>
             </li>
             <li>
-              <button id="btn-export-data" type="button" class="profile-row">
+              <button id="btn-export-data" type="button" class="row-btn profile-row">
                 <svg aria-hidden="true"><use href="icons.svg#download" /></svg>
                 <span data-i18n="profile.exportData"></span>
               </button>
             </li>
             <li>
-              <a id="link-privacy-profile" class="profile-row" href="privacy.html">
+              <a id="link-privacy-profile" class="row-btn profile-row" href="privacy.html">
                 <svg aria-hidden="true"><use href="icons.svg#lock" /></svg>
                 <span data-i18n="privacy.title"></span>
               </a>
             </li>
             <li>
-              <a id="link-legal-profile" class="profile-row" href="https://nobuddy.org/about">
+              <a
+                id="link-legal-profile"
+                class="row-btn profile-row"
+                href="https://nobuddy.org/about"
+              >
                 <svg aria-hidden="true"><use href="icons.svg#info" /></svg>
                 <span data-i18n="legal.title"></span>
               </a>
             </li>
             <!-- Shown to the admin; what the page shows is the server's decision. -->
             <li>
-              <button id="btn-admin" type="button" class="profile-row hidden">
+              <button id="btn-admin" type="button" class="row-btn profile-row hidden">
                 <svg aria-hidden="true"><use href="icons.svg#admin" /></svg>
                 <span data-i18n="admin.title"></span>
               </button>
             </li>
             <li>
-              <button id="btn-logout" type="button" class="profile-row">
+              <button id="btn-logout" type="button" class="row-btn profile-row">
                 <svg aria-hidden="true"><use href="icons.svg#sign-out" /></svg>
                 <span data-i18n="nav.signOut"></span>
               </button>
             </li>
             <li>
-              <button id="btn-delete-account" type="button" class="profile-row profile-delete">
+              <button
+                id="btn-delete-account"
+                type="button"
+                class="row-btn profile-row profile-delete"
+              >
                 <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#trash" /></svg>
                 <span data-i18n="profile.deleteAccount"></span>
               </button>
@@ -3147,6 +3167,7 @@
           type="button"
           class="lightbox-nav-btn"
           data-i18n-aria-label="lightbox.prevAria"
+          data-i18n-title="lightbox.prevAria"
         >
           <svg aria-hidden="true"><use href="icons.svg#chevron-left" /></svg>
         </button>
@@ -3155,6 +3176,7 @@
           type="button"
           class="lightbox-nav-btn"
           data-i18n-aria-label="lightbox.nextAria"
+          data-i18n-title="lightbox.nextAria"
         >
           <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
         </button>
@@ -5594,7 +5616,7 @@
           <p id="stats-figures" class="stats-figures"></p>
           <ul id="stats-longest" class="stats-rows">
             <li>
-              <button id="btn-stats-longest" type="button" class="stats-row">
+              <button id="btn-stats-longest" type="button" class="row-btn stats-row">
                 <span class="stats-row-text">
                   <span class="stats-longest-label" data-i18n="stats.longest"></span>
                   <span id="stats-longest-detail" class="stats-row-name"></span>

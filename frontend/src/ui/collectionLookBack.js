@@ -3,6 +3,7 @@ import { hasConditions } from '../lib/collectionRule.js';
 import { lookBackOfCollection } from '../lib/lookBack.js';
 import { hideElement } from './dom.js';
 import * as dom from './collectionDom.js';
+import { markRow } from './collectionRides.js';
 import { heldCollection } from './collectionSaving.js';
 import { isPicturable, shareItems } from './collectionShare.js';
 import { leaveLookBack, showLookBack } from './lookBack.js';
@@ -23,6 +24,7 @@ export function renderLookBack({ view, onSelect }) {
     lookBack: lookBackOfCollection(view),
     panel: dom.collectionPanel,
     onSelect,
+    markPart: markRow,
     ...(picturable.length > 0 && {
       onShare: () => shareItems({ items: picturable, title: collection.name, highlights }),
     }),

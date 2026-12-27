@@ -144,7 +144,9 @@ export function toast(
   }
   toastElement.appendChild(
     createButton({
-      ...{ className: 'toast-close', icon: 'close', label: t('toast.dismissAria') },
+      className: 'toast-close',
+      icon: 'close',
+      label: t('toast.dismissAria'),
       onClick: remove,
     }),
   );

@@ -126,8 +126,10 @@ export async function keepCopy(known) {
   const stored = storedTrip();
   if (!stored) return;
   const copy = {
-    ...{ answer: answerOf(stored, known.routes), copiedAt: asOf() },
-    ...{ forecast: forecastToKeep(), closures: closuresOf(known) },
+    answer: answerOf(stored, known.routes),
+    copiedAt: asOf(),
+    forecast: forecastToKeep(),
+    closures: closuresOf(known),
   };
   if (written.tripId === tripId && written.key === keyOf(copy)) {
     if (written.answer && areRoutesDone(known)) await completePoints(tripId, written.answer);

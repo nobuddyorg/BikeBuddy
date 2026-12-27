@@ -49,7 +49,7 @@ export const state = {
   // What was tapped last and still loads (screens.js): it opens unless the rider goes on.
   awaitedScreen: { name: '' },
   selectMode: false,
-  // Checked in the done tab, drawn on the map; the planned tab's are not.
+  // Checked in the done tab and in the planned one, and drawn on the map; the plans in this order.
   selectedIds: new Set(),
   selectedPlanIds: new Set(),
 };

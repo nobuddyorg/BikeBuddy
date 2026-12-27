@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, json, mockPlan, PLANNED_ROUTE, staticTest } from '../fixtures/api-mocks';
 import { FAILED, FOUND_PLACES } from '../fixtures/api-responses';
 import {
@@ -143,7 +144,11 @@ staticTest.describe('a saved plan', () => {
 
     await on(page).planner.do.downloadGpx();
 
-    expect((await downloadPromise).suggestedFilename()).toBe('Alb_day_1.gpx');
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('Alb_day_1.gpx');
+    // Its places are in it, but for the start, which can be the rider's home.
+    const gpx = readFileSync(await download.path(), 'utf8');
+    expect(gpx.match(/<wpt.*<\/wpt>/g)).toEqual([expect.stringContaining('<name>Augsburg</name>')]);
   });
 
   staticTest('is changed and saved again, twice', async ({ on, page, planApi }) => {
@@ -178,6 +183,45 @@ staticTest.describe('a saved plan', () => {
       'Swabian Alb, slowly',
       'Around the lake',
     ]);
+  });
+
+  staticTest('is back on its card when the planner closes', async ({ on, page }) => {
+    const { planCard, planner, plans } = on(page);
+    await openAlb(page, on);
+    await planner.do.setName('Alb in May');
+    await planner.do.save();
+    await expect(planner.locators.save.status).toHaveText(english['toast.planSaved']);
+
+    await planner.do.close();
+
+    await expect(planCard.locators.name).toHaveText('Alb in May');
+    await expect(planCard.locators.name).toBeFocused();
+    await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+    await page.goBack();
+    await expect(planCard()).toBeHidden();
+    await expect(plans.row('Alb in May')).toBeFocused();
+  });
+
+  staticTest('stays closed when the rail leads elsewhere', async ({ on, page }) => {
+    const { collections, planCard, places, planner } = on(page);
+    await openAlb(page, on);
+    await places.locators.buttons.collections.click();
+    await expect(planner()).toBeHidden();
+    await expect(collections()).toBeVisible();
+    await expect(planCard()).toBeHidden();
+  });
+
+  staticTest.describe('on a phone', () => {
+    staticTest.use({ viewport: { width: 390, height: 844 } });
+
+    staticTest('is back in the list when the planner closes', async ({ on, page }) => {
+      await openAlb(page, on);
+
+      await on(page).planner.do.close();
+
+      await expect(on(page).planCard()).toBeHidden();
+      await expect(on(page).plans.row(ALB.name)).toBeFocused();
+    });
   });
 
   staticTest('makes way for a new one without a question', async ({ on, page }) => {
@@ -267,7 +311,7 @@ staticTest.describe('a saved plan', () => {
       'Alb, small roads',
     ]);
     await on(page).planner.do.close();
-    await expect(on(page).plans.row('Alb, small roads')).toBeFocused();
+    await expect(on(page).planCard.locators.name).toHaveText('Alb, small roads');
   });
 
   staticTest('asks before it replaces an unsaved draft', async ({ on, page }) => {

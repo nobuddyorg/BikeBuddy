@@ -202,7 +202,7 @@ describe('routeToGpx', () => {
   ];
 
   it('writes the points as one track, in order', () => {
-    expect(routeToGpx({ name: 'Planned route', points })).toBe(
+    expect(routeToGpx({ name: 'Planned route', points, stops: [] })).toBe(
       `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="BikeBuddy" xmlns="http://www.topografix.com/GPX/1/1">
 <trk><name>Planned route</name><trkseg>
@@ -213,8 +213,36 @@ describe('routeToGpx', () => {
     );
   });
 
+  it('writes its named stops before the track, but never the start', () => {
+    const stops = [
+      { ...FRANKFURT, name: 'At home' },
+      { ...FELDBERG, name: 'Café <Zum Gipfel> & Turm' },
+      LIMBURG,
+      { ...WETZLAR, name: 'Wetzlar' },
+    ];
+
+    const lines = routeToGpx({ name: 'Taunus', points, stops }).split('\n');
+
+    expect(lines.slice(2, 5)).toEqual([
+      '<wpt lat="50.2333" lon="8.4572"><name>Café &lt;Zum Gipfel&gt; &amp; Turm</name></wpt>',
+      '<wpt lat="50.5559" lon="8.5007"><name>Wetzlar</name></wpt>',
+      '<trk><name>Taunus</name><trkseg>',
+    ]);
+  });
+
+  it('leaves out the start wherever the route comes by again', () => {
+    const home = { ...FRANKFURT, name: 'At home' };
+    const stops = [home, { ...FELDBERG, name: 'Feldberg' }, { ...FRANKFURT, name: 'Home again' }];
+
+    const gpx = routeToGpx({ name: 'Taunus', points, stops });
+
+    expect(gpx.match(/<wpt .*/g)).toEqual([
+      '<wpt lat="50.2333" lon="8.4572"><name>Feldberg</name></wpt>',
+    ]);
+  });
+
   it('escapes every character of the name that XML reserves', () => {
-    expect(routeToGpx({ name: '<Taunus> & <Lahn>', points })).toContain(
+    expect(routeToGpx({ name: '<Taunus> & <Lahn>', points, stops: [] })).toContain(
       '<name>&lt;Taunus&gt; &amp; &lt;Lahn&gt;</name>',
     );
   });
@@ -225,7 +253,7 @@ describe('routeToGpx', () => {
     ['half a surrogate pair', 'Rhein\u{D83C}', 'Rhein'],
     ['a noncharacter', 'Rhein\u{FFFE}\u{FFFF}', 'Rhein'],
   ])('leaves out %s, which XML cannot hold', (_, name, written) => {
-    expect(routeToGpx({ name, points })).toContain(`<name>${written}</name>`);
+    expect(routeToGpx({ name, points, stops: [] })).toContain(`<name>${written}</name>`);
   });
 
   it.each([
@@ -235,6 +263,6 @@ describe('routeToGpx', () => {
     'Rüdesheim 🏍',
     '\u{D7FF}\u{E000}\u{FFFD}\u{10FFFF}',
   ])('keeps %j as it is', (name) => {
-    expect(routeToGpx({ name, points })).toContain(`<name>${name}</name>`);
+    expect(routeToGpx({ name, points, stops: [] })).toContain(`<name>${name}</name>`);
   });
 });

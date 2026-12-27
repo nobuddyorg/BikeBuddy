@@ -4,6 +4,7 @@ const {
   decodePolyline,
   hopBetween,
   curviness,
+  placesAlong,
   sharedPart,
   placesApart,
 } = require('./routeGeometry');
@@ -152,14 +153,14 @@ describe('sharedPart', () => {
   ];
 
   it('is 1 for the same road, in either direction', () => {
-    expect(sharedPart(roadNorth(), roadNorth())).toBe(1);
-    expect(sharedPart(roadNorth().toReversed(), roadNorth())).toBe(1);
+    expect(sharedPart(roadNorth(), placesAlong(roadNorth()))).toBe(1);
+    expect(sharedPart(roadNorth().toReversed(), placesAlong(roadNorth()))).toBe(1);
   });
 
   it('does not depend on how densely either line is drawn', () => {
     const dense = Array.from({ length: 101 }, (_, index) => [50 + degrees(index * 100), 8.68]);
-    expect(sharedPart(roadNorth(), dense)).toBe(1);
-    expect(sharedPart(dense, roadNorth())).toBe(1);
+    expect(sharedPart(roadNorth(), placesAlong(dense))).toBe(1);
+    expect(sharedPart(dense, placesAlong(roadNorth()))).toBe(1);
   });
 
   const moved = (points, { northMeters = 0, eastMeters = 0 }) =>
@@ -180,15 +181,15 @@ describe('sharedPart', () => {
   ])(
     'takes carriageways 140 m apart for one road, not one 400 m off: %s',
     (_side, road, near, far) => {
-      expect(sharedPart(moved(road, near), road)).toBeGreaterThan(0.95);
-      expect(sharedPart(moved(road, far), road)).toBe(0);
+      expect(sharedPart(moved(road, near), placesAlong(road))).toBeGreaterThan(0.95);
+      expect(sharedPart(moved(road, far), placesAlong(road))).toBe(0);
     },
   );
 
   it('is the part of the first line that runs along the other', () => {
     const lastQuarter = roadNorth({ fromMeters: 7_500 });
-    expect(sharedPart(roadNorth(), lastQuarter)).toBeCloseTo(0.25, 1);
-    expect(sharedPart(lastQuarter, roadNorth())).toBe(1);
+    expect(sharedPart(roadNorth(), placesAlong(lastQuarter))).toBeCloseTo(0.25, 1);
+    expect(sharedPart(lastQuarter, placesAlong(roadNorth()))).toBe(1);
   });
 
   it('counts a mere crossing as next to nothing', () => {
@@ -196,15 +197,15 @@ describe('sharedPart', () => {
       [50 + degrees(5_000), 8.6],
       [50 + degrees(5_000), 8.76],
     ];
-    expect(sharedPart(roadNorth(), crossing)).toBeGreaterThan(0);
-    expect(sharedPart(roadNorth(), crossing)).toBeLessThan(0.05);
+    expect(sharedPart(roadNorth(), placesAlong(crossing))).toBeGreaterThan(0);
+    expect(sharedPart(roadNorth(), placesAlong(crossing))).toBeLessThan(0.05);
   });
 
   it('is 0 for a line without length, and next to one', () => {
     const [start] = roadNorth();
-    expect(sharedPart([start], roadNorth())).toBe(0);
-    expect(sharedPart([start, start], roadNorth())).toBe(0);
-    expect(sharedPart(roadNorth(), [])).toBe(0);
+    expect(sharedPart([start], placesAlong(roadNorth()))).toBe(0);
+    expect(sharedPart([start, start], placesAlong(roadNorth()))).toBe(0);
+    expect(sharedPart(roadNorth(), placesAlong([]))).toBe(0);
   });
 });
 
@@ -215,10 +216,13 @@ describe('placesApart', () => {
   ];
 
   it('are where the other line goes elsewhere, in riding order and evenly dense', () => {
-    const [first, ...others] = placesApart(WAY, [
-      [47, 8],
-      [47.01, 8],
-    ]);
+    const [first, ...others] = placesApart(
+      WAY,
+      placesAlong([
+        [47, 8],
+        [47.01, 8],
+      ]),
+    );
 
     // Within a cell beside the end of the other line it still counts as the same road.
     expect(first[0]).toBeGreaterThan(47.01);
@@ -230,7 +234,7 @@ describe('placesApart', () => {
   });
 
   it('are none along the same road, and all of it beside no other', () => {
-    expect(placesApart(WAY, WAY.toReversed())).toEqual([]);
-    expect(placesApart(WAY, [])[0]).toEqual([47, 8]);
+    expect(placesApart(WAY, placesAlong(WAY.toReversed()))).toEqual([]);
+    expect(placesApart(WAY, placesAlong([]))[0]).toEqual([47, 8]);
   });
 });

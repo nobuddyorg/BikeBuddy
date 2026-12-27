@@ -3,7 +3,7 @@ import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
 import { announce, PLAN_CLOSED, PLANS_CHANGED, TOURS_LOADED, whenAnnounced } from './events.js';
-import { map, isMapShown, refreshMapSize, showsInitialView } from './map.js';
+import { map, refreshMapSize, showsInitialView } from './map.js';
 import {
   clearRouteLayer,
   fitAllTours,
@@ -13,8 +13,7 @@ import {
 } from './routes.js';
 import { clearPins } from './pins.js';
 import { selectTour } from './tourPanel.js';
-import { focusNew } from './places.js';
-import { pushLayer, releaseLayer, whenHistorySettled } from './router.js';
+import { pushLayer, releaseLayer } from './router.js';
 import { currentOpenModal, openModalCount } from './modal.js';
 import { followRider } from './screens.js';
 import { showPoints, drawPlannedRoute, fadePlannedRoute, clearPlannerMap } from './plannerMap.js';
@@ -31,10 +30,11 @@ import {
   takeStops,
   tapMap,
 } from './plannerEditing.js';
+import { returnToLists } from './plannerReturn.js';
 import { showFigures, showProblem, trackLineHeight } from './plannerResult.js';
 import { requestRoute } from './mapServices.js';
 import { fetchPlan } from './plannerRequests.js';
-import { clearSearch } from './plannerSearch.js';
+import { clearSearch, focusSearch } from './plannerSearch.js';
 import {
   setupPlannerSave,
   renderSaveControls,
@@ -74,6 +74,8 @@ let openingPlanId = '';
 /** The page behind it, on a phone. */
 let pageScrolledTo = 0;
 let showToursAgain = renderSelectedToursRoutes;
+// Set by the entry, which knows what imports it.
+let showPlan;
 
 const draft = () => ({ stops: currentStops(), route, ...plannerSettings() });
 
@@ -116,16 +118,21 @@ function wishChanged() {
 }
 
 // A route from before is drawn as it was; only a missing one costs a request.
-function renderPlan() {
-  renderStops();
-  nameStops();
-  if (!route) {
+function showKnownRoute(known) {
+  if (!known) {
     wishChanged();
     return;
   }
+  revision += 1;
   calculating = false;
   showProblem('');
-  showRoute(route);
+  showRoute(known);
+}
+
+function renderPlan() {
+  renderStops();
+  nameStops();
+  showKnownRoute(route);
 }
 
 /** Answers the way back to the answer, or the search for one, that is there now. */
@@ -166,7 +173,10 @@ export function openPlanner() {
   renderPlan();
   // Brought back late, it may find a dialog open already.
   pushLayer(closePlanner, { below: openModalCount() });
-  if (!currentOpenModal()) dom.plannerTitle.focus();
+  if (!currentOpenModal()) {
+    if (currentStops().length === 0) focusSearch();
+    else dom.plannerTitle.focus();
+  }
   dom.plannerPanel.scrollTop = 0;
   window.scrollTo(0, 0);
   showOwnRegion();
@@ -279,13 +289,6 @@ function keepOnlyUnsaved() {
   keepDraftIfHidden(unsavedDraft);
 }
 
-// A save moves a plan up the list, while a phone's page goes back to where it stood, but only later.
-async function focusPlanRow(planId) {
-  dom.focusTourRow(planId);
-  await whenHistorySettled();
-  requestAnimationFrame(() => document.activeElement.scrollIntoView({ block: 'nearest' }));
-}
-
 // Back closes it through here too.
 function closePlanner() {
   if (!state.planning) return;
@@ -298,10 +301,7 @@ function closePlanner() {
     selectTour(state.selectedTourId);
     return;
   }
-  if (planId) focusPlanRow(planId);
-  else focusNew();
-  // The phone's map is off-screen again and loads its routes when it opens (#580).
-  if (isMapShown()) showToursAgain();
+  returnToLists(planId, { showPlan, showTours: showToursAgain });
   // Last, as TOUR_CLOSED.
   announce(PLAN_CLOSED);
 }
@@ -332,7 +332,9 @@ function leavePlan() {
   if (currentOpenModal()) focused.focus();
 }
 
-export function setup() {
+/** @param {{ showPlan: (planId: string) => Promise<void> }} lists */
+export function setup(lists) {
+  showPlan = lists.showPlan;
   setupPlannerSettings({
     // A round trip has no destination, so the stops are labelled anew too.
     onChange: () => {
@@ -348,7 +350,7 @@ export function setup() {
     close: closePlanner,
   });
   setupStopEditing({
-    changed: wishChanged,
+    changed: showKnownRoute,
     named: renderSaveControls,
     route: () => route,
     rememberAnswer,

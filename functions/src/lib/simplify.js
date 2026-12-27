@@ -2,6 +2,8 @@
 'use strict';
 
 const METERS_PER_DEGREE_LATITUDE = 111320;
+// Winding rides stay below 30. Deeper than this, a line that loses one point per split is halved instead.
+const MAX_SPLIT_DEPTH = 64;
 
 // Flat-earth approximation, fine at track scale.
 function metersPerDegree(latitude) {
@@ -29,11 +31,13 @@ function perpendicularDistanceMeters(point, { start, end }) {
   return Math.hypot(pointX - projection * segmentX, pointY - projection * segmentY);
 }
 
+const middleOf = ({ start, end }) => Math.floor((start + end) / 2);
+
 function farthestFromChord(points, { start, end }) {
   const chord = { start: points[start], end: points[end] };
   let maximumDistance = 0;
   // Where no point stands out, halving keeps 5000 equal points from being searched 5000 times.
-  let index = Math.floor((start + end) / 2);
+  let index = middleOf({ start, end });
   for (let candidate = start + 1; candidate < end; candidate++) {
     const distance = perpendicularDistanceMeters(points[candidate], chord);
     if (distance > maximumDistance) {
@@ -55,18 +59,18 @@ function douglasPeuckerRanks(points, pinned) {
   for (const bound of bounds) ranks[bound] = Infinity;
   const pending = bounds
     .slice(1)
-    .map((end, index) => ({ start: bounds[index], end, cap: Infinity }));
+    .map((end, index) => ({ start: bounds[index], end, cap: Infinity, depth: 0 }));
   while (pending.length > 0) {
-    const { start, end, cap } = /** @type {{ start: number, end: number, cap: number }} */ (
-      pending.pop()
-    );
+    const { start, end, cap, depth } =
+      /** @type {{ start: number, end: number, cap: number, depth: number }} */ (pending.pop());
     if (end - start < 2) continue;
     const farthest = farthestFromChord(points, { start, end });
     const rank = Math.min(farthest.distance, cap);
-    ranks[farthest.index] = rank;
+    const split = depth < MAX_SPLIT_DEPTH ? farthest.index : middleOf({ start, end });
+    ranks[split] = rank;
     pending.push(
-      { start, end: farthest.index, cap: rank },
-      { start: farthest.index, end, cap: rank },
+      { start, end: split, cap: rank, depth: depth + 1 },
+      { start: split, end, cap: rank, depth: depth + 1 },
     );
   }
   return ranks;

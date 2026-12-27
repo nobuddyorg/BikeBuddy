@@ -58,9 +58,11 @@ export function initPlanList(page: Page): PlanList {
   const interactions = {
     pick,
     open: async (name: string) => {
-      await pick(name);
       const planner = initRoutePlanner(page)();
       const card = initPlanCard(page);
+      // Pressed again, its row would close it.
+      const isOnCard = await card.locators.name.filter({ visible: true, hasText: name }).count();
+      if (!isOnCard) await pick(name);
       await expect(planner.or(card()).filter({ visible: true })).toBeVisible();
       if (await card().isVisible()) await card.do.edit();
       await expect(planner).toBeVisible();

@@ -5,6 +5,7 @@ import { insertStop, setStart } from '../lib/tripChanges.js';
 import { dayNumbers, readDays } from '../lib/tripDays.js';
 import * as i18n from './i18n.js';
 import * as dom from './tripDom.js';
+import { showFound } from './foundPins.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
 import { createPlaceField } from './placeField.js';
 import { selectInTrip } from './tripSelection.js';
@@ -14,22 +15,29 @@ import { applyChange } from './tripTalk.js';
 const t = i18n.t;
 
 let take = () => {};
+let clearSearch = () => {};
 
-const close = () => closeModal(dom.tripPlaceModal);
+/** With the search: a late answer would draw its pins on the map. */
+function close() {
+  closeModal(dom.tripPlaceModal);
+  clearSearch();
+}
 
 /** @param {{ title: string, onPick: (place: import('../lib/tripDays.js').Place) => void }} question */
 function askForPlace({ title, onPick }) {
   dom.tripPlaceTitle.textContent = title;
   take = onPick;
-  const { input } = createPlaceField({
+  const { input, clear } = createPlaceField({
     container: dom.tripPlaceSearch,
     label: t('planner.searchLabel'),
+    onList: showFound,
     onPick: (place) => {
       close();
       if (trip()) take(placeFrom(place));
     },
   });
-  openModal(dom.tripPlaceModal);
+  clearSearch = clear;
+  openModal(dom.tripPlaceModal, close);
   input.focus();
 }
 

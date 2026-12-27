@@ -215,6 +215,8 @@ staticTest.describe('the planned tab', () => {
     await on(page).planner.do.close();
 
     await expectShown(page, { on, tab: 'planned' });
+    await expect(on(page).planCard.locators.name).toBeFocused();
+    await on(page).planCard.do.close();
     await expect(on(page).plans.row(PLAN.name)).toBeFocused();
   });
 

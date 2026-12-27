@@ -36,16 +36,28 @@ export const WORLD = { south: -90, north: 90, west: -180, east: 180 };
 const FORECASTS = [
   {
     layer: 'dwd:Icon-eu_reg00625_fd_sl_TOTPREC01H',
-    ...{ scale: 'hour', hours: 1, reach: 78, runEvery: 6, frame: EUROPE },
+    scale: 'hour',
+    hours: 1,
+    reach: 78,
+    runEvery: 6,
+    frame: EUROPE,
   },
   {
     layer: 'dwd:Icon-eu_reg00625_fd_sl_TOTPREC03H',
-    ...{ scale: 'threeHours', hours: 3, reach: 120, runEvery: 6, frame: EUROPE },
+    scale: 'threeHours',
+    hours: 3,
+    reach: 120,
+    runEvery: 6,
+    frame: EUROPE,
   },
   {
     layer: 'dwd:Icon_reg025_fd_sl_TOTPREC03H',
     // Its runs in between end earlier.
-    ...{ scale: 'threeHours', hours: 3, reach: 180, runEvery: 12, frame: WORLD },
+    scale: 'threeHours',
+    hours: 3,
+    reach: 180,
+    runEvery: 12,
+    frame: WORLD,
   },
 ];
 

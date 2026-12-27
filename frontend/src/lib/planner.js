@@ -75,20 +75,31 @@ export const stopPlace = (stop, locale) => stop.name ?? formatCoordinates(stop, 
 const XML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 // XML has no way to write these, and a pasted name can hold them.
 const NOT_IN_XML = /[^\t\n\r\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu;
-export const escapeXml = (/** @type {string} */ text) =>
+const escapeXml = (/** @type {string} */ text) =>
   text.replace(NOT_IN_XML, '').replace(/[&<>]/g, (character) => XML_ENTITIES[character]);
 
+export const nameElement = (/** @type {string | undefined} */ name) =>
+  name ? `<name>${escapeXml(name)}</name>` : '';
+
+/** @param {Stop} place */
+export const waypoint = ({ name, lat, lon }) =>
+  `<wpt lat="${lat}" lon="${lon}">${nameElement(name)}</wpt>`;
+
 /**
- * A track, not a <rte>: a satnav follows its line, where it would calculate a route of its own.
+ * A track, not a <rte>: a satnav follows its line, where it would calculate a route of its own. Its
+ * named stops are waypoints, but for the start and where the route comes by there again: it can be the
+ * rider's home.
  *
- * @param {{ name: string, points: [number, number][] }} route
+ * @param {{ name: string, points: [number, number][], stops: Stop[] }} route
  */
-export function routeToGpx({ name, points }) {
+export function routeToGpx({ name, points, stops }) {
+  const isAtStart = (/** @type {Stop} */ stop) => positionKey(stop) === positionKey(stops[0]);
   const trackPoints = points.map(([lat, lon]) => `<trkpt lat="${lat}" lon="${lon}"/>`);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<gpx version="1.1" creator="BikeBuddy" xmlns="http://www.topografix.com/GPX/1/1">',
-    `<trk><name>${escapeXml(name)}</name><trkseg>`,
+    ...stops.filter((stop) => stop.name && !isAtStart(stop)).map(waypoint),
+    `<trk>${nameElement(name)}<trkseg>`,
     ...trackPoints,
     '</trkseg></trk>',
     '</gpx>',

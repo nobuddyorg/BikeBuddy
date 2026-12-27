@@ -85,3 +85,67 @@ staticTest.describe('selecting tours drives the map', () => {
     expect(mapRequests).toHaveLength(1);
   });
 });
+
+staticTest.describe('many at once', () => {
+  // Newest first, as the list shows them.
+  const tours = Array.from({ length: 8 }, (_, index) =>
+    mockTour({
+      id: `99999999-9999-4999-8999-99999999999${index}`,
+      name: `${index < 3 ? 'Alps' : 'Coast'} ${index + 1}`,
+      createdAt: `2026-06-${20 - index}T08:00:00.000Z`,
+    }),
+  );
+  staticTest.use({ mockAccount: { tours } });
+
+  staticTest('Shift ticks all from the last click to this one', async ({ on, page }) => {
+    const { list } = on(page);
+    const { selection, status } = list.locators;
+    const click = (name: string, modifiers: 'Shift'[] = []) =>
+      list.row(name).locators.content.click({ modifiers });
+    await page.goto('/');
+    await list.do.enterSelectMode();
+    await click('Alps 1');
+    await click('Coast 5', ['Shift']);
+    await expect(selection.count).toHaveText('5 selected');
+    await expect(status).toHaveText('5 selected');
+    expect(await page.evaluate(() => String(getSelection()))).toBe('');
+
+    await click('Coast 5');
+    await click('Coast 8');
+    await click('Coast 6', ['Shift']);
+    await expect(selection.count).toHaveText('7 selected');
+    await expect(list.row('Coast 5').locators.checkbox).not.toBeChecked();
+
+    // Nothing to go on from in what is found next.
+    await list.do.search('coast');
+    await expect(list.locators.rows).toHaveCount(5);
+    await click('Coast 6');
+    await list.do.search('');
+    await expect(list.locators.rows).toHaveCount(8);
+    await click('Alps 1');
+    await list.do.search('coast');
+    await expect(list.locators.rows).toHaveCount(5);
+    await click('Coast 8', ['Shift']);
+    await expect(selection.count).toHaveText('5 selected');
+  });
+
+  staticTest(
+    'Ctrl+A ticks what is shown, and in a field only marks its text',
+    async ({ on, page }) => {
+      const { list } = on(page);
+      const { selection, search } = list.locators;
+      await page.goto('/');
+      await list.do.search('coast');
+      await expect(on(page).search.locators.names).toHaveCount(5);
+      await list.do.enterSelectMode();
+      await page.keyboard.press('ControlOrMeta+a');
+      await expect(selection.count).toHaveText('5 selected');
+      await expect(list.row('Coast 8').locators.checkbox).toBeChecked();
+
+      await list.row('Coast 8').do.click();
+      await search.press('ControlOrMeta+a');
+      await expect(selection.count).toHaveText('4 selected');
+      expect(await page.evaluate(() => String(getSelection()))).toBe('coast');
+    },
+  );
+});

@@ -2,7 +2,7 @@
 
 /** @typedef {import('./routeSection.js').Point} Point */
 
-/** Discs are squares: they touch once they are this far apart to one side. */
+/** They touch once they are this far apart to one side. */
 const gap = (/** @type {Point} */ one, /** @type {Point} */ other) =>
   Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y));
 
@@ -47,17 +47,15 @@ function placesOn(parts) {
  * numbers without the others only raise the question where those are.
  *
  * @template {{ parts: Point[][] }} L
- * @param {{ lines: L[], diameter: number }} drawing `lines` as shareLayout scales them
+ * @param {{ lines: L[], side: number }} drawing `lines` as shareLayout scales them
  * @returns {{ line: L, centre: Point }[]}
  */
-export function discsOn({ lines, diameter }) {
+export function discsOn({ lines, side }) {
   /** @type {{ line: L, centre: Point }[]} */
   const discs = [];
   for (const line of lines) {
     const places = placesOn(line.parts);
-    const centre = places.find((place) =>
-      discs.every((disc) => gap(disc.centre, place) >= diameter),
-    );
+    const centre = places.find((place) => discs.every((disc) => gap(disc.centre, place) >= side));
     if (centre) discs.push({ line, centre });
     else if (places.length > 0) return [];
   }

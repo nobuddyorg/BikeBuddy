@@ -1,0 +1,50 @@
+/* With room for two columns (base.css) a night stands beside the day that ends there; what is opened takes both. */
+@media (min-width: 1600px) {
+  .trip-days {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+
+  .trip-days > li {
+    grid-column: 1 / -1;
+  }
+
+  .trip-day:not(.selected):has(+ .trip-night:not(.selected)) {
+    grid-column: 1;
+  }
+
+  .trip-day:not(.selected) + .trip-night:not(.selected) {
+    --trip-grip: 8px;
+
+    grid-column: 2;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .trip-day-open:not(.selected) + .trip-night:not(.selected) {
+    border-top-style: dashed;
+  }
+
+  .trip-day:not(.selected) + .trip-night:not(.selected)::before {
+    content: none;
+  }
+
+  /* The question in one line, and its button below that. */
+  .trip-day:not(.selected) + .trip-night:not(.selected) .trip-night-line {
+    align-content: center;
+  }
+
+  .trip-day:not(.selected) + .trip-night:not(.selected) .trip-night-line > .trip-row-text {
+    flex-basis: calc(100% - 34px);
+  }
+
+  .trip-day:not(.selected) + .trip-night:not(.selected) .trip-night-line > .btn {
+    margin-left: 34px;
+  }
+
+  /* It goes along. */
+  .trip-days.reordering > .trip-day.dragged:not(.selected) + .trip-night:not(.selected) {
+    z-index: 1;
+    background: var(--color-surface-2);
+    transition: none;
+  }
+}

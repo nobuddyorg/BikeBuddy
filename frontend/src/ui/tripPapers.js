@@ -43,7 +43,8 @@ const paperRow = (paper) => {
   const createContent = () => [
     createLink(paper),
     createEditButton({
-      ...{ key: id, label: t('papers.edit', { name }) },
+      key: id,
+      label: t('papers.edit', { name }),
       onClick: () => editLine(paper),
     }),
   ];

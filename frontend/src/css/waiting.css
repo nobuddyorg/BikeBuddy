@@ -20,7 +20,7 @@
 }
 
 .waiting-btn {
-  min-height: 44px;
+  min-height: var(--control);
   overflow-wrap: anywhere;
   white-space: normal;
 }

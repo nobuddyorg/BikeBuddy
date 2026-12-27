@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { Download, Locator, Page } from '@playwright/test';
+import { cardOf } from './dialog-card';
 
 interface SavedFile {
   name: string;
@@ -61,7 +62,7 @@ async function readBack(download: Download): Promise<SavedFile> {
 export function initTripExport(page: Page): TripExport {
   const root = page.locator('#trip-export-modal');
   const locators = {
-    card: root.locator('.modal'),
+    card: cardOf(root),
     calendar: page.locator('#btn-export-calendar'),
     gpx: page.locator('#btn-export-gpx'),
     gpxPerDay: page.locator('#btn-export-gpx-days'),

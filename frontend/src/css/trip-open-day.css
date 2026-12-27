@@ -43,7 +43,7 @@
 }
 
 .trip-stop .trip-row-main {
-  min-height: 44px;
+  min-height: var(--control);
   padding: 8px 0;
 }
 
@@ -101,7 +101,7 @@
 .trip-roads summary {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--control);
   padding: 0 12px 0 var(--trip-grip);
   color: var(--color-text-muted);
   font-size: var(--text-s);

@@ -32,6 +32,7 @@ const PRECACHE_URLS = [
   'css/ridden.css',
   'css/trips.css',
   'css/trip-days.css',
+  'css/trip-wide.css',
   'css/trip-open-day.css',
   'css/stays.css',
   'css/trip-dialogs.css',
@@ -61,6 +62,7 @@ const PRECACHE_URLS = [
   'css/feedback.css',
   'css/responsive.css',
   'css/language-and-utilities.css',
+  'css/print.css',
   'icons.svg',
   'manifest.webmanifest',
   'favicon.png',
@@ -311,6 +313,7 @@ const PRECACHE_URLS = [
   'ui/dayStory.js',
   'ui/deletedRides.js',
   'ui/deviceList.js',
+  'ui/deviceStorage.js',
   'ui/dialogTalk.js',
   'ui/dom.js',
   'ui/draftPlace.js',
@@ -322,6 +325,7 @@ const PRECACHE_URLS = [
   'ui/firstDraft.js',
   'ui/firstDraftDays.js',
   'ui/firstDraftForm.js',
+  'ui/foundPins.js',
   'ui/fuelLine.js',
   'ui/gallery.js',
   'ui/heldDocuments.js',
@@ -339,10 +343,13 @@ const PRECACHE_URLS = [
   'ui/lineChooser.js',
   'ui/lineDialog.js',
   'ui/lineDisc.js',
+  'ui/lineLook.js',
   'ui/linePicker.js',
+  'ui/linePointing.js',
   'ui/lineSelection.js',
   'ui/lineStyleStorage.js',
   'ui/listControls.js',
+  'ui/listFocus.js',
   'ui/listRow.js',
   'ui/localToday.js',
   'ui/lookBack.js',
@@ -399,11 +406,13 @@ const PRECACHE_URLS = [
   'ui/planner.js',
   'ui/plannerEditing.js',
   'ui/plannerEntry.js',
+  'ui/plannerLineDrag.js',
   'ui/plannerMap.js',
   'ui/plannerName.js',
   'ui/plannerOrderHint.js',
   'ui/plannerRequests.js',
   'ui/plannerResult.js',
+  'ui/plannerReturn.js',
   'ui/plannerSave.js',
   'ui/plannerScroll.js',
   'ui/plannerSearch.js',
@@ -459,6 +468,7 @@ const PRECACHE_URLS = [
   'ui/searchResults.js',
   'ui/searchScreen.js',
   'ui/selectMode.js',
+  'ui/selectedPlansMap.js',
   'ui/shareChoices.js',
   'ui/shareDialog.js',
   'ui/sharePicture.js',
@@ -730,6 +740,16 @@ async function takeSharedFile(request) {
   return Response.redirect(`${PAGE_URL}#shared-file`, 303);
 }
 
+// GitHub Pages' ten minutes would let this tab run old modules, unasked, with the next deploy's page.
+function askedForAgain(response) {
+  // A new response would lose where a redirect led, and must not have the body of a 204.
+  if (response.status !== 200 || response.redirected) return response;
+  const { body, status, statusText } = response;
+  const headers = new Headers(response.headers);
+  headers.set('Cache-Control', 'no-cache');
+  return new Response(body, { status, statusText, headers });
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method === 'POST' && request.mode === 'navigate' && request.url === SHARE_URL) {
@@ -744,5 +764,6 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
 
   const load = event.resultingClientId || event.clientId;
-  event.respondWith(isAppPage(request) ? answerPage(event) : answerFile(request, load));
+  const answer = isAppPage(request) ? answerPage(event) : answerFile(request, load);
+  event.respondWith(answer.then(askedForAgain));
 });

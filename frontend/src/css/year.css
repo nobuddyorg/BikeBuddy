@@ -94,7 +94,7 @@
 .year-ago-open {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--control);
   padding: 8px 0 8px 16px;
   border: none;
   background: none;
@@ -205,7 +205,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 52px;
+  min-height: var(--row);
   margin-top: auto;
   padding: 8px 16px;
   border: none;

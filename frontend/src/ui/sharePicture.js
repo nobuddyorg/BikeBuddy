@@ -1,4 +1,5 @@
 // The picture itself: drawn on a canvas, then handed to the device.
+import { PLANNED_TINT } from '../lib/lineColours.js';
 import { shareLayout } from '../lib/shareLayout.js';
 import { discsOn } from '../lib/shareDiscs.js';
 import { brightColour, GROUND } from '../lib/shareColours.js';
@@ -18,7 +19,7 @@ const DASH = [26, 22];
 // What is only planned: round dots, in pairs where the colour comes a second time.
 const DOTS = [1, 19];
 const PAIRS = [1, 19, 1, 40];
-const DISC_RADIUS = 22;
+const TILE_HALF = 22;
 const DISC_FONT_PX = 24;
 // Round the number of what is only planned.
 const RING = 4;
@@ -86,9 +87,14 @@ export function drawLine({ context, width, line }) {
   context.lineWidth = width + 2 * CASING;
   context.strokeStyle = GROUND;
   context.stroke(path);
-  context.setLineDash(dashOf(line));
   context.lineWidth = width;
   context.strokeStyle = brightColour(colour);
+  if (line.isPlanned) {
+    context.globalAlpha = PLANNED_TINT;
+    context.stroke(path);
+    context.globalAlpha = 1;
+  }
+  context.setLineDash(dashOf(line));
   context.stroke(path);
 }
 
@@ -98,9 +104,9 @@ function fillSquare({ context, centre, half, colour }) {
 }
 
 function drawDisc({ context, disc: { line, centre } }) {
-  fillSquare({ context, centre, half: DISC_RADIUS + CASING, colour: GROUND });
-  fillSquare({ context, centre, half: DISC_RADIUS, colour: brightColour(line.colour) });
-  if (line.isPlanned) fillSquare({ context, centre, half: DISC_RADIUS - RING, colour: GROUND });
+  fillSquare({ context, centre, half: TILE_HALF + CASING, colour: GROUND });
+  fillSquare({ context, centre, half: TILE_HALF, colour: brightColour(line.colour) });
+  if (line.isPlanned) fillSquare({ context, centre, half: TILE_HALF - RING, colour: GROUND });
   context.font = fontOf({ face: 'title', fontPx: DISC_FONT_PX });
   context.fillStyle = line.isPlanned ? TITLE_COLOUR : GROUND;
   context.textAlign = 'center';
@@ -137,7 +143,7 @@ export function drawSharePicture({ canvas, image, ...content }) {
   const width = layout.lines.length > MOST_WIDE_LINES ? THIN_LINE_WIDTH : LINE_WIDTH;
   for (const line of layout.lines) drawLine({ context, width, line });
   if (layout.lines.length > 1) {
-    const discs = discsOn({ lines: layout.lines, diameter: 2 * (DISC_RADIUS + CASING) });
+    const discs = discsOn({ lines: layout.lines, side: 2 * (TILE_HALF + CASING) });
     for (const disc of discs) drawDisc({ context, disc });
   }
   for (const box of layout.title) drawText({ context, box, colour: TITLE_COLOUR });

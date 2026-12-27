@@ -1,6 +1,7 @@
 // Several lines on the map, each in its own colour and with its number, of which one can be selected.
 import { discSpots, spreadDiscs } from '../lib/lineDiscs.js';
 import { createLineDisc } from './lineDisc.js';
+import { allParts, drawStrokes, isOnlyPlanned, LINE_WEIGHT, styleLine } from './lineLook.js';
 import {
   NO_LINES,
   offerLines,
@@ -16,17 +17,7 @@ import { clearRouteLayer, openCardId } from './routes.js';
 
 const L = window.L;
 
-export const LINE_WEIGHT = 5;
-const SELECTED_WEIGHT = 1.5 * LINE_WEIGHT;
-export const CASING_PX = 2;
-const DIMMED_OPACITY = 0.35;
-const DASH = '12 7';
 const SELECTED_PADDING_PX = 48;
-// Not a road yet: from place to place as the crow flies.
-const DOTS = '1 11';
-// Planned, not ridden; in pairs where the colour comes a second time.
-const PLANNED_DOTS = '1 9';
-const PLANNED_PAIRS = '1 9 1 19';
 // Between the middles of two numbers, so that neither touches the other.
 const DISC_ROOM_PX = 30;
 
@@ -47,9 +38,11 @@ const DISC_ROOM_PX = 30;
 let drawn = new Map();
 let layer = null;
 let selectedId = '';
+/** Under the mouse in the list, '' for none. */
+let pointedId = '';
 // The rider sees the line where the finger is, so the map stays there.
 let tappedId = '';
-const NOBODY = { onSelect: () => {}, onMenu: () => {}, onMiss: () => {} };
+const NOBODY = { onSelect: () => {}, onMenu: () => {}, onMiss: () => {}, onLeave: () => {} };
 let listeners = NOBODY;
 // The map goes no closer than this to show a line; 0 for no closer than it is.
 let closestZoom = 0;
@@ -60,6 +53,11 @@ let keptFree = [];
 function recordLines() {
   const { dataset } = map.getContainer();
   dataset.lines = String(drawn.size);
+  dataset.linePoints = String(
+    [...drawn.values()]
+      .flatMap(({ line }) => line.parts)
+      .reduce((sum, { length }) => sum + length, 0),
+  );
   dataset.selectedLine = selectedId;
   dataset.plannedLines = String(
     [...drawn.values()].filter(({ line }) => isOnlyPlanned(line)).length,
@@ -80,8 +78,6 @@ function pick({ id, x, y }) {
   tappedId = id;
   listeners.onSelect(id);
 }
-
-const allParts = ({ parts, ridden = [] }) => [...parts, ...ridden];
 
 const letGo = () => listeners.onSelect('');
 
@@ -104,29 +100,14 @@ const selectableLines = {
   onMiss: (place) => listeners.onMiss(place),
 };
 
-export function strokeOf({ dashed, isPlanned, draft }) {
-  if (draft === 'straight') return { dashArray: DOTS, lineCap: 'round' };
-  if (isPlanned) return { dashArray: dashed ? PLANNED_PAIRS : PLANNED_DOTS, lineCap: 'round' };
-  return dashed ? { dashArray: DASH, lineCap: 'butt' } : {};
-}
-
-/** Nothing became of it yet. */
-const isOnlyPlanned = ({ isPlanned = false, ridden }) => isPlanned && !ridden;
-
-/** The white edge sets a line apart from the map, and from a line it crosses. */
-function drawStrokes(line) {
-  const { parts, colour, ridden = [] } = line;
-  const casing = L.polyline(allParts(line), { color: '#fff', interactive: false });
-  const stroke = L.polyline(parts, { color: colour, ...strokeOf(line) });
-  return { casing, stroke, ride: L.polyline(ridden, { color: colour }) };
-}
-
 function drawDisc({ line, spots }) {
   const { id, number, colour, label } = line;
+  const face = createLineDisc({ number, colour, isPlanned: isOnlyPlanned(line) });
+  face.dataset.lineId = id;
   const disc = L.marker(map.unproject(spots[0], 0), {
     icon: L.divIcon({
       className: 'line-disc-marker',
-      html: createLineDisc({ number, colour, isPlanned: isOnlyPlanned(line) }),
+      html: face,
       iconSize: [0, 0],
     }),
     // The list has every line for the keyboard.
@@ -180,26 +161,6 @@ export const numberPlaces = () =>
       .map((disc) => toWorld(disc.getLatLng())),
   );
 
-function styleLine({ line, casing, stroke, ride, discs }, { selected, dimmed }) {
-  const weight = selected ? SELECTED_WEIGHT : LINE_WEIGHT;
-  const opacity = dimmed || line.draft === 'old' ? DIMMED_OPACITY : 1;
-  // Dots on a white band would look like a road.
-  const casingOpacity = line.draft === 'straight' ? 0 : opacity;
-  casing.setStyle({ weight: weight + 2 * CASING_PX, opacity: casingOpacity });
-  stroke.setStyle({ weight, opacity });
-  ride.setStyle({ weight, opacity });
-  for (const disc of discs) {
-    const { classList } = disc.getElement();
-    classList.toggle('selected', selected);
-    classList.toggle('dimmed', dimmed);
-    disc.setZIndexOffset(selected ? 1000 : 0);
-  }
-  if (!selected) return;
-  casing.bringToFront();
-  stroke.bringToFront();
-  ride.bringToFront();
-}
-
 const SELECTED_PADDING = L.point(SELECTED_PADDING_PX, SELECTED_PADDING_PX);
 
 /** How close the map goes for a line: from row to row it would jump in and out if it always went. */
@@ -230,22 +191,39 @@ export function hideLines() {
   layer = null;
   drawn = new Map();
   selectedId = '';
+  pointedId = '';
   keptFree = [];
   // A tap may still wait for a second one, or the chooser for an answer.
   listeners = NOBODY;
   recordLines();
 }
 
+function restyle(id) {
+  const selected = id === selectedId;
+  const pointed = id === pointedId;
+  styleLine(drawn.get(id), {
+    selected,
+    pointed,
+    dimmed: selectedId !== '' && !selected && !pointed,
+  });
+}
+
 /** Selects without moving the map, as for a tap on what lies on this line. @param {string} id */
 export function liftLine(id) {
   selectedId = drawn.has(id) ? id : '';
-  for (const [lineId, line] of drawn) {
-    const selected = lineId === selectedId;
-    styleLine(line, { selected, dimmed: selectedId !== '' && !selected });
-  }
+  for (const lineId of drawn.keys()) restyle(lineId);
   tappedId = '';
   recordLines();
   announce(LINE_SELECTED);
+}
+
+/** Shows which line a row is about, while the mouse is on it. @param {string} id '' for none */
+export function pointAt(id) {
+  if (id === pointedId) return;
+  // The selected one lies over all others but the one that is pointed at.
+  const changed = [pointedId, selectedId, id];
+  pointedId = id;
+  for (const lineId of changed) if (drawn.has(lineId)) restyle(lineId);
 }
 
 /** Which one is selected, '' for none. */
@@ -293,7 +271,10 @@ function updateDrawn(lines) {
         ];
       }),
   );
-  const layersOf = ({ casing, stroke, ride, discs }) => [casing, stroke, ride, ...discs];
+  const layersOf = ({ casing, tint, stroke, ride, discs }) => [
+    ...[casing, tint, stroke, ride],
+    ...discs,
+  ];
   const shown = new Set([...drawn.values()].flatMap(layersOf));
   for (const old of [...before.values()].flatMap(layersOf)) {
     if (!shown.has(old)) layer.removeLayer(old);
@@ -311,10 +292,12 @@ function updateDrawn(lines) {
  *   onSelect: (id: string) => void,
  *   onMenu: (choice: { id: string, x: number, y: number }) => void,
  *   onMiss?: (place: { lat: number, lng: number }) => void,
+ *   onLeave?: () => void,
  * }} options `closestZoom` is how close the map goes to a line that is selected in the list, without
  *   it no closer than it is; `onSelect` hears what the rider selects on the map, '' for nothing any
  *   more, and has to call selectLine; `onMenu` hears a tap on the selected line, and where in the
- *   window it was; `onMiss` hears a tap beside all lines, which else lets go of the selected one
+ *   window it was; `onMiss` hears a tap beside all lines, and `onLeave` Escape, which both else let go
+ *   of the selected one
  */
 export function showLines({
   lines,
@@ -325,6 +308,7 @@ export function showLines({
   onMiss = () => {
     if (selectedId) letGo();
   },
+  onLeave = letGo,
 }) {
   const idsBefore = [...drawn.keys()].join();
   const isNew = !layer;
@@ -332,7 +316,7 @@ export function showLines({
     clearRouteLayer();
     layer = L.layerGroup().addTo(map);
   }
-  listeners = { onSelect, onMenu, onMiss };
+  listeners = { onSelect, onMenu, onMiss, onLeave };
   closestZoom = closest;
   updateDrawn(lines);
   placeDiscs();
@@ -348,5 +332,5 @@ document.body.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || event.defaultPrevented || !selectedId) return;
   if (currentOpenModal() || openCardId() !== '') return;
   event.preventDefault();
-  letGo();
+  listeners.onLeave();
 });

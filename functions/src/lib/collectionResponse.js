@@ -85,7 +85,13 @@ async function toCollectionSummary(row, { distanceKm, toursById, ...signing }) {
   if (row.kind === 'trip') return toTripSummary(row, distanceKm);
   const { id, kind, name, tourIds, planIds = [], updatedAt, rule } = row;
   const summary = {
-    ...{ id, kind, name, tourCount: tourIds.length, tourIds, planIds, updatedAt },
+    id,
+    kind,
+    name,
+    tourCount: tourIds.length,
+    tourIds,
+    planIds,
+    updatedAt,
     ...(rule && { rule }),
   };
   const cover = coverOfRow(row, toursById);

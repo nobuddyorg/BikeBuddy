@@ -12,11 +12,12 @@ import { toast } from './toast.js';
 
 const t = i18n.t;
 
-/** @typedef {{ id: string, name: string, updatedAt: string, route: { points: [number, number][] } | null }} Plan */
+/** @typedef {{ id: string, name: string, updatedAt: string, route: { points: [number, number][] } | null,
+ *   stops: import('../lib/planner.js').Stop[] }} Plan */
 
-/** @param {Pick<Plan, 'name' | 'route'>} plan with a route */
-export const planGpx = ({ name, route }) =>
-  new File([routeToGpx({ name, points: route.points })], gpxFileName(name), {
+/** @param {Pick<Plan, 'name' | 'route' | 'stops'>} plan with a route */
+export const planGpx = ({ name, route, stops }) =>
+  new File([routeToGpx({ name, points: route.points, stops })], gpxFileName(name), {
     type: 'application/gpx+xml',
   });
 

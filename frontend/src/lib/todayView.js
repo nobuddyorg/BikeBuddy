@@ -195,7 +195,11 @@ export function todayView({ trip, routes, schedules, now, wayBetween = () => und
   const dayId = reading.day.id;
   const phase = phaseOf({ passedDays, count, kind: reading.kind });
   const about = {
-    ...{ phase, dayId, number: index + 1, count, startsInDays: Math.max(0, -passedDays) },
+    phase,
+    dayId,
+    number: index + 1,
+    count,
+    startsInDays: Math.max(0, -passedDays),
     isEndOpen: reading.to.unknown === true,
     isLastDay: index === count - 1,
   };

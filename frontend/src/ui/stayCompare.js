@@ -63,14 +63,18 @@ function createRow(stay, night) {
   if (!isChosen) {
     actions.append(
       createButton({
-        ...{ label: t('stay.take'), className: 'btn-primary', about },
+        label: t('stay.take'),
+        className: 'btn-primary',
+        about,
         onClick: () => takeInstead({ id: stay.id, dayId: night.dayIds[0] }),
       }),
     );
   }
   actions.append(
     createButton({
-      ...{ label: t('stay.details'), className: 'btn-secondary', about },
+      label: t('stay.details'),
+      className: 'btn-secondary',
+      about,
       onClick: () => {
         close();
         shown.closeDetails();

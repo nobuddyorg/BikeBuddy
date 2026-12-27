@@ -1,0 +1,64 @@
+/* Ctrl+P with a trip or a collection open: all of it, black on white. Its books have pages of their own. */
+body:not(.prints-book, .prints-trip):has(.collection-panel:not(.hidden)) {
+  --color-text: #000;
+  --color-text-muted: #000;
+  --color-primary-text: #000;
+  --color-danger-text: #b91c1c;
+  --color-ground: #fff;
+  --color-surface: #fff;
+  --color-surface-2: #fff;
+  --color-chosen: #fff;
+  --color-chosen-row: #fff;
+  --color-border: #cbd5e1;
+  --page: #fff;
+
+  height: auto;
+  overflow: visible;
+  background: #fff;
+  color-scheme: light;
+
+  > :not(.app-layout),
+  .collection-panel
+    :is(.btn:not(.trip-date-btn), .text-btn, .head-close, .icon-btn, .highlight-star) {
+    display: none;
+  }
+
+  /* A sheet with margins is as narrow as a phone, where the map stands above the days. */
+  .map-container {
+    display: none !important;
+  }
+
+  .panel-head {
+    position: static;
+  }
+
+  /* They keep their place, which the line from day to day goes by. */
+  :is(.trip-grip, .collection-tour-grip) {
+    visibility: hidden;
+  }
+
+  .app-layout {
+    display: block;
+    height: auto;
+    padding: 0;
+  }
+
+  .collection-panel:not(.hidden) {
+    width: auto;
+    overflow: visible;
+    border: none;
+  }
+
+  :is(.line-disc, .look-back-pill) {
+    print-color-adjust: exact;
+  }
+
+  :is(.trip-day, .collection-tour) {
+    break-inside: avoid;
+  }
+}
+
+/* The rest of the last sheet. */
+html:has(body:not(.prints-book, .prints-trip) .collection-panel:not(.hidden)) {
+  background: #fff;
+}

@@ -72,8 +72,13 @@ function clockOf({ timezone, utcOffsetMinutes }) {
   if (!timezone) return withoutChange;
   /** @type {Intl.DateTimeFormatOptions} */
   const options = {
-    ...{ timeZone: timezone, hourCycle: 'h23', year: 'numeric' },
-    ...{ month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },
+    timeZone: timezone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
   };
   try {
     // Swedish writes a date as '2027-03-28 03:00'.

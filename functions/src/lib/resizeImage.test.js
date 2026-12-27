@@ -2,6 +2,7 @@
 
 const sharp = require('sharp');
 const { resizeImage, resizeThumbnail, resizeVariants } = require('./resizeImage');
+const { jpegOfScans } = require('../../test/fixtures/jpegs');
 
 async function noisyPng(size) {
   const raw = Buffer.alloc(size * size * 3);
@@ -123,5 +124,50 @@ describe('resizeThumbnail', () => {
     const atQuality70 = await sharp(buffer).jpeg({ quality: 70 }).toBuffer();
 
     expect(thumbnail.length).toBe(atQuality70.length);
+  });
+});
+
+describe('resizeVariants', () => {
+  it('decodes one picture at a time, whatever is uploaded at once', async () => {
+    const buffer = await noisyPng(400);
+    const decodesAtOnce = [];
+    const countDecodes = () => {
+      const { queue, process } = sharp.counters();
+      decodesAtOnce.push(queue + process);
+    };
+    sharp.queue.on('change', countDecodes);
+
+    const photos = await Promise.all([resizeVariants(buffer), resizeVariants(buffer)]);
+    sharp.queue.off('change', countDecodes);
+
+    expect(photos[1]).toEqual(photos[0]);
+    expect(Math.max(...decodesAtOnce)).toBe(1);
+  });
+
+  // Each would hold up the photos of everybody that wait behind it.
+  it('refuses a JPEG that goes over its picture far more often than any encoder makes it', async () => {
+    await expect(resizeVariants(jpegOfScans(51))).rejects.toMatchObject({
+      name: 'UnreadableImageError',
+      message: 'JPEG has more than 50 scans',
+    });
+    await expect(resizeVariants(jpegOfScans(50))).rejects.toThrow(/VipsJpeg/);
+  });
+
+  it('looks for scans in JPEGs only', async () => {
+    const photo = Buffer.concat([await noisyPng(10), jpegOfScans(60)]);
+
+    expect((await resizeVariants(photo)).full.length).toBeGreaterThan(0);
+  });
+
+  it('goes on with the next photo after one it cannot read', async () => {
+    const photo = await noisyPng(10);
+
+    const [broken, next] = await Promise.allSettled([
+      resizeVariants(Buffer.from('not an image')),
+      resizeVariants(photo),
+    ]);
+
+    expect(broken.reason.message).toContain('unsupported image format');
+    expect(next.value.full.length).toBeGreaterThan(0);
   });
 });

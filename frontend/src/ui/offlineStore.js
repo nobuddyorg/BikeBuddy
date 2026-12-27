@@ -23,6 +23,8 @@ const LOCAL_KEYS = [
   ...['bb-emergency-numbers', 'bb-navigation-app'],
   ...[LAST_SEARCHES_KEY, NOT_THE_PLAN_KEY, NOT_A_TRIP_KEY, YEAR_AGO_HIDDEN_KEY],
 ];
+/** The dates that went into a calendar (calendarKept.js), under a key for each trip. */
+export const CALENDAR_KEY_PREFIX = 'bikebuddy-calendar-';
 // Another tab may be reading; a sign-out does not wait for it for ever.
 const FORGET_LIMIT_MS = 5000;
 
@@ -124,6 +126,11 @@ export const offlineStore = {
   clear: () => settled(indexedDB.deleteDatabase(DATABASE)),
 };
 
+function forgetCalendars() {
+  const keys = Object.keys(localStorage).filter((key) => key.startsWith(CALENDAR_KEY_PREFIX));
+  for (const key of keys) localStorage.removeItem(key);
+}
+
 /**
  * Nothing that the road has left on this device stays: at a sign-out, with the account, and when
  * another rider signs in.
@@ -133,6 +140,7 @@ export async function forgetDevice() {
     async () => offlineStore.clear(),
     async () => caches.delete(SHARED_FILE_CACHE),
     ...LOCAL_KEYS.map((key) => async () => localStorage.removeItem(key)),
+    async () => forgetCalendars(),
   ];
   const isLate = new Promise((_resolve, reject) => {
     setTimeout(() => reject(new Error('Forgetting took too long')), FORGET_LIMIT_MS);

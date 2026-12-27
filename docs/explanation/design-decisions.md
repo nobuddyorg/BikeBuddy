@@ -142,8 +142,21 @@ short-lived **SAS URLs** rather than public containers.
     CPU, with a peak memory of 293 and 310 MB. A picture of the same size with
     more detail took 160 and 196 ms. The entry grows by about 100 bytes.
   - No response carries them until a page needs them.
-- The 100-megapixel input limit sits far below `sharp`'s ~268 MP default, so a
-  decompression bomb is refused before it allocates.
+- The 100-megapixel input limit sits far below `sharp`'s ~268 MP default. A
+  larger picture is refused from its header, before it allocates; one below the
+  limit is decoded, and what that takes depends on how it is stored. A baseline
+  JPEG is read in strips (105 MB for 100 MP). A progressive JPEG or an
+  interlaced PNG, both honest formats, is held whole: 400 to 740 MB.
+- So **one photo is decoded at a time** per instance, the rest wait in arrival order
+  (`lib/workQueue.js`, which also bounds the GPX parses), the thumbnail is made
+  after the full size, and `sharp`'s cache is off, since every upload is another
+  picture. Six such photos of 100 MP at once peaked at 550 to 970 MB, against 1.3 to
+  4.8 GB before, on an instance of 2 GB. The price is the wait: six ordinary 48 MP
+  photos took 1.9 s instead of 1.0 s.
+- As the others wait for it, no photo may decode without end. A JPEG that goes over
+  its picture more than 50 times (`lib/jpegScans.js`; encoders write about ten scans)
+  is refused as unreadable: one of 0.9 MB with 2,400 scans took over 100 s, and
+  `sharp`'s own `timeout` does not end it.
 - A photo `sharp` cannot decode, damaged or over that limit, answers
   `400 errors.imageUnreadable`, and its tile offers no retry. A decode that ran
   out of memory or threads stays a 500: it is no fault of the photo, and the
@@ -234,9 +247,12 @@ probe of the backing services.
 (`functions/src/lib/mapBudget.js`): each track keeps a floor of up to 20
 points, and the rest of the budget is shared by point count. Each track is cut
 to its share in one Douglas-Peucker pass that ranks every point by the largest
-tolerance that still keeps it, and keeps the top of that ranking (#546). The
-map draws polylines, so there is no gap rule: a straight 5 km stretch can be
-two points. A per-tour overview computed at upload would move this cost off
+tolerance that still keeps it, and keeps the top of that ranking (#546). Past 64
+splits in depth a stretch is halved instead of split at its farthest point:
+winding rides stay below 30, a dead straight road may pass it and is drawn as
+closely, to within a meter. A crafted line that loses one point per split held
+the event loop for 0.6 s, now for 25 ms. The map draws polylines, so there is
+no gap rule: a straight 5 km stretch can be two points. A per-tour overview computed at upload would move this cost off
 the request path. The expensive part is that simplification, so an LRU cache
 keys it on tour id and `pointCount` (a track is set once at upload): a warm map
 reads the small tour documents and no track at all. It holds at most 1,000,000 points (about
@@ -475,6 +491,9 @@ which the number of tours per rider bounds.
   moves the map only if the line is not fully in view, and never closer; a tap on
   the line itself never moves it. With 200 such lines of 500 points a zoom step
   takes about twice as long as on the map of all tours, which draws no edges.
+- The mouse on a row of a collection or trip lifts its line, and on a line marks its row
+  (`ui/linePointing.js`): neither selects, dims the others, moves the map nor scrolls the list. It looks for
+  the line at most once a frame.
 - "Reduce motion" makes the map jump to a tour or a line instead of flying there.
 - Search (`lib/search.js`) runs in the browser over the lists that are loaded. It
   folds each text once per change of the lists, in two spellings: "ö" as "oe" and
@@ -575,11 +594,14 @@ which the number of tours per rider bounds.
 - The service worker fetches every same-origin file network-first, so a deploy reaches
   returning users on their next load. It asks with `no-cache`: GitHub Pages lets the browser
   reuse each file for ten minutes, which mixed two deploys' modules and left the page a grey
-  skeleton. An unchanged file costs a 304. **It decides once for each load of the page**: after
-  the first file that fails, or takes longer than two seconds, all of that load comes from the
-  cache, as each level of imports would wait again. The cache is only the offline copy, and it
-  is replaced only as a whole, once every file has arrived in full: with a new worker, or a few
-  seconds after a load that brought a new `index.html`. So
+  skeleton. An unchanged file costs a 304. It hands each file on with `no-cache`, too: with those
+  ten minutes a tab that reloads runs the modules it still has in memory, without asking the
+  worker, under the page of a newer deploy. So every reload asks for all files of the start, as
+  a new tab does (about 195 answers of 304 instead of 3). **It decides once for each load of the
+  page**: after the first file that fails, or takes longer than two seconds, all of that load
+  comes from the cache, as each level of imports would wait again. The cache is only the offline
+  copy, and it is replaced only as a whole, once every file has arrived in full: with a new
+  worker, or a few seconds after a load that brought a new `index.html`. So
   neither the network nor the cache runs one deploy's HTML with another's modules. One gap is
   left: which loads run from the cache is known only to the running worker, so one that the
   browser stopped in between may fetch a later module from a newer deploy; a reload cures it. The
@@ -600,8 +622,15 @@ part exists once, and a screen says only what is its own.
 - **Two forms on a phone.** A page (`.modal`) fills the screen, with the way back at the left: a form needs the height for
   the keyboard, a list for its length. A sheet (`.modal.sheet`, and the menus of `ui/menuSheet.js`) is as wide as the
   screen and lies at its lower edge, with a cross at the right: a menu, a question or a few buttons are at the thumb
-  there, and the page behind stays in sight. Beside a map both are a card, and a menu hangs at its button. Turning the
-  phone from one to the other closes an open menu.
+  there, and the page behind stays in sight. Beside a map both are a card, and a menu hangs at its button, but never
+  covers it: the second click of a double click would choose something. Turning the phone from one to the other closes
+  an open menu.
+- **Three dialogs stand over the list, not in the middle**: where to sleep, places on the way, and one more stop of a
+  trip. They ask about a place on the map, so from 1100 px it stays in sight beside them, with what they found
+  (`ui/foundPins.js`). Below that a dialog covers the map, and nothing is drawn there.
+- **From 1600 px an open trip is 640 px wide**, where every other panel has 420: each night stands beside the day that
+  ends there, so ten days are seen at once and are compared and moved without scrolling. The map still has the greater
+  part. All views of a trip have that width, as the map would jump with the tab otherwise.
 - **One head** (`.panel-head`, 56 px, more where larger text needs it): the way back, the name and what else there is to do, for a dialog, a menu, an open tour,
   a plan, a collection, a trip, the planner and the privacy notice. Only what is below it (`.modal-body`, or the panel)
   scrolls, and what ends a form stands in `.dialog-foot` below that, in reach however long the form is.
@@ -747,6 +776,9 @@ downloads as GPX and can be saved as a plan.
 - **Undo** covers what a slip can lose: a stop removed, replaced, or dragged off
   by its pin. A changed order is dragged back. The notices go away with the plan
   they belong to.
+- **An undone change costs no route.** Each earlier list of stops is remembered with its route
+  and the settings it was calculated with (`ui/plannerUndo.js`). The routing server is asked
+  again only if there was no route yet or the settings have changed since.
 
 ### Saved plans
 
@@ -1000,7 +1032,7 @@ downloads as GPX and can be saved as a plan.
   the calendar are local without a time zone, as a rider's day is. Each entry keeps its id
   and the trip counts its exports (`calendarSequence`), so a calendar changes the entries it
   has; what is no longer in the trip is written once more as cancelled, for which the device
-  remembers what it exported last.
+  remembers what it exported last, until a sign-out.
 - **What happened on the way is kept beside the plan** (`frontend/src/lib/tripRoadOperations.js`).
   A tick, a stop left out and a ride are ids at their day (`done`, `skippedStops`,
   `tourIds`); no stop moves and no line changes, so "Planned 212 km, ridden 231 km"
@@ -1233,7 +1265,8 @@ A trip that runs, or starts within a week, opens on the road where there is no n
 - **A replay takes 45 seconds, whether it is one day or thirty** (`lib/replayTimeline.js`). A ride has time
   by the root of its kilometres, so that a short one is seen too. It stands still for 1.5 seconds at a
   photo, so at most 18 are played, the first of each ride before a second one: all of 300 would leave no
-  time to ride. The slide show has them all. Bar, map and video read the same timeline.
+  time to ride. The slide show has them all. Bar, map and video read the same timeline. It begins with the
+  part that is selected, and marks the row of the one it is at without scrolling.
 - **With reduced motion nothing moves by itself**: the slider has a step for each ride, and its photos are
   in the bar. A screen reader hears each ride once, at most every four seconds, and only while it plays.
 - **The video is recorded from a canvas** (`ui/videoMaking.js`), so it takes as long as it plays; the

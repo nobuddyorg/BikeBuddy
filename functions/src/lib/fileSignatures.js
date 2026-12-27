@@ -14,9 +14,12 @@ const MINIMUM_IMAGE_BYTES = 4;
 const startsWith = (buffer, signature) => buffer.subarray(0, signature.length).equals(signature);
 
 /** @param {Buffer} buffer */
+const isJpeg = (buffer) => startsWith(buffer, JPEG_SIGNATURE);
+
+/** @param {Buffer} buffer */
 function isJpegOrPng(buffer) {
   if (buffer.length < MINIMUM_IMAGE_BYTES) return false;
-  return startsWith(buffer, JPEG_SIGNATURE) || startsWith(buffer, PNG_SIGNATURE);
+  return isJpeg(buffer) || startsWith(buffer, PNG_SIGNATURE);
 }
 
 /** "<?xml" or "<gpx", optionally behind a UTF-8 byte order mark, whitespace and comments. @param {Buffer} buffer */
@@ -31,4 +34,4 @@ function looksLikeXml(buffer) {
   return startsWith(content, XML_DECLARATION) || startsWith(content, GPX_ROOT);
 }
 
-module.exports = { isJpegOrPng, looksLikeXml };
+module.exports = { isJpeg, isJpegOrPng, looksLikeXml };

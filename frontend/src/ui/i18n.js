@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, isSupported, localeMeta, pickLocale, translate } from '../lib/i18n.js';
 import { markupRuns } from '../lib/markup.js';
 import { apiErrorParams } from '../lib/apiErrors.js';
+import { readStored, store } from './deviceStorage.js';
 
 const STORAGE_KEY = 'bikebuddy-lang';
 
@@ -52,14 +53,8 @@ async function loadMessagesOr({ code, fallback }) {
 
 // English is always loaded too, as the per-key fallback.
 export async function init() {
-  let stored = null;
-  try {
-    stored = localStorage.getItem(STORAGE_KEY);
-  } catch {
-    // Storage can be blocked (private mode, site settings); fall back to the browser language.
-  }
   currentLocale = pickLocale({
-    stored,
+    stored: readStored(STORAGE_KEY),
     languages: navigator.languages?.length ? navigator.languages : [navigator.language],
   });
 
@@ -79,11 +74,7 @@ export async function init() {
 // Reloads, so every string re-renders, dynamic ones included.
 export function setLanguage(code) {
   if (!isSupported(code)) return;
-  try {
-    localStorage.setItem(STORAGE_KEY, code);
-  } catch {
-    // Storage can be blocked; the reload then shows the choice for this visit only.
-  }
+  store(STORAGE_KEY, code);
   location.reload();
 }
 

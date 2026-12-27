@@ -3,7 +3,12 @@
 
 // Required on first call: the worker loads every function, and sharp was 42 of its 434 ms of require (#578).
 /** @type {(...args: Parameters<typeof import('sharp')>) => import('sharp').Sharp} */
-const sharp = (...args) => require('sharp')(...args);
+const sharp = (...args) => {
+  const openImage = require('sharp');
+  // Every upload is another photo, so kept pixels would only cost memory.
+  openImage.cache(false);
+  return openImage(...args);
+};
 
 // Bounds the decode memory of a crafted upload, far below sharp's ~268 megapixel default.
 const MAX_INPUT_PIXELS = 100_000_000;

@@ -138,6 +138,30 @@ staticTest.describe('when the map data fails to load but the tours do not', () =
   });
 });
 
+staticTest.describe('when neither list nor map loads, on a desktop', () => {
+  staticTest.use({ viewport: { width: 1440, height: 900 } });
+
+  staticTest('it is said once, by what is in sight', async ({ on, page }) => {
+    const { list, main, map, places, tabs } = on(page);
+    for (const path of ['map', 'tours']) {
+      await page.route(`**/api/v1/${path}`, (route) => json(route, { status: 503, body: {} }));
+    }
+    await page.goto('/');
+    await expect(list.locators.loadError).toBeVisible();
+    await expect(map.locators.loadError).toBeHidden();
+
+    await tabs.do.showPlanned();
+    await expect(map.locators.loadError).toBeVisible();
+    await tabs.do.showDone();
+    await places.do.showCollections();
+    await expect(map.locators.loadError).toBeVisible();
+    await places.do.showTours();
+    await expect(map.locators.loadError).toBeHidden();
+    await main.locators.buttons.mapExpand.click();
+    await expect(map.locators.loadError).toBeVisible();
+  });
+});
+
 staticTest.describe('when the details of a tour are slow and then fail', () => {
   const TOUR = mockTour({
     id: '33333333-3333-4333-8333-333333333333',

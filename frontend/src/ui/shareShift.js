@@ -1,22 +1,14 @@
+import { readStored, store } from './deviceStorage.js';
+
 const STORAGE_KEY = 'bikebuddy-home-shift';
 
 const isShift = (value) => value >= 0 && value < 1;
 
-function keptShift() {
-  try {
-    return Number.parseFloat(localStorage.getItem(STORAGE_KEY));
-  } catch {
-    return Number.NaN; // blocked: drawn once for this visit
-  }
-}
+const keptShift = () => Number.parseFloat(readStored(STORAGE_KEY));
 
 function drawnShift() {
   const shift = Math.random();
-  try {
-    localStorage.setItem(STORAGE_KEY, String(shift));
-  } catch {
-    // Kept for this visit only.
-  }
+  store(STORAGE_KEY, String(shift));
   return shift;
 }
 

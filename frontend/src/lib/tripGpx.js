@@ -1,19 +1,13 @@
 // @ts-check
 
 import { heightsAlong } from './lineHeights.js';
-import { escapeXml } from './planner.js';
+import { nameElement, waypoint } from './planner.js';
 import { dayDates, dayNumbers } from './tripDays.js';
 import { dayNames, endPlace } from './tripNames.js';
 
 /** @typedef {import('./tripDays.js').Trip} Trip */
 /** @typedef {import('./tripDays.js').Day} Day */
 /** @typedef {import('./tripDays.js').Place} Place */
-
-const nameElement = (/** @type {string} */ name) => (name ? `<name>${escapeXml(name)}</name>` : '');
-
-/** @param {Place} place */
-const waypoint = ({ name, lat, lon }) =>
-  `<wpt lat="${lat}" lon="${lon}">${nameElement(name)}</wpt>`;
 
 /** Each place once, although one sleeps there several nights. @param {Trip} trip @param {Day[]} days */
 function waypoints(trip, days) {

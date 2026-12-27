@@ -1,6 +1,7 @@
 // What else the card of a saved plan offers: the ride it became, and a trip it can be a day of.
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
+import { focusRowAt, rowIndex } from './listFocus.js';
 import { wirePanelMenu } from './panelMenu.js';
 import { openRiddenPlan } from './newRide.js';
 import {
@@ -65,10 +66,10 @@ async function markDone(plan) {
 /** At once, as in the list; Undo brings it back as it was stored. */
 function deleteCardPlan({ id }) {
   const plans = state.plans.filter((plan) => plan.id === id);
-  const index = dom.rowIndex(dom.planList, [id]);
+  const index = rowIndex(dom.planList, [id]);
   detachPlan(id);
   removePlans(plans);
-  dom.focusRowAt(dom.planList, Math.max(index, 0));
+  focusRowAt(dom.planList, Math.max(index, 0));
 }
 
 /** What needs a route is hidden without one. @param {{ hasRoute: boolean }} shown */

@@ -34,7 +34,7 @@ export function closeItemMenuWithout(itemIds) {
  *   item: { id: string, name: string, plan?: object },
  *   place: { index: number, count: number },
  *   canShare: boolean,
- *   anchor: { top: number, right: number, bottom: number },
+ *   anchor: { top: number, left: number, right: number, bottom: number },
  *   opener: () => HTMLElement | null,
  * }} choice `anchor` and `opener` as in rowMenu.js
  */

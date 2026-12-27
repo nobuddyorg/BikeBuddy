@@ -103,6 +103,13 @@
   }
 }
 
+@media (min-width: 1600px) {
+  /* Room for each night beside its day (trip-wide.css), and the map still has the greater part. */
+  :root:has(#app-layout:not(.planning) > #trip-panel:not(.hidden)) {
+    --sidebar-width: 640px;
+  }
+}
+
 @media (max-width: 768px) {
   :root {
     /* On a short phone tall enough for a route above the rain map's controls. */
@@ -150,9 +157,30 @@ body {
   outline-offset: -4px;
 }
 
+/* Nor on the orange frame of what is chosen. */
+:where(
+  .sidebar-tab:is([aria-selected='true'], [aria-pressed='true']),
+  .pin-toggle:is([aria-pressed='true'], [aria-expanded='true'])
+):focus-visible {
+  outline-color: var(--color-text);
+  outline-offset: -4px;
+}
+
 /* A link in a text; the browser's own blue and purple are no colours of the app. */
 :where(a) {
   color: var(--color-primary-text);
+}
+
+/* The bars of a mouse, thin and in the app's colours; the room for one is kept, so that nothing moves when it comes. */
+@media (min-width: 769px) and (forced-colors: none) {
+  * {
+    scrollbar-color: var(--color-control) transparent;
+    scrollbar-width: thin;
+  }
+
+  :is(.tour-list, .collection-cards, .collection-panel, .planner-panel) {
+    scrollbar-gutter: stable;
+  }
 }
 
 /* Panes scroll, the page doesn't. */

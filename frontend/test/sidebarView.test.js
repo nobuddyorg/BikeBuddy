@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_TAB,
+  idsBetween,
   plansViewState,
   sidebarViewState,
   tabAfterKey,
@@ -140,5 +141,20 @@ describe('plansViewState', () => {
       empty: false,
       countKnown: true,
     });
+  });
+});
+
+describe('idsBetween', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e'];
+
+  it.each([
+    ['down', { from: 'b', to: 'd' }, ['b', 'c', 'd']],
+    ['up', { from: 'd', to: 'b' }, ['b', 'c', 'd']],
+    ['from the first row', { from: 'a', to: 'b' }, ['a', 'b']],
+    ['on the same row', { from: 'c', to: 'c' }, ['c']],
+    ['from a row that is not shown', { from: 'x', to: 'd' }, ['d']],
+    ['from nowhere', { from: '', to: 'a' }, ['a']],
+  ])('takes the rows %s', (_label, ends, expected) => {
+    expect(idsBetween(ids, ends)).toEqual(expected);
   });
 });

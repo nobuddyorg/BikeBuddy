@@ -46,9 +46,9 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   bill is the budget stop.
 - Every endpoint is tested with real signed tokens for two users: the owner
   succeeds, another user gets the same 404 as a nonexistent id, and every
-  rejected credential (none, malformed, expired, not yet valid, wrong audience
-  or issuer, foreign key, `alg: none`, HS256, no or another scope, an ID token)
-  gets 401 with nothing written (`functions/test/integration/`).
+  rejected credential (none, malformed, a payload that is not JSON, expired, not
+  yet valid, wrong audience or issuer, foreign key, `alg: none`, HS256, no or
+  another scope, an ID token) gets 401 with nothing written (`functions/test/integration/`).
 - Uploads are validated by magic bytes and resized server-side; images are served
   via short-lived SAS URLs, not public containers.
 - The page may choose the id of a photo it uploads (`?imageId=`). It has to be a
@@ -167,8 +167,9 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   before. Who is signed in is decided as ever, by the tenant and the API: the page falls back
   on the copy only if neither answers, never if one refuses, and the first answer of another
   rider deletes it. A sign-out, the deletion of the account and another rider's sign-in delete
-  it with everything else the road left here, before anything else is shown or the page is
-  left (`forgetDevice()`). **What is left:** whoever holds the unlocked device and starts the
+  it with everything else the road left here and the dates of trips exported to a calendar,
+  before anything else is shown or the page is left (`forgetDevice()`).
+  **What is left:** whoever holds the unlocked device and starts the
   app without a network sees the copy without signing in, also after the browser itself has
   forgotten the account or the session has ended; only a sign-out takes it away. Whoever can read
   the browser's profile on the disk can read it there.

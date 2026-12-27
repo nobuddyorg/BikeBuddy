@@ -52,7 +52,9 @@ export function closureHint(trip, { dayId, closure }) {
     ? [{ kind: 'noWayRound', dayId, dialog: 'showDay' }]
     : [
         {
-          ...{ kind: 'closedRoad', dayId, values: { distanceKm } },
+          kind: 'closedRoad',
+          dayId,
+          values: { distanceKm },
           operation: goingRound(trip, { dayId, at }),
         },
       ];

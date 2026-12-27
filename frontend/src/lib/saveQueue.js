@@ -223,7 +223,10 @@ export function createSaveQueue({
 
     /** `revision` is that of the last version saved, and `unsaved` how many changes came since. */
     status: () => ({
-      ...{ state, problem, document: current, revision },
+      state,
+      problem,
+      document: current,
+      revision,
       unsaved: allOperations().length,
     }),
   };

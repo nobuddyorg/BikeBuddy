@@ -23,7 +23,7 @@ export const clearSearch = () => search.clear();
 export const setSearchEnabled = (enabled) => search.setEnabled(enabled);
 
 // On a phone the search field would bring the keyboard up over the map.
-export function focusAfterPick() {
+export function focusSearch() {
   const target =
     isMobileLayout() || dom.plannerSearchInput.disabled ? dom.plannerTitle : dom.plannerSearchInput;
   target.focus();

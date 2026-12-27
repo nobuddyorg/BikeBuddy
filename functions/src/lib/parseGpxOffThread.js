@@ -3,6 +3,7 @@
 
 const { Worker } = require('node:worker_threads');
 const { InvalidGpxError, NoTrackPointsError } = require('./parseGpx');
+const { createWorkQueue } = require('./workQueue');
 
 const WORKER_PATH = require.resolve('./gpxWorker');
 // A parse holds the whole XML tree, many times the file's size: two at once bound an instance.
@@ -38,32 +39,10 @@ function parseInWorker(bytes, { WorkerThread = Worker } = {}) {
   });
 }
 
-// Runs at most maxConcurrent parses; the rest wait in arrival order.
-function createParseQueue({ maxConcurrent, runParse }) {
-  let running = 0;
-  const waiting = [];
-  const startNext = () => {
-    if (running >= maxConcurrent || waiting.length === 0) return;
-    running++;
-    const { bytes, resolve, reject } = waiting.shift();
-    runParse(bytes)
-      .then(resolve, reject)
-      .finally(() => {
-        running--;
-        startNext();
-      });
-  };
-  return (bytes) =>
-    new Promise((resolve, reject) => {
-      waiting.push({ bytes, resolve, reject });
-      startNext();
-    });
-}
-
 // The request thread keeps serving other requests while a large GPX file parses.
-const parseGpxOffThread = createParseQueue({
+const parseGpxOffThread = createWorkQueue({
   maxConcurrent: MAX_CONCURRENT_PARSES,
-  runParse: (bytes) => parseInWorker(bytes),
+  run: (bytes) => parseInWorker(bytes),
 });
 
-module.exports = { parseGpxOffThread, parseInWorker, createParseQueue, toError };
+module.exports = { parseGpxOffThread, parseInWorker, toError };

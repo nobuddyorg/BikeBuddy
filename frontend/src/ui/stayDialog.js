@@ -57,7 +57,10 @@ const inputs = {
 };
 
 const { open: openForm, save: saveForm } = createForm({
-  ...{ modal: dom.stayModal, closeButton: dom.closeStayButton, form: dom.stayForm, inputs },
+  modal: dom.stayModal,
+  closeButton: dom.closeStayButton,
+  form: dom.stayForm,
+  inputs,
 });
 
 let shownId = '';
@@ -242,7 +245,9 @@ whenAnnounced(TRIP_CHANGED, () => {
 export function setup() {
   setupMoveNight();
   morningSearch = createPlaceField({
-    ...{ container: dom.stayWakeUpSearch, label: t('stay.search'), onPick: wakeUpAt },
+    container: dom.stayWakeUpSearch,
+    label: t('stay.search'),
+    onPick: wakeUpAt,
   });
   hideElement(dom.stayOpenWebsite);
   dom.stayStatus.addEventListener('change', () => {

@@ -91,7 +91,7 @@ roadTest('a note that is too long stays to be made shorter', async ({ on, page }
 });
 
 roadTest(
-  'photos wait on this device and get to the ride of their day once, whatever the network does',
+  'photos wait on this device until the ride of their day is there',
   async ({ collectionApi, network, on, page }) => {
     const uploads = await acceptPhotos(page);
     const { do: act, locators } = on(page).roadNote;
@@ -118,6 +118,19 @@ roadTest(
     await openTrip(page, { on, trip: WEEKEND });
     await expect(locators.add).toHaveText(message('waiting.add.other', { count: 3, number: 2 }));
     expect(uploads.requests()).toBe(0);
+  },
+);
+
+roadTest(
+  'photos that waited get to the ride of their day once, whatever the network does',
+  async ({ collectionApi, on, page }) => {
+    const uploads = await acceptPhotos(page);
+    const { do: act, locators } = on(page).roadNote;
+    addRideOfSecondDay(collectionApi);
+    await openTrip(page, { on, trip: WEEKEND });
+    await act.choosePhotos(['fountain.jpg', 'pass.jpg', 'castle.jpg'].map((name) => picture(name)));
+    await expect(locators.add).toBeVisible();
+    expect(uploads.requests()).toBe(0);
 
     // The first photo arrives, but nobody hears of it.
     uploads.loseNextAnswer();
@@ -128,7 +141,9 @@ roadTest(
 
     // The page is closed: the next one goes on by itself with what was asked for.
     await openTrip(page, { on, trip: WEEKEND });
-    await expect(toasts).toContainText([message('waiting.added.other', { count: 3 })]);
+    await expect(on(page).main.locators.toasts).toContainText([
+      message('waiting.added.other', { count: 3 }),
+    ]);
     await expect(locators.section).toBeHidden();
     const stored = uploads.storedFor(RIDE_THAT_FITS);
     expect(stored).toHaveLength(3);

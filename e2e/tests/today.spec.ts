@@ -176,7 +176,7 @@ roadTest('without a network the way is estimated', async ({ network, on, page })
 
 roadTest('each day of a trip has its own picture', async ({ on, page, weatherApi }) => {
   const { a11y, today } = on(page);
-  const { buttons, hotel, message, next, stops, title } = today.locators;
+  const { buttons, hotel, message, next, title } = today.locators;
 
   await weatherApi.setClock('2090-06-02T08:00:00+02:00');
   await page.goto(`/#/collection/${WEEKEND.id}`);
@@ -202,6 +202,10 @@ roadTest('each day of a trip has its own picture', async ({ on, page, weatherApi
     await expect(hotel.root).toBeHidden();
     await expect(buttons.straightToEnd).toBeHidden();
   });
+});
+
+roadTest('so have its last day and the time around it', async ({ on, page, weatherApi }) => {
+  const { buttons, message, stops, title } = on(page).today.locators;
 
   await roadTest.step('the last day, also after midnight', async () => {
     await weatherApi.setClock('2090-06-05T03:30:00+02:00');

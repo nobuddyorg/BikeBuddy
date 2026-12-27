@@ -11,32 +11,11 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-.stats-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: var(--row);
-  padding: 8px 0;
-  border: none;
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
 .stats-row > svg {
   flex: none;
   width: var(--icon-m);
   height: var(--icon-m);
   color: var(--color-text-muted);
-}
-
-@media (hover: hover) {
-  .stats-row:hover {
-    background: var(--color-surface-2);
-  }
 }
 
 .stats-row-text {

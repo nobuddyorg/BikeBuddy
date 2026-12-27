@@ -30,7 +30,7 @@ const figuresOf = ({ distance, count }) =>
 function createYearRow({ year, ...figures }) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'stats-row';
+  button.className = 'row-btn stats-row';
   button.dataset.testid = 'stats-year';
   button.dataset.year = String(year);
   button.append(

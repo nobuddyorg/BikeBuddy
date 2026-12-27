@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { cardOf } from './dialog-card';
 import { initTripNight } from './trip-day';
 
 interface MoveNight {
@@ -16,6 +17,8 @@ interface MoveNight {
   };
   /** Raw locators. */
   locators: {
+    /** The dialog without what is dimmed around it. */
+    box: Locator;
     title: Locator;
     /** The day and the hotel it is about. */
     now: Locator;
@@ -52,6 +55,7 @@ export function initMoveNight(page: Page): MoveNight {
     close: page.locator('#btn-close-move-night'),
   };
   const locators = {
+    box: cardOf(root),
     title: page.locator('#move-night-title'),
     now: page.locator('#move-night-now'),
     field: root.getByTestId('place-input'),

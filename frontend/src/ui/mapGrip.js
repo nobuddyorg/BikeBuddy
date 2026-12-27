@@ -8,6 +8,7 @@ import {
   TALL_SIZES,
 } from '../lib/mapSizes.js';
 import * as i18n from './i18n.js';
+import { readStored, store } from './deviceStorage.js';
 import { mapContainer, mapGrip } from './dom.js';
 import { whenLayoutChanges } from './map.js';
 import { keepFit } from './routes.js';
@@ -33,19 +34,15 @@ const choice = () => ({ size: dataset.mapSize, sizes: sizes() });
 function apply(size) {
   mapContainer.style.height = '';
   dataset.mapSize = size;
-  mapGrip.dataset.i18nAriaLabel = LABEL_KEYS[size];
-  mapGrip.setAttribute('aria-label', i18n.t(LABEL_KEYS[size]));
+  mapGrip.dataset.i18nAriaLabel = mapGrip.dataset.i18nTitle = LABEL_KEYS[size];
+  mapGrip.ariaLabel = mapGrip.title = i18n.t(LABEL_KEYS[size]);
 }
 
 function choose(size, refit = keepFit()) {
   apply(size);
   refit();
   if (ownSize) return;
-  try {
-    localStorage.setItem(STORAGE_KEY, size);
-  } catch {
-    // Kept for this visit only.
-  }
+  store(STORAGE_KEY, size);
 }
 
 /** Each as it is in this window, with what is on the map now. */
@@ -99,14 +96,6 @@ function pressKey(event) {
   choose(size);
 }
 
-function keptSize() {
-  try {
-    return localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
 /** For what lies on the map and needs its height. The size chosen meanwhile is not kept. */
 export function keepMapTall() {
   if (ownSize) return;
@@ -124,7 +113,7 @@ export function freeMapHeight() {
 }
 
 const applyStartSize = () =>
-  apply(startMapSize({ stored: keptSize(), windowHeight: window.innerHeight }));
+  apply(startMapSize({ stored: readStored(STORAGE_KEY), windowHeight: window.innerHeight }));
 
 export function setupMapGrip() {
   applyStartSize();

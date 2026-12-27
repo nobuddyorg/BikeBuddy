@@ -64,7 +64,10 @@ function renderList(days) {
       look: { number, colour, label, meta },
       create: () =>
         createDay({
-          ...{ number, colour, label, meta },
+          number,
+          colour,
+          label,
+          meta,
           onTap: () => select(selectedLine() === id ? '' : id),
         }),
       update: (row) => row.firstChild.setAttribute('aria-pressed', String(selectedLine() === id)),
