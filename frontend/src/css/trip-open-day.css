@@ -109,13 +109,13 @@
   cursor: pointer;
 }
 
-.trip-roads summary svg {
+:is(.trip-roads, .stay-more) summary svg {
   width: var(--icon-s);
   height: var(--icon-s);
   margin-left: auto;
 }
 
-.trip-roads[open] summary svg {
+:is(.trip-roads, .stay-more)[open] summary svg {
   rotate: 90deg;
 }
 

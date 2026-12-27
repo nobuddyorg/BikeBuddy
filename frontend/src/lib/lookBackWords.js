@@ -77,12 +77,12 @@ export function lookBackWords({ t, locale }) {
    * @returns {Figure[]}
    */
   const leftOut = ({ kind, parts, totals }) => {
-    const { movingSeconds, climbMetres, withoutTime = [], withoutClimb = [] } = totals;
-    const ids = [
-      ...(isKnown(movingSeconds) ? withoutTime : []),
-      ...(isKnown(climbMetres) ? withoutClimb : []),
-    ];
-    const lacking = parts.filter(({ id }) => ids.includes(id));
+    const { movingSeconds, climbMetres, withoutTime, withoutClimb } = totals;
+    const lacking = parts.filter(
+      ({ id }) =>
+        (isKnown(movingSeconds) && withoutTime?.includes(id)) ||
+        (isKnown(climbMetres) && withoutClimb?.includes(id)),
+    );
     if (lacking.length === 0) return [];
     const names =
       lacking.length > MOST_NAMED
