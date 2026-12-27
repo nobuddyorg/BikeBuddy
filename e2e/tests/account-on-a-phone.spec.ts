@@ -1,6 +1,6 @@
 import { expectNoAxeViolations } from '../axe';
 import { expect, staticTest } from '../fixtures/api-mocks';
-import { boxOf } from '../geometry';
+import { boxOf, takesEveryTap } from '../geometry';
 
 // The account is a page of its own on a phone, and a dialog where there is room beside it.
 
@@ -27,6 +27,27 @@ for (const { screen, viewport } of [
 
       await expect(modal.profile()).toBeHidden();
       await expect(main.locators.buttons.profile).toBeFocused();
+    });
+  });
+}
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 720, height: 450 },
+]) {
+  staticTest.describe(`the help from the account at ${viewport.width}×${viewport.height}`, () => {
+    staticTest.use({ viewport });
+
+    staticTest('lies above it, and Back returns to it', async ({ on, page }) => {
+      const { main, modal } = on(page);
+      await page.goto('/');
+      await main.do.openHelp();
+
+      await expect.poll(() => takesEveryTap(modal.help.locators.buttons.close)).toBe(true);
+      await page.goBack();
+
+      await expect(modal.help()).toBeHidden();
+      expect(await takesEveryTap(modal.profile.locators.buttons.close)).toBe(true);
     });
   });
 }

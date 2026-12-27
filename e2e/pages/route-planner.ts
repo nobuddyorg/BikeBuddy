@@ -58,6 +58,8 @@ interface RoutePlanner {
     dragPin(drag: { index: number; dx: number; dy: number }): Promise<void>;
     /** Turns the mouse wheel over the panel, which scrolls a phone's page. */
     scrollWithWheel(deltaY: number): Promise<void>;
+    /** Beside a map the panel scrolls: to where no part that stays in view covers half of a stop. */
+    scrollToTop(): Promise<void>;
     limitMotorway(kilometres: number): Promise<void>;
     allowAnyRoad(): Promise<void>;
     makeRoundTrip(): Promise<void>;
@@ -324,6 +326,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
       await locators.stops.last().hover();
       await page.mouse.wheel(0, deltaY);
     },
+    scrollToTop: () => root.evaluate((panel) => panel.scrollTo(0, 0)),
     limitMotorway: async (kilometres: number) => locators.motorwayLimit.fill(String(kilometres)),
     allowAnyRoad: async () => locators.curvy.uncheck(),
     makeRoundTrip: async () => locators.roundTrip.check(),

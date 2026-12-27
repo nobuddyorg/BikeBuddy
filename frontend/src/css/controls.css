@@ -296,6 +296,11 @@
   gap: 16px;
 }
 
+/* A hint belongs to the field above it. */
+.upload-form > * + .planner-hint {
+  margin-top: -8px;
+}
+
 .field {
   display: flex;
   flex-direction: column;

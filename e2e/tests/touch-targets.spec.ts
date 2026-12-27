@@ -74,8 +74,8 @@ for (const viewport of [
         expect(await tooSmall([edit, downloadGpx, deleteTour])).toEqual([]);
 
         await deleteTour.click();
-        const { ok, cancel, close } = modal.confirm.locators.buttons;
-        expect(await tooSmall([ok, cancel, close])).toEqual([]);
+        const { ok, cancel } = modal.confirm.locators.buttons;
+        expect(await tooSmall([ok, cancel])).toEqual([]);
       });
     });
 

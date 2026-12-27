@@ -180,6 +180,71 @@ staticTest.describe('history of closed layers', () => {
   });
 });
 
+staticTest.describe('Back on a phone', () => {
+  staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  staticTest('from a dialog of a tour keeps the bar out of sight', async ({ on, page }) => {
+    await page.goto('/');
+    const { detail, list, modal, places } = on(page);
+    await list.row('Alpine Loop').do.tap();
+    await expect(places()).toBeHidden();
+    await detail.do.openEdit();
+
+    await page.goBack();
+
+    await expect(modal.edit()).toBeHidden();
+    await expect(detail()).toBeVisible();
+    await expect(places()).toBeHidden();
+  });
+
+  staticTest('ends a selection, and only then leaves the list', async ({ on, page }) => {
+    await page.goto('/');
+    const { list } = on(page);
+    await expect(list.locators.rows).toHaveCount(1);
+    await list.do.enterSelectMode();
+    await expect(list.locators.selection.bar).toBeVisible();
+
+    await page.goBack();
+
+    await expect(list.locators.selection.bar).toBeHidden();
+    await expect(list.locators.rows).toHaveCount(1);
+    await page.goBack();
+    await expect(page).toHaveURL('about:blank');
+  });
+});
+
+staticTest.describe('Back beside a map', () => {
+  staticTest.use({ viewport: { width: 1280, height: 800 } });
+
+  staticTest('closes an open menu, not the page below it', async ({ on, page }) => {
+    await page.goto('/');
+    const { sortMenu, sortOptions } = on(page).list.locators.buttons;
+    await sortMenu.click();
+    await expect(sortOptions.first()).toBeVisible();
+
+    await page.goBack();
+
+    await expect(sortOptions.first()).toBeHidden();
+    await expect(on(page).list.row('Alpine Loop')()).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL('about:blank');
+  });
+
+  staticTest('makes the large map small again', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).list.row('Alpine Loop').do.click();
+    const { mapExpand } = on(page).main.locators.buttons;
+    await mapExpand.click();
+    await expect(on(page).detail()).toBeHidden();
+
+    await page.goBack();
+
+    await expect(mapExpand).toHaveAccessibleName('Expand map');
+    await expect(on(page).detail()).toBeVisible();
+    await expect(on(page).main.locators.sidebar).toBeVisible();
+  });
+});
+
 staticTest.describe('startup robustness', () => {
   staticTest('a malformed tour link opens the app without a tour', async ({ on, page }) => {
     await page.goto('/#/tour/%E0%A4%A');

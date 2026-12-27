@@ -1,5 +1,5 @@
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
-import { boxOf } from '../geometry';
+import { boxOf, takesEveryTap } from '../geometry';
 
 // Undo is a comfortable, readable target that does not run out while the rider reaches for it,
 // and errors stay until read (#776).
@@ -181,5 +181,26 @@ staticTest.describe('on a phone', () => {
     expect(undo.height).toBeGreaterThanOrEqual(44);
     expect(undo.width).toBeGreaterThanOrEqual(44);
     expect(toast.y + toast.height).toBeLessThanOrEqual(fab.y);
+  });
+
+  staticTest('it covers neither a menu nor the end of a dialog', async ({ on, page }) => {
+    await page.goto('/');
+    const { detail, list, main, modal, places } = on(page);
+    await list.row('Alps crossing').do.tap();
+    await detail.do.deleteTour();
+    await expect(main.locators.toastActions).toBeVisible();
+
+    await places.do.openNewMenu();
+    for (const entry of Object.values(places.locators.newItems)) {
+      expect(await takesEveryTap(entry)).toBe(true);
+    }
+    await page.goBack();
+    await list.row('Lake loop').do.tap();
+    await detail.do.openEdit();
+
+    await expect(main.locators.toastActions).toBeVisible();
+    expect(await takesEveryTap(modal.edit.locators.buttons.submit)).toBe(true);
+    expect(await takesEveryTap(modal.edit.locators.buttons.close)).toBe(true);
+    expect(await takesEveryTap(main.locators.toastActions)).toBe(true);
   });
 });

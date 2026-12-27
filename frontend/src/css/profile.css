@@ -1,4 +1,4 @@
-/* The name at the head of any dialog. */
+/* What the account, the numbers and an upload of several files show. */
 .stats-modal {
   width: min(420px, calc(100vw - 32px));
 }
@@ -6,13 +6,13 @@
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 8px;
   margin: 16px 0 0;
 }
 
 .stat-tile {
   background: var(--color-surface-2);
-  padding: 8px 10px;
+  padding: 8px;
 }
 
 .stat-tile dt {
@@ -21,7 +21,7 @@
 }
 
 .stat-tile dd {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-size: var(--text-l);
   font-weight: 600;
 }
@@ -32,11 +32,11 @@
   /* Keeps the label and the tour name apart in every locale. */
   gap: 12px;
   width: 100%;
-  margin-top: 10px;
+  margin-top: 8px;
   background: var(--color-surface-2);
   border: 1px solid transparent;
   min-height: 44px;
-  padding: 8px 10px;
+  padding: 8px;
   color: var(--color-text);
   font: inherit;
   cursor: pointer;
@@ -77,14 +77,14 @@
 }
 
 .stats-empty {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   font-size: var(--text-s);
   color: var(--color-text-muted);
 }
 
 .stats-per-year {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -104,20 +104,18 @@
 
 /* As far apart as the fields of .upload-form, which the button must not touch. */
 #delete-account-modal .field {
-  margin-block: 14px;
+  margin-block: 12px;
 }
 
 /* The name and description of a single upload; a batch hides them (#782). */
 .upload-single-fields {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .upload-batch {
   list-style: none;
-  max-height: 240px;
-  overflow-y: auto;
   border: 1px solid var(--color-border);
   font-size: var(--text-s);
 }
@@ -126,7 +124,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--color-border);
 }
 

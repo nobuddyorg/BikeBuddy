@@ -23,6 +23,7 @@ function createHead(close) {
   button.addEventListener('click', close);
   const head = document.createElement('li');
   head.className = 'panel-head sheet-head';
+  head.dataset.testid = 'menu-sheet-head';
   head.append(button, name);
   return {
     head,

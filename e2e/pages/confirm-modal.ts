@@ -16,7 +16,6 @@ interface ConfirmModal {
     buttons: {
       ok: Locator;
       cancel: Locator;
-      close: Locator;
     };
   };
 }
@@ -29,7 +28,6 @@ export function initConfirmModal(page: Page): ConfirmModal {
     buttons: {
       ok: page.locator('#btn-confirm-ok'),
       cancel: page.locator('#btn-confirm-cancel'),
-      close: page.locator('#btn-close-confirm'),
     },
   };
   const interactions = {

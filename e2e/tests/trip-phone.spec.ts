@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, staticTest } from '../fixtures/api-mocks';
 import { accountWith, dayOf, openTrip, storedTrip } from '../fixtures/trip-journeys';
 import { TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
+import { boxOf, takesEveryTap } from '../geometry';
 
 // Planning on a phone: everything within reach of a finger and nothing beside the page, down to the
 // narrowest one.
@@ -143,4 +144,61 @@ staticTest.describe('in a low window, as with 200 % zoom', () => {
     await buttons.remove.hover();
     await expect(buttons.remove).toBeInViewport({ ratio: 1 });
   });
+
+  staticTest('the map lies over neither the head nor its menu', async ({ on, page }) => {
+    await openTrip(page, { on, trip: TWELVE_DAYS });
+    const { buttons } = on(page).trip.locators;
+    await on(page).tripDay(10)().scrollIntoViewIfNeeded();
+
+    expect(await takesEveryTap(buttons.close)).toBe(true);
+    await buttons.menu.click();
+    expect(await takesEveryTap(on(page).menuSheet.locators.close)).toBe(true);
+  });
 });
+
+for (const viewport of [PHONE, { width: 360, height: 640 }]) {
+  staticTest.describe(`a menu at ${viewport.width}×${viewport.height}`, () => {
+    staticTest.use({ mockAccount: ALL, viewport, hasTouch: true });
+
+    staticTest('keeps its name and its cross while it scrolls', async ({ on, page }) => {
+      await openTrip(page, { on, trip: TWELVE_DAYS });
+      const { menuSheet } = on(page);
+      const day = on(page).tripDay(2);
+      await day.locators.menuButton.tap();
+      const head = await boxOf(menuSheet());
+      // A strip of the page stays in sight above it.
+      expect(head.y).toBeGreaterThanOrEqual(56);
+
+      await day.entry('delete').scrollIntoViewIfNeeded();
+
+      await expect(day.entry('delete')).toBeInViewport({ ratio: 1 });
+      expect(await boxOf(menuSheet())).toEqual(head);
+      expect(await takesEveryTap(menuSheet.locators.close)).toBe(true);
+      await menuSheet.locators.close.tap();
+      await expect(menuSheet()).toBeHidden();
+    });
+  });
+}
+
+for (const viewport of [
+  { width: 844, height: 390 },
+  { width: 1440, height: 900 },
+]) {
+  staticTest.describe(`beside a map at ${viewport.width}×${viewport.height}`, () => {
+    staticTest.use({ mockAccount: ALL, viewport });
+
+    staticTest('the head stays, and its menu has no cross', async ({ on, page }) => {
+      await openTrip(page, { on, trip: TWELVE_DAYS });
+      const { addDay, close, menu, remove } = on(page).trip.locators.buttons;
+      const before = await boxOf(close);
+
+      await addDay.scrollIntoViewIfNeeded();
+
+      expect(await boxOf(close)).toEqual(before);
+      expect(await takesEveryTap(close)).toBe(true);
+      await menu.click();
+      await expect(remove).toBeAttached();
+      await expect(on(page).menuSheet.locators.close).toBeHidden();
+    });
+  });
+}

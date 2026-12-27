@@ -5,6 +5,7 @@ import { initMainPage } from './main-page';
 import { initTourList } from './tour-list';
 import { initDetailPanel } from './detail-panel';
 import { initMapView } from './map-view';
+import { initMenuSheet } from './menu-sheet';
 import { initPlaces } from './places';
 import { initPlanCard } from './plan-card';
 import { initPlanList } from './plan-list';
@@ -77,6 +78,9 @@ function createPageTree(page: Page) {
     },
     get map() {
       return initMapView(page);
+    },
+    get menuSheet() {
+      return initMenuSheet(page);
     },
     get tabs() {
       return initSidebarTabs(page);
