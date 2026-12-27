@@ -150,6 +150,10 @@ describe('highlightsOf', () => {
     });
   });
 
+  it('have another cover once the rider’s own is not wanted any more', () => {
+    expect(shown({ cover: reference(four), dismissedImages: ['4'] }).cover).toEqual(one);
+  });
+
   it('leave out a photo that was deleted, or whose tour is gone, or without a link', () => {
     expect(shown({}, { tours: [tour('a', '2')] })).toEqual({
       chosen: [],

@@ -29,6 +29,7 @@ describe('the size of the map', () => {
   it.each([
     [0, 'small'],
     [219, 'small'],
+    [220, 'small'],
     [221, 'normal'],
     [439, 'normal'],
     [441, 'large'],

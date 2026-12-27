@@ -75,13 +75,12 @@ export function highlightsOf({ answered, collection, tours, pictures }) {
     .flatMap(pictureOf)
     .filter((picture) => isWanted(picture) && !starred.has(photoKey(picture)));
   // The rider's choice, else among the stars, else among the suggestions, where the API knows the sharpest.
-  const [own, sharpest] = [collection.cover, answered.cover].map((photo) =>
-    [photo ?? []].flat().flatMap(pictureOf).filter(isWanted),
-  );
+  const own = collection.cover ? [collection.cover].flatMap(pictureOf).filter(isWanted) : [];
   const offered = chosen.length > 0 ? chosen : suggested;
-  const isOffered = (/** @type {Picture} */ photo) =>
-    offered.some((other) => photoKey(other) === photoKey(photo));
-  const [cover] = [...own, ...sharpest.filter(isOffered), ...offered];
+  const sharpest = offered.filter(
+    (photo) => answered.cover && photoKey(photo) === photoKey(answered.cover),
+  );
+  const [cover] = [...own, ...sharpest, ...offered];
   return { chosen, suggested, ...(cover && { cover }) };
 }
 

@@ -21,14 +21,12 @@ export const nextMapSize = (size) => MAP_SIZES[(MAP_SIZES.indexOf(size) + 1) % M
 export function mapSizeAfterKey(size, key) {
   const last = MAP_SIZES.length - 1;
   const at = MAP_SIZES.indexOf(size);
-  const places = new Map([
-    ['ArrowUp', Math.max(0, at - 1)],
-    ['ArrowDown', Math.min(last, at + 1)],
-    ['Home', 0],
-    ['End', last],
-  ]);
-  const place = places.get(key);
-  return place === undefined ? undefined : MAP_SIZES[place];
+  return new Map([
+    ['ArrowUp', MAP_SIZES[Math.max(0, at - 1)]],
+    ['ArrowDown', MAP_SIZES[Math.min(last, at + 1)]],
+    ['Home', MAP_SIZES[0]],
+    ['End', MAP_SIZES[last]],
+  ]).get(key);
 }
 
 /**
