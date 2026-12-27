@@ -216,15 +216,13 @@ CONTACT_EMAIL="<the address to publish>"
 git checkout -- infrastructure frontend e2e     # undoes an earlier attempt
 sed -i "s/bikebuddytfstate8769/$STATE_ACCOUNT/" infrastructure/main.tf
 sed -i "s/2026-06-01T/$(date -u +%Y-%m)-01T/" infrastructure/variables.tf
-sed -i '/github\.io/d; /Custom domain the GitHub Pages site/d' infrastructure/functions.tf
-sed -i 's/, "https:\/\/nobuddyorg\.github\.io"//' infrastructure/storage.tf
 sed -i 's#https://nobuddy\.org/about#privacy.html#' frontend/src/index.html e2e/tests/privacy.spec.ts
-sed -i "s#https://nobuddy\.org/BikeBuddy/#$SITE$FOLDER#; s#https://nobuddy\.org#$SITE#" \
+sed -i "s#https://bike\.nobuddy\.org/#$SITE$FOLDER#; s#https://bike\.nobuddy\.org#$SITE#" \
   infrastructure/functions.tf infrastructure/storage.tf \
   infrastructure/tests/transport.tftest.hcl frontend/src/index.html
-sed -i "s#nobuddy\.org/BikeBuddy#${SITE#https://}${FOLDER%/}#" \
+sed -i "s#bike\.nobuddy\.org#${SITE#https://}${FOLDER%/}#" \
   infrastructure/functions.tf infrastructure/tests/transport.tftest.hcl
-sed -i "s#/BikeBuddy/#$FOLDER#" frontend/src/404.html
+sed -i "s#'/'#'$FOLDER'#; s#\"/\"#\"$FOLDER\"#" frontend/src/404.html
 sed -i "/<address id=\"privacy-controller\">/{n;s#.*#        $CONTACT_NAME<br />#}" frontend/src/privacy.html
 sed -i "s/info@nobuddy\.org/$CONTACT_EMAIL/g" frontend/src/privacy.html e2e/tests/privacy.spec.ts
 git diff

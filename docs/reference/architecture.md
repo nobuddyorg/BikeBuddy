@@ -1,7 +1,7 @@
 # Reference: Architecture
 
 ```text
-Browser (GitHub Pages, https://nobuddy.org/BikeBuddy/)
+Browser (GitHub Pages, https://bike.nobuddy.org/)
   │  plain HTML/CSS/JS · Leaflet + MSAL (vendored)
   ├─ Open-Meteo             public weather forecast, asked without a token
   ├─ Deutscher Wetterdienst public pictures of the rain, asked without a token

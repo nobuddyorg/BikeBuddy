@@ -40,13 +40,13 @@ resource "azurerm_function_app_flex_consumption" "main" {
     ENTRA_CLIENT_ID        = var.entra_client_id
     # Names this deployment to FOSSGIS's routing server, which asks published apps for it; a fork puts
     # its own site here.
-    ROUTING_CLIENT_ID = "nobuddy.org/BikeBuddy"
+    ROUTING_CLIENT_ID = "bike.nobuddy.org"
     # Place search; an empty URL switches it off. The User-Agent names this deployment, as Nominatim's
     # usage policy asks, so a fork must put its own site here.
     GEOCODING_URL        = "https://nominatim.openstreetmap.org"
-    GEOCODING_USER_AGENT = "BikeBuddy (+https://nobuddy.org/BikeBuddy/)"
+    GEOCODING_USER_AGENT = "BikeBuddy (+https://bike.nobuddy.org/)"
     OVERPASS_URL         = "https://ovp.dresel.systems/api/interpreter"
-    OVERPASS_USER_AGENT  = "BikeBuddy (+https://nobuddy.org/BikeBuddy/)"
+    OVERPASS_USER_AGENT  = "BikeBuddy (+https://bike.nobuddy.org/)"
     # 12 MiB: the host reads and parses a JSON body before any handler runs. Room for a
     # 10 MB upload; keep it equal to functions/local.settings.json.example.
     FUNCTIONS_REQUEST_BODY_SIZE_LIMIT = "12582912"
@@ -69,12 +69,7 @@ resource "azurerm_function_app_flex_consumption" "main" {
     application_insights_connection_string = azurerm_application_insights.main.connection_string
     # HTTPS only: local development runs its own Functions host, never against production.
     cors {
-      allowed_origins = [
-        # Custom domain the GitHub Pages site is served from (https://nobuddy.org/BikeBuddy/).
-        "https://nobuddy.org",
-        # Default github.io host, kept as a fallback if the custom domain is removed.
-        "https://nobuddyorg.github.io",
-      ]
+      allowed_origins = ["https://bike.nobuddy.org"]
     }
   }
 }

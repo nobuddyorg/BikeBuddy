@@ -22,7 +22,7 @@ assignees: ''
 
 ## Environment
 
-- Where: production (nobuddy.org/BikeBuddy) / local dev
+- Where: production (bike.nobuddy.org) / local dev
 - Browser / OS:
 
 ## Notes
