@@ -1,5 +1,4 @@
-/* Places on the way: one kind around one spot of a day. */
-/* What is chosen stands beside the question, the slider below both. */
+/* Places on the way: one kind around one spot of a day. What is chosen stands beside the question, the slider below both. */
 #nearby-where {
   flex-flow: row wrap;
   justify-content: space-between;

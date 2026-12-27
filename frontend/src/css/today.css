@@ -291,13 +291,6 @@
 
 /* The dialogs */
 
-.today-choices {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  list-style: none;
-}
-
 .btn.emergency-number {
   flex-flow: column;
   padding-block: 8px;

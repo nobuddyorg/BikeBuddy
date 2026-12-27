@@ -46,10 +46,7 @@ body:has(:is(#stay-compare-modal, #move-night-modal, #paste-booking-modal):not(.
   margin-top: 12px;
 }
 
-.stay-dialog .planner-search {
-  scroll-margin-top: 16px;
-}
-
+.stay-dialog .planner-search,
 #btn-hotels-nearby {
   scroll-margin-top: 16px;
 }
@@ -219,6 +216,7 @@ body:has(:is(#stay-compare-modal, #move-night-modal, #paste-booking-modal):not(.
 
 .stay-compare-list {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -250,10 +248,6 @@ body:has(:is(#stay-compare-modal, #move-night-modal, #paste-booking-modal):not(.
   #stay-compare-modal .stay-dialog {
     width: min(720px, calc(100vw - 32px));
   }
-}
-
-.stay-compare-list {
-  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
 }
 
 .stay-choice .stay-ways {

@@ -223,7 +223,10 @@ staticTest.describe('on a narrow phone, in the dark', () => {
     await expect(solve).toBeInViewport({ ratio: 1 });
     await fillRoundTrip(page, on);
     expect(await fits()).toBe(true);
-    await on(page).main.do.scrollToTop();
+    // No row lies partly below the button then.
+    await on(page)
+      .firstDraft()
+      .evaluate((draft) => draft.scrollIntoView({ block: 'end' }));
     await on(page).a11y.check('first draft, the details');
 
     await show.click();

@@ -7,6 +7,7 @@ import { accountWith, openTrip, storedTrip } from '../fixtures/trip-journeys';
 import { FOUR_WEEKS, OVER, TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
 import { DRY, STORM, missingFrom, rainBetween, type Weather } from '../fixtures/weather-api';
 import { weatherTest } from '../fixtures/weather-test';
+import { boxOf } from '../geometry';
 
 // What the weather of a trip says on its days, how seldom it is asked for, and what the rider can do
 // about rain with one press.
@@ -71,7 +72,13 @@ weatherTest.describe('the weather of the next days', () => {
 
     await expect(on(page).tripDay(1).locators.warningSign).toBeHidden();
     await expect(on(page).tripDay(3).locators.warningSign).toContainText(storm);
-    await trip.do.settleHint(message('trip.hint.storm', { number: 3, speed: '78 km/h' }));
+    const hint = message('trip.hint.storm', { number: 3, speed: '78 km/h' });
+    // The whole line leads there.
+    const line = trip.locators.hints.filter({ hasText: hint });
+    const [row, button] = [await boxOf(line), await boxOf(line.getByRole('button'))];
+    expect(button.width).toBeCloseTo(row.width, 0);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    await trip.do.settleHint(hint);
     await expect(trip.dayHead(3)).toHaveAttribute('aria-expanded', 'true');
     await expect(on(page).tripDay(3).locators.warnings.filter({ hasText: storm })).toBeVisible();
   });

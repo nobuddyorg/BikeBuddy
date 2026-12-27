@@ -2,7 +2,6 @@ import { ROUTE_NOT_FOUND, expect, json, staticTest } from '../fixtures/api-mocks
 import { english, message } from '../fixtures/collection-journeys';
 import { accountWith, dayOf, openTrip, storedTrip } from '../fixtures/trip-journeys';
 import { TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
-import { boxOf } from '../geometry';
 
 // What a trip is planned with: the times, stops and roads of a day, nights, hints, ideas and what holds
 // for all days.
@@ -122,19 +121,7 @@ staticTest.describe('a weekend', () => {
     await expect(day.locators.warningSign).toBeVisible();
     await day.do.toggle();
     await expect(day.locators.warnings.first()).toContainText('Day 3 is long');
-    const { hints } = on(page).trip.locators;
-    await expect(hints).toContainText(['Day 3']);
-
-    // The whole line leads there.
-    const line = hints.filter({ hasText: 'Day 3' });
-    const [row, button] = [await boxOf(line), await boxOf(line.getByRole('button'))];
-    expect(button.width).toBeCloseTo(row.width, 0);
-    expect(button.height).toBeGreaterThanOrEqual(44);
-    await day.do.toggle();
-    await line
-      .getByRole('button', { name: message('trip.hintDo.showDay', { number: '3' }) })
-      .click();
-    await expect(day.locators.head).toHaveAttribute('aria-expanded', 'true');
+    await expect(on(page).trip.locators.hints).toContainText(['Day 3']);
   });
 
   staticTest('grows by a day, and by days of rest', async ({ collectionApi, on, page }) => {

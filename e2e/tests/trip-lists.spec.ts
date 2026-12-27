@@ -31,7 +31,7 @@ staticTest(
   'a packing list is started, ticked, changed and taken over from another trip',
   async ({ collectionApi, on, page }) => {
     const { line, locators, tick, do: act } = on(page).tripLists;
-    const { groups, items, progress, sources, ...list } = locators.list;
+    const { groups, items, progress, ...list } = locators.list;
     const stored = () => storedTrip(collectionApi, TWELVE_DAYS).list ?? [];
     await page.setViewportSize(PHONE);
     await openTrip(page, { on, trip: TWELVE_DAYS });

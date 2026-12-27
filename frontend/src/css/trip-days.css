@@ -149,7 +149,6 @@
 
 .trip-day-skipped .trip-row-name {
   color: var(--color-text-muted);
-  font-weight: 600;
 }
 
 .trip-day-skipped .trip-row-name:not(:only-child) {
