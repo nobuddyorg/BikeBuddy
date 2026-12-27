@@ -70,7 +70,9 @@ describe('discsOn', () => {
       fc.property(fc.array(ride, { maxLength: 8 }), (lines) => {
         const places = discsOn({ lines, diameter: 40 }).map(({ centre }) => centre);
         const distances = places.flatMap((one, index) =>
-          places.slice(index + 1).map((other) => Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y))),
+          places
+            .slice(index + 1)
+            .map((other) => Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y))),
         );
         expect(distances.filter((distance) => distance < 40)).toEqual([]);
       }),
