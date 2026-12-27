@@ -41,7 +41,7 @@ staticTest('a collection has all its lines on its picture', async ({ on, page })
   const { collection, a11y, modal } = on(page);
   const { share } = modal;
 
-  await collection.locators.buttons.share.click();
+  await collection.do.sharePicture();
 
   // Two kilometres round either end of each line are hidden.
   await expect(share.locators.preview).toHaveAccessibleName(

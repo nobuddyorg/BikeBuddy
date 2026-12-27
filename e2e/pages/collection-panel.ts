@@ -20,6 +20,8 @@ interface CollectionPanel {
     /** Opens the menu of this tour by the button in its row. */
     openTourMenu(name: string): Promise<void>;
     edit(): Promise<void>;
+    /** Opens the picture among all there is to share. */
+    sharePicture(): Promise<void>;
     /** Answers the question as well. */
     delete(): Promise<void>;
     /** By the grips, with the mouse. */
@@ -61,6 +63,7 @@ interface CollectionPanel {
       delete: Locator;
       retry: Locator;
       chooseHighlights: Locator;
+      chooseCover: Locator;
       close: Locator;
     };
     /** The menu of the tour whose row or line was pressed. */
@@ -100,8 +103,9 @@ export function initCollectionPanel(page: Page): CollectionPanel {
     rule: page.locator('#collection-rule-text'),
     buttons: {
       add: page.locator('#btn-add-items'),
-      share: page.locator('#btn-share-look-back'),
+      share: page.locator('#btn-take-along'),
       menu: page.locator('#btn-collection-menu'),
+      chooseCover: page.locator('#btn-choose-cover'),
       edit: page.locator('#btn-edit-collection'),
       sortByDate: page.locator('#btn-sort-collection'),
       delete: page.locator('#btn-delete-collection'),
@@ -141,6 +145,10 @@ export function initCollectionPanel(page: Page): CollectionPanel {
     edit: async () => {
       await locators.buttons.menu.click();
       await locators.buttons.edit.click();
+    },
+    sharePicture: async () => {
+      await locators.buttons.share.click();
+      await page.locator('#btn-take-picture').click();
     },
     delete: async () => {
       await locators.buttons.menu.click();

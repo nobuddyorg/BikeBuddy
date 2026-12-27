@@ -59,6 +59,8 @@ interface MapView {
     loadErrorCard: Locator;
     buttons: {
       retry: Locator;
+      /** Below a phone's map, for its height. */
+      grip: Locator;
     };
     lineStyle: {
       button: Locator;
@@ -92,6 +94,7 @@ export function initMapView(page: Page): MapView {
     loadErrorCard: page.locator('#map-load-error > *'),
     buttons: {
       retry: page.locator('#btn-retry-map'),
+      grip: page.locator('#map-grip'),
     },
     lineStyle: {
       button: page.locator('#btn-line-style'),

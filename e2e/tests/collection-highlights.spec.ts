@@ -89,6 +89,24 @@ staticTest.describe('photos of a collection', () => {
     await expect.poll(() => storedNow(collectionApi)?.highlights).toEqual([VOSGES_2]);
   });
 
+  staticTest('lend one to the cover, from the menu', async ({ on, page, collectionApi }) => {
+    await openAlps(page, on);
+    const { collection, main, modal } = on(page);
+    const { highlights } = modal.collection;
+    await collection.locators.buttons.menu.click();
+    await collection.locators.buttons.chooseCover.click();
+    await expect(highlights.locators.photos).toHaveCount(4);
+    // What the card shows while none is chosen.
+    await expect(highlights.locators.photos.first()).toHaveAttribute('aria-pressed', 'true');
+
+    await highlights.locators.photos.last().click();
+
+    await expect(highlights()).toBeHidden();
+    await expect(main.locators.toasts.last()).toContainText(english['memory.coverChosen']);
+    await expect.poll(() => storedNow(collectionApi)?.cover).toEqual(VOSGES_2);
+    expect(storedNow(collectionApi)?.highlights).toEqual([]);
+  });
+
   staticTest('open from the map in the same way', async ({ on, page }) => {
     await openAlps(page, on);
     const { map, modal } = on(page);
