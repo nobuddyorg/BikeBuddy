@@ -13,7 +13,9 @@ and **Map**. In both:
 - **You** has your account, the language, your data and signing out.
 
 What you open lies on top, such as a tour, a collection or the search. On a phone the bar
-is gone meanwhile; **You** is a place of the bar there, which stays in use below it. The arrow, the browser's **Back** and **Escape** lead back to where you were.
+is gone meanwhile; **You** is a place of the bar there, which stays in use below it. The
+arrow, the browser's **Back** and **Escape** lead back to where you were. What else can be done with
+what is open is in the menu at its top (**⋯**), with deleting as the last entry.
 
 ![On a phone: the tours, the collections and an open collection](../assets/screenshots/phone.png)
 
@@ -121,14 +123,14 @@ the road can still be closed, so ask locally before you leave.
 
 1. Click **+**, then **Plan a route**.
 2. Set your start, stops and destination (2 to 10 in all): type a place or
-   address and press the magnifier (**Search**), then pick a result; tap the map; or use **Add
-   map centre**. A tap on the route puts the stop in between; anywhere else it
+   address and press the magnifier (**Search**), then pick a result; tap the map; or use **Map
+   centre**. A tap on the route puts the stop in between; anywhere else it
    becomes the new destination. A double tap zooms in and adds nothing. By
    keyboard, tab to the map and move it with the arrow keys: a cross marks its
    centre.
    - **Change the order**: drag a stop in the list by the dots at its left; with a
-     mouse, anywhere on it. By keyboard, press ↑ or ↓ on the stop. **Reverse
-     route** turns all of them round; a round trip keeps its start.
+     mouse, anywhere on it. By keyboard, press ↑ or ↓ on the stop. **Reverse**
+     turns all of them round; a round trip keeps its start.
    - **Replace a stop**: tap it in the list, then find another place or tap the
      map. The arrows above the list move it instead, without dragging, and the
      tick beside them leaves it as it is. A number on the map can also be dragged to
@@ -222,7 +224,7 @@ first draft. You can also start from something you have:
   leaves it as it is in the file. A long line can be split into days by
   kilometres or hours. If a day starts more than 5 km from where the day before
   ended, a note says so.
-- **From an AI or a text**: fill in start, days and wishes, copy the question and
+- **From AI or text**: fill in start, days and wishes, copy the question and
   ask any AI you like. Then paste the answer; a text of your own works as well,
   with a line per day such as `Day 1: Trier > Metz > Nancy`. BikeBuddy looks the
   places up one after the other and shows them for you to check: where several
@@ -230,7 +232,7 @@ first draft. You can also start from something you have:
   out. The text stays on your device, only the place names go to the place search.
 - **From a trip file** that another rider gave you, or that you saved yourself.
 
-**Calendar, GPX and trip file** in the menu of the open trip offers:
+**Export** in the menu of the open trip offers:
 
 - **Calendar**: the days and nights for your calendar app. It needs a date.
   Download it again after changes: in the same browser the new file changes the
@@ -262,7 +264,7 @@ in **New trip**.
 3. **Show the draft** draws one route on the map and lists its days, each with a town
    near its end. Tap a day to see it on the map. **Change the details** leads back,
    with everything you filled in.
-4. **Create trip** makes an ordinary trip of it, which you can change in every way.
+4. **Create** makes an ordinary trip of it, which you can change in every way.
    Where you sleep stays open. Until then nothing is saved.
 
 A draft holds up to 14 days and 1,500 km as the crow flies. If a town has no name, its
@@ -389,7 +391,7 @@ hotel, the stops of the day, and what you may need on the way.
 ### Without a network
 
 Open a trip once with a network in the week before it starts, on the device you take along. When it
-says **Also opens without a network**, it is there with its days, hotels, routes and the last forecast.
+says **Ready offline**, it is there with its days, hotels, routes and the last forecast.
 
 - What you change on the way is kept on the device and saved once you are back online. At the
   bottom of the trip you see how much is waiting.
@@ -469,8 +471,7 @@ Open a tour (click it) to see its stats in the detail panel: distance,
 elevation gain, duration (start to finish) and average speed, plus moving time
 (pauses and gaps between GPX segments left out; the average speed uses it),
 elevation loss, and the lowest and highest point. A stat the GPX can't give,
-such as elevation from a file without heights, shows as **—**; the extra stats
-appear only when the tour has them.
+such as elevation from a file without heights, is not there.
 
 ## See your statistics
 
@@ -514,8 +515,8 @@ they are: check that they don't tell where you live.
 
 ## Edit or delete a tour
 
-Open a tour, then use **Edit** (name, date and description) or **Delete Tour** in
-the detail panel. An edit changes only what you changed in the form, so a name or
+Open a tour, then choose **Edit** (name, date and description) or **Delete Tour** in
+its menu (**⋯**). A deleted one comes back with **Undo** for a few seconds. An edit changes only what you changed in the form, so a name or
 description you wrote on another device in the meantime stays.
 
 ## Collections
@@ -557,8 +558,9 @@ change. The sort button also offers the name and the last change alone.
   a length or a word of the name. Every ride that fits comes in by itself, later ones as well; what you
   add by hand stays too. A ride you take out stays out: it is listed below the rule, with **Put back
   in**. **Change the rule** also ends it, and then the rides stay.
-- **Rename, describe or delete** the collection in its menu. Deleting it never
-  deletes a tour or a photo, and **Undo** brings it back for a few seconds.
+- **Rename, describe or delete** the collection in its menu, with **Name and description** and
+  **Delete collection**. Deleting it never deletes a tour or a photo, and **Undo** brings it back
+  for a few seconds.
 
 Everything saves by itself. Without a connection the app says so and keeps trying;
 if your session ends, the changes are saved after you sign in again in the same tab.

@@ -400,23 +400,11 @@ which the number of tours per rider bounds.
   (`pushLayer`) on top of one, and closing it leads back there. The bar of a phone shows only
   while nothing lies on top, so a screen never names the bar. You is not a place
   either: it stays the dialog it was, which fills the screen of a phone.
-- **A phone's screen is not shared, and what opens has one of two forms** (`css/dialogs.css`). A page fills it,
-  with the way back at the left. A sheet lies at its lower edge, where the thumb is, with a cross at the
-  right: menus (`ui/menuSheet.js`), a question, one field. Beside a map both are a card, and a menu hangs at
-  its button. Each has the same head (`.panel-head`); only what is below it (`.modal-body`) scrolls, and what ends
-  a form stands in `.dialog-foot` below that, in reach however long the form is.
 - **Back closes what was opened last, at every width**: a menu, a selection, the large map, a dialog, a page. All of
   them are layers of `ui/router.js`.
 - **What a dialog opens lies on top of it and leads back to it** (`openOnTap` in `ui/screens.js`): the picture, video
   and book of **Share**, the comparison, the search and the booking text of a hotel. The details of a hotel save what was
   typed before one moves the night, and stay open below; only a choice that makes them pointless closes both.
-- **One place for a control, one scale.** `css/base.css` has the colours, six sizes of text, the heights and the
-  layers; `css/controls.css` has what is tapped or written in, for every screen. Gaps are 4, 8, 12, 16 or 24 px.
-  A unit test (`stylesheets.test.js`) refuses a size of text or a rounded corner anywhere else; only
-  a place on a map, the avatar and what turns are circles.
-- **A notice covers nothing that can be used** (`css/feedback.css`): above the bar or the buttons at the lower edge,
-  and below the head while a dialog or a menu is open. One without a button takes the place of the one before;
-  an Undo and an error stay their time, and the same error is shown once.
 - **The rider sets how much is map.** One height was too small for a trip and too large for a list, so a grip
   below the map (`ui/mapGrip.js`) has three; the browser keeps one choice for the planner, a collection, a
   trip and an open tour, and a window under 600 px starts with the small map. The rain map and the choice of
@@ -432,9 +420,6 @@ which the number of tours per rider bounds.
   page, where many photos hid it. The menu holds only what is possible just now, and what deletes comes last.
 - **One photo is deleted at once, with Undo**, also in the viewer, which shows it again then. A finger has no
   bin on the thumbnails: it would hit it when it opens a photo.
-- **One head for whatever takes the list's place** (`.panel-head`): the way back, the name and
-  what else there is to do, for a collection, a trip, a new one and the planner. It stays while the rest
-  scrolls, on a phone above the map, so the way back is always in sight.
 - **A bar and a rail, one `nav`.** The same buttons in the same order at both widths; CSS alone
   moves them. No header row, so a phone keeps 56 px more for the list, and a laptop too.
 - One Leaflet map: on mobile it moves into the detail panel instead of a second
@@ -596,6 +581,32 @@ which the number of tours per rider bounds.
   origin, `nobuddy.org`, not to `/BikeBuddy/`. Cache-first behind a hand-bumped `CACHE_NAME` was
   dropped after a missed bump left users on stale code (#544); the name now
   changes only to discard an old cache.
+
+### One look for every screen
+
+The screens grew one after the other and had four heads, five looks of "chosen" and twenty sizes of text. Now each
+part exists once, and a screen says only what is its own.
+
+- **Values** are properties of `css/base.css`: the colours, six sizes of text, the heights (44 px for what is tapped,
+  52 for a row, 56 under Today), the layers and one shadow. Gaps are 4, 8, 12, 16 or 24 px. `css/controls.css` has what is
+  tapped, ticked, dragged or written in, `css/dialogs.css` heads, dialogs and menus.
+- **Two forms on a phone.** A page (`.modal`) fills the screen, with the way back at the left: a form needs the height for
+  the keyboard, a list for its length. A sheet (`.modal.sheet`, and the menus of `ui/menuSheet.js`) is as wide as the
+  screen and lies at its lower edge, with a cross at the right: a menu, a question or a few buttons are at the thumb
+  there, and the page behind stays in sight. Beside a map both are a card, and a menu hangs at its button.
+- **One head** (`.panel-head`, 56 px): the way back, the name and what else there is to do, for a dialog, a menu, an open tour,
+  a plan, a collection, a trip, the planner and the privacy notice. Only what is below it (`.modal-body`, or the panel)
+  scrolls, and what ends a form stands in `.dialog-foot` below that, in reach however long the form is.
+- **Chosen looks the same everywhere**: tab, chip, tile and map button have the ground `--color-chosen` and an orange frame.
+  The filled orange is left to the one button that goes on.
+- **Corners are square.** Round is only what is a circle: a place on a map, the avatar, what turns. The rule for all
+  controls is the first one in `css/controls.css`; boxes set none. Whoever wants round corners again gives that rule, `.btn` in the same
+  file and `.modal`, `.sort-menu-list` (`css/dialogs.css`) and `.toast` one property from `css/base.css`.
+- **A test holds it** (`frontend/test/stylesheets.test.js`): it refuses a size of text outside `css/base.css` and a rounded corner that
+  is no circle.
+- **A notice covers nothing that can be used** (`css/feedback.css`): above the bar or the buttons at the lower edge,
+  and below the head while a dialog or a menu is open. One without a button takes the place of the one before;
+  an Undo and an error stay their time, and the same error is shown once.
 
 ## Route planner
 
