@@ -36,12 +36,13 @@ import { endPlace, startPlaces } from './tripNames.js';
 /**
  * @typedef {{
  *   id: string, kind: 'trip' | 'collection', name: string, description: string, from: string, to: string,
- *   parts: Part[], totals: Figures & { ridden: number, planned: number },
+ *   parts: Part[], totals: Figures & Lacking & { ridden: number, planned: number },
  *   cover?: Photo, photos: Photo[], placesFromStart: { name: string, km: number }[],
  * }} LookBack `from` and `to`: 'YYYY-MM-DD' or ''; `totals.ridden` and `.planned` count parts, its
  *   figures only what was ridden; `photos` are those of the slide show, in the order of the parts;
  *   `placesFromStart`: how far those that name the days of a trip lie from where it starts
  */
+/** @typedef {{ withoutTime?: string[], withoutClimb?: string[] }} Lacking the ids of the parts whose rides do not all say how long they moved or climbed */
 /** @typedef {import('./collections.js').Tour & { heatmapData?: LatLon[], segmentStarts?: number[], images?: any[] }} Ride */
 
 const PICTURES_OF_PART = 4;
@@ -49,11 +50,29 @@ const STOPS_IN_NAME = 2;
 
 const NO_TEXT = { title: '', text: '', quote: '' };
 
-/** Without the keys nothing is known for. @param {Record<string, number | undefined>} figures @returns {Figures} */
-const known = (figures) =>
-  Object.fromEntries(Object.entries(figures).filter(([, value]) => value !== undefined));
+/** Without the keys nothing is known for. @param {Record<string, unknown>} values @returns {Record<string, any>} */
+const known = (values) =>
+  Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
 
 const knowsMovingTime = (/** @type {Ride} */ { movingSeconds }) => Number(movingSeconds) > 0;
+
+/**
+ * Sums are of what is known, so this is what they leave out.
+ *
+ * @param {{ id: string, rides: Ride[] }[]} parts @returns {Lacking}
+ */
+export function lackingIn(parts) {
+  const idsWithout = (/** @type {(ride: Ride) => boolean} */ isKnown) => {
+    const lacking = parts.filter(({ rides }) => !rides.every(isKnown));
+    return lacking.length > 0 ? lacking.map(({ id }) => id) : undefined;
+  };
+  return /** @type {Lacking} */ (
+    known({
+      withoutTime: idsWithout(knowsMovingTime),
+      withoutClimb: idsWithout(({ elevationGain }) => typeof elevationGain === 'number'),
+    })
+  );
+}
 
 /** An average only where each ride says how long it moved. @param {Ride[]} rides */
 function averageOf(rides, { distance = 0, movingSeconds = 0 }) {
@@ -102,6 +121,12 @@ const endsOf = (dates) => {
 /** @param {Part[]} parts @param {Ride[]} rides */
 const totalsOf = (parts, rides) => ({
   ...ridden(rides),
+  ...lackingIn(
+    parts.map(({ id, tourIds }) => ({
+      id,
+      rides: rides.filter((ride) => tourIds.includes(ride.id)),
+    })),
+  ),
   ridden: parts.filter(({ kind }) => kind === 'ridden').length,
   planned: parts.filter(({ kind }) => kind === 'planned').length,
 });

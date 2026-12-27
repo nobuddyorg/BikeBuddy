@@ -5,8 +5,12 @@ import {
   DEV_USER,
   FOUND_PLACES,
   alternativesAnswer,
+  foundNearby,
   foundStays,
-  PLANNED_ROUTE,
+  foundTown,
+  nearbyAnswer,
+  reachAnswer,
+  ROUTE_ANSWER,
   TOUR_NOT_FOUND,
   listItem,
   mapEntry,
@@ -14,6 +18,7 @@ import {
   tourDetail,
   type MockPlan,
   type MockTour,
+  type NearbyKind,
 } from './api-responses';
 import { createPlanApi, type PlanApi, type PlanBody } from './plan-api';
 import {
@@ -31,7 +36,14 @@ type WantedRoute = { dayId: string } | SentLine;
 type NewCollection = (CollectionBody | TripBody) & { id: string };
 type LimitsChange = Parameters<RiderApi['changeLimits']>[0];
 
-export { PLANNED_ROUTE, ROUTE_NOT_FOUND, mockPhoto, mockPlan, mockTour } from './api-responses';
+export {
+  PLANNED_ROUTE,
+  ROUTE_ANSWER,
+  ROUTE_NOT_FOUND,
+  mockPhoto,
+  mockPlan,
+  mockTour,
+} from './api-responses';
 export { mockCollection } from './collection-api';
 
 /** Answers a request as the API does: the status and a JSON body. */
@@ -49,7 +61,7 @@ export async function mockApi(page: Page, tours: MockTour[]) {
     if (!tour) return json(route, { status: 404, body: TOUR_NOT_FOUND });
     return json(route, { body: tourDetail(tour) });
   });
-  await page.route('**/api/v1/routes/plan', (route) => json(route, { body: PLANNED_ROUTE }));
+  await page.route('**/api/v1/routes/plan', (route) => json(route, { body: ROUTE_ANSWER }));
 }
 
 async function mockPlans(page: Page, planApi: PlanApi) {
@@ -121,13 +133,25 @@ export async function mockRiders(page: Page, riderApi: RiderApi) {
 // A position gets no name, as out in the woods: a spec about names answers with one itself.
 export async function mockPlaces(page: Page) {
   await page.route('**/api/v1/places/lookup', (route) => {
-    const { text, stays, at } = route.request().postDataJSON() as {
+    const { text, stays, town, kind, at } = route.request().postDataJSON() as {
       text?: string;
       stays?: true;
+      town?: true;
+      kind?: NearbyKind;
       at?: Position;
     };
+    if (kind && at) return json(route, { body: nearbyAnswer(foundNearby(kind, at)) });
+    if (town && at) return json(route, { body: placesAnswer([foundTown(at)]) });
     if (stays && at) return json(route, { body: placesAnswer(foundStays(at)) });
     return json(route, { body: placesAnswer(text ? FOUND_PLACES : []) });
+  });
+}
+
+/** How far one gets from a place. */
+export async function mockReach(page: Page) {
+  await page.route('**/api/v1/routes/reach', (route) => {
+    const { at, minutes } = route.request().postDataJSON() as { at: Position; minutes: number };
+    return json(route, { body: reachAnswer(at, minutes) });
   });
 }
 
@@ -169,6 +193,7 @@ export const staticTest = buddyTest.extend<{
       await mockCollections(page, collectionApi);
       await mockPlaces(page);
       await mockAlternatives(page);
+      await mockReach(page);
       await use();
     },
     { auto: true },

@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { roadBook } from '../src/lib/roadBook.js';
-import { IDS, smallTrip } from './smallTrip.js';
+import { daySketch, roadBook } from '../src/lib/roadBook.js';
+import { lineColour } from '../src/lib/lineColours.js';
+import { IDS, smallTrip, TRIER } from './smallTrip.js';
 
 const HOUR = 3600;
+const OUTLINE = [
+  [49, 7],
+  [48, 7],
+];
 const routed = (...seconds) => ({
   routeId: 'r',
   route: {
+    outline: OUTLINE,
     distanceKm: seconds.length * 50,
     durationSeconds: seconds.at(-1),
     checkpoints: [0, ...seconds].map((until, index) => ({
@@ -35,23 +41,53 @@ describe('roadBook', () => {
     expect(book()[0]).toMatchObject({
       note: 'Bring a coat',
       way: [
-        { name: 'Trier', minute: 540 },
-        { name: 'Metz', minute: 600 },
-        { name: 'Hotel Sonne', minute: 720 },
+        { ...TRIER, minute: 540, km: 0 },
+        { name: 'Metz', lat: 49.12, lon: 6.177, minute: 600, km: 50 },
+        { name: 'Hotel Sonne', lat: 48.079, lon: 7.358, minute: 720, km: 150 },
       ],
+      outline: OUTLINE,
+      colour: lineColour(0).colour,
       figures: { distanceKm: 150, durationSeconds: 2 * HOUR, isEstimate: false },
     });
   });
 
-  it('goes without times until there is a route', () => {
-    const [, rest, home] = book();
-    expect(home.way).toEqual([{ name: 'Bakery' }, { name: 'Trier' }]);
-    expect(home.figures).toMatchObject({ isEstimate: true });
-    expect([rest.figures, rest.way]).toEqual([undefined, []]);
+  it('names what a loop is ridden through where nothing else says which way to ride', () => {
+    const [first, loop, ...others] = smallTrip().days;
+    const [east, west] = ['East', 'West'].map((name, index) => {
+      return { id: name, name, lat: 48, lon: 7 + index, through: true };
+    });
+    const wayOver = (stops) => {
+      const days = [first, { ...loop, stops }, ...others];
+      const { kind, way } = roadBook(smallTrip({ days }), new Map([[IDS.REST, routed(HOUR)]]))[1];
+      return [kind, ...way.map(({ name }) => name)];
+    };
+    const inn = { id: 'inn', name: 'Inn', lat: 48.5, lon: 7.5 };
+    expect(wayOver([east, west])).toEqual(['loop', 'Hotel Sonne', 'East', 'West', 'Hotel Sonne']);
+    expect(wayOver([east, inn])).toEqual(['loop', 'Hotel Sonne', 'Inn', 'Hotel Sonne']);
+
+    const [{ way }] = roadBook(smallTrip({ days: [{ ...first, stops: [east] }, loop] }), routes);
+    expect(way.map(({ name }) => name)).toEqual(['Trier', 'Hotel Sonne']);
   });
 
-  it('describes a hotel on the day it is reached', () => {
-    expect(book().map(({ hotel }) => hotel?.name)).toEqual(['Hotel Sonne', undefined, undefined]);
+  it('goes without times until there is a route', () => {
+    const [, rest, home] = book();
+    expect(home.way).toEqual([{ name: 'Bakery', lat: 48.08, lon: 7.36 }, TRIER]);
+    expect(home.figures).toMatchObject({ isEstimate: true });
+    expect([home.outline, home.colour]).toEqual([[], lineColour(1).colour]);
+    expect(rest).toMatchObject({ figures: undefined, way: [], outline: [], colour: '' });
+  });
+
+  it('says no more than a route knows that is older than the stops', () => {
+    const [{ way }] = roadBook(smallTrip(), new Map([[IDS.RIDE_OUT, routed()]]));
+    expect(way.map(({ km }) => km)).toEqual([0, undefined, undefined]);
+  });
+
+  it('has the hotel of each night, and says when it is reached', () => {
+    expect(book().map(({ hotel, isReached }) => [hotel?.name, isReached])).toEqual([
+      ['Hotel Sonne', true],
+      ['Hotel Sonne', false],
+      [undefined, true],
+    ]);
   });
 
   it('comes back to a hotel after another one', () => {
@@ -62,6 +98,23 @@ describe('roadBook', () => {
     const pages = roadBook(undated, new Map());
     expect(startDate).toBeTruthy();
     expect(pages.map(({ hotel }) => hotel?.id)).toEqual([IDS.HOTEL, IDS.OTHER_HOTEL, IDS.HOTEL]);
+    expect(pages.map(({ isReached }) => isReached)).toEqual([true, true, true]);
     expect(pages.map(({ date }) => date)).toEqual(['', '', '']);
+  });
+});
+
+describe('daySketch', () => {
+  it('draws the way and its places to one scale, within the drawing', () => {
+    const way = [
+      { name: 'North', lat: 49, lon: 7 },
+      { name: 'South', lat: 48, lon: 7 },
+    ];
+    const { line, dots } = daySketch({ outline: OUTLINE, way }, { width: 300, height: 200 });
+    expect(line).toEqual(dots);
+    expect(line.map(({ x }) => Math.round(x))).toEqual([150, 150]);
+    const [north, south] = line.map(({ y }) => y);
+    expect(north).toBeGreaterThan(0);
+    expect(north).toBeLessThan(100);
+    expect(north + south).toBeCloseTo(200);
   });
 });

@@ -38,6 +38,7 @@ interface TripExport {
     close: Locator;
     /** What goes on paper, never on screen. */
     roadBook: Locator;
+    roadBookPages: Locator;
     /** In the menu of a day. */
     dayGpx: Locator;
     dayToPlans: Locator;
@@ -72,6 +73,7 @@ export function initTripExport(page: Page): TripExport {
     error: page.locator('#trip-export-error'),
     close: page.locator('#btn-close-trip-export'),
     roadBook: page.locator('#trip-road-book'),
+    roadBookPages: page.getByTestId('road-book-page'),
     dayGpx: page.locator('#btn-day-gpx'),
     dayToPlans: page.locator('#btn-day-to-plans'),
     planAsDay: page.locator('#btn-plan-as-day'),

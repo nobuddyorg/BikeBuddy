@@ -1,9 +1,21 @@
 // The dialogs of an open trip that load when they are asked for.
 import { lazily, openOnTap } from './screens.js';
+import { loadStyles } from './styles.js';
 
 const loadStay = lazily(() => import('./stayDialog.js'));
 const loadMoveNight = lazily(() => import('./moveNight.js'));
 const loadExport = lazily(() => import('./tripExport.js'));
+
+/** @param {() => Promise<object>} importScreen @param {Parameters<typeof loadStyles>[0]} styles */
+const withStyles = (importScreen, styles) =>
+  lazily(async () => (await Promise.all([importScreen(), loadStyles(styles)]))[0]);
+
+const loadNearby = withStyles(() => import('./placesOnTheWay.js'), 'nearby');
+const loadList = withStyles(() => import('./tripList.js'), 'lists');
+const loadCosts = withStyles(() => import('./tripCosts.js'), 'lists');
+const loadPapers = withStyles(() => import('./tripPapers.js'), 'lists');
+const loadLoops = withStyles(() => import('./loopDialog.js'), 'loops');
+const loadRiddenRoads = lazily(() => import('./riddenLayer.js'));
 
 /** The hotel and its booking. @param {{ stayId: string }} night */
 export const openStay = ({ stayId }) =>
@@ -40,3 +52,44 @@ export const openTripExport = () =>
     load: loadExport,
     open: ({ openExportDialog }) => openExportDialog(),
   });
+
+/** @param {Parameters<typeof import('./placesOnTheWay.js').openPlacesOnTheWay>[0]} asked */
+export const openPlacesOnTheWay = (asked) =>
+  openOnTap({
+    name: 'nearby',
+    load: loadNearby,
+    open: (screen) => screen.openPlacesOnTheWay(asked),
+  });
+
+export const openTripList = () =>
+  openOnTap({ name: 'tripList', load: loadList, open: (screen) => screen.openTripList() });
+
+export const openTripCosts = () =>
+  openOnTap({ name: 'tripCosts', load: loadCosts, open: (screen) => screen.openTripCosts() });
+
+export const openTripPapers = () =>
+  openOnTap({ name: 'tripPapers', load: loadPapers, open: (screen) => screen.openTripPapers() });
+
+/** Rides from the hotel and back. @param {{ dayId: string }} rest */
+export const openLoopDialog = ({ dayId }) =>
+  openOnTap({
+    name: 'loops',
+    load: loadLoops,
+    open: (screen) => screen.openLoopDialog({ dayId }),
+  });
+
+/** What takes the pale roads off the map again; nothing before they were asked for. */
+let hideRoads = () => {};
+
+export const toggleRiddenRoads = () =>
+  openOnTap({
+    name: 'riddenRoads',
+    load: loadRiddenRoads,
+    open(layer) {
+      hideRoads = layer.hideRiddenRoads;
+      layer.toggleRiddenRoads();
+    },
+  });
+
+/** For the panel that closes. */
+export const leaveRiddenRoads = () => hideRoads();

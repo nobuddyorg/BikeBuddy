@@ -1,6 +1,7 @@
 // "Details" of a hotel: its booking and times, compared with the trip while they are typed, what else is
 // worth knowing, and its alternatives.
 import { stayArrival } from '../lib/dayTimes.js';
+import { placeFrom } from '../lib/placeArea.js';
 import {
   linkOf,
   nightsFor,
@@ -195,9 +196,9 @@ export function openStayDialog({ stayId }) {
   checkFields();
 }
 
-function wakeUpAt({ name, lat, lon }) {
+function wakeUpAt(found) {
   morningSearch.clear();
-  changeMorning({ changes: { wakeUpAt: { name, lat, lon } } });
+  changeMorning({ changes: { wakeUpAt: placeFrom(found) } });
 }
 
 const changeMorning = (morning) =>

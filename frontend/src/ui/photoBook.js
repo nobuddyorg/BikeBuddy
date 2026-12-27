@@ -85,7 +85,9 @@ async function createCover({ lookBack, words, images }) {
   // It may be the photo of a day as well, which has its own.
   const image = cover && images.get(photoKey(cover))?.cloneNode();
   await image?.decode();
-  const figures = words.totals(lookBack).map(({ text }) => createElement('li', '', text));
+  const figures = words
+    .totals(lookBack)
+    .map(({ text, isNote }) => createElement('li', isNote ? 'photo-book-note' : '', text));
   return createElement(
     'section',
     'photo-book-page photo-book-cover',

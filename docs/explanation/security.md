@@ -76,6 +76,17 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   server is the operator's setting (`GEOCODING_URL`, `https:` or loopback only),
   never the request's. No search text or position reaches a URL we log or an
   error message.
+- Places on the way of a trip (petrol, food, passes and the like) come from an
+  Overpass server that a private person runs, in the same way: from the API, without
+  whose they are, and with HTTP redirects refused. It gets one of six fixed queries
+  and a position rounded to two decimals (about a kilometre), never a text of the
+  rider's. The server is the operator's setting (`OVERPASS_URL`, `https:` or loopback
+  only), never the request's. Its answer is cut off at 500 KB, and what it says of a
+  place passes the rules for a hotel's phone number and website.
+- How far a rider gets from a hotel (`POST /routes/reach`) is asked of the routing
+  server with a rounded position and a number of minutes, as a route is. Neither this
+  nor a place lookup stores anything, and both need a rider with a place, and count
+  against the limits that were there already.
 - The weather of a trip is asked for by the rider's own browser: Open-Meteo for the
   forecast, the Deutscher Wetterdienst for the pictures of the rain map. Open-Meteo gets
   the places of the trip, rounded to two decimals (about a kilometre), the weather
@@ -103,6 +114,8 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   loaded, exported and deleted as a collection. Its text is data: every field has a
   limit, an unknown one is refused, a phone number holds nothing but what a `tel:`
   link may, and a website is an `https:` link without a user name or password in it.
+  The links under "Papers" of a trip pass the same rule, and BikeBuddy never opens
+  them itself. A copy for others holds neither them nor what was paid.
   What a place search finds for a hotel passes the same two rules before the app
   sees it.
 - The rides that a trip's day names are claims as well: `GetCollection` looks their ids up in the

@@ -93,6 +93,8 @@ function offersOf(trip, { day, route, today }) {
     optional: isRidden,
     skip: isRidden && isOneOfMany,
     endHere: canEndHere(trip, { dayId, today }),
+    nearby: isFree && route !== undefined,
+    suggestLoop: kind === 'rest' && day.end.kind === 'stay',
     gpx: route !== undefined,
     toPlans: isFree && kind !== 'open',
     delete: isOneOfMany,

@@ -1,0 +1,28 @@
+{
+  "place_id": 76057872,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "node",
+  "osm_id": 4615686389,
+  "lat": "44.4096576",
+  "lon": "9.2335283",
+  "category": "place",
+  "type": "district",
+  "place_rank": 12,
+  "importance": 0.24005722362096588,
+  "addresstype": "district",
+  "name": "Merlungo",
+  "display_name": "Merlungo, Ligurien, 16044, Italien",
+  "address": {
+    "district": "Merlungo",
+    "region": "Ligurien",
+    "ISO3166-2-lvl4": "IT-42",
+    "postcode": "16044",
+    "country": "Italien",
+    "country_code": "it"
+  },
+  "extratags": null,
+  "namedetails": {
+    "name": "Merlungo"
+  },
+  "boundingbox": ["44.3896576", "44.4296576", "9.2135283", "9.2535283"]
+}

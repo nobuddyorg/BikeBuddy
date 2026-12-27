@@ -24,6 +24,10 @@ import { initTripMap } from './trip-map';
 import { initClosedRoad } from './closed-road';
 import { initRainMap } from './rain-map';
 import { initMoveNight } from './move-night';
+import { initFirstDraft } from './first-draft';
+import { initOnTheWay } from './on-the-way';
+import { initTripLists } from './trip-lists';
+import { initTripIdeas } from './trip-ideas';
 import { initStayDialog } from './stay-dialog';
 import { initTripImport } from './trip-import';
 import { initTripExport } from './trip-export';
@@ -135,6 +139,18 @@ function createPageTree(page: Page) {
     },
     get moveNight() {
       return initMoveNight(page);
+    },
+    get firstDraft() {
+      return initFirstDraft(page);
+    },
+    get onTheWay() {
+      return initOnTheWay(page);
+    },
+    get tripLists() {
+      return initTripLists(page);
+    },
+    get tripIdeas() {
+      return initTripIdeas(page);
     },
     get stay() {
       return initStayDialog(page);

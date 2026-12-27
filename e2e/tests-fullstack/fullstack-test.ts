@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { json, mockAlternatives, mockPlaces, PLANNED_ROUTE } from '../fixtures/api-mocks';
+import { json, mockAlternatives, mockPlaces, mockReach, ROUTE_ANSWER } from '../fixtures/api-mocks';
 import { PLAN_URL } from '../fixtures/planner-journeys';
 import { createRouteStore, type SentLine } from '../fixtures/trip-api';
 import { buddyTest } from '../pages/buddy-test';
@@ -25,6 +25,8 @@ export const fullstackTest = buddyTest.extend<{ seed: Seeder; mockedPlannerServe
   page: async ({ page }, use) => {
     await resetDevUser();
     await use(page);
+    // Takes back what a mock still holds: a page that closes sends it on, and the host asks the real server.
+    await page.goto('about:blank');
     // Closed first, so no request of the page lands after the cleanup.
     await page.close();
     await resetDevUser();
@@ -35,9 +37,10 @@ export const fullstackTest = buddyTest.extend<{ seed: Seeder; mockedPlannerServe
   // The host would ask the public routing and geocoding servers; the integration suite covers both.
   mockedPlannerServers: [
     async ({ page }, use) => {
-      await page.route(PLAN_URL, (route) => json(route, { body: PLANNED_ROUTE }));
+      await page.route(PLAN_URL, (route) => json(route, { body: ROUTE_ANSWER }));
       await mockPlaces(page);
       await mockAlternatives(page);
+      await mockReach(page);
       await mockDayRoutes(page);
       await use();
     },

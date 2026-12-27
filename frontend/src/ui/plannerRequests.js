@@ -5,9 +5,6 @@ import { apiRequest } from './api.js';
 
 const t = i18n.t;
 
-// A round trip asks the routing server about six times, each answered within ten seconds or not at all.
-const ROUTE_LIMIT_MS = 60_000;
-
 // `problem` is ready to show; `status` tells which one it was.
 async function ask(path, options) {
   const { response, networkError } = await apiRequest(path, options);
@@ -22,32 +19,11 @@ async function ask(path, options) {
   }
 }
 
-const send = (path, { method, body, signal }) =>
+const send = (path, { method, body }) =>
   ask(path, {
     method,
-    signal,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-  });
-
-/** Ends in any case: until it does, the plan can neither be saved nor be calculated anew. */
-export async function requestRoute(wish) {
-  const limit = new AbortController();
-  const timer = setTimeout(() => limit.abort(), ROUTE_LIMIT_MS);
-  const answer = await send('/api/v1/routes/plan', {
-    method: 'POST',
-    body: wish,
-    signal: limit.signal,
-  });
-  clearTimeout(timer);
-  return answer;
-}
-
-/** @param {{ text: string, near: object } | { at: object, stays?: true }} lookup a search, or a position to name or to find hotels near */
-export const lookUpPlaces = (lookup) =>
-  send('/api/v1/places/lookup', {
-    method: 'POST',
-    body: { ...lookup, language: i18n.getLocale() },
   });
 
 export const fetchPlans = () => ask('/api/v1/plans');

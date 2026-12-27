@@ -129,12 +129,22 @@ const savedAnswer = (stored: MockCollection | MockTrip) => ({
   ...(isTrip(stored) && { dayRoutes: dayRoutesOf(stored) }),
 });
 
+const isGiven = ([, value]: [string, unknown]) => value !== undefined;
+
+/** An older page sends no list, costs or papers, and leaves those there are. */
+function withHelpersAfter(body: TripBody, before?: MockCollection | MockTrip): TripBody {
+  if (!before || !isTrip(before)) return body;
+  const { list, costs, papers } = before;
+  const kept = Object.fromEntries(Object.entries({ list, costs, papers }).filter(isGiven));
+  return { ...kept, ...Object.fromEntries(Object.entries(body).filter(isGiven)) } as TripBody;
+}
+
 /** A save without a rule comes from a page that knows none, and leaves the one there is. */
-function withRuleAfter<Body extends CollectionBody | TripBody>(
+function withKeptAfter<Body extends CollectionBody | TripBody>(
   body: Body,
   before?: MockCollection | MockTrip,
 ): Body {
-  if (body.kind === 'trip') return body;
+  if (body.kind === 'trip') return withHelpersAfter(body, before) as Body;
   const { rule: sent, ...collection } = body;
   const rule = sent ?? (before && isCollection(before) ? before.rule : undefined) ?? {};
   return { ...collection, ...(Object.keys(rule).length > 0 && { rule }) } as Body;
@@ -315,7 +325,7 @@ export function createCollectionApi({
       if (existing) return { status: 201, body: savedAnswer(existing) };
       const savedAt = now().toISOString();
       const collection = {
-        ...withRuleAfter(body),
+        ...withKeptAfter(body),
         id,
         recentSaveIds: [],
         revision: 1,
@@ -333,7 +343,7 @@ export function createCollectionApi({
       if (before.recentSaveIds.includes(saveId)) return { status: 200, body: savedAnswer(before) };
       if (before.revision !== revision) return { status: 409, body: COLLECTION_CHANGED };
       const collection = {
-        ...withRuleAfter(body, before),
+        ...withKeptAfter(body, before),
         id: before.id,
         recentSaveIds: [...before.recentSaveIds, saveId],
         revision: revision + 1,

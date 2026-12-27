@@ -3,7 +3,8 @@
 import { crowdedSpots } from '../lib/lineDiscs.js';
 import { dayColours, nightsAt, readDays } from '../lib/tripDays.js';
 import * as i18n from './i18n.js';
-import { createTextSpan } from './dom.js';
+import { createIcon, createTextSpan } from './dom.js';
+import { fuelPins } from './fuelLine.js';
 import { pxPerWorldUnit, worldPoints } from './linePicker.js';
 import { keepNumbersFrom, numberPlaces } from './lineSelection.js';
 import { map, positionOf } from './map.js';
@@ -13,7 +14,6 @@ import { trip } from './tripStore.js';
 const t = i18n.t;
 const L = window.L;
 
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 // Above the numbers of the lines; the selected line's number is at 1000.
 const ABOVE_NUMBERS = 500;
 const ABOVE_ALL = 2000;
@@ -38,15 +38,6 @@ let listeners;
 let isDragging = false;
 /** @type {{ place: import('../lib/tripDays.js').Position, face: HTMLElement, canShrink: boolean }[]} */
 let drawn = [];
-
-function createIcon(name) {
-  const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
-  icon.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(SVG_NAMESPACE, 'use');
-  use.setAttribute('href', `icons.svg#${name}`);
-  icon.append(use);
-  return icon;
-}
 
 function createFace({ kind, content = [], isSelected, isDimmed, colour }) {
   const face = document.createElement('span');
@@ -152,6 +143,7 @@ function addStops(day) {
   for (const place of day.avoid ?? []) {
     addPin({ kind: 'closure', name: t('trip.closedHere'), place });
   }
+  fuelPins(day).forEach(addPin);
 }
 
 // How much room there is depends on the zoom, and on where the numbers went.

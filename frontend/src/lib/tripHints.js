@@ -12,7 +12,7 @@ import { proposed } from './tripOperations.js';
 /** @typedef {ReturnType<typeof import('./bookingFit.js').bookingFit>} BookingFit */
 /** @typedef {{ stayId: string, dayId: string, booking: BookingFit }} Fit `dayId` is the day the stay is reached, '' without one */
 /**
- * `values` are what weather and closed roads found, raw, for the sentence (weatherWords.js).
+ * `values` are what weather, closed roads and the range of the tank found, raw, for the sentence (weatherWords.js).
  *
  * @typedef {{
  *   kind: string, dayId?: string, stayId?: string, operation?: Operation | { refused: string },
@@ -28,6 +28,7 @@ const QUARTER_MINUTES = 15;
 const CLOSED = ['closedRoad', 'noWayRound'];
 const DANGEROUS = ['storm', 'thunderstorm', 'ice', 'slippery', 'frost'];
 const UNPLEASANT = ['rain', 'dryStart', 'dryOrder'];
+const GOOD_TO_KNOW = ['fuelGap'];
 
 /** @param {Trip} trip @param {string} dayId @returns {any} */
 const dayOf = (trip, dayId) => trip.days.find(({ id }) => id === dayId);
@@ -104,7 +105,7 @@ const newStatus = (trip, { kind, stayId, status }) => ({
  * @param {{
  *   trip: Trip, loads: Map<string, Load[]>, fits: Fit[], today: string, features: string[], found?: Hint[],
  * }} known `today` is the rider's 'YYYY-MM-DD', `features` the dialogs this page has, `found` what
- *   weather and closed roads have to say, in any order
+ *   weather, closed roads and the range of the tank have to say, in any order
  * @returns {Hint[]}
  */
 export function tripHints({ trip, loads, fits, today, features, found = [] }) {
@@ -140,11 +141,12 @@ export function tripHints({ trip, loads, fits, today, features, found = [] }) {
       .map(({ id }) => newStatus(trip, { kind: 'toCancel', stayId: id, status: 'cancelled' })),
     ...foundOf(UNPLEASANT),
     ...ofLoad('uneven', (_trip, { dayId }) => lessCurvy(trip, dayId)),
+    ...foundOf(GOOD_TO_KNOW),
   ];
   const wayOutOf = (/** @type {Hint} */ { dayId, dialog, operation }) =>
     JSON.stringify([dayId, dialog, operation]);
-  const isFirstToSay = (/** @type {Hint} */ hint, /** @type {number} */ index) =>
-    index === hints.findIndex((other) => wayOutOf(other) === wayOutOf(hint));
+  const isFirstToSay = (/** @type {Hint} */ hint) =>
+    hint === hints.find((other) => wayOutOf(other) === wayOutOf(hint));
   return hints
     .filter(({ operation }) => !operation || !('refused' in operation))
     .filter(isFirstToSay);

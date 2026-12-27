@@ -1,5 +1,6 @@
 // Names for what was put on the map of the open trip by hand: a stop, or a hotel without an address.
 import { cutText } from '../lib/format.js';
+import { areaOf } from '../lib/placeArea.js';
 import { positionKey } from '../lib/planner.js';
 import { changeStop, editStay } from '../lib/tripChanges.js';
 import { MAX_NAME_LENGTH } from '../lib/tripLimits.js';
@@ -11,8 +12,8 @@ const staysOf = ({ stays }) => stays.filter(({ address }) => !address);
 
 const naming = createStopNaming({
   currentStops: () => (trip() ? [...stopsOf(trip()), ...staysOf(trip())] : []),
-  onNamed({ name, ...position }, { detail }) {
-    const changes = { name: cutText(name, MAX_NAME_LENGTH) };
+  onNamed({ name, ...position }, { detail, ...found }) {
+    const changes = { name: cutText(name, MAX_NAME_LENGTH), ...areaOf(found) };
     const isMeant = (place) => !place.name && positionKey(place) === positionKey(position);
     const stop = stopsOf(trip()).find(isMeant);
     if (stop) changeQuietly(changeStop(trip(), { stopId: stop.id, changes }));

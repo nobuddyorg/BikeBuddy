@@ -8,7 +8,7 @@ import { setVisible } from './dom.js';
 import { map } from './map.js';
 import { openRoadChooser } from './roadChooser.js';
 import { createRowMenu } from './rowMenu.js';
-import { moveNight } from './tripScreens.js';
+import { moveNight, openPlacesOnTheWay } from './tripScreens.js';
 import { selectInTrip } from './tripSelection.js';
 import { routes, trip } from './tripStore.js';
 import { applyChange, say } from './tripTalk.js';
@@ -96,6 +96,7 @@ export const closeLineMenu = menu.close;
 for (const [button, act] of [
   [dom.lineStopButton, addStopAt],
   [dom.lineSleepButton, sleepAt],
+  [dom.lineNearbyButton, openPlacesOnTheWay],
   [dom.lineSplitButton, splitAt],
   [dom.lineOtherRoadButton, openRoadChooser],
   [dom.lineClosedButton, closeRoadAt],

@@ -1,9 +1,8 @@
 // The dialog that asks for a place by its name: another stop, or another start of the trip.
 import { stopIndexFor } from '../lib/dayPlaces.js';
-import { cutText } from '../lib/format.js';
+import { placeFrom } from '../lib/placeArea.js';
 import { insertStop, setStart } from '../lib/tripChanges.js';
 import { dayNumbers, readDays } from '../lib/tripDays.js';
-import { MAX_NAME_LENGTH } from '../lib/tripLimits.js';
 import * as i18n from './i18n.js';
 import * as dom from './tripDom.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
@@ -13,9 +12,6 @@ import { trip } from './tripStore.js';
 import { applyChange } from './tripTalk.js';
 
 const t = i18n.t;
-
-/** What a search has found, as the trip stores a place. */
-export const asPlace = ({ name, lat, lon }) => ({ name: cutText(name, MAX_NAME_LENGTH), lat, lon });
 
 let take = () => {};
 
@@ -30,7 +26,7 @@ function askForPlace({ title, onPick }) {
     label: t('planner.searchLabel'),
     onPick: (place) => {
       close();
-      if (trip()) take(asPlace(place));
+      if (trip()) take(placeFrom(place));
     },
   });
   openModal(dom.tripPlaceModal);

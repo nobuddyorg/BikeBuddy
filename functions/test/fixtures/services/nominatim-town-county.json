@@ -1,0 +1,45 @@
+{
+  "place_id": 123561234,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "relation",
+  "osm_id": 62340,
+  "lat": "48.7574520",
+  "lon": "8.2437384",
+  "category": "boundary",
+  "type": "administrative",
+  "place_rank": 12,
+  "importance": 0.6340935791230075,
+  "addresstype": "county",
+  "name": "Baden-Baden",
+  "display_name": "Baden-Baden, Baden-Württemberg, Deutschland",
+  "address": {
+    "county": "Baden-Baden",
+    "state": "Baden-Württemberg",
+    "ISO3166-2-lvl4": "DE-BW",
+    "country": "Deutschland",
+    "country_code": "de"
+  },
+  "extratags": {
+    "de:place": "city",
+    "wikidata": "Q4100",
+    "wikipedia": "de:Baden-Baden",
+    "ref:nuts:3": "DE121",
+    "admin_title": "independent town",
+    "admin_title:de": "Kreisfreie Stadt",
+    "admin_title:DE-BW": "Stadtkreis",
+    "license_plate_code": "BAD",
+    "de:regionalschluessel": "082110000000",
+    "TMC:cid_58:tabcd_1:Class": "Area",
+    "TMC:cid_58:tabcd_1:LCLversion": "8.00",
+    "TMC:cid_58:tabcd_1:LocationCode": "333",
+    "de:amtlicher_gemeindeschluessel": "08211000",
+    "admin_level": "6"
+  },
+  "namedetails": {
+    "name": "Baden-Baden",
+    "name:de": "Baden-Baden",
+    "name:ru": "Баден-Баден",
+    "name:uk": "Баден-Баден"
+  },
+  "boundingbox": ["48.6667428", "48.8479125", "8.1077765", "8.3209862"]
+}

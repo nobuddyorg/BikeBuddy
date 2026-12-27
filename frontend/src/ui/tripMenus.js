@@ -18,7 +18,13 @@ import { state } from './state.js';
 import { copyTrip } from './tripCopy.js';
 import { shareTrip } from './shareTrip.js';
 import { focusCard } from './collectionsPage.js';
-import { openTripExport } from './tripScreens.js';
+import {
+  openTripCosts,
+  openTripExport,
+  openTripList,
+  openTripPapers,
+  toggleRiddenRoads,
+} from './tripScreens.js';
 import { findStop, STOP_ACTIONS } from './tripStopActions.js';
 import { placeName } from './tripStopRow.js';
 import { dropTrip, routes, trip } from './tripStore.js';
@@ -47,6 +53,8 @@ const DAY_ENTRIES = {
   skip: dom.daySkipButton,
   endHere: dom.dayEndHereButton,
   restore: dom.dayRestoreButton,
+  nearby: dom.dayNearbyButton,
+  suggestLoop: dom.daySuggestLoopButton,
   gpx: dom.dayGpxButton,
   toPlans: dom.dayToPlansButton,
   delete: dom.dayDeleteButton,
@@ -56,6 +64,7 @@ const STOP_ENTRIES = {
   later: dom.stopLaterButton,
   visit: dom.stopVisitButton,
   through: dom.stopThroughButton,
+  filledUp: dom.stopFilledUpButton,
   toDay: dom.stopToDayButton,
   toIdeas: dom.stopToIdeasButton,
   remove: dom.stopRemoveButton,
@@ -108,6 +117,7 @@ function stopOffers({ day, index, stop }) {
     later: index < day.stops.length - 1,
     visit: !stop.through,
     through: true,
+    filledUp: trip().defaults.fuelRangeKm !== undefined || stop.filledUp === true,
     toDay: !isOnlyDay,
     toIdeas: true,
     remove: true,
@@ -121,6 +131,7 @@ export function openStopMenu(button) {
   const found = findStop(stopId);
   showOffered(STOP_ENTRIES, stopOffers(found));
   press(dom.stopThroughButton, found.stop.through === true);
+  press(dom.stopFilledUpButton, found.stop.filledUp === true);
   stopMenu.open({
     about: stopId,
     label: t('trip.stopMenuAria', { name: placeName(found.stop) }),
@@ -169,6 +180,10 @@ export function setupTripMenus({ close }) {
       [dom.tripDefaultsButton, openDefaultsDialog],
       [dom.reverseTripButton, turnTrip],
       [dom.newTripIdeaButton, () => openIdeaDialog()],
+      [dom.tripListButton, openTripList],
+      [dom.tripCostsButton, openTripCosts],
+      [dom.tripPapersButton, openTripPapers],
+      [dom.riddenRoadsButton, toggleRiddenRoads],
       [dom.copyTripButton, () => copyTrip(state.openCollectionId)],
       [dom.shareTripButton, shareTrip],
       [dom.exportTripButton, openTripExport],

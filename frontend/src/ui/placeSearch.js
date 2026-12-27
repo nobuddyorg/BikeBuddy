@@ -2,7 +2,7 @@
 import * as i18n from './i18n.js';
 import { createTextSpan } from './dom.js';
 import { isMobileLayout, map, positionOf } from './map.js';
-import { lookUpPlaces } from './plannerRequests.js';
+import { lookUpPlaces } from './mapServices.js';
 
 const t = i18n.t;
 

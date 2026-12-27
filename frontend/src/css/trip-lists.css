@@ -1,0 +1,258 @@
+/* Packing list, costs, and papers and links of a trip, line by line; each is changed in its place. */
+
+.line-dialog .planner-hint {
+  text-align: start;
+}
+
+.line-dialog :is(#btn-start-list, #btn-add-cost, #btn-add-paper) {
+  margin-top: 16px;
+}
+
+.line-rows {
+  list-style: none;
+}
+
+.line-row + .line-row {
+  border-top: 1px solid var(--color-border);
+}
+
+.line-shown {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+}
+
+/* Its picture ends where the text above it does. */
+.line-edit {
+  margin-right: -11px;
+}
+
+.line-edit svg {
+  width: 20px;
+  height: 20px;
+}
+
+.line-text {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: center;
+  min-width: 0;
+  padding-block: 8px;
+  color: var(--color-text);
+}
+
+.line-text .line-name {
+  grid-column: 1;
+}
+
+.line-text .line-note {
+  grid-column: 1;
+}
+
+.line-name {
+  min-width: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.line-note {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+a.line-text {
+  align-content: center;
+  min-height: 48px;
+  text-decoration: none;
+}
+
+a.line-text .line-name {
+  color: var(--color-primary-text);
+  text-decoration: underline;
+}
+
+a.line-text:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+/* While it is changed, the form says all that the line did. */
+.is-edited .line-edit,
+:is(#trip-list-groups, #trip-paper-rows) .is-edited > .line-shown {
+  display: none;
+}
+
+.line-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-block: 16px;
+}
+
+.is-edited .line-form {
+  margin-top: 8px;
+}
+
+.line-form-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.line-form-ends .btn {
+  flex: 1 1 auto;
+  white-space: normal;
+}
+
+.line-form-ends .btn-danger-quiet {
+  flex-basis: 100%;
+}
+
+/* The list */
+
+.list-group + .list-group {
+  margin-top: 16px;
+}
+
+.list-group-head .line-shown {
+  min-height: 44px;
+}
+
+.list-group-head .images-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.list-tick {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+  padding-block: 8px;
+  cursor: pointer;
+}
+
+.list-tick input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: light-dark(var(--color-primary-strong), var(--color-primary));
+}
+
+.is-done .line-name {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+#trip-list-add {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+#trip-list-add .planner-hint {
+  margin-top: -10px;
+}
+
+#trip-list-sources {
+  margin-top: 12px;
+}
+
+#trip-list-source-choices {
+  margin-top: 8px;
+}
+
+.line-dialog .trip-choice[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* The costs */
+
+.line-dialog .stay-about + .line-rows {
+  margin-top: 8px;
+}
+
+.cost-total {
+  margin-block: 16px 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--color-surface-2);
+}
+
+.cost-total .images-title {
+  margin: 0;
+}
+
+.cost-sums {
+  list-style: none;
+}
+
+.cost-sum + .cost-sum {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--color-border);
+}
+
+.cost-sum p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.cost-sum-amount {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Room to scroll the last buttons above "Undo", which stands at the bottom there. */
+@media (max-width: 480px) {
+  .stay-dialog.line-dialog {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 359px) {
+  .cost-sum p {
+    flex-direction: column;
+  }
+}
+
+.cost-amounts {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-items: flex-end;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.field.money-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  gap: 4px 8px;
+  border: none;
+}
+
+.money-field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.money-field input + input {
+  text-transform: uppercase;
+}
+
+#trip-cost-settings {
+  padding-top: 8px;
+}

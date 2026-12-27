@@ -12,14 +12,18 @@ const { refuseOverRate, tooManyRequests } = require('../lib/rateLimit');
 const { ERROR_KEYS, error } = require('../lib/http');
 
 const RETRY_AFTER_OUTAGE_SECONDS = '30';
-// The longest a lookup waits for its turn (lib/nominatim.js).
+// The longest a lookup by name waits for its turn (lib/nominatim.js).
 const RETRY_AFTER_WAITING_LOOKUPS_SECONDS = 5;
 
-async function answerLookup(request, { places, warn }) {
+/** Two services, each with its own form of a lookup. */
+const find = async (lookup, { places, placesNearby }) =>
+  'kind' in lookup ? placesNearby.findNearby(lookup) : { places: await places.findPlaces(lookup) };
+
+async function answerLookup(request, { warn, ...services }) {
   const lookup = placeLookupSchema.safeParse(await readJsonBody(request));
   if (!lookup.success) return error(400, ERROR_KEYS.placeInvalid);
   try {
-    return { status: 200, jsonBody: { places: await places.findPlaces(lookup.data) } };
+    return { status: 200, jsonBody: await find(lookup.data, services) };
   } catch (failure) {
     if (!(failure instanceof PlacesUnavailableError)) throw failure;
     warn(failure.message);
@@ -41,6 +45,7 @@ async function lookUpPlaces(
     rateLimiter = system.placeLookupRateLimiter,
     lookupSlots = system.lookupSlots,
     places = system.places,
+    placesNearby = system.placesNearby,
     now = system.currentTime,
     warn = console.warn,
   } = {},
@@ -59,7 +64,7 @@ async function lookUpPlaces(
     refusal: tooManyRequests(errorKey, RETRY_AFTER_WAITING_LOOKUPS_SECONDS),
     work: async () =>
       refuseOverRate(rateLimiter, { userId, now: now(), errorKey }) ??
-      answerLookup(request, { places, warn }),
+      answerLookup(request, { places, placesNearby, warn }),
   });
 }
 

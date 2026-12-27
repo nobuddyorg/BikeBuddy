@@ -1,7 +1,7 @@
 // What a collection or a trip looks like in a list: its cover, on hills that stay where there is none.
 import { choiceForId } from '../lib/collectionSummaries.js';
+import { createDrawing } from './dom.js';
 
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 // From the back to the front, each over the one before.
 const HILLS = ['M0 78 34 46 58 66 104 24 160 80V120H0Z', 'M0 96Q80 74 160 100V120H0Z'];
 /** The colours of the sky, the hills and the land. */
@@ -15,14 +15,14 @@ const LANDSCAPES = [
 ];
 
 function createHills([sky, ...colours]) {
-  const hills = document.createElementNS(SVG_NAMESPACE, 'svg');
-  hills.setAttribute('viewBox', '0 0 160 120');
-  hills.setAttribute('preserveAspectRatio', 'xMidYMax slice');
-  hills.setAttribute('aria-hidden', 'true');
+  const hills = createDrawing('svg', {
+    viewBox: '0 0 160 120',
+    preserveAspectRatio: 'xMidYMax slice',
+    'aria-hidden': 'true',
+  });
   hills.style.background = sky;
   for (const [index, path] of HILLS.entries()) {
-    const hill = document.createElementNS(SVG_NAMESPACE, 'path');
-    hill.setAttribute('d', path);
+    const hill = createDrawing('path', { d: path });
     hill.style.fill = colours[index];
     hills.append(hill);
   }

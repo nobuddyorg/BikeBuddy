@@ -1,5 +1,6 @@
 // The heights of a look back: one profile over all its days or rides, each a band in its colour. What it
 // draws is read from the GPX files once the box is in sight.
+import { hillsShape } from '../lib/hills.js';
 import { fitsProfile, heightsBehind, joinedProfile } from '../lib/joinedProfile.js';
 import { riddenParts } from '../lib/lookBack.js';
 import { lookBackWords } from '../lib/lookBackWords.js';
@@ -7,6 +8,7 @@ import { brightColour } from '../lib/shareColours.js';
 import * as i18n from './i18n.js';
 import { setVisible } from './dom.js';
 import { LINE_SELECTED, whenAnnounced } from './events.js';
+import { createHills } from './hills.js';
 import { showItems } from './keyedList.js';
 import { createLineDisc } from './lineDisc.js';
 import { selectedLine } from './lineSelection.js';
@@ -21,15 +23,8 @@ import { askForHeights, heightsOf } from './rideHeights.js';
 const t = i18n.t;
 const wordsNow = () => lookBackWords({ t, locale: i18n.intlLocale() });
 
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-// The box of each band: its drawing is stretched to the band.
-const [WIDTH, HEIGHT] = [1000, 100];
 // More than these have no room for their numbers.
 const NUMBERED_BANDS = 12;
-// A flat ride looks flat.
-const LEAST_METRES = 200;
-// Also the lowest valley has some ground below it.
-const GROUND_SHARE = 0.12;
 
 /** @type {Shown | undefined} */
 let shown;
@@ -37,27 +32,6 @@ let isInSight = false;
 let isReading = false;
 /** Not asked for again before the box comes into sight anew. */
 let failedIds = [];
-
-/** @param {{ band: Band, lowest: number, highest: number }} drawing */
-function createHills({ band, lowest, highest }) {
-  const { fromKm, toKm, heights } = band;
-  const metres = Math.max(highest - lowest, LEAST_METRES) * (1 + GROUND_SHARE);
-  const top = lowest - metres * (GROUND_SHARE / (1 + GROUND_SHARE)) + metres;
-  const ridge = heights.map(([km, height]) =>
-    [
-      (((km - fromKm) / (toKm - fromKm)) * WIDTH).toFixed(1),
-      (((top - height) / metres) * HEIGHT).toFixed(1),
-    ].join(),
-  );
-  const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${WIDTH} ${HEIGHT}`);
-  svg.setAttribute('preserveAspectRatio', 'none');
-  svg.setAttribute('aria-hidden', 'true');
-  const hills = document.createElementNS(SVG_NAMESPACE, 'path');
-  hills.setAttribute('d', `M0,${HEIGHT}L${ridge.join('L')}L${WIDTH},${HEIGHT}Z`);
-  svg.append(hills);
-  return svg;
-}
 
 /** "Colmar – Triberg · Between 180 m and 1,012 m" @param {Part} part @param {Band} band */
 const describeBand = (part, band) =>
@@ -75,7 +49,7 @@ function createBand({ part, band, lowest, highest }) {
   const label = `${wordsNow().counted(shown.lookBack, part)}, ${describeBand(part, band)}`;
   button.setAttribute('aria-label', label);
   button.title = label;
-  button.append(createHills({ band, lowest, highest }), createLineDisc(part));
+  button.append(createHills(hillsShape({ ...band, lowest, highest })), createLineDisc(part));
   button.addEventListener('click', () =>
     shown.onSelect(button.getAttribute('aria-pressed') === 'true' ? '' : part.id),
   );

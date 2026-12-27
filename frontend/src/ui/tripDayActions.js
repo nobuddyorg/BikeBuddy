@@ -2,6 +2,7 @@
 import { dayStep } from '../lib/dayOffers.js';
 import { halfwayOf } from '../lib/dayPlaces.js';
 import { cutText, formatDistance } from '../lib/format.js';
+import { areaOf } from '../lib/placeArea.js';
 import {
   addDay,
   addLoopDay,
@@ -20,14 +21,14 @@ import { duplicateDay } from '../lib/tripCopies.js';
 import { hotelAtTheEnd } from '../lib/tripHotels.js';
 import { MAX_NAME_LENGTH } from '../lib/tripLimits.js';
 import * as i18n from './i18n.js';
-import { lookUpPlaces } from './plannerRequests.js';
+import { lookUpPlaces } from './mapServices.js';
 import { askChoice } from './tripChoice.js';
 import { copyDayToPlans, downloadDay, makeDayMovable } from './tripDayFiles.js';
 import { toggleDay } from './tripDaySettings.js';
 import { openDayDialog } from './tripForms.js';
 import { chooseRide } from './dayRides.js';
 import { moveDayBy } from './tripMoves.js';
-import { openMoveNight } from './tripScreens.js';
+import { openLoopDialog, openMoveNight, openPlacesOnTheWay } from './tripScreens.js';
 import { selectInTrip } from './tripSelection.js';
 import { placeName } from './tripStopRow.js';
 import { routes, trip } from './tripStore.js';
@@ -48,8 +49,9 @@ const step = (dayId, by) => moveDayBy({ dayId, move: dayStep(trip(), { dayId, st
 async function halfwayNight(dayId) {
   const { beforeId, lat, lon } = halfwayOf(routes().get(dayId).route, dayOf(dayId));
   const { answer } = await lookUpPlaces({ at: { lat, lon } });
-  const name = cutText(answer?.places[0]?.name ?? '', MAX_NAME_LENGTH);
-  return { beforeId, place: { name, lat, lon } };
+  const { name = '', ...found } = answer?.places[0] ?? {};
+  const place = { name: cutText(name, MAX_NAME_LENGTH), lat, lon, ...areaOf(found) };
+  return { beforeId, place };
 }
 
 async function split(dayId) {
@@ -105,6 +107,8 @@ export const DAY_ACTIONS = {
   reverse: (dayId) =>
     applyChange(reverseDay(trip(), { dayId }), did('trip.did.dayReversed', dayId)),
   loop: addLoop,
+  suggestLoop: (dayId) => openLoopDialog({ dayId }),
+  nearby: (dayId) => openPlacesOnTheWay({ dayId }),
   split,
   join: (dayId) => applyWithUndo(joinDays(trip(), { dayId }), { label: t('trip.did.daysJoined') }),
   duplicate,

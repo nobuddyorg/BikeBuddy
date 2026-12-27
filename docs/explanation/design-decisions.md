@@ -1143,9 +1143,13 @@ A trip that runs, or starts within a week, opens on the road where there is no n
   list does not know them, and a ride that was opened would speak for the whole year. A running year is compared with the same days
   of the year before, and a finished one in percent only up to three times as much. Its lines have no
   numbers: hundreds would cover the map, and the page has no list of rides to match them with.
+- **Sums name what they leave out.** They are of what is known, so in one line beside them stand the days or
+  rides without times or heights (`lackingIn` in `lib/lookBack.js`): up to three by name, more as a number.
+  A sum nobody can tell has no such line.
 - **A trip is suggested only when it is certain enough** (`lib/tripSuggestion.js`): each ride begins within
   15 km of the end of the one before, every night is 80 km or more from where the rider usually starts, and
-  there were rides on two days in a row; one day of rest may lie in between. It is asked for once the
+  there were rides on two days in a row; one day of rest may lie in between. The first night may be nearer:
+  a ride of the day before that ended where the next began, and not at home, is part of it. It is asked for once the
   rider is back or two days have passed, one at a time and once per visit. Lines are what a phone does not
   load at the start, so there they are only asked for when the dates of the last 30 days allow a trip.
 - **A rule takes rides in when its collection is drawn** (`ui/ruleBox.js`), as a change like the rider's
@@ -1255,6 +1259,125 @@ A trip that runs, or starts within a week, opens on the road where there is no n
 - **In an outage**, or switched off, the API answers
   `503 errors.placesUnavailable`, and tapping the map still works. A stop whose
   name was not found shows its coordinates.
+
+### Places on the way
+
+- **Why Overpass, and why this server.** Overpass answers one precise question about
+  OpenStreetMap, such as "petrol stations around here". The best-known public server
+  (`overpass-api.de`) is for the OpenStreetMap community and discourages apps.
+  `ovp.dresel.systems` allows them, covers Europe with the data of the day before, and
+  is run by one person, who warns against building anything on it that an outage would
+  harm. So the app must be whole without it: it is one setting (`OVERPASS_URL`), off
+  unless configured, and nothing but these places depends on it. Hotels nearby stay
+  with Nominatim.
+- **Fixed questions** (`lib/overpassPlaces.js`). Six kinds with their tags and radius
+  are in the code; the request names one of them and a position. A free query would let
+  a rider run anything there in our name.
+- **Pace** (`lib/overpass.js`): one request at a time for all riders of an instance, and
+  the fourth who would wait is told that it is not available. After "too many
+  requests" the server is left alone for a minute to an hour, as it asks. The last 300
+  answers are kept for three days in memory, by a position rounded to two decimals:
+  that is precise enough for a circle of 10 km, says less of where the rider will be,
+  and lets riders on one road share an answer.
+- **"Not available" is never "nothing there".** Overpass answers 200 with a remark
+  when it ran out of time. That is an outage here, `503 errors.placesUnavailable`.
+- **No claim beyond the map.** Hours are shown as OpenStreetMap has them, never as "open
+  now"; there are no prices, and the source stands beside the list.
+- **On a tap only**, one section of the map at a time. Nothing is loaded ahead, and a hint
+  names where the tank runs low without having looked for a station.
+- **The range is counted, not guessed** (`frontend/src/lib/fuelRange.js`). 85 % of what
+  the rider said, over nights and rest days, until a stop marked as filled up. Where the
+  route of a day is not known, nothing is said until the next full tank. A petrol
+  station added in the dialog counts as one, or the hint would stay after its own
+  button had settled it. The way on a ferry counts too, as a route does not say how long
+  it is, and the opened day says so. Where to look is a distance along the day, not a position: on a
+  road ridden there and back a position would stand for two.
+- **Written by strangers** (`frontend/src/lib/nearbyPlaces.js`). Names and hours are
+  shown as text, without control characters and those that turn the direction of
+  writing. A website is a link only over `https` and without a user name in it, and shows
+  the host it leads to; a phone number only where it is nothing else.
+
+### What helps to plan a trip
+
+- **The list, costs and papers are fields of the trip** (version 6;
+  `lib/tripHelperSchema.js`), not documents of their own: they are read, saved,
+  copied, exported and deleted with it, and share its limit of 100,000 characters. A
+  stored trip has none of them, which means the same as empty, so there is no backfill.
+  An app from before does not send them, and its save leaves the stored ones alone; an
+  empty one ends them. None is indexed.
+- **A copy starts anew.** It keeps the list without its ticks and what is planned to
+  cost; what was paid, and the papers, belong to the trip that was booked. A trip file for
+  somebody else has the list only with the notes, the costs only with the prices, and
+  never the papers.
+- **Papers are links, never files.** A ticket holds names, dates of birth and booking
+  codes. Storing them would make BikeBuddy a store of documents, with a duty to guard them
+  that a site with one maintainer cannot promise. The dialog says so in one line.
+- **Costs stay in their currency.** A rate would be wrong on the day it matters and
+  another service to ask, so each currency has its own sum. There is no "who owes whom".
+  Sums are added in whole cents, and a share is rounded down, with the rest said.
+- **A hotel's price is the one of the stay**, in one place: the costs show and change
+  the field of the hotel. Only what was paid is a line of the costs, and it stays when the
+  hotel goes. The price is for all nights, as its label says, and is never multiplied.
+- **A line is changed in its place** (`ui/lineDialog.js`): list, costs and papers have one
+  form each, which moves into the line. Nothing opens over a dialog, and drawing the
+  lines again after a save keeps what is being typed.
+- **The road book has a page per day**, in A4 portrait, with heights in millimetres. The way is
+  a line drawn from the stored route (`daySketch`), not a map: a printed map would need
+  tiles in print size, which the tile servers do not allow in bulk.
+- **Places keep the codes of their country and region** (ISO 3166, from Nominatim), which
+  only holidays need. A place from before has none, and then nothing is said.
+- **A loop is found from one ring** (`POST /routes/reach`, `lib/loopSuggestion.js`): how far
+  one gets in 0.3 of the wished time, then at most three routes over points of that
+  ring. Points on a plain circle were tried first: in the mountains they gave rides of up
+  to four times the wished length, or the same road there and back.
+- **A first draft is one route, cut by riding time** (`lib/firstDraft.js`): a single
+  question to the routing server, whatever the number of days, and one to the place search
+  per night. Equal kilometres would make a day in the mountains twice as long as one on
+  main roads. A cut then moves to where the road passes the town that was found, by 20 km
+  and a third of a day at most, so that no day vanishes. A round trip is asked for as one,
+  so that the way home takes other roads. Nothing is stored before **Create trip**, and
+  then the days are read as those of any import. A town that is not found keeps its
+  coordinates; nothing is asked for again by itself.
+- **A loop is measured, not trusted** (`lib/loopRoads.js`). One is offered only within a fifth of
+  the wished time, without a ferry and with at most half of it ridden twice; less there and back
+  comes first, then less of what the rider knows. Two ways count as one road within 30 m, unless
+  they are less than a kilometre apart along the line, which is a hairpin. "Ridden before" is
+  within 100 m, as the outlines of rides leave out points. An outage is said as one, never as "no
+  loop".
+- **A loop that is taken is planned without motorways and not as curvy roads**, which is how it
+  was found. The settings of the trip would lead it another way than the picture showed.
+- **Roads already ridden are one line of at most 20,000 points** (`lib/riddenRoads.js`), drawn
+  first and under the trip, out of the outlines the start page has loaded already. Without the list of
+  tours, as offline, the app says that it could not load, never that there are none.
+- **All of a page's questions to map services wait in one place**
+  (`ui/mapServices.js`): one lane for places, one for the routing server, each one after
+  the other. What the rider no longer wants is taken out before it is sent. A search the
+  rider types goes at once, so that a new one waits for no older one, and so does a day's
+  route that is stored already, which needs no calculation.
+- **One screen each, loaded when it is opened.** Every helper is a module of its own behind
+  `import()`, reached from the menu of the trip, the day, the stop or the line, or from a
+  hint. The first screen of a trip is no fuller than before.
+
+### Holidays
+
+`frontend/src/lib/holidayTable.js` is a fixed table of public holidays, by country and, where
+they differ, by region. A service would be asked for something that changes once a year, and the
+open ones know regions only for some countries. A day whose place has no code, or a country or
+year the table does not have, says nothing: no line is better than a wrong one. A day that crosses
+a border says one line for each country, the one where the most is closed: a rider who leaves one
+holiday behind and meets another needs both.
+
+**Every November**, look it over:
+
+1. Compare each country with its official source: for Spain the yearly resolution in the
+   state gazette (BOE), for the United Kingdom the file on GOV.UK, for the others the law,
+   which changes seldom.
+2. Add the days of the year after next, and for countries whose regions are published a year
+   at a time move `regionsUntil`.
+3. Only then move `reviewed` and `until`. After `until` the app says nothing about any day.
+
+It is a date in the maintainer's calendar and not a test: one that fails because a year is over
+would block a fix that has nothing to do with it.
 
 ## Privacy notice (#542)
 

@@ -8,7 +8,8 @@ const wordsNow = () => lookBackWords({ t: i18n.t, locale: i18n.intlLocale() });
 /** @param {import('../lib/lookBack.js').LookBack} lookBack @param {number} photoCount */
 export const contentOf = (lookBack, photoCount) => [
   wordsNow().totals(lookBack)[0].text,
-  ...(photoCount > 0 ? [i18n.t('takeAlong.photos', { count: photoCount })] : []),
+  // The book of a year has none, though its rides do.
+  i18n.t(photoCount > 0 ? 'takeAlong.photos' : 'takeAlong.noPhotos', { count: photoCount }),
 ];
 
 /** "Photos: Day 3" for each part some are missing of. @param {import('../lib/lookBack.js').LookBack} lookBack @param {{ tourId: string, imageId: string }[]} missing */

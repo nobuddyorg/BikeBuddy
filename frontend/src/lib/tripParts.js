@@ -1,5 +1,7 @@
 // @ts-check
 
+import { AREA_FIELDS } from './placeArea.js';
+
 /** @typedef {import('./tripDays.js').Trip} Trip */
 /** @typedef {import('./tripDays.js').Day} Day */
 /** @typedef {import('./tripDays.js').Stop} Stop */
@@ -28,22 +30,37 @@ export const withoutId = (items, id) => items.filter((item) => item.id !== id);
 /** The stops of a day, also those of its plan B. @param {Day} day */
 export const allStops = ({ stops, planB }) => [...stops, ...(planB?.stops ?? [])];
 
-/** Every id is used once in a trip. @param {Trip} trip @param {string} id */
-export const holdsId = ({ days, stays, ideas }, id) =>
-  hasId([...days, ...days.flatMap(allStops), ...stays, ...ideas], id);
+/** What has an id in the list, the costs and the papers. @param {Pick<Trip, 'list' | 'costs' | 'papers'>} trip @returns {{ id: string }[]} */
+export const helperParts = ({ list = [], costs, papers = [] }) => [
+  ...list,
+  ...(costs?.lines ?? []),
+  ...papers,
+];
 
-/** @param {Record<string, any>} item @param {string[]} [fields] @returns {any} */
+/** Every id is used once in a trip. @param {Trip} trip @param {string} id */
+export const holdsId = (trip, id) => {
+  const { days, stays, ideas } = trip;
+  const parts = [...days, ...days.flatMap(allStops), ...stays, ...ideas, ...helperParts(trip)];
+  return hasId(parts, id);
+};
+
+/** @param {Record<string, any>} item @param {readonly string[]} [fields] @returns {any} */
 export const without = (item, fields) =>
   Object.fromEntries(Object.entries(item).filter(([field]) => !fields?.includes(field)));
 
+/** @param {object} [changes] */
+const areaBefore = (changes) => (changes && 'lat' in changes ? AREA_FIELDS : undefined);
+
 /**
+ * What has moved is in the country it was in only if the change says so.
+ *
  * @template T
  * @param {T} item
  * @param {{ changes?: object, unset?: string[] }} operation
  * @returns {T}
  */
 export const changed = (item, { changes, unset }) => ({
-  ...without(/** @type {any} */ (item), unset),
+  ...without(without(/** @type {any} */ (item), unset), areaBefore(changes)),
   ...changes,
 });
 

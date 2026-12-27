@@ -9,12 +9,14 @@ const { MAX_ROUTE_POINTS } = require('../../src/lib/plannedRouteResponse');
 const { dayRoutesOf } = require('../../src/lib/routeFingerprint');
 const { readDays } = require('../../src/lib/trip');
 const tripSchema = require('../../src/lib/tripSchema');
+const tripHelperSchema = require('../../src/lib/tripHelperSchema');
 const { DESCRIPTION_MAX_LENGTH, NAME_MAX_LENGTH } = require('../../src/lib/validation');
 const {
   DAY_IDS,
   STAY_IDS,
   STOP_IDS,
   TRIP_BODY,
+  TRIP_HELPERS,
   TRIP_ID,
   TRIP_LINE_ID,
   TRIP_SAVE_ID,
@@ -70,7 +72,7 @@ test('a new trip and a copy pass', async () => {
     count += 1;
     return id(count);
   };
-  const copy = copyTrip(tripDocument(), { id: TRIP_ID, name: 'Copy', newId });
+  const copy = copyTrip(tripDocument(TRIP_HELPERS), { id: TRIP_ID, name: 'Copy', newId });
 
   const end = { kind: 'place', ...PLACE };
   const slept = withHotels(
@@ -103,6 +105,9 @@ test('what every builder makes of the example passes', async () => {
   const withIdea = { ...TRIP_BODY, ideas: [idea] };
   const withStay = (more) => ({ ...TRIP_BODY, stays: [...TRIP_BODY.stays, { ...stay, ...more }] });
   const day = (dayId) => ({ dayId });
+  const helped = { ...TRIP_BODY, ...TRIP_HELPERS };
+  const { list, costs, papers } = TRIP_HELPERS;
+  const EUR = { amount: 5, currency: 'EUR' };
 
   /** `[name of the builder, what it takes, the trip if it is not the example]` */
   const calls = {
@@ -161,6 +166,21 @@ test('what every builder makes of the example passes', async () => {
     ['removeTours', { tourIds: [id(1)] }, withDay(0, { tourIds: [id(1)] })],
     ['addNote', { dayId: d1, text: 'Fog on the pass' }],
     ['endTrip', day(d1)],
+    ['addListItems', { items: [{ id: id(1), text: 'Oil', group: 'Bike' }] }],
+    ['changeListItem', { itemId: list[0].id, changes: { text: 'Oil', group: '' } }, helped],
+    ['removeListItems', { itemIds: list.map((item) => item.id) }, helped],
+    ['tickListItem', { itemId: list[0].id }, helped],
+    ['untickListItem', { itemId: list[1].id }, helped],
+    ['renameListGroup', { group: 'Tools', name: 'Bike' }, helped],
+    ['setCostSettings', { changes: { people: 2, litresPer100Km: 5, pricePerLitre: EUR } }],
+    ['addCost', { cost: { id: id(1), name: 'Ferry', planned: EUR } }],
+    ['changeCost', { costId: costs.lines[0].id, changes: { paid: EUR } }, helped],
+    ['removeCost', { costId: costs.lines[0].id }, helped],
+    ['setPaid', { line: { id: id(1), name: 'Inn', stayId: C, paid: EUR } }],
+    ['setPaid', { line: { id: id(1), name: '', isFuel: true } }, helped],
+    ['addPaper', { paper: { id: id(1), name: 'Ticket', url: 'https://ferry.example' } }],
+    ['changePaper', { paperId: papers[0].id, changes: { name: 'Ticket' } }, helped],
+    ['removePaper', { paperId: papers[0].id }, helped],
     ['reverseTrip', undefined],
     ['reverseTrip', undefined, withDay(5, { end: { kind: 'stay', stayId: T } })],
   ];
@@ -275,13 +295,17 @@ test('a route that the app takes for known is the one the API names', async () =
 });
 
 describe('a trip in a file from somebody else', () => {
-  const stop = { id: id(10), ...PLACE, visitMinutes: 5, through: true };
+  const area = { countryCode: 'FR', regionCodes: ['FR-68'] };
+  const stop = { id: id(10), ...PLACE, ...area, visitMinutes: 5, through: true, filledUp: true };
   const roads = { motorwayKm: 5, motorwayAt: 'both', curvy: true, avoid: [{ lat: 1, lon: 1 }] };
   const stay = { id: id(11), ...PLACE, address: 'Lane 1', note: 'Ring', status: 'booked' };
   const day = { id: id(12), title: 'One', note: 'Coat', end: { kind: 'stay', stayId: id(11) } };
   // Every field there is, so that each is tried with every value.
   const COMPLETE = {
     ...TRIP_BODY,
+    ...TRIP_HELPERS,
+    start: { ...TRIP_BODY.start, ...area },
+    defaults: { ...TRIP_BODY.defaults, fuelRangeKm: 280 },
     days: [
       {
         ...day,
@@ -289,7 +313,7 @@ describe('a trip in a file from somebody else', () => {
         ...{ stops: [stop], departMinute: 500, breakMinutes: 5, transfer: true, optional: true },
         planB: { ...roads, stops: [{ ...stop, id: id(13) }] },
       },
-      { ...day, id: id(14), stops: [], lineId: id(15), end: { kind: 'place', ...PLACE } },
+      { ...day, id: id(14), stops: [], lineId: id(15), end: { kind: 'place', ...PLACE, ...area } },
       { ...day, id: id(16), stops: [], skipped: true, end: { kind: 'open' } },
       { ...day, id: id(17), stops: [], end: { kind: 'start' } },
     ],
@@ -299,15 +323,18 @@ describe('a trip in a file from somebody else', () => {
         ...{ bookedFrom: '2027-06-03', bookedNights: 1, phone: '+49 1', website: 'https://a.eu' },
         ...{ checkInFromMinute: 900, checkInUntilMinute: 1200, checkOutUntilMinute: 600 },
         price: { amount: 80, currency: 'EUR' },
-        wakeUpAt: HARBOUR,
+        wakeUpAt: { ...HARBOUR, ...area },
+        ...area,
       },
       { ...stay, id: id(18), alternativeTo: id(11) },
     ],
     ideas: [{ id: id(19), ...PLACE, note: 'Closed' }],
   };
+  const EUR_50 = { amount: 50, currency: 'EUR' };
   const VALUES = [
     ...[undefined, null, true, false, '', 'x', 'x'.repeat(200), 'x'.repeat(201), 'x'.repeat(2001)],
-    ...[-181, -1, 0, 0.5, 1, 24, 25, 42, 43, 90, 91, 120, 121, 1439, 1440, 1441, 1_000_001],
+    ...[-181, -1, 0, 0.5, 1, 20, 21, 24, 25, 42, 43, 90, 91, 120, 121, 1439, 1440, 1441, 1_000_001],
+    ...['FR', 'FR-68', ['FR-68', 'FR-68'], EUR_50],
     ...['2027-06-31', '1999-12-31', '2100-12-31', 'eur', 'http://a.eu', 'https://u:p@a.eu', 'open'],
     ...[[], {}, [{}], id(10), id(11), id(18), { toString: {} }],
   ];
@@ -353,7 +380,9 @@ describe('a trip in a file from somebody else', () => {
 
 test('the limits are the same', async () => {
   const { MAX_TRIP_DAYS, MAX_ROUTE_DAYS, MAX_DAY_STOPS, MAX_TRIP_STAYS } = tripSchema;
-  const { MAX_TRIP_IDEAS, MAX_AVOIDED, MAX_DAY_TOURS } = tripSchema;
+  const { MAX_TRIP_IDEAS, MAX_AVOIDED, MAX_DAY_TOURS, FUEL_RANGE_KM } = tripSchema;
+  const { MAX_LIST_ITEMS, MAX_COST_LINES, MAX_PAPERS, MAX_PEOPLE, MAX_LITRES_PER_100_KM } =
+    tripHelperSchema;
   const limits = { ...(await rules('tripLimits')) };
   const longestTexts = (length) =>
     problemsOf({
@@ -371,6 +400,8 @@ test('the limits are the same', async () => {
     ...{ MAX_TRIP_DAYS, MAX_ROUTE_DAYS, MAX_DAY_STOPS, MAX_TRIP_STAYS, MAX_TRIP_IDEAS },
     MAX_AVOIDED,
     MAX_DAY_TOURS,
+    ...{ MAX_LIST_ITEMS, MAX_COST_LINES, MAX_PAPERS, MAX_PEOPLE, MAX_LITRES_PER_100_KM },
+    FUEL_RANGE_KM,
     MAX_LINE_POINTS: MAX_ROUTE_POINTS,
     MAX_NAME_LENGTH: NAME_MAX_LENGTH,
     MAX_NOTE_LENGTH: DESCRIPTION_MAX_LENGTH,

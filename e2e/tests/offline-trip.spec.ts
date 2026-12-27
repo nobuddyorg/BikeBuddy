@@ -56,6 +56,9 @@ roadTest(
     await page.keyboard.press('Escape');
 
     await on(page).today.do.showPlan();
+    // Nobody knows now whether there are any.
+    await on(page).tripIdeas.do.switchRiddenRoads();
+    await expect(main.locators.alerts).toHaveText(english['map.loadErrorTitle']);
     await on(page).tripDay(3).do.choose('optional');
     await expect(trip.locators.saveStatus).toHaveText(WAITING);
     const saves = savesOf(page);

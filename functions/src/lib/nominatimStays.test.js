@@ -1,7 +1,7 @@
 'use strict';
 
 const { toStays, nearestStays } = require('./nominatimStays');
-const { websiteSchema, phoneSchema } = require('./tripSchema');
+const { websiteSchema, phoneSchema } = require('./tripValueSchemas');
 const { HOTELS_AROUND_MILTENBERG } = require('../../test/fixtures/nominatimAnswers');
 
 const [HILL] = HOTELS_AROUND_MILTENBERG;

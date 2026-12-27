@@ -104,6 +104,28 @@ const TRIP_BODY = {
   calendarSequence: 0,
 };
 
+/** What helps to plan it, with every field there is. */
+const TRIP_HELPERS = {
+  list: [
+    { id: idOf(9, 1), text: 'Chain spray', group: 'Tools' },
+    { id: idOf(9, 2), text: 'Passport', group: '', done: true },
+  ],
+  costs: {
+    people: 2,
+    litresPer100Km: 5.5,
+    pricePerLitre: { amount: 1.85, currency: 'EUR' },
+    lines: [
+      { id: idOf(9, 3), name: 'Ferry', planned: { amount: 48, currency: 'CHF' } },
+      {
+        ...{ id: idOf(9, 4), name: 'Hotel at the Gate', stayId: STAY_IDS.W },
+        paid: { amount: 98, currency: 'EUR' },
+      },
+      { id: idOf(9, 5), name: '', isFuel: true, paid: { amount: 31.4, currency: 'EUR' } },
+    ],
+  },
+  papers: [{ id: idOf(9, 6), name: 'Ferry ticket', url: 'https://ferry.example/ticket?id=1' }],
+};
+
 const positionOf = ({ lat, lon }) => ({ lat, lon });
 const wishFor = (places, changes = {}) => ({
   places: places.map(positionOf),
@@ -212,7 +234,7 @@ const tripDocument = (overrides = {}) => ({
   ...TRIP_BODY,
   id: TRIP_ID,
   userId: 'u1',
-  schemaVersion: 5,
+  schemaVersion: 6,
   recentSaveIds: [],
   revision: 12,
   createdAt: '2027-01-01T10:00:00.000Z',
@@ -258,6 +280,7 @@ const DAY_ROUTE = {
 };
 
 export {
+  TRIP_HELPERS,
   TRIP_ID,
   TRIP_LINE_ID,
   DAY_IDS,

@@ -105,6 +105,8 @@ staticTest('a name that comes late is no step for Undo', async ({ on, page }) =>
       body: { places: [{ name: 'Weiler', detail: 'Alsace', lat: 49, lon: 7.9 }] },
     });
   });
+  // Before the page draws anything: for a moment the new clock says 1970.
+  await page.clock.install();
   await openTrip(page, { on, trip: WEEKEND });
   const { trip, tripMap } = on(page);
   const night = trip.locators.nights.nth(1);
@@ -114,7 +116,6 @@ staticTest('a name that comes late is no step for Undo', async ({ on, page }) =>
   await tripMap.do.drag(tripMap.locators.hotels.nth(1), { right: 80, below: -60 });
   await expect.poll(() => asked.length).toBe(1);
   // Later than changes that follow each other are taken back together.
-  await page.clock.install();
   await page.clock.fastForward(5000);
   open();
   await expect(night).toContainText('Weiler');

@@ -3,6 +3,8 @@
 import { formatElevation } from '../lib/format.js';
 import { inheritedSettings } from '../lib/tripDays.js';
 import { endPlace } from '../lib/tripNames.js';
+import { fuelNotes } from './fuelLine.js';
+import { holidayNotes } from './holidayNote.js';
 import * as i18n from './i18n.js';
 import { closureNotes } from './tripClosures.js';
 import { dayAdvice } from './tripDayAdvice.js';
@@ -131,6 +133,8 @@ export function dayDetails(reading, drawn) {
     ...weatherNotes(reading, known),
     ...dayAdvice(reading, known),
     ...routeNotes(reading, known),
+    ...fuelNotes(reading, known),
+    ...holidayNotes(reading, known),
     ...closureNotes(reading, known),
     ...(day.lineId ? [exactLine(day.id)] : [addStop(day.id)]),
     ...(day.planB ? [planB(day.id)] : []),

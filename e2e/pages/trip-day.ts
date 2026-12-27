@@ -13,6 +13,8 @@ type DayEntry =
   | 'join'
   | 'reverse'
   | 'loop'
+  | 'suggest-loop'
+  | 'nearby'
   | 'plan-b'
   | 'movable'
   | 'optional'
@@ -24,7 +26,8 @@ type DayEntry =
   | 'to-plans'
   | 'delete';
 
-type StopEntry = 'earlier' | 'later' | 'visit' | 'through' | 'to-day' | 'to-ideas' | 'remove';
+type StopEntry =
+  'earlier' | 'later' | 'visit' | 'filled-up' | 'through' | 'to-day' | 'to-ideas' | 'remove';
 
 interface TripDay {
   /** Points to self (the card of the day). */

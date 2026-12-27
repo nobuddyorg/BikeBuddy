@@ -76,6 +76,37 @@ describe('a trip that is suggested', () => {
     expect(suggest([...AT_HOME, out, { ...back, heatmapData: [COLMAR, HOME] }])).toEqual([]);
   });
 
+  describe('with a first night not far from home', () => {
+    const NEARBY = [50.1, 9.1];
+    const legs = [
+      ride('2026-06-03', [HOME, NEARBY]),
+      ride('2026-06-04', [NEARBY, COLMAR]),
+      ride('2026-06-05', [COLMAR, FREIBURG]),
+    ];
+    const lastDay = ride('2026-06-06', [FREIBURG, HOME]);
+
+    it('begins on the day before', () => {
+      expect(suggest([...AT_HOME, ...legs, lastDay])).toMatchObject([
+        { startDate: '2026-06-03', dayCount: 4, km: 400 },
+      ]);
+      expect(idsOf(suggest([...AT_HOME, ...legs, lastDay], { today: '2026-06-06' }))).toEqual([
+        [...legs, lastDay].map(({ id }) => id),
+      ]);
+    });
+
+    it('begins on that day only if the ride led there, and just before', () => {
+      const [, ...later] = legs;
+      const startOf = (first, known) => suggest([...AT_HOME, first, ...later], known)[0].startDate;
+      expect(startOf(ride('2026-06-02', [HOME, NEARBY]))).toBe('2026-06-04');
+      expect(startOf(ride('2026-06-03', [HOME, [50.3, 9.1]]))).toBe('2026-06-04');
+      expect(startOf(legs[0], { taken: [legs[0].id] })).toBe('2026-06-04');
+      const [fromHome] = [{ ...later[0], heatmapData: [HOME, COLMAR] }];
+      expect(suggest([...AT_HOME, round('2026-06-03'), fromHome, later[1]])[0].startDate).toBe(
+        '2026-06-04',
+      );
+    });
+  });
+
   it('has the ride on from lunch, but not the round before the start', () => {
     const lunch = ride('2026-06-04 14', [NEAR_HOME, COLMAR]);
     const morning = ride('2026-06-04 08', [HOME, NEAR_HOME]);

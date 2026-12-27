@@ -9,6 +9,8 @@ const { indicesToKeep, simplifyToTarget } = require('./simplify');
 const MAX_ROUTE_POINTS = 5000;
 // Enough to draw a whole trip with, before the rider looks at one day.
 const MAX_OUTLINE_POINTS = 400;
+// About every quarter of an hour of the longest day, and a few hundred bytes.
+const MAX_PACE_STEPS = 100;
 // Five decimals are about a metre.
 const COORDINATE_SCALE = 1e5;
 
@@ -23,11 +25,34 @@ const toRouteLine = ({ points, distanceKm, durationSeconds }) => ({
   durationSeconds: Math.round(durationSeconds),
 });
 
+/**
+ * How far one is after how long, from the start to the end: what a day's ride is cut from.
+ *
+ * @param {import('./planRoute').PlannedRoute} route @returns {[number, number][]} kilometres and seconds
+ */
+function paceOf({ legs, durationSeconds }) {
+  const stepSeconds = durationSeconds / MAX_PACE_STEPS;
+  let [km, seconds, namedSeconds] = [0, 0, 0];
+  /** @type {[number, number][]} */
+  const pace = [[0, 0]];
+  const stretches = legs.flatMap((leg) => leg.stretches);
+  stretches.forEach((stretch, index) => {
+    km += stretch.km;
+    seconds += stretch.seconds;
+    if (seconds - namedSeconds < stepSeconds && index < stretches.length - 1) return;
+    namedSeconds = seconds;
+    pace.push([roundToTenth(km), Math.round(seconds)]);
+  });
+  return pace;
+}
+
 /** @param {import('./planRoute').PlannedRoute} route */
 const toPlannedRouteResponse = (route) => ({
   ...toRouteLine(route),
   motorwayKm: roundToTenth(route.motorwayKm),
   withinMotorwayLimit: route.withinMotorwayLimit,
+  hasFerry: route.legs.some(({ stretches }) => stretches.some(({ ferry }) => ferry)),
+  pace: paceOf(route),
 });
 
 /**

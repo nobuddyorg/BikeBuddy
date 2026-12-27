@@ -2,7 +2,10 @@
 
 import { isDate } from './localDates.js';
 import { isSafeLink } from './safeLink.js';
+import { list, number, oneOf, shape, text, whole, written } from './shapes.js';
+import { isCosts, isList, isPapers, money } from './tripHelperShape.js';
 import {
+  FUEL_RANGE_KM,
   MAX_AVOIDED,
   MAX_DAY_STOPS,
   MAX_LINE_POINTS,
@@ -13,45 +16,14 @@ import {
   MAX_TRIP_IDEAS,
   MAX_TRIP_STAYS,
 } from './tripLimits.js';
+import { helperParts } from './tripParts.js';
 
 // What the API takes as a trip (functions/src/lib/tripSchema.js), for a file from someone else.
 
-/** @typedef {(value: any) => boolean} Check */
+/** @typedef {import('./shapes.js').Check} Check */
 
 const LAST_MINUTE_OF_DAY = 1439;
-
-/** @param {number} most @param {number} [least] @returns {Check} */
-const text =
-  (most, least = 0) =>
-  (value) =>
-    typeof value === 'string' && value.length <= most && value.trim().length >= least;
-/** @param {number} least @param {number} most @returns {Check} */
-const number = (least, most) => (value) =>
-  typeof value === 'number' && value >= least && value <= most;
-/** @param {number} least @param {number} most @returns {Check} */
-const whole = (least, most) => (value) => Number.isInteger(value) && number(least, most)(value);
-/** @param {RegExp} pattern @returns {Check} */
-const written = (pattern) => (value) => typeof value === 'string' && pattern.test(value);
-/** @param {unknown[]} values @returns {Check} */
-const oneOf =
-  (...values) =>
-  (value) =>
-    values.includes(value);
-/** @param {Check} check @param {number} most @param {number} [least] @returns {Check} */
-const list =
-  (check, most, least = 0) =>
-  (value) =>
-    Array.isArray(value) && value.length >= least && value.length <= most && value.every(check);
-
-/** Nothing but these fields. @param {Record<string, Check>} required @param {Record<string, Check>} [optional] @returns {Check} */
-function shape(required, optional = {}) {
-  const checks = new Map(Object.entries({ ...optional, ...required }));
-  return (value) =>
-    typeof value === 'object' &&
-    value !== null &&
-    Object.keys(required).every((field) => Object.hasOwn(value, field)) &&
-    Object.entries(value).every(([field, held]) => checks.get(field)?.(held) === true);
-}
+const MAX_REGIONS = 6;
 
 const name = text(MAX_NAME_LENGTH);
 const note = text(MAX_NOTE_LENGTH);
@@ -64,17 +36,27 @@ const flag = oneOf(true);
 const isTrueOrFalse = oneOf(true, false);
 const position = { lat: number(-90, 90), lon: number(-180, 180) };
 const place = { name, ...position };
+const REGION_CODE = /^[A-Z]{2}-[A-Z0-9]{1,3}$/;
+const isRegions = list(written(REGION_CODE), MAX_REGIONS, 1);
+const area = {
+  countryCode: written(/^[A-Z]{2}$/),
+  regionCodes: (/** @type {any} */ value) =>
+    isRegions(value) && new Set(value).size === value.length,
+};
 
 const ENDS = [
   shape({ kind: oneOf('stay'), stayId: id }),
   shape({ kind: oneOf('start') }),
-  shape({ kind: oneOf('place'), ...place }),
+  shape({ kind: oneOf('place'), ...place }, area),
   shape({ kind: oneOf('open') }),
 ];
 /** @type {Check} */
 const end = (value) => ENDS.some((isEnd) => isEnd(value));
 
-const stop = shape({ id, ...place }, { visitMinutes: whole(0, 1440), through: flag });
+const stop = shape(
+  { id, ...place },
+  { ...area, visitMinutes: whole(0, 1440), through: flag, filledUp: flag },
+);
 const stops = list(stop, MAX_DAY_STOPS);
 const roads = {
   motorwayKm,
@@ -104,6 +86,7 @@ const stay = shape(
     status: oneOf('idea', 'booked', 'toCancel', 'cancelled'),
   },
   {
+    ...area,
     bookedFrom: isDate,
     bookedNights: whole(1, MAX_TRIP_DAYS),
     phone: written(/^[+0-9 ()/.-]{3,30}$/),
@@ -111,12 +94,9 @@ const stay = shape(
     checkInFromMinute: minute,
     checkInUntilMinute: minute,
     checkOutUntilMinute: minute,
-    price: shape({
-      amount: number(0, 1_000_000),
-      currency: written(/^[A-Z]{3}$/),
-    }),
+    price: money,
     alternativeTo: id,
-    wakeUpAt: shape(place),
+    wakeUpAt: shape(place, area),
   },
 );
 const idea = shape({ id, name: text(MAX_NAME_LENGTH, 1), note }, position);
@@ -126,20 +106,23 @@ const isTrip = shape(
     kind: oneOf('trip'),
     name: text(MAX_NAME_LENGTH, 1),
     description: note,
-    start: shape(place),
-    defaults: shape({
-      departMinute: minute,
-      breakMinutes,
-      motorwayKm,
-      curvy: isTrueOrFalse,
-      longDayHours: number(1, 24),
-    }),
+    start: shape(place, area),
+    defaults: shape(
+      {
+        departMinute: minute,
+        breakMinutes,
+        motorwayKm,
+        curvy: isTrueOrFalse,
+        longDayHours: number(1, 24),
+      },
+      { fuelRangeKm: whole(FUEL_RANGE_KM.min, FUEL_RANGE_KM.max) },
+    ),
     days: list(day, MAX_TRIP_DAYS, 1),
     stays: list(stay, MAX_TRIP_STAYS),
     ideas: list(idea, MAX_TRIP_IDEAS),
     calendarSequence: whole(0, Number.MAX_SAFE_INTEGER),
   },
-  { startDate: isDate },
+  { startDate: isDate, list: isList, costs: isCosts, papers: isPapers },
 );
 
 const point = (/** @type {any} */ value) =>
@@ -153,12 +136,14 @@ const isLine = shape({
 /** @typedef {Record<string, any>} Trip */
 
 /** @param {Trip} trip */
-const usesIdsOnce = ({ days, stays, ideas }) => {
+const usesIdsOnce = (trip) => {
+  const { days, stays, ideas } = trip;
   const ids = [
     ...days,
     ...days.flatMap((each) => [...each.stops, ...(each.planB?.stops ?? [])]),
     ...stays,
     ...ideas,
+    ...helperParts(trip),
   ].map((part) => part.id);
   return new Set(ids).size === ids.length;
 };
@@ -193,13 +178,14 @@ const isWhole = ({ days, stays, ideas }) =>
 // Everything else a trip holds as text is written by the rider.
 const NO_TEXTS = new Set([
   ...['id', 'stayId', 'lineId', 'alternativeTo', 'kind', 'status', 'motorwayAt'],
-  ...['startDate', 'bookedFrom', 'currency'],
+  ...['startDate', 'bookedFrom', 'currency', 'countryCode'],
 ]);
 
 /** @param {Trip} trip */
 function isShortEnough(trip) {
   let length = 0;
   JSON.stringify(trip, (field, value) => {
+    if (field === 'regionCodes') return undefined;
     if (typeof value === 'string' && !NO_TEXTS.has(field)) length += value.length;
     return value;
   });

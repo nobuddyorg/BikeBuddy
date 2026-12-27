@@ -10,7 +10,7 @@ import { map, positionOf } from './map.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
 import { createPlaceField } from './placeField.js';
 import { createPlaceRow } from './placeSearch.js';
-import { lookUpPlaces } from './plannerRequests.js';
+import { lookUpPlaces } from './mapServices.js';
 import { canPush, hidePush, setupPush, startPush } from './pushNight.js';
 import {
   changesAt,

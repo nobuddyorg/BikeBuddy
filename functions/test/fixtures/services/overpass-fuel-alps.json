@@ -1,0 +1,144 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-25T21:21:35Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 610438795,
+      "lat": 46.6176895,
+      "lon": 8.5659699,
+      "tags": {
+        "amenity": "fuel",
+        "brand": "Hubrol",
+        "currency:CHF": "yes",
+        "currency:EUR": "yes",
+        "fuel:diesel": "yes",
+        "fuel:octane_95": "yes",
+        "name": "Hubrol",
+        "opening_hours": "24/7",
+        "payment:coins": "no",
+        "payment:contactless": "yes",
+        "payment:maestro": "yes",
+        "payment:mastercard": "yes",
+        "payment:notes": "yes",
+        "payment:postfinance_card": "yes",
+        "payment:v_pay": "yes",
+        "payment:visa": "yes",
+        "self_service": "yes",
+        "vending_machine": "fuel"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1194474095,
+      "center": {
+        "lat": 46.7075523,
+        "lon": 8.6004268
+      },
+      "tags": {
+        "addr:city": "Wassen UR",
+        "addr:housenumber": "16",
+        "addr:postcode": "6484",
+        "addr:street": "Gotthardstrasse",
+        "amenity": "fuel",
+        "brand": "Shell",
+        "brand:wikidata": "Q110716465",
+        "brand:wikipedia": "en:Royal Dutch Shell",
+        "building": "roof",
+        "compressed_air": "yes",
+        "fuel:diesel": "yes",
+        "fuel:octane_95": "yes",
+        "fuel:octane_98": "yes",
+        "layer": "1",
+        "name": "Tankstelle Mattli",
+        "opening_hours": "24/7",
+        "payment:american_express": "yes",
+        "payment:contactless": "yes",
+        "payment:maestro": "yes",
+        "payment:mastercard": "yes",
+        "payment:notes": "yes",
+        "payment:others": "no",
+        "payment:postfinance_card": "yes",
+        "payment:v_pay": "yes",
+        "payment:visa": "yes",
+        "self_service": "yes",
+        "vending_machine": "fuel"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1194474096,
+      "center": {
+        "lat": 46.7053493,
+        "lon": 8.5990303
+      },
+      "tags": {
+        "amenity": "fuel",
+        "brand": "Ruedi Rüssel",
+        "brand:wikidata": "Q111725154",
+        "building": "roof",
+        "compressed_air": "no",
+        "currency:CHF": "yes",
+        "currency:EUR": "yes",
+        "fuel:diesel": "yes",
+        "fuel:octane_95": "yes",
+        "fuel:octane_98": "yes",
+        "layer": "1",
+        "maxheight": "3.7",
+        "name": "Ruedi Rüssel",
+        "opening_hours": "24/7",
+        "payment:american_express": "yes",
+        "payment:coins": "no",
+        "payment:contactless": "yes",
+        "payment:maestro": "yes",
+        "payment:mastercard": "yes",
+        "payment:moveri_card": "yes",
+        "payment:notes": "yes",
+        "payment:others": "no",
+        "payment:postfinance_card": "yes",
+        "payment:v_pay": "yes",
+        "payment:visa": "yes",
+        "self_service": "yes",
+        "vending_machine": "fuel"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1280026023,
+      "center": {
+        "lat": 46.6342446,
+        "lon": 8.5968325
+      },
+      "tags": {
+        "amenity": "fuel",
+        "brand": "Shell",
+        "brand:wikidata": "Q110716465",
+        "brand:wikipedia": "en:Royal Dutch Shell",
+        "building": "roof",
+        "compressed_air": "no",
+        "currency:CHF": "yes",
+        "currency:EUR": "yes",
+        "fuel:diesel": "yes",
+        "fuel:octane_95": "yes",
+        "layer": "1",
+        "name": "Shell",
+        "opening_hours": "24/7",
+        "payment:coins": "no",
+        "payment:contactless": "yes",
+        "payment:euroshell": "yes",
+        "payment:maestro": "yes",
+        "payment:mastercard": "yes",
+        "payment:notes": "yes",
+        "payment:postfinance_card": "yes",
+        "payment:v_pay": "yes",
+        "payment:visa": "yes",
+        "payment:visa_electron": "yes",
+        "self_service": "yes"
+      }
+    }
+  ]
+}

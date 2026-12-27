@@ -163,6 +163,12 @@ describe('a place that was found', () => {
     });
   });
 
+  it('knows the country and the regions of what was found', () => {
+    const area = { countryCode: 'FR', regionCodes: ['FR-68'] };
+
+    expect(stayFrom({ ...NORTH, ...area }, X)).toMatchObject(area);
+  });
+
   it('may be no more than a point on the map', () => {
     expect(stayFrom(NORTH, X)).toEqual({
       ...{ id: X, name: '', address: '', ...NORTH, note: '', status: 'idea' },

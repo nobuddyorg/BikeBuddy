@@ -7,9 +7,12 @@ import { state } from './state.js';
 
 const byIdAlone = (ids) => [...new Set(ids)].map((id) => ({ id, isUnknown: true }));
 
-/** The rides a summary or a trip names: without the list nobody can say that one of them is deleted. @param {string[]} tourIds */
-export const ridesAmong = (tourIds) =>
-  offline.since() || state.loadingTours || state.toursLoadFailed ? byIdAlone(tourIds) : state.tours;
+/** Whether the list is here: without it nobody can say that a ride is deleted, or that there is none. */
+export const areAllToursKnown = () =>
+  !offline.since() && !state.loadingTours && !state.toursLoadFailed;
+
+/** The rides a summary or a trip names. @param {string[]} tourIds */
+export const ridesAmong = (tourIds) => (areAllToursKnown() ? state.tours : byIdAlone(tourIds));
 
 /** What fits by a rule, by the summary: worked out anew only for another list of rides. */
 let fitting = new WeakMap();

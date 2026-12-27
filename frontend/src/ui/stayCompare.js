@@ -1,5 +1,5 @@
 // A hotel beside its alternatives: price, times, and what each does to the days before and after.
-import { formatClock, formatCount } from '../lib/format.js';
+import { formatClock, formatMoney } from '../lib/format.js';
 import { nightOf } from '../lib/nightMoves.js';
 import { nightsFor } from '../lib/stayForm.js';
 import * as i18n from './i18n.js';
@@ -16,11 +16,7 @@ let shown = { stayId: '', openDetails: () => {} };
 
 const close = () => closeModal(dom.stayCompareModal);
 
-function priceText({ price }) {
-  if (!price) return '';
-  const { amount, currency } = price;
-  return `${formatCount(amount, i18n.intlLocale())} ${currency}`;
-}
+const priceText = ({ price }) => (price ? formatMoney(price, i18n.intlLocale()) : '');
 
 function checkInText({ checkInFromMinute: from, checkInUntilMinute: until }) {
   const times = [

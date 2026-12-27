@@ -3,7 +3,15 @@ import { copyTrip, duplicateDay } from '../src/lib/tripCopies.js';
 import { dayEnds, dayKind } from '../src/lib/tripDays.js';
 import { tripBody } from '../src/lib/tripOperations.js';
 import { applied, broken, idMaker, outline } from './trips.setup.js';
-import { DAY_IDS, STAY_IDS, TRIP_BODY, TRIP_ID, fullTripBody, tripDocument } from './trips.js';
+import {
+  DAY_IDS,
+  STAY_IDS,
+  TRIP_BODY,
+  TRIP_HELPERS,
+  TRIP_ID,
+  fullTripBody,
+  tripDocument,
+} from './trips.js';
 
 const { d2, d4 } = DAY_IDS;
 const { W, C, T } = STAY_IDS;
@@ -73,6 +81,25 @@ describe('a copy of a trip', () => {
     expect('startDate' in copy).toBe(false);
     expect('revision' in copy).toBe(false);
     expect(copy.stays[0]).toEqual({ ...hotel, id: copy.stays[0].id, status: 'idea' });
+  });
+
+  it('is to be packed and paid for anew, without the papers', () => {
+    const { list, costs } = TRIP_HELPERS;
+    const copy = copied({ ...TRIP_BODY, ...TRIP_HELPERS });
+
+    expect(copy.list.map(({ id, ...item }) => [id !== list[0].id, item])).toStrictEqual([
+      [true, { text: 'Chain spray', group: 'Tools' }],
+      [true, { text: 'Passport', group: '' }],
+    ]);
+    expect(copy.costs).toStrictEqual({
+      ...costs,
+      lines: [{ ...costs.lines[0], id: copy.costs.lines[0].id }],
+    });
+    expect(copy.costs.lines[0].id).not.toBe(costs.lines[0].id);
+    expect(copy).not.toHaveProperty('papers');
+    expect(copied(TRIP_BODY)).not.toHaveProperty('list');
+    expect(copied(TRIP_BODY)).not.toHaveProperty('costs');
+    expect(broken(tripBody(copy))).toEqual([]);
   });
 
   it('leaves out stays that were cancelled, and keeps the alternatives', () => {

@@ -57,6 +57,7 @@ of its own that starts with `admin`.
 | `DELETE /tours/{tourId}/images/{imageId}`   | DeleteImage                                                                      |
 | `POST /routes/plan`                         | PlanRoute — a motorbike route through 2–10 stops; stores nothing                 |
 | `POST /routes/alternatives`                 | FindAlternatives — up to three roads between two places; stores nothing          |
+| `POST /routes/reach`                        | FindReach — how far one gets from a place in some minutes; stores nothing        |
 | `GET /plans`                                | GetPlans — the caller's saved plans, last changed first (no stops or points)     |
 | `GET /plans/{planId}`                       | GetPlan — one plan with its stops, settings and route                            |
 | `POST /plans`                               | CreatePlan — save a plan                                                         |
@@ -69,7 +70,7 @@ of its own that starts with `admin`.
 | `DELETE /collections/{collectionId}`        | DeleteCollection — the collection, none of its tours; a trip with its routes     |
 | `POST /collections/{collectionId}/routes`   | CalculateDayRoute — the route of a trip's day, calculated and stored once        |
 | `POST /collections/{collectionId}/closures` | CheckClosures — whether a road of a trip's day is closed when the rider is there |
-| `POST /places/lookup`                       | LookUpPlaces — places for a search text, or the name of a position               |
+| `POST /places/lookup`                       | LookUpPlaces — places for a search text, about a position, or its name           |
 | `GET /admin/riders`                         | GetRiders — the limits, and each rider's name and used space; admin only         |
 | `PATCH /admin/limits`                       | UpdateLimits — number of riders, space, pause; admin only                        |
 | `PATCH /admin/riders/{riderId}`             | UpdateRider — more space for one rider, on or off; admin only                    |
@@ -81,8 +82,8 @@ plan through `loadOwnedPlan`, the collection-scoped ones the collection through
 something or ask another service (`GET`/`PATCH /me`, `POST /tours`,
 `POST /plans`, `POST /collections`, `POST /collections/{collectionId}/routes`,
 `POST /collections/{collectionId}/closures`, `POST /routes/plan`,
-`POST /routes/alternatives`, `POST /places/lookup`) load the caller through
-`loadRider`, which lets riders in and new ones only while there is a place; the
+`POST /routes/alternatives`, `POST /routes/reach`, `POST /places/lookup`) load
+the caller through `loadRider`, which lets riders in and new ones only while there is a place; the
 admin's load them through `loadAdmin`.
 
 - **Profile** (`GET /me`): the caller's `{ id, name, email, language?, createdAt }`
@@ -120,9 +121,11 @@ admin's load them through `loadAdmin`.
 - **Route planning** (`POST /routes/plan`): the JSON body is
   `{ stops: [{ lat, lon }], motorwayKm, curvy, roundTrip }` with 2 to 10 stops
   and `motorwayKm` from 0 to 100; `roundTrip` adds a way home from the last
-  stop to the first. The answer is
-  `{ points, distanceKm, durationSeconds, motorwayKm, withinMotorwayLimit }`,
-  at most 5,000 `[lat, lon]` points. The limit holds per direction, so a round
+  stop to the first. A stop with `through: true` is passed without a halt; the first
+  and the last cannot be one. The answer is
+  `{ points, distanceKm, durationSeconds, motorwayKm, withinMotorwayLimit, hasFerry, pace }`,
+  at most 5,000 `[lat, lon]` points. `pace` is about a hundred `[km, seconds]`
+  from the start to the end: after how many kilometres how much time has gone. The limit holds per direction, so a round
   trip's `motorwayKm` can be twice the limit; `withinMotorwayLimit` is false
   only where a direction found no route within it. Errors:
   `400 errors.routeInvalid` (the body), `400 errors.routeNotFound` (no road
@@ -134,6 +137,10 @@ admin's load them through `loadAdmin`.
   whether to prefer or to avoid them. The answer is
   `{ alternatives: [{ points, distanceKm, durationSeconds }] }`, one to three, the
   server's best first. Limits and errors are those of `POST /routes/plan`.
+- **How far one gets** (`POST /routes/reach`): the JSON body is
+  `{ at: { lat, lon }, minutes }` with 10 to 120 minutes. The answer is
+  `{ ring }`, at most 500 `[lat, lon]` points around what can be reached without a
+  motorway. Limits and errors are those of `POST /routes/plan`.
 - **Saved plans** (`/plans`): the body of `POST` and `PUT` is
   `{ name, stops: [{ lat, lon, name? }], motorwayKm, curvy, roundTrip, route? }`,
   with the limits of `POST /routes/plan`, names of 1 to 200 characters, and as
@@ -193,7 +200,13 @@ admin's load them through `loadAdmin`.
   the body, with its limits, is in `functions/src/lib/tripSchema.js`: `name`,
   `description`, `startDate?`, `start`, `defaults`, `days` (1 to 42, at most 28 of
   them with a route) with their stops (at most 8) and their `end`, `stays`,
-  `ideas` and `calendarSequence`. Dates are calendar days and times are minutes
+  `ideas`, `calendarSequence`, and what helps to plan it: `list?` (at most 100
+  lines), `costs?` (at most 100 lines, money as `{ amount, currency }`) and `papers?`
+  (at most 30 `https:` links), whose fields are in `lib/tripHelperSchema.js`. A save
+  without one of these three leaves the stored one alone, as an older app does not
+  know it; an empty one ends it. A place can carry the `countryCode` and `regionCodes`
+  (ISO 3166) that `POST /places/lookup` found, `defaults` a `fuelRangeKm` and a stop
+  `filledUp`. Dates are calendar days and times are minutes
   of the day, both as on the spot, never in UTC. The routes above hold for
   trips as for collections, except:
   - A day that is ridden can hold `tourIds` (at most 5 of the rider's tours, each on
@@ -258,16 +271,23 @@ admin's load them through `loadAdmin`.
   `{ text, near?: { lat, lon }, language }` for a search, with 2 to 200
   characters of text and `near` preferring the area around it,
   `{ at: { lat, lon }, language }` for the name of a position, or
-  `{ stays: true, at: { lat, lon }, language }` for hotels within about 10 km of it.
-  The answer is `{ places: [{ name, detail, kind?, lat, lon }] }`, at most five for a
-  text, one for a position and twelve hotels, the nearest first. A hotel can have
+  `{ stays: true, at: { lat, lon }, language }` for hotels within about 10 km of it, or
+  `{ town: true, at: { lat, lon }, language }` for the town there.
+  The answer is `{ places: [{ name, detail, kind?, lat, lon, countryCode?, regionCodes? }] }`,
+  at most five for a text, one for a position, none or one for a town, which is no
+  more than 10 km away, and twelve hotels, the nearest first. A hotel can have
   `phone`, `website`, `checkInFromMinute`, `checkInUntilMinute` and
   `checkOutUntilMinute`, each only as a trip can store it. `kind` is `castle`,
   `mountain`, `pass` or `viewpoint`, only for a text and only where one of them
-  fits. Errors: `400 errors.placeInvalid`,
+  fits. `{ kind, at: { lat, lon } }` asks for what a rider stops for, where `kind` is
+  `fuel`, `food`, `viewpoint`, `pass`, `motorcycleShop` or `campSite`, within 10 km
+  (food 3 km, viewpoints 5.5 km). It answers
+  `{ places: [{ kind, name, lat, lon, hours?, phone?, website? }], isCut }` in no
+  order; `name` is empty where the map has none, and `isCut` says that there are more.
+  Errors: `400 errors.placeInvalid`,
   `429 errors.placeRateLimited` with `Retry-After`, and
   `503 errors.placesUnavailable` with `Retry-After: 30`, also where the search
-  is switched off. See design-decisions.md, "Place search".
+  is switched off. See design-decisions.md, "Place search" and "Places on the way".
 
 ## Key data rules
 

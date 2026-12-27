@@ -12,6 +12,7 @@ export default defineConfig({
   globalSetup: './global-setup.ts',
   globalTeardown: './global-teardown.ts',
   forbidOnly: isCI,
+  expect: { timeout: 10_000 }, // the SWA CLI takes four seconds to serve the files of an open trip
   retries: 0, // a flake is a defect: fixed or deleted, never retried
   workers: 1, // every test runs as the one SKIP_AUTH user and resets that user's data
   reporter: isCI

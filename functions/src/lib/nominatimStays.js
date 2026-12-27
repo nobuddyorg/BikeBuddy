@@ -2,8 +2,9 @@
 'use strict';
 
 const { toHits, toPlaces } = require('./nominatimPlaces');
+const { contactOf, withoutUnknown } = require('./osmTags');
 const { hopBetween } = require('./routeGeometry');
-const { LAST_MINUTE_OF_DAY, phoneSchema, websiteSchema } = require('./tripSchema');
+const { LAST_MINUTE_OF_DAY } = require('./tripSchema');
 
 const MAX_STAYS = 12;
 // `15:00`, `15:00-22:00` or `15:00+`; anything else is for people to read.
@@ -25,32 +26,17 @@ function minutesIn(text) {
   return times.filter((time) => time <= LAST_MINUTE_OF_DAY);
 }
 
-/**
- * Of several values, which OpenStreetMap parts by semicolons, the first that can be stored.
- *
- * @param {any} schema @param {string | undefined} text
- */
-const firstValid = (schema, text) =>
-  text
-    ?.split(';')
-    .map((part) => schema.safeParse(part))
-    .find(({ success }) => success)?.data;
-
 /** @param {Record<string, string> | null | undefined} extraTags */
 function factsOf(extraTags) {
   const tags = extraTags ?? {};
   const [checkInFrom, checkInUntil] = minutesIn(tags.check_in);
   return {
-    phone: firstValid(phoneSchema, tags.phone ?? tags['contact:phone']),
-    website: firstValid(websiteSchema, tags.website ?? tags['contact:website']),
+    ...contactOf(tags),
     checkInFromMinute: checkInFrom,
     checkInUntilMinute: checkInUntil > checkInFrom ? checkInUntil : undefined,
     checkOutUntilMinute: minutesIn(tags.check_out).at(-1),
   };
 }
-
-const withoutUnknown = (facts) =>
-  Object.fromEntries(Object.entries(facts).filter(([, value]) => value !== undefined));
 
 /**
  * @param {any[]} answer Nominatim's hits, each read by itself: two houses of one name both stay

@@ -10,7 +10,10 @@ const { deleteCollection } = require('../../src/DeleteCollection');
 const { calculateDayRoute } = require('../../src/CalculateDayRoute');
 const { findAlternatives } = require('../../src/FindAlternatives');
 const { lookUpPlaces } = require('../../src/LookUpPlaces');
+const { findReach } = require('../../src/FindReach');
+const { createNominatimClient } = require('../../src/lib/nominatim');
 const { toStays } = require('../../src/lib/nominatimStays');
+const { toNearbyPlaces } = require('../../src/lib/overpassPlaces');
 const { createRiderSlots } = require('../../src/lib/riderSlots');
 const {
   fakeToursContainer,
@@ -22,6 +25,7 @@ const { jsonRequest } = require('../fakes/jsonRequest');
 const { riderStores } = require('../fakes/riderStores');
 const { stretchBetween, heightAt } = require('../fixtures/stretches');
 const { HOTELS_AROUND_MILTENBERG } = require('../fixtures/nominatimAnswers');
+const VILLAGE = require('../fixtures/services/nominatim-town-village.json');
 
 const USER_ID = 'u1';
 const NEW = '88888888-8888-4888-8888-888888888888';
@@ -53,6 +57,7 @@ beforeAll(async () => {
 
 const everyTrip = () => [
   trips.WEEKEND,
+  trips.PREPARED,
   trips.TWELVE_DAYS,
   trips.FOUR_WEEKS,
   trips.OVER_A_PASS,
@@ -102,7 +107,7 @@ function tripAnswer(response) {
 /** The same trips on both sides, the API's in its database. */
 function bothSides() {
   const collections = fakeCollectionsContainer(
-    everyTrip().map((trip) => ({ ...trip, userId: USER_ID, schemaVersion: 5 })),
+    everyTrip().map((trip) => ({ ...trip, userId: USER_ID, schemaVersion: 6 })),
   );
   const routes = fakeCollectionRoutesContainer();
   const shared = {
@@ -240,6 +245,22 @@ describe('trips', () => {
     expect(received(mock.list())).toStrictEqual(received(await handlers.list()));
   });
 
+  it.each([
+    ['kept where an older page knows none of them', {}],
+    ['emptied where the rider has', { list: [], costs: { lines: [] }, papers: [] }],
+  ])('have a list, costs and papers, %s', async (_what, after) => {
+    const { handlers, mock } = bothSides();
+    const { id, list, costs, papers, ...others } = trips.PREPARED;
+    const older = saveOf({ ...others, ...after });
+
+    expect((await handlers.save(id, older)).status).toBe(200);
+    expect(mock.save(id, older).status).toBe(200);
+
+    const read = tripAnswer(await handlers.read(id));
+    expect(read.body.collection).toMatchObject({ list, costs, papers, ...after });
+    expect(tripAnswer(mock.read(id))).toStrictEqual(read);
+  });
+
   it('name the same route after a night on a ferry', async () => {
     const { handlers, mock } = bothSides();
     const [first, ...others] = trips.WEEKEND.stays;
@@ -334,6 +355,56 @@ describe('what a trip looks up', () => {
     const [found] = responses.foundStays(at);
     expect(status).toBe(200);
     expect(shapeOf({ places: [found] })).toStrictEqual(shapeOf(body));
+  });
+
+  it('places on the way, with what is known of each', async () => {
+    const at = { lat: 47.91, lon: 7.1 };
+    const [found, unnamed] = responses.foundNearby('fuel', at);
+    const { name, lat, lon, hours, phone, website } = found;
+    const tags = { amenity: 'fuel', opening_hours: hours, phone, website };
+    const elements = [
+      { type: 'node', id: 1, lat, lon, tags: { ...tags, name } },
+      { type: 'node', id: 2, lat: unnamed.lat, lon: unnamed.lon, tags: { amenity: 'fuel' } },
+    ];
+    const response = await lookUpPlaces(
+      jsonRequest(async () => ({ kind: 'fuel', at })),
+      {
+        ...shared(),
+        placesNearby: { findNearby: async () => toNearbyPlaces({ elements }, 'fuel') },
+      },
+    );
+
+    expect(received(response)).toStrictEqual(
+      received({ body: responses.nearbyAnswer([found, unnamed]) }),
+    );
+  });
+
+  it('the town about a place', async () => {
+    const at = { lat: 47.9, lon: 6.98 };
+    const places = createNominatimClient({
+      ...{ url: 'http://127.0.0.1:8002', userAgent: 'BikeBuddy' },
+      fetchPlaces: async () => Response.json(VILLAGE),
+      wait: (goOn) => goOn(),
+    });
+    const response = await lookUpPlaces(
+      jsonRequest(async () => ({ town: true, at, language: 'en' })),
+      { ...shared(), places },
+    );
+
+    const { status, body } = received(response);
+    expect(status).toBe(200);
+    expect(shapeOf(responses.placesAnswer([responses.foundTown(at)]))).toStrictEqual(shapeOf(body));
+  });
+
+  it('how far one gets from a hotel', async () => {
+    const at = { lat: 47.91, lon: 7.1 };
+    const mocked = received({ body: responses.reachAnswer(at, 54) });
+    const response = await findReach(
+      jsonRequest(async () => ({ at, minutes: 54 })),
+      { ...shared(), routing: { findReach: async () => mocked.body.ring } },
+    );
+
+    expect(received(response)).toStrictEqual(mocked);
   });
 
   it('other roads between two places', async () => {

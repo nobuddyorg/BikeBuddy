@@ -1,7 +1,7 @@
 // Names for places that were tapped, or come from a file.
 import { askInTurn } from '../lib/askInTurn.js';
 import { pause } from './dialogTalk.js';
-import { lookUpPlaces } from './plannerRequests.js';
+import { lookUpPlaces } from './mapServices.js';
 
 const LOOKUP_REST_MS = 30_000;
 

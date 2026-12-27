@@ -3,6 +3,8 @@ import { countedItems } from '../lib/collectionItems.js';
 import { collectionTotals } from '../lib/collections.js';
 import { collectionWords } from '../lib/collectionWords.js';
 import { formatDateRange, formatDistance, formatDuration, formatElevation } from '../lib/format.js';
+import { lackingIn } from '../lib/lookBack.js';
+import { lookBackWords } from '../lib/lookBackWords.js';
 import { lengthOf, ridden } from '../lib/ridden.js';
 import * as i18n from './i18n.js';
 import { hideElement, setVisible } from './dom.js';
@@ -42,6 +44,17 @@ function figuresOf({ tours, progress, length }) {
   ].filter(Boolean);
 }
 
+/** What the sums leave out. */
+function leftOutOf({ items, tours }) {
+  const parts = items
+    .filter(({ tour }) => tour)
+    .map(({ tour, ...item }) => ({ ...item, rides: [tour] }));
+  const { movingSeconds, elevationGain: climbMetres } = collectionTotals(tours);
+  const totals = { movingSeconds, climbMetres, ...lackingIn(parts) };
+  const words = lookBackWords({ t, locale: i18n.intlLocale() });
+  return words.leftOut({ kind: 'collection', parts, totals });
+}
+
 /** Only the name, known from the list before the rest is loaded. */
 export function renderName(name) {
   dom.collectionTitle.textContent = name;
@@ -57,7 +70,9 @@ export function renderHead({ collection, items, tours }) {
   dom.collectionDates.textContent =
     tours.length > 0 ? formatDateRange(collectionTotals(tours), i18n.intlLocale()) : '';
   dom.collectionFigures.replaceChildren(
-    ...figuresOf({ tours, progress, length }).map(createFigure),
+    ...[...figuresOf({ tours, progress, length }), ...leftOutOf({ items, tours })].map(
+      createFigure,
+    ),
   );
   renderProgress(dom.collectionProgress, { progress, time: '' });
   dom.collectionDescription.textContent = collection.description;

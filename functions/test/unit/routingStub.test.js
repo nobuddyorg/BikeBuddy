@@ -64,9 +64,22 @@ describe('the local routing server', () => {
     );
   });
 
-  test('answers 404 for anything but POST /route', async () => {
+  test('answers 404 for anything it does not know', async () => {
     expect((await fetch(`${stub.url}/route`)).status).toBe(404);
-    expect((await fetch(`${stub.url}/isochrone`, { method: 'POST' })).status).toBe(404);
+    expect((await fetch(`${stub.url}/locate`, { method: 'POST' })).status).toBe(404);
+  });
+
+  test('knows a loop that only passes a place, and how far one gets', async () => {
+    const client = createValhallaClient({ url: stub.url });
+    const [start, destination] = PLANNABLE_STOPS;
+    const passed = { ...destination, through: true };
+
+    const loop = await plan({ ...WISH, motorwayKm: 0, stops: [start, passed, stopAt(5610)] });
+
+    expect(loop.legs).toHaveLength(1);
+    expect(await client.findReach({ at: { lat: 48, lon: 7 }, minutes: 50 })).toContainEqual([
+      47.5, 6.5,
+    ]);
   });
 
   test('refuses connections once closed', async () => {

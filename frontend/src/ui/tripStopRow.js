@@ -40,9 +40,14 @@ function createPlaceText({ name, meta }) {
   return text;
 }
 
-function visitText({ through, visitMinutes }) {
-  if (through) return t('trip.stopThrough');
-  return visitMinutes ? minutesLabel(visitMinutes) : '';
+/** What is particular about a stop: only passed, how long it takes, and a full tank after it. */
+function visitText({ through, visitMinutes, filledUp }) {
+  return [
+    through ? t('trip.stopThrough') : visitMinutes && minutesLabel(visitMinutes),
+    filledUp && t('trip.filledUp'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function createStopRow({ dayId, stop, minute, sky, bindDrag }) {
