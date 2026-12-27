@@ -1,6 +1,6 @@
 import { expect, staticTest } from '../fixtures/api-mocks';
 import { expectNoAxeViolations } from '../axe';
-import { takesEveryTap } from '../geometry';
+import { boxOf, takesEveryTap } from '../geometry';
 import { roadTest } from '../fixtures/road-test';
 import {
   accountWith,
@@ -298,5 +298,28 @@ roadTest.describe('without a network', () => {
     await network.restore();
     await expect.poll(passport).toBe(true);
     await expect(tick('Passport')).toBeChecked();
+  });
+});
+
+staticTest.describe('in German, on a narrow phone', () => {
+  staticTest.use({ locale: 'de-DE', viewport: { width: 320, height: 640 } });
+
+  staticTest('a long button and a hotel without a price stay legible', async ({ on, page }) => {
+    const { line, locators, do: act } = on(page).tripLists;
+    const { takeOver } = locators.list;
+    await openTrip(page, { on, trip: TWELVE_DAYS });
+    await act.open('list');
+    const label = takeOver.evaluate((button) => {
+      const text = document.createRange();
+      text.selectNodeContents(button);
+      return text.getBoundingClientRect().right;
+    });
+    const { x, width } = await boxOf(takeOver);
+    expect(await label).toBeLessThanOrEqual(x + width - 12);
+    await act.close('list');
+
+    await act.open('costs');
+    const [short, long] = ['Hotel Basel', 'Hotel Freudenstadt'].map((name) => boxOf(line(name)));
+    expect((await long).height).toBe((await short).height);
   });
 });

@@ -133,6 +133,11 @@ a.line-text .line-name {
   align-items: baseline;
 }
 
+/* Without an amount beside it, a name has the whole line. */
+.line-btn.cost-line > :only-child {
+  grid-column: 1 / -1;
+}
+
 .cost-heads {
   color: var(--color-text-muted);
   font-size: var(--text-s);
