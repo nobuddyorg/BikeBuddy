@@ -39,6 +39,8 @@ interface StayDialog {
     address: Locator;
     checkOutUntil: Locator;
     alternatives: Locator;
+    /** What is said above Save when a draft was kept. */
+    unsaved: Locator;
     /** Where one starts in the morning, if not from the hotel. */
     morning: {
       place: Locator;
@@ -97,6 +99,7 @@ export function initStayDialog(page: Page): StayDialog {
     address: page.locator('#stay-address'),
     checkOutUntil: page.locator('#stay-check-out-until'),
     alternatives: page.locator('#stay-alternative-names'),
+    unsaved: page.locator('#stay-unsaved'),
     morning: {
       place: page.locator('#stay-wake-up-place'),
       field: root.getByTestId('place-input'),

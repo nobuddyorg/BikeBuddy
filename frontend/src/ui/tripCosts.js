@@ -18,6 +18,7 @@ import { createTextSpan, setVisible } from './dom.js';
 import { showItems } from './keyedList.js';
 import {
   createLine,
+  createLineButton,
   createLineDialog,
   createLineForm,
   createLineText,
@@ -73,23 +74,45 @@ function noteOf({ isFuel, planned: price, stayId }) {
   return count > 0 ? t('stay.nights', { count }) : '';
 }
 
-function createAmounts({ planned: price, paid: payment }) {
-  const amounts = document.createElement('div');
-  amounts.className = 'cost-amounts';
-  const words = helperWords();
-  if (price)
-    amounts.append(createTextSpan('', t('costs.sumPlanned', { amount: words.money(price) })));
-  if (payment)
-    amounts.append(' ', createTextSpan('', t('costs.sumPaid', { amount: words.money(payment) })));
-  return amounts;
+const AMOUNTS = { planned: 'costs.sumPlanned', paid: 'costs.sumPaid' };
+
+/** The amount in the column of its word, which is said with it but not seen. */
+function createAmount({ column, amount }) {
+  const cell = createTextSpan(`cost-amount is-${column}`, '');
+  cell.append(
+    createTextSpan('visually-hidden', t(AMOUNTS[column], { amount: '' })),
+    helperWords().money(amount),
+  );
+  return cell;
 }
+
+/** Seen as amounts below the sum, said as a sentence. */
+function createShare({ column, split }) {
+  const { share, rest } = split;
+  const { money, perPerson: inWords } = helperWords();
+  const cell = createTextSpan(`cost-amount cost-share is-${column}`, '');
+  const seen = createTextSpan('', money(share));
+  if (rest.amount > 0) seen.append(createTextSpan('cost-rest', `+ ${money(rest)}`));
+  seen.setAttribute('aria-hidden', 'true');
+  cell.append(createTextSpan('visually-hidden', inWords(split)), seen);
+  return cell;
+}
+
+const createAmounts = (amounts) =>
+  Object.keys(AMOUNTS)
+    .filter((column) => amounts[column])
+    .flatMap((column) => [' ', createAmount({ column, amount: amounts[column] })]);
 
 function createRow(row, note) {
   const name = rowName(row);
-  const content = createLineText({ name, note });
-  content.append(' ', createAmounts(row));
-  const edit = { key: row.key, label: t('costs.edit', { name }), onClick: () => editRow(row.key) };
-  return createLine({ testid: 'cost-row', content, edit });
+  const button = createLineButton({
+    ...{ key: row.key, label: t('costs.edit', { name }) },
+    onClick: () => editRow(row.key),
+  });
+  button.classList.add('cost-line');
+  const text = createLineText({ element: createTextSpan('', ''), name, note });
+  button.append(text, ...createAmounts(row));
+  return createLine({ testid: 'cost-row', content: [button] });
 }
 
 const costRow = (row) => {
@@ -102,29 +125,21 @@ const costRow = (row) => {
   };
 };
 
-function createSum({ key, amount }) {
-  const line = document.createElement('p');
-  line.append(createTextSpan('cost-sum-amount', t(key, { amount: helperWords().money(amount) })));
+function createSums({ currency, ...sums }) {
   const { people = 1 } = settings();
-  if (people > 1) {
-    const share = helperWords().perPerson(perPerson(amount, people));
-    line.append(' ', createTextSpan('line-note', share));
-  }
-  return line;
-}
-
-function createSums({ currency, planned: price, paid: payment }) {
+  const columns = Object.keys(AMOUNTS).filter((column) => sums[column] > 0);
+  const amountOf = (column) => ({ amount: sums[column], currency });
   const sum = document.createElement('li');
-  sum.className = 'cost-sum';
+  sum.className = 'cost-line cost-sum';
   sum.dataset.testid = 'cost-sum';
-  sum.append(
-    ...[
-      { key: 'costs.sumPlanned', amount: { amount: price, currency } },
-      { key: 'costs.sumPaid', amount: { amount: payment, currency } },
-    ]
-      .filter(({ amount }) => amount.amount > 0)
-      .map(createSum),
+  sum.append(...columns.map((column) => createAmount({ column, amount: amountOf(column) })));
+  if (people === 1) return sum;
+  const label = createTextSpan('cost-share', t('costs.perPerson', { amount: '' }));
+  label.setAttribute('aria-hidden', 'true');
+  const shares = columns.map((column) =>
+    createShare({ column, split: perPerson(amountOf(column), people) }),
   );
+  sum.append(label, ...shares);
   return sum;
 }
 

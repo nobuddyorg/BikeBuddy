@@ -40,17 +40,19 @@ export function followRider() {
 }
 
 /**
- * Loads a screen for a tap and opens it, unless the rider has signed out, tapped something else that
- * loads or opened a dialog meanwhile.
+ * Loads a screen for a tap and opens it, on top of the dialog that was tapped in, unless the rider has
+ * signed out, tapped something else that loads or opened or closed a dialog meanwhile.
  *
  * @param {{ name: string, load: () => Promise<object>, open: (screen: object) => unknown }} screen
  */
 export async function openOnTap({ name, load, open }) {
   const awaited = { name };
   state.awaitedScreen = awaited;
+  const tappedIn = currentOpenModal();
   try {
     const screen = await load();
-    if (state.awaitedScreen === awaited && state.user && !currentOpenModal()) return open(screen);
+    const isWanted = state.awaitedScreen === awaited && currentOpenModal() === tappedIn;
+    if (isWanted && state.user) return open(screen);
   } finally {
     if (state.awaitedScreen === awaited) state.awaitedScreen = { name: '' };
   }

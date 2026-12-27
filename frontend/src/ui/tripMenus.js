@@ -7,6 +7,7 @@ import { setVisible } from './dom.js';
 import * as dom from './tripDom.js';
 import { editCollection } from './collectionForms.js';
 import { askToDelete } from './collectionRemoval.js';
+import { areAllToursKnown } from './knownRides.js';
 import { localToday } from './localToday.js';
 import { wirePanelMenu } from './panelMenu.js';
 import { createRowMenu } from './rowMenu.js';
@@ -170,6 +171,10 @@ export function setupTripMenus({ close }) {
       drop: dropTrip,
       focusRow: focusCard,
     });
+  // Before the menu itself hears of the tap.
+  dom.tripMenuButton.addEventListener('click', () =>
+    setVisible(dom.riddenRoadsButton, state.tours.length > 0 || !areAllToursKnown()),
+  );
   wirePanelMenu({
     trigger: dom.tripMenuButton,
     menu: dom.tripMenuList,

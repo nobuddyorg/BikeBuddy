@@ -36,16 +36,12 @@ export function setup() {
     closeButton: dom.closeTakeAlongButton,
     onClose: close,
   });
-  dom.takePictureButton.addEventListener('click', () => {
-    close();
-    shown.onShare();
-  });
+  // Each opens over this dialog, and leads back to it.
+  dom.takePictureButton.addEventListener('click', () => shown.onShare());
   for (const { button, load } of ENTRIES) {
     const loadOnce = lazily(load);
-    button.addEventListener('click', () => {
-      // First, as nothing opens over a dialog.
-      close();
-      openOnTap({ name: 'taker', load: loadOnce, open: ({ take }) => take(shown.lookBack) });
-    });
+    button.addEventListener('click', () =>
+      openOnTap({ name: 'taker', load: loadOnce, open: ({ take }) => take(shown.lookBack) }),
+    );
   }
 }

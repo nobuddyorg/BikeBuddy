@@ -88,7 +88,7 @@
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  gap: 2px 12px;
+  gap: 4px 12px;
   align-items: baseline;
   padding: 4px 16px 0;
   color: var(--color-text-muted);

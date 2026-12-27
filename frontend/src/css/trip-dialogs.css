@@ -20,7 +20,7 @@
   display: none;
 }
 
-.trip-choice-list {
+:is(.trip-choice-list, .trip-search, .trip-plan-list, .trip-ways, .trip-notices, .today-choices) {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -55,16 +55,8 @@
   color: inherit;
 }
 
-.trip-search {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.trip-plan-list,
 .trip-check-list,
-.trip-check-places,
-.trip-notices {
+.trip-check-places {
   list-style: none;
 }
 
@@ -84,12 +76,6 @@
 }
 
 /* Saved plans to tap in the order of the days */
-
-.trip-plan-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 
 .trip-plan {
   display: flex;
@@ -155,7 +141,7 @@
 }
 
 .trip-file .icon-btn {
-  margin-right: -10px;
+  margin-right: -12px;
 }
 
 /* How many, beside what is counted */
@@ -183,10 +169,7 @@
 }
 
 .trip-notices {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   background: var(--color-surface-2);
   font-size: var(--text-s);
 }
@@ -195,18 +178,13 @@
   margin-top: 8px;
 }
 
-.trip-export-part .planner-hint + .planner-check {
-  margin-top: 8px;
+/* Line by line, none of which reaches into the next. */
+.trip-export-part .planner-check {
+  margin-block: 0;
 }
 
 .trip-export-part .planner-check + .btn {
   margin-top: 12px;
-}
-
-.trip-ways {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
 .trip-way {
@@ -219,8 +197,6 @@
 
 .trip-way input {
   flex: none;
-  width: 20px;
-  height: 20px;
 }
 
 .trip-way .planner-hint {
@@ -242,7 +218,7 @@
 }
 
 .found-list > li {
-  padding-block: 14px;
+  padding-block: 12px;
   border-bottom: 1px solid var(--color-border);
 }
 

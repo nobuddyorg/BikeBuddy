@@ -47,7 +47,7 @@ const inputs = {
   name: dom.ruleNameInput,
 };
 
-const openForm = createForm({
+const { open: openForm } = createForm({
   modal: dom.ruleModal,
   closeButton: dom.closeRuleButton,
   form: dom.ruleForm,

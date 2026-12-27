@@ -31,7 +31,7 @@ staticTest(
   'a packing list is started, ticked, changed and taken over from another trip',
   async ({ collectionApi, on, page }) => {
     const { line, locators, tick, do: act } = on(page).tripLists;
-    const { groups, items, progress, sources, ...list } = locators.list;
+    const { groups, items, progress, ...list } = locators.list;
     const stored = () => storedTrip(collectionApi, TWELVE_DAYS).list ?? [];
     await page.setViewportSize(PHONE);
     await openTrip(page, { on, trip: TWELVE_DAYS });
@@ -39,12 +39,19 @@ staticTest(
     await list.start.click();
     await expect(items).toHaveCount(12);
     await expect(list.start).toBeHidden();
-    await expect(list.addText).toBeFocused();
+    await expect(list.takeOver).toBeHidden();
+    await expect(tick('Driving licence')).toBeFocused();
 
-    await act.addItem({ text: 'Stove', group: 'luggage' });
-    await expect(groups).toHaveCount(3);
+    // The form stays at the end of its group for the next one.
+    await act.toggleAdding('Luggage');
+    await expect(list.addText).toBeFocused();
+    await act.addItem('Stove');
     await expect(groups.last()).toContainText('Stove');
     await expect(list.addText).toHaveValue('');
+    await expect(list.addText).toBeFocused();
+    await expectNoAxeViolations(page, 'a group of the packing list being added to');
+    await act.toggleAdding('Luggage');
+    await expect(list.addText).toBeHidden();
     await tick('Stove').check();
     await expect(progress).toHaveText('1 of 13 ticked');
     await expect(tick('Stove')).toBeFocused();
@@ -76,19 +83,40 @@ staticTest(
     await list.saveGroup.click();
     await expect(groups.last().getByRole('heading')).toHaveText('Bags');
 
-    await list.takeOver.click();
-    await sources.filter({ hasText: PREPARED.name }).click();
-    await expect(list.message).toHaveText('3 items taken over');
-    await list.takeOver.click();
-    await sources.filter({ hasText: PACKED.name }).click();
-    // The passport is on it by now.
-    await expect(list.message).toHaveText('1 item taken over');
-    await expect(tick('Tent')).not.toBeChecked();
-    await expect.poll(() => stored().find(({ text }) => text === 'Tent')?.group).toBe('Camping');
-    expect(stored().filter(({ text }) => text === 'Passport')).toHaveLength(1);
+    // A new group begins with its first item, and goes on in that group.
+    await act.addGroup({ text: 'Tent', group: 'Camping' });
+    await expect(groups).toHaveCount(5);
+    await expect(groups.last()).toContainText('Tent');
+    await act.addItem('Mat');
+    await expect(groups.last().getByRole('listitem')).toHaveCount(2);
+    await expect.poll(() => stored().find(({ text }) => text === 'Mat')?.group).toBe('Camping');
+    // Tapped, the word is changed and only the box ticks.
+    await act.edit('Mat');
+    await expect(list.editText).toHaveValue('Mat');
+    await expect(list.addText).toBeHidden();
     expect(stored().filter(({ done }) => done)).toHaveLength(1);
     await act.close('list');
     await expect(on(page).tripLists('list')).toBeHidden();
+  },
+);
+
+staticTest(
+  'the list of another trip is taken over while there is none yet',
+  async ({ collectionApi, on, page }) => {
+    const { locators, tick, do: act } = on(page).tripLists;
+    const { items, message, newGroup, sources, takeOver } = locators.list;
+    const stored = () => storedTrip(collectionApi, TWELVE_DAYS).list ?? [];
+    await openTrip(page, { on, trip: TWELVE_DAYS });
+    await act.open('list');
+    await expect(newGroup).toBeVisible();
+    await takeOver.click();
+    await sources.filter({ hasText: PACKED.name }).click();
+    await expect(message).toHaveText('2 items taken over');
+    await expect(takeOver).toBeHidden();
+    await expect(items).toHaveCount(2);
+    await expect(tick('Tent')).toBeFocused();
+    await expect(tick('Tent')).not.toBeChecked();
+    await expect.poll(() => stored().find(({ text }) => text === 'Tent')?.group).toBe('Camping');
   },
 );
 

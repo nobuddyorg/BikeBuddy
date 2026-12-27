@@ -80,8 +80,11 @@ staticTest.describe('photos of a collection', () => {
     const { highlights } = modal.collection;
     await collection.locators.buttons.chooseHighlights.click();
     await expect(highlights.locators.photos).toHaveCount(4);
+    // Only a chosen photo has a star.
+    await expect(highlights.locators.marks).toHaveCount(0);
     await highlights.locators.photos.last().click();
     await expect(highlights.locators.photos.last()).toHaveAttribute('aria-pressed', 'true');
+    await expect(highlights.locators.marks).toHaveCount(1);
     await highlights.locators.close.click();
 
     await expect(collection.locators.buttons.chooseHighlights).toBeFocused();

@@ -38,7 +38,8 @@ interface CollectionDialogs {
   /** Every photo of the collection. */
   highlights: {
     (): Locator;
-    locators: { photos: Locator; status: Locator; none: Locator; close: Locator };
+    /** `marks`: the stars and ticks in sight. */
+    locators: { photos: Locator; marks: Locator; status: Locator; none: Locator; close: Locator };
   };
 }
 
@@ -93,6 +94,10 @@ export function initCollectionDialogs(page: Page): CollectionDialogs {
     highlights: Object.assign(() => page.locator('#highlight-modal'), {
       locators: {
         photos: page.locator('#highlight-tours').getByTestId('highlight-photo'),
+        marks: page
+          .locator('#highlight-tours')
+          .getByTestId('highlight-mark')
+          .filter({ visible: true }),
         status: page.locator('#highlight-status'),
         none: page.locator('#highlight-none'),
         close: page.locator('#btn-close-highlights'),

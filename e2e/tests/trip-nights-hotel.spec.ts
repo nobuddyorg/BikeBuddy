@@ -88,11 +88,16 @@ staticTest('what is typed survives closing the dialog', async ({ on, page }) => 
   const { stay } = on(page);
   await stay.locators.status.selectOption('booked');
   await stay.locators.note.fill('Ask for a room at the back');
+  await expect(stay.locators.unsaved).toBeHidden();
   await stay.do.close();
   await stay.do.open(2);
+  await expect(stay.locators.unsaved).toHaveText(english['stay.unsaved']);
   await expect(stay.locators.status).toHaveValue('booked');
   await expect(stay.locators.bookedNights).toHaveValue('1');
   await expect(stay.locators.note).toHaveValue('Ask for a room at the back');
+  await stay.do.save();
+  await stay.do.open(2);
+  await expect(stay.locators.unsaved).toBeHidden();
 });
 
 staticTest(
@@ -174,11 +179,15 @@ staticTest('alternatives are compared, and one is taken', async ({ on, page, col
   await expect(stay.locators.alternatives).toHaveText(VINEYARD.name);
   await buttons.compare.click();
   await expect(compare.choices).toHaveCount(2);
+  await compare.close.click();
+  await expect(buttons.compare).toBeFocused();
+  await buttons.compare.click();
   await expect(compare.choices.first()).toContainText(english['stay.chosen']);
   await expect(compare.choices.nth(1)).toContainText(/Day 2: .* · Day 3: /);
   await on(page).a11y.check('alternatives beside each other');
   await compare.choices.nth(1).getByRole('button', { name: english['stay.take'] }).click();
   await expect(compare.dialog).toBeHidden();
+  await expect(stay()).toBeHidden();
   await expect(main.locators.toasts).toContainText('Day 2');
   await expect(trip.locators.nights.nth(1)).toContainText(VINEYARD.name);
   await expect.poll(() => storedTrip(collectionApi, WEEKEND).days[1].end.stayId).toBe(VINEYARD.id);
@@ -196,7 +205,7 @@ staticTest('an alternative is found, looked at and removed', async ({ on, page }
   await moveNight.locators.places.filter({ hasText: 'Inn on the Pass' }).click();
   await expect(moveNight()).toBeHidden();
 
-  await stay.do.open(1);
+  // The details are still there, and know of it.
   await expect(alternatives).toHaveText('Inn on the Pass');
   await buttons.compare.click();
   await compare.choices.nth(1).getByRole('button', { name: english['stay.details'] }).click();
@@ -215,11 +224,17 @@ staticTest('moving from the details keeps what was typed', async ({ on, page, co
   const { moveNight, stay } = on(page);
   await stay.locators.note.fill('Confirmed by phone');
   await stay.locators.buttons.move.click();
-  await expect(stay()).toBeHidden();
   await expect(moveNight.locators.now).toContainText(GATE.name);
   await expect
     .poll(() => storedTrip(collectionApi, WEEKEND).stays.find(({ id }) => id === GATE.id)?.note)
     .toBe('Confirmed by phone');
+  await moveNight.locators.buttons.close.click();
+  await expect(stay.locators.buttons.move).toBeFocused();
+  await expect(stay.locators.note).toHaveValue('Confirmed by phone');
+  await stay.locators.buttons.move.click();
+  await moveNight.locators.buttons.leaveOpen.click();
+  await expect(moveNight()).toBeHidden();
+  await expect(stay()).toBeHidden();
 });
 
 staticTest('the morning after may start elsewhere', async ({ on, page, collectionApi }) => {

@@ -25,7 +25,7 @@ const ON = 'on';
 /** Its place in the address and what it was filled with: after a change elsewhere it is another draft. */
 const keyOf = (...about) => JSON.stringify([state.openCollectionId, ...about]);
 
-const openDateForm = createForm({
+const { open: openDateForm } = createForm({
   modal: dom.tripDateModal,
   closeButton: dom.closeTripDateButton,
   form: dom.tripDateForm,
@@ -63,7 +63,7 @@ const curvyField = {
   },
 };
 
-const openDefaultsForm = createForm({
+const { open: openDefaultsForm } = createForm({
   modal: dom.tripDefaultsModal,
   closeButton: dom.closeTripDefaultsButton,
   form: dom.tripDefaultsForm,
@@ -127,7 +127,7 @@ export function openDefaultsDialog() {
   });
 }
 
-const openDayForm = createForm({
+const { open: openDayForm } = createForm({
   modal: dom.tripDayModal,
   closeButton: dom.closeTripDayButton,
   form: dom.tripDayForm,
@@ -154,7 +154,7 @@ export function openDayDialog(dayId) {
 /** Holds the place that was found, as text: what a form keeps and compares. */
 const ideaPlace = document.createElement('input');
 
-const openIdeaForm = createForm({
+const { open: openIdeaForm } = createForm({
   modal: dom.tripIdeaModal,
   closeButton: dom.closeTripIdeaButton,
   form: dom.tripIdeaForm,

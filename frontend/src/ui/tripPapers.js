@@ -6,6 +6,7 @@ import * as dom from './helperDom.js';
 import { setVisible } from './dom.js';
 import { showItems } from './keyedList.js';
 import {
+  createEditButton,
   createLine,
   createLineDialog,
   createLineForm,
@@ -39,11 +40,17 @@ function createLink({ name, url }) {
 
 const paperRow = (paper) => {
   const { id, name } = paper;
-  const edit = { key: id, label: t('papers.edit', { name }), onClick: () => editLine(paper) };
+  const createContent = () => [
+    createLink(paper),
+    createEditButton({
+      ...{ key: id, label: t('papers.edit', { name }) },
+      onClick: () => editLine(paper),
+    }),
+  ];
   return {
     key: id,
     look: paper,
-    create: () => createLine({ testid: 'paper', content: createLink(paper), edit }),
+    create: () => createLine({ testid: 'paper', content: createContent() }),
     update: (line) => lineForm.placeIn(line, id),
   };
 };

@@ -152,10 +152,10 @@
   }
 }
 
-/* On a phone the next stop and "Navigate" are there without scrolling, also below the bar of a browser.
-   The rain map needs the height. */
+/* On a phone the next stop and "Navigate" are there without scrolling, also below the bar of a browser,
+   and the plan and what was ridden keep that height. The rain map needs more. */
 @media (max-width: 768px) {
-  html:has(.shows-today:not(.hidden)):not(:has(.rain-map:not(.hidden))) {
-    --panel-map-height: var(--chosen-map-height, 26vh);
+  html:has(#trip-panel:not(.hidden)):not(:has(.rain-map:not(.hidden))) {
+    --panel-map-height: var(--chosen-map-height, 34vh);
   }
 }

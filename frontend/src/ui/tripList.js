@@ -18,9 +18,11 @@ import { showItems } from './keyedList.js';
 import {
   createEditButton,
   createLine,
+  createLineButton,
   createLineDialog,
   createLineForm,
   isFilled,
+  NEW_LINE,
 } from './lineDialog.js';
 import { state } from './state.js';
 import { newId } from './tripMaking.js';
@@ -34,13 +36,22 @@ const list = () => trip().list ?? [];
 const itemOf = (itemId) => list().find(({ id }) => id === itemId);
 const groupTitle = (name) => name || t('list.other');
 const listChanged = () => ({ label: t('trip.did.list') });
+/** The key of what adds to a group, beside that of what renames it. */
+const addingTo = (name) => `+${name}`;
 
 let itemForm;
 let groupForm;
+let addForm;
 /** What the fields were filled from: another device may have changed the item since. */
 let itemShown;
 /** Trips whose list turned out to be empty. */
 let withoutList = new Set();
+
+/** One form at a time. */
+function unfold(form, key) {
+  for (const other of [itemForm, groupForm, addForm]) if (other !== form) other.reset();
+  form.unfold(key);
+}
 
 function editItem(itemId) {
   itemShown = itemOf(itemId);
@@ -49,8 +60,7 @@ function editItem(itemId) {
   dom.removeListItemButton.textContent = t('list.remove', { name: text });
   dom.listEditText.value = text;
   dom.listEditGroup.value = group;
-  groupForm.reset();
-  itemForm.unfold(itemId);
+  unfold(itemForm, itemId);
 }
 
 function saveItem(event) {
@@ -79,8 +89,7 @@ function removeItem() {
 function editGroup(name) {
   dom.listRenameLabel.textContent = t('list.renameGroup', { name });
   dom.listRenameName.value = name;
-  itemForm.reset();
-  groupForm.unfold(name);
+  unfold(groupForm, name);
 }
 
 function saveGroup(event) {
@@ -102,14 +111,19 @@ function tick(itemId, isDone) {
 }
 
 function createItem({ id, text }) {
-  const label = document.createElement('label');
-  label.className = 'list-tick';
   const box = document.createElement('input');
   box.type = 'checkbox';
+  box.setAttribute('aria-label', text);
   box.addEventListener('change', () => tick(id, box.checked));
-  label.append(box, createTextSpan('line-name', text));
-  const edit = { key: id, label: t('list.edit', { name: text }), onClick: () => editItem(id) };
-  return createLine({ testid: 'list-item', content: label, edit });
+  const label = document.createElement('label');
+  label.className = 'list-tick';
+  label.append(box);
+  const word = createLineButton({
+    ...{ key: id, label: t('list.edit', { name: text }) },
+    onClick: () => editItem(id),
+  });
+  word.append(createTextSpan('line-name', text));
+  return createLine({ testid: 'list-item', content: [label, word] });
 }
 
 const itemRow = ({ id, text, done = false }) => ({
@@ -128,22 +142,27 @@ function createGroup(name) {
   section.className = 'list-group';
   section.dataset.testid = 'list-group';
   const head = document.createElement('div');
-  head.className = 'list-group-head';
   const title = document.createElement('h3');
   title.className = 'section-title';
   title.textContent = groupTitle(name);
   const shown = document.createElement('div');
-  shown.className = 'line-shown';
+  shown.className = 'section-head';
   shown.append(title);
   if (name) {
     const label = t('list.renameGroup', { name });
     shown.append(createEditButton({ key: name, label, onClick: () => editGroup(name) }));
   }
+  const add = createEditButton({
+    ...{ key: addingTo(name), icon: 'plus', label: t('list.addTo', { name: groupTitle(name) }) },
+    onClick: () => toggleAdding(addingTo(name)),
+  });
+  add.setAttribute('aria-expanded', 'false');
+  shown.append(add);
   head.append(shown);
   const rows = document.createElement('ul');
   rows.className = 'line-rows';
   rows.setAttribute('aria-label', groupTitle(name));
-  section.append(head, rows);
+  section.append(head, rows, document.createElement('div'));
   return section;
 }
 
@@ -154,11 +173,12 @@ function renderGroups() {
     look: name,
     create: () => createGroup(name),
     update(section) {
-      const [head, rows] = section.children;
-      // Without any group, a heading says nothing.
-      setVisible(head, name !== '' || groups.length > 1);
+      const [head, rows, foot] = section.children;
       groupForm.placeIn(head, name || undefined);
       showItems(rows, items.map(itemRow));
+      addForm.placeIn(foot, addingTo(name));
+      const add = head.querySelector('[aria-expanded]');
+      add.setAttribute('aria-expanded', String(addForm.place() === addingTo(name)));
     },
   }));
   showItems(dom.listGroups, sections);
@@ -174,24 +194,44 @@ function render() {
   setVisible(dom.listEmpty, all === 0);
   setVisible(dom.startListButton, all === 0);
   renderGroups();
-  setVisible(dom.listTakeOver, otherTrips().length > 0);
+  addForm.placeIn(dom.listNewGroup, NEW_LINE);
+  dom.newListGroupButton.setAttribute('aria-expanded', String(addForm.place() === NEW_LINE));
+  setVisible(dom.listTakeOver, all === 0 && otherTrips().length > 0);
+}
+
+/** Of a group, or with NEW_LINE of one that is not there yet. */
+function toggleAdding(key) {
+  if (addForm.place() === key) {
+    addForm.fold();
+    return;
+  }
+  const isNewGroup = key === NEW_LINE;
+  dom.listAddForm.reset();
+  setVisible(dom.listAddGroupField, isNewGroup);
+  dom.listAddGroup.required = isNewGroup;
+  unfold(addForm, key);
 }
 
 function addItem(event) {
   event.preventDefault();
   if (!isFilled(dom.listAddForm)) return;
-  const group = groupNamed(list(), dom.listAddGroup.value);
+  const place = addForm.place();
+  const isNewGroup = place === NEW_LINE;
+  const group = isNewGroup ? groupNamed(list(), dom.listAddGroup.value) : place.slice(1);
   const item = { id: newId(), text: dom.listAddText.value, group };
   if (!applyChange(addListItems(trip(), { items: [item] }), listChanged())) return;
   dom.listAddText.value = '';
   // The next one most likely belongs to the same group.
+  if (isNewGroup) toggleAdding(addingTo(group));
   dom.listAddText.focus();
   dom.listAddForm.scrollIntoView({ block: 'nearest' });
 }
 
+const focusFirstTick = () => dom.listGroups.querySelector('[type="checkbox"]').focus();
+
 function start() {
   const items = starterList({ translate: t, newId });
-  if (applyWithUndo(addListItems(trip(), { items }), listChanged())) dom.listAddText.focus();
+  if (applyWithUndo(addListItems(trip(), { items }), listChanged())) focusFirstTick();
 }
 
 const whenOf = ({ startDate, updatedAt }) => startDate ?? updatedAt;
@@ -232,8 +272,8 @@ async function takeFrom(source) {
   const items = takenOver(list(), { from, newId });
   if (items.length > 0 && !applyWithUndo(addListItems(trip(), { items }), listChanged())) return;
   dom.listMessage.textContent = t('list.takenOver', { count: items.length });
-  dom.takeOverListButton.focus();
   showSources(false);
+  focusFirstTick();
 }
 
 function createSource(source, meta) {
@@ -264,9 +304,9 @@ function sourceRow(source) {
 function forget() {
   itemForm.reset();
   groupForm.reset();
+  addForm.reset();
   dom.listGroups.replaceChildren();
   dom.listSourceChoices.replaceChildren();
-  dom.listAddForm.reset();
   withoutList = new Set();
 }
 
@@ -280,7 +320,7 @@ export function openTripList() {
 }
 
 export function setup() {
-  const inPlace = { holder: dom.listForms, elsewhere: dom.listAddText, render };
+  const inPlace = { holder: dom.listForms, elsewhere: dom.newListGroupButton, render };
   itemForm = createLineForm({
     ...inPlace,
     form: dom.listEditForm,
@@ -291,12 +331,14 @@ export function setup() {
     form: dom.listRenameForm,
     cancelButton: dom.cancelListGroupButton,
   });
+  addForm = createLineForm({ ...inPlace, form: dom.listAddForm });
   open = createLineDialog({
     modal: dom.listModal,
     closeButton: dom.closeListButton,
     render,
     forget,
   });
+  dom.newListGroupButton.addEventListener('click', () => toggleAdding(NEW_LINE));
   dom.listAddForm.addEventListener('submit', addItem);
   dom.listEditForm.addEventListener('submit', saveItem);
   dom.removeListItemButton.addEventListener('click', removeItem);

@@ -16,7 +16,6 @@ interface DetailPanel {
     share(): Promise<void>;
     /** Opens the question into which collection. */
     collect(): Promise<void>;
-    /** Up to the question that comes first. */
     deleteTour(): Promise<void>;
     close(): Promise<void>;
     addPhotos(files: FileInputArg): Promise<void>;

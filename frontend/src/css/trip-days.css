@@ -42,7 +42,7 @@
   flex: 1;
   align-items: center;
   align-self: stretch;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
   padding: 8px 0;
   border: none;
@@ -108,7 +108,7 @@
   align-self: stretch;
   justify-content: center;
   width: var(--trip-grip);
-  margin: -8px -10px -8px 0;
+  margin: -8px -8px -8px 0;
   color: var(--color-text-muted);
   cursor: grab;
   /* A finger here moves the row, not the page. */
@@ -118,8 +118,8 @@
 }
 
 .trip-grip svg {
-  width: 22px;
-  height: 22px;
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 .trip-day-rest .trip-row {
@@ -144,20 +144,20 @@
 
 /* In line with the names of the days that have a number. */
 .trip-day-skipped .trip-row {
-  padding-left: calc(var(--trip-grip) + 36px);
+  padding-left: calc(var(--trip-grip) + 34px);
 }
 
 .trip-day-skipped .trip-row-name {
   color: var(--color-text-muted);
-  font-weight: 600;
 }
 
 .trip-day-skipped .trip-row-name:not(:only-child) {
   text-decoration: line-through;
 }
 
+/* Below the one in the head. */
 .trip-more-btn {
-  flex: none;
+  margin-right: calc(var(--side) - 10px);
 }
 
 .trip-btn {
@@ -166,8 +166,8 @@
 
 .trip-warning-sign svg {
   display: inline-block;
-  width: 15px;
-  height: 15px;
+  width: var(--icon-s);
+  height: var(--icon-s);
   color: var(--color-primary-text);
   vertical-align: -2px;
 }
@@ -176,7 +176,7 @@
 .trip-warning {
   display: flex;
   gap: 8px;
-  padding: 0 12px 10px var(--trip-grip);
+  padding: 0 12px 8px var(--trip-grip);
   color: var(--color-text);
   font-size: var(--text-s);
   line-height: 1.4;
@@ -185,8 +185,8 @@
 .trip-warning svg,
 .trip-hint > svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: var(--icon-m);
+  height: var(--icon-m);
   color: var(--color-primary-text);
 }
 
@@ -237,14 +237,14 @@
 .trip-night-line {
   width: 100%;
   min-height: 48px;
-  padding: 6px 12px 6px calc(var(--trip-grip) + 1px);
+  padding: 8px 12px 8px calc(var(--trip-grip) + 1px);
 }
 
 .trip-night-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 8px;
 }
 
 .trip-night-name {
@@ -266,8 +266,8 @@
 }
 
 .trip-bed svg {
-  width: 18px;
-  height: 18px;
+  width: var(--icon-s);
+  height: var(--icon-s);
 }
 
 .trip-bed-nights {
@@ -288,7 +288,7 @@
 .trip-night .trip-warning,
 .trip-night-actions,
 .trip-stepper {
-  padding: 0 12px 8px calc(var(--trip-grip) + 37px);
+  padding: 0 12px 8px calc(var(--trip-grip) + 35px);
 }
 
 .trip-night-arrival {

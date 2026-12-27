@@ -16,24 +16,22 @@ const READ_AHEAD = '300px';
 let shownId = '';
 
 /**
- * @typedef {{ titleKey: string, marks: { on: string, off: string }, hasHint: boolean, isChosen: (photo: object) => boolean, choose: (photo: object) => void }} Purpose
- *   what a tap on a photo does; `marks` are icons
+ * @typedef {{ titleKey: string, mark: string, hasHint: boolean, isChosen: (photo: object) => boolean, choose: (photo: object) => void }} Purpose
+ *   what a tap on a photo does; `mark` is the icon on a chosen one
  */
 
 const closeHighlightPicker = () => closeModal(dom.highlightModal);
 
-function showChosen({ button, photo, purpose: { isChosen, marks } }) {
-  const isOn = isChosen(photo);
-  button.setAttribute('aria-pressed', String(isOn));
-  button.querySelector('use').setAttribute('href', `icons.svg#${isOn ? marks.on : marks.off}`);
-}
+const showChosen = ({ button, photo, purpose: { isChosen } }) =>
+  button.setAttribute('aria-pressed', String(isChosen(photo)));
 
 /** @param {{ photo: object, name: string, colour: string, purpose: Purpose }} choice */
 function createChoice({ photo, name, colour, purpose }) {
   const button = createPhotoButton({ photo, name, colour });
   button.dataset.testid = 'highlight-photo';
-  const mark = createIcon(purpose.marks.off);
+  const mark = createIcon(purpose.mark);
   mark.setAttribute('class', 'highlight-mark');
+  mark.dataset.testid = 'highlight-mark';
   button.append(mark);
   showChosen({ button, photo, purpose });
   button.addEventListener('click', () => {
@@ -119,9 +117,8 @@ function openPicker(collectionId, purpose) {
 /** Each star saves by itself. @param {{ collectionId: string }} choice */
 export function openHighlightPicker({ collectionId }) {
   const { isChosen, toggleStar: choose } = photoActions(collectionId);
-  const marks = { on: 'star-filled', off: 'star' };
   openPicker(collectionId, {
-    ...{ titleKey: 'memory.highlights', marks, hasHint: true },
+    ...{ titleKey: 'memory.highlights', mark: 'star-filled', hasHint: true },
     ...{ isChosen, choose },
   });
 }
@@ -133,10 +130,8 @@ export function openCoverPicker({ collectionId }) {
     useAsCover(photo);
     closeHighlightPicker();
   };
-  // Only the chosen one has a mark in its circle.
-  const marks = { on: 'done', off: '' };
   openPicker(collectionId, {
-    ...{ titleKey: 'memory.cover', marks, hasHint: false },
+    ...{ titleKey: 'memory.cover', mark: 'done', hasHint: false },
     ...{ isChosen, choose },
   });
 }

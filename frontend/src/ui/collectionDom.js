@@ -41,6 +41,7 @@ export const collectionDates = byId('collection-dates');
 export const collectionFigures = byId('collection-figures');
 export const collectionProgress = byId('collection-progress');
 export const collectionDescription = byId('collection-description');
+export const collectionToursTitle = byId('collection-tours-title');
 export const addItemsButton = byId('btn-add-items');
 export const collectionMenu = byId('collection-menu');
 export const collectionMenuButton = byId('btn-collection-menu');

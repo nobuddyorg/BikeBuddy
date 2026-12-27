@@ -1,9 +1,5 @@
 /* Packing list, costs, and papers and links of a trip, line by line; each is changed in its place. */
 
-.line-dialog :is(#btn-start-list, #btn-add-cost, #btn-add-paper) {
-  margin-top: 16px;
-}
-
 .line-rows {
   list-style: none;
 }
@@ -20,31 +16,29 @@
 
 /* Its picture ends where the text above it does. */
 .line-edit {
-  margin-right: -11px;
+  margin-right: -12px;
 }
 
-.line-edit svg {
-  width: 20px;
-  height: 20px;
+/* A line that is itself what is tapped to change it. */
+.line-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .line-text {
-  display: grid;
+  display: flex;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 12px;
-  align-items: center;
+  flex-direction: column;
   min-width: 0;
-  padding-block: 8px;
   color: var(--color-text);
-}
-
-.line-text .line-name {
-  grid-column: 1;
-}
-
-.line-text .line-note {
-  grid-column: 1;
 }
 
 .line-name {
@@ -60,8 +54,9 @@
 }
 
 a.line-text {
-  align-content: center;
+  justify-content: center;
   min-height: 48px;
+  padding-block: 8px;
   text-decoration: none;
 }
 
@@ -71,15 +66,14 @@ a.line-text .line-name {
 }
 
 /* While it is changed, the form says all that the line did. */
-.is-edited .line-edit,
-:is(#trip-list-groups, #trip-paper-rows) .is-edited > .line-shown {
+:is(#trip-list-groups, #trip-paper-rows) .is-edited > :is(.line-shown, .section-head) {
   display: none;
 }
 
 .line-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   margin-block: 16px;
 }
 
@@ -93,35 +87,19 @@ a.line-text .line-name {
 
 /* The list */
 
-.list-group + .list-group {
-  margin-top: 16px;
+.section-head > .line-edit:not(:last-child) {
+  margin-left: auto;
+  margin-right: -8px;
 }
 
-.list-group-head .line-shown {
-  min-height: 44px;
-}
-
-.list-group-head .section-title {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
+/* The box alone ticks; the word beside it is there to be changed. */
 .list-tick {
   display: flex;
-  flex: 1;
-  gap: 12px;
-  align-items: center;
-  min-width: 0;
-  min-height: 48px;
-  padding-block: 8px;
-  cursor: pointer;
-}
-
-.list-tick input {
   flex: none;
-  width: 22px;
-  height: 22px;
+  align-items: center;
+  width: var(--control);
+  height: 48px;
+  cursor: pointer;
 }
 
 .is-done .line-name {
@@ -129,17 +107,8 @@ a.line-text .line-name {
   text-decoration: line-through;
 }
 
-#trip-list-add {
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-}
-
-#trip-list-add .planner-hint {
-  margin-top: -10px;
-}
-
-#trip-list-sources {
-  margin-top: 12px;
+#trip-list-take-over {
+  margin-top: 16px;
 }
 
 #trip-list-source-choices {
@@ -153,57 +122,55 @@ a.line-text .line-name {
 
 /* The costs */
 
-.line-dialog .stay-about + .line-rows {
-  margin-top: 8px;
+/* Two columns of amounts, named once above them. */
+.cost-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 88px;
+  gap: 0 8px;
+  align-content: center;
+  align-items: baseline;
 }
 
-.cost-total {
-  margin-block: 16px 12px;
-  padding: 12px 14px;
-  background: var(--color-surface-2);
+.cost-heads {
+  color: var(--color-text-muted);
+  font-size: var(--text-s);
 }
 
-.cost-total .section-title {
-  margin: 0;
+.cost-heads h3 {
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+.cost-amount {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: var(--text-s);
+  text-align: right;
+}
+
+.cost-amount.is-paid {
+  grid-column: 3;
+}
+
+/* Of each person, below the sum it is a part of. */
+.cost-share {
+  grid-row: 2;
+  color: var(--color-text-muted);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+
+.cost-rest {
+  display: block;
 }
 
 .cost-sums {
   list-style: none;
 }
 
-.cost-sum + .cost-sum {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--color-border);
-}
-
-.cost-sum p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.cost-sum-amount {
-  font-size: var(--text-l);
+.cost-sum {
+  padding-block: 4px;
   font-weight: 600;
-}
-
-@media (max-width: 359px) {
-  .cost-sum p {
-    flex-direction: column;
-  }
-}
-
-.cost-amounts {
-  display: flex;
-  flex-direction: column;
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  align-items: flex-end;
-  font-size: var(--text-m);
-  white-space: nowrap;
 }
 
 .field.money-field {

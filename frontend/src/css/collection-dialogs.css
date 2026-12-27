@@ -7,9 +7,6 @@
 }
 
 .collection-picker-list {
-  max-height: 38vh;
-  margin-bottom: 16px;
-  overflow-y: auto;
   border-block: 1px solid var(--color-border);
   list-style: none;
 }
@@ -29,12 +26,6 @@
   min-height: 64px;
   padding: 8px 4px;
   cursor: pointer;
-}
-
-.collection-choice input {
-  flex: none;
-  width: 20px;
-  height: 20px;
 }
 
 .collection-choice-name {
@@ -67,12 +58,6 @@
   overflow-y: auto;
 }
 
-.collection-picker-list.items-list {
-  max-height: none;
-  margin: 0;
-  overflow: visible;
-}
-
 /* Hundreds of rides: only those in sight are laid out. */
 .items-list li {
   content-visibility: auto;
@@ -92,12 +77,14 @@
   outline-offset: -2px;
 }
 
-.collection-picker-list + .upload-form {
-  margin-top: 0;
+/* Only a new one is made: the foot is all there is. */
+#collection-picker-modal .modal-body:has(.collection-picker-list.hidden) {
+  display: none;
 }
 
-#collection-picker-modal .collection-save-status:not(:empty) {
-  margin-top: 12px;
+/* It stays for a screen reader, without a line of its own. */
+.dialog-foot > .collection-save-status:empty {
+  position: absolute;
 }
 
 #btn-create-collection[aria-disabled='true'] {
@@ -109,8 +96,13 @@
   width: min(640px, calc(100vw - 32px));
 }
 
+/* As far out as what an outline of a photo needs. */
+.highlight-tours {
+  margin-inline: -4px;
+}
+
 .highlight-tours section + section {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
 .highlight-tour-name {
@@ -130,9 +122,13 @@
 
 .highlight-mark {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 8px;
+  right: 8px;
   color: #fff;
+}
+
+.collection-photo:not([aria-pressed='true']) > .highlight-mark {
+  display: none;
 }
 
 .highlight-tours .collection-photo[aria-pressed='true'] {
@@ -169,7 +165,7 @@
 /* The photos of a collection, in its panel and in the dialog */
 .collection-highlight-list {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   list-style: none;
 }
 
@@ -177,8 +173,8 @@
 .collection-panel .collection-highlight-list {
   grid-auto-flow: column;
   justify-content: start;
-  margin: -3px;
-  padding: 3px;
+  margin: -4px;
+  padding: 4px;
   overflow-x: auto;
 }
 
@@ -215,11 +211,11 @@
   cursor: pointer;
 }
 
-/* On a dark disc, as a photo can have any colour. */
+/* On a dark square, as a photo can have any colour. */
 .highlight-star svg,
 .highlight-mark {
-  width: 30px;
-  height: 30px;
-  padding: 6px;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
   background: rgb(15 17 23 / 55%);
 }

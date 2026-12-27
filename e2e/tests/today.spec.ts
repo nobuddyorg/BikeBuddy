@@ -435,9 +435,9 @@ roadTest.describe('on the narrowest phone', () => {
     const heights = async (controls: (typeof stops)[]) =>
       Math.min(...(await Promise.all(controls.map(async (it) => (await boxOf(it)).height))));
     const main = [buttons.navigate, buttons.straightToEnd, today.stop(HAUT_BARR).skip];
-    const more = [buttons.findPosition, buttons.tell, buttons.emergency, buttons.endHere];
+    const more = [buttons.findPosition, buttons.tell, buttons.endHere];
     expect(await heights([...main, ...more])).toBeGreaterThanOrEqual(56);
-    expect(await heights([buttons.showPlan])).toBeGreaterThanOrEqual(44);
+    expect(await heights([buttons.showPlan, buttons.emergency])).toBeGreaterThanOrEqual(44);
     const { width } = await boxOf(today());
     expect(await today().evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(width);
   });
@@ -459,7 +459,10 @@ for (const { phone, height } of [
         await expect(tripMap.pinNamed('Hotel at the Gate')).toBeInViewport({ ratio: 1 });
       };
       await isDayInView();
+      // The switch stays under the finger: the map is as high above the plan.
+      const { y } = await boxOf(today.locators.buttons.showToday);
       await today.do.showPlan();
+      expect((await boxOf(today.locators.buttons.showToday)).y).toBeCloseTo(y, 0);
       await today.do.showToday();
       await expect(today.locators.buttons.showToday).toBeInViewport({ ratio: 1 });
       expect(await takesEveryTap(today.locators.buttons.showToday)).toBe(true);

@@ -381,8 +381,8 @@ hotel, the stops of the day, and what you may need on the way.
 - **Where am I** shows your position on the map. BikeBuddy does not send or save it; only the
   map around it is loaded from OpenStreetMap.
 - **Tell someone** makes a message with your arrival or your position. You choose who gets it.
-- **Emergency** calls 112 and has room for your breakdown service and your insurance. Both
-  numbers stay on this device, and signing out deletes them.
+- **Emergency**, the red telephone at the top, calls 112 and has room for your breakdown service and
+  your insurance. Both numbers stay on this device, and signing out deletes them.
 - **Note** adds a line to the day. **Photo** keeps photos for the [ride of the day](#put-your-rides-into-a-trip).
 - **End the trip here** makes this the last day.
 
@@ -454,7 +454,7 @@ over opens there.
   length of what is visible is told, and the place a trip starts at is called "Start", like any place as near
   to it. A planned route you gave no name has none. Your texts and the names of your rides stay as you
   wrote them. The GPX files are complete, and the dialog says so. If something cannot be loaded, its name
-  is there; the button then tries only what is missing.
+  is there; the button then tries only what is missing. Closed, it leads back to **Share**.
 
 A collection of up to 40 rides has the same as soon as something in it is ridden: cover, buttons, records and
 height profile. A larger one has no height profile.
@@ -601,24 +601,24 @@ nights, check-in times, phone, link, price and a note. It says right away
 whether the booking suits the nights of the trip and whether you arrive in time.
 **Paste booking text** reads these details from a confirmation, in any of the
 seven languages. The text is read on your device and not kept. Look at what was
-found, untick what is wrong, choose **Use these details**, then **Save**.
+found, untick what is wrong, choose **Use these details**, then **Save**. If you close the details
+without saving, what you typed is still there next time, and **Not saved yet** stands above **Save**.
 
 Not sure yet? **Add an alternative**, then **Compare** shows the hotels beside
-each other, and **Take this one** swaps them.
+each other, and **Take this one** swaps them. Closing any of these leads back to the details.
 
 ## Pack, pay and keep links for a trip
 
 All three are in the menu of the trip (three dots at the top).
 
-**Packing list**: add what you want to take, one item at a time, and tick it when it is
-packed. A name under **Group** keeps things together; the pencil beside a group renames
-it, the one beside an item changes or removes it. **Start with a short list** gives an
-empty list twelve items to begin with. **Take over from another trip** copies the list of
-a trip you choose, with every tick off, and leaves out what you have already. You can tick
-without a network, too.
+**Packing list**: tick what is packed. **+** beside a group adds to it, one item after the other;
+**New group** at the end starts another one. Tap an item to change, move or remove it; the
+pencil beside a group renames it. While the list is empty, **Start with a short list** gives it
+twelve items, and **Take over from another trip** copies the list of a trip you choose, with
+every tick off. You can tick without a network, too.
 
 **Costs** has a line for each hotel, one for fuel, and those you add yourself, such as a
-ferry or a toll. Each can have what is planned and what is paid.
+ferry or a toll. Each can have what is planned and what is paid; tap a line to change it.
 
 - A hotel's planned cost is the **Price for all nights** in its **Details**.
 - Fuel is worked out once you have entered use and price under **Fuel use, price and

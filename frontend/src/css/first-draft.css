@@ -16,7 +16,8 @@
   cursor: progress;
 }
 
-.first-draft [role='group'] {
+.first-draft [role='group'],
+.first-draft-division {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -66,12 +67,6 @@ body:has(#new-trip-panel:not(.hidden) > #first-draft:not(.hidden)) {
   min-width: 0;
   padding-block: 8px;
   overflow-wrap: anywhere;
-}
-
-.first-draft-division {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
 .draft-division {

@@ -82,10 +82,10 @@ staticTest(
       expect(zip.includes(name)).toBe(true);
     await expect(make.status).toHaveText(message('takeAlong.done'));
     expect(loaded).toEqual([expect.stringContaining(FAILING)]);
+    // Back to what else there is.
     await make.close.click();
-    await expect(buttons.takeAlong).toBeFocused();
+    await expect(takeAlong.zip).toBeFocused();
 
-    await buttons.takeAlong.click();
     await forOthers.click();
     await expect(make.hideHome).toBeChecked();
     await expect(make.hideHome).toBeFocused();
@@ -109,7 +109,6 @@ staticTest(
     await reader.close();
     await make.close.click();
 
-    await buttons.takeAlong.click();
     await takeAlong.book.click();
     await page.evaluate(() => {
       window.print = () => document.body.setAttribute('data-printed', '');
@@ -142,13 +141,14 @@ staticTest(
       return seen;
     });
     const addressCount = () => reading.evaluate(({ addresses }) => addresses.length);
-    await buttons.takeAlong.click();
     await takeAlong.book.click();
     await make.submit.click();
     await expect.poll(addressCount).toBe(1);
     await make.close.click();
     await reading.evaluate(({ goOn }) => goOn());
     expect(await addressCount()).toBe(1);
+    await takeAlong.close.click();
+    await expect(buttons.takeAlong).toBeFocused();
   },
 );
 
@@ -181,14 +181,12 @@ staticTest(
 
     // Closed while it loads, nothing of it comes any more.
     await make.close.click();
-    await buttons.takeAlong.click();
     await takeAlong.zip.click();
     await page.route(`${STORAGE}**`, () => {});
     await make.submit.click();
     await expect(make.status).toHaveText(message('lookBack.loading'));
     await page.keyboard.press('Escape');
     await expect(make.root).toBeHidden();
-    await buttons.takeAlong.click();
     await takeAlong.zip.click();
     await expect(make.submit).toBeEnabled();
     await expect(make.status).toBeEmpty();

@@ -132,8 +132,13 @@ staticTest.describe('an account with a collection', () => {
       await modal.collection.picker.create('Later');
 
       await expect(collection.locators.title).toHaveText('Later');
-      await expect(collection.locators.empty).toContainText(english['collection.emptyHint']);
+      await expect(collection.locators.empty).toHaveText(english['collection.empty']);
       await expect(collection.locators.figures).toHaveText('0 tours');
+      await collection.locators.buttons.add.click();
+      await modal.collection.items.choice(FOREST.name).check();
+      await page.keyboard.press('Escape');
+      await expect(collection.locators.empty).toBeHidden();
+      await expect(collection.locators.buttons.add).toBeFocused();
     },
   );
 
