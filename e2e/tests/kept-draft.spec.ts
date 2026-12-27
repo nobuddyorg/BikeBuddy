@@ -60,6 +60,10 @@ async function deleteFromList(page: Page, on: On, name: string) {
 
 const keptPlan = (page: Page) => page.evaluate(() => sessionStorage.getItem('bb-unsaved-plan'));
 
+/** The page may still be on its way back from the tenant, where nothing can be asked of it. */
+const expectNoKeptPlan = async (page: Page) =>
+  expect(async () => expect(await keptPlan(page)).toBeNull()).toPass();
+
 staticTest('an unsaved new plan is back after signing in', async ({ on, page, planApi }) => {
   const { locators } = on(page).planner;
   await planRouteFromHere(page, on);
@@ -439,9 +443,10 @@ staticTest(
     await on(page).main.do.logout();
     await on(page).modal.confirm.do.confirm();
 
+    await expect.poll(() => entra.logoutVisits).toBe(1);
     await expect(on(page).main.locators.buttons.login).toBeVisible();
     await expect(on(page).planner()).toBeHidden();
-    expect(await keptPlan(page)).toBeNull();
+    await expectNoKeptPlan(page);
   },
 );
 
@@ -528,7 +533,7 @@ staticTest.describe('with a tour open before', () => {
 
     await expect.poll(() => entra.logoutVisits).toBe(1);
     await expect(on(page).main.locators.buttons.login).toBeVisible();
-    expect(await keptPlan(page)).toBeNull();
+    await expectNoKeptPlan(page);
   });
 
   for (const { device, viewport } of [
