@@ -114,7 +114,7 @@
 }
 
 /* The space under the head is the body's own. */
-.modal-body > :is(:first-child, .visually-hidden:first-child + *),
+.modal-body > :is(:first-child, :is(.visually-hidden, .hidden, :empty):first-child + *),
 .modal-body > :first-child > .section-title:first-child {
   margin-top: 0;
 }

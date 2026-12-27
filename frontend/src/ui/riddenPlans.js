@@ -34,11 +34,8 @@ async function holdAll({ heldCollection, holdCollection }, collections) {
     }),
   );
   if (!state.user) return [];
-  const problems = outcomes.filter(({ problem }) => problem);
-  // In one, as an error takes the place of the one before.
-  if (problems.length > 0) {
-    const texts = problems.map(({ name, problem }) => t('toast.problemWith', { name, problem }));
-    toast(texts.join(' '), { type: 'error' });
+  for (const { name, problem } of outcomes) {
+    if (problem) toast(t('toast.problemWith', { name, problem }), { type: 'error' });
   }
   return outcomes.filter(({ problem }) => !problem).map(({ id }) => id);
 }

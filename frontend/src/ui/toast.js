@@ -15,11 +15,15 @@ const clock = {
 
 const noop = () => {};
 
-/**
- * How to take away the one on screen that has no action, and whether it is an error.
- * @type {{ remove: () => void, isError: boolean } | undefined}
- */
-let shownNotice;
+// How to remove each on screen that may give way: an error by its message, any other without an action as NOTICE.
+const NOTICE = Symbol('notice');
+const replaceable = new Map();
+
+/** What it takes the place of: a pile covers the page, but an error must be read, and an Undo lasts its time. */
+function placeOf({ message, isError, action }) {
+  if (isError) return message;
+  return action ? Symbol('its own') : NOTICE;
+}
 
 // With an icon, its label is the name alone, so the toast's text stays its message.
 function createButton({ className, icon, label, onClick }) {
@@ -82,8 +86,8 @@ export function toast(
   { type = 'info', durationMs = DURATION_MS[type], action, onHold = noop, onRelease = noop } = {},
 ) {
   const isError = type === 'error';
-  // A pile of them covers the page; but only another error takes the place of an error, or it is never read.
-  if (!action && (isError || !shownNotice?.isError)) shownNotice?.remove();
+  const place = placeOf({ message, isError, action });
+  replaceable.get(place)?.();
   const toastElement = document.createElement('div');
   toastElement.className = `toast toast-${type}`;
   toastElement.setAttribute('role', isError ? 'alert' : 'status');
@@ -94,9 +98,9 @@ export function toast(
     timer.cancel();
     releaseHolds();
     toastElement.remove();
-    if (shownNotice?.remove === remove) shownNotice = undefined;
+    replaceable.delete(place);
   }
-  if (!action) shownNotice = { remove, isError };
+  replaceable.set(place, remove);
 
   const text = document.createElement('span');
   text.className = 'toast-message';

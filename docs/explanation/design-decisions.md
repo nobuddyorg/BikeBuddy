@@ -413,7 +413,7 @@ which the number of tours per rider bounds.
   a place on a map, the avatar and what turns are circles.
 - **A notice covers nothing that can be used** (`css/feedback.css`): above the bar or the buttons at the lower edge,
   and below the head while a dialog or a menu is open. One without a button takes the place of the one before;
-  an Undo stays until its time is over, an error until it is closed.
+  an Undo and an error stay their time, and the same error is shown once.
 - **The rider sets how much is map.** One height was too small for a trip and too large for a list, so a grip
   below the map (`ui/mapGrip.js`) has three; the browser keeps the choice. The map fits its lines again
   only if they were all in view before.

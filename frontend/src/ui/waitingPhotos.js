@@ -95,9 +95,7 @@ async function keepChosen({ files, tripId, dayId }) {
   await isLoaded;
   const waitingCount = keptPhotos().length;
   const { files: pictures, problems } = planWaiting({ files, waitingCount });
-  if (problems.length > 0) {
-    toast(problems.map(({ key, params }) => t(key, params)).join(' '), { type: 'error' });
-  }
+  problems.forEach(({ key, params }) => toast(t(key, params), { type: 'error' }));
   if (pictures.length === 0) return;
   try {
     await keepPhotos(pictures.map((picture) => newPhoto({ tripId, dayId, picture })));
