@@ -123,7 +123,7 @@
 }
 
 .trip-day-rest .trip-row {
-  min-height: 48px;
+  min-height: var(--row);
 }
 
 /* A day of rest in a row with others is not dragged. */
@@ -308,7 +308,7 @@
 .trip-add-day {
   display: block;
   width: calc(100% - 32px);
-  min-height: 48px;
+  min-height: var(--control);
   margin: 12px 16px 0;
   border: 1px dashed var(--color-text-muted);
   background: none;
