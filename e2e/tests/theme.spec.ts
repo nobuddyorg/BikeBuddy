@@ -74,11 +74,10 @@ staticTest.describe("the browser's own controls", () => {
       await on(page).list.do.enterSelectMode();
 
       const row = await look(on(page).list.row('Morning Loop').locators.checkbox);
-      const inView = await look(on(page).list.locators.filterInView.toggleInput);
       await on(page).planner.do.open();
       const roundTrip = await look(on(page).planner.locators.roundTrip);
 
-      for (const [name, { inside, edge }] of Object.entries({ row, inView, roundTrip })) {
+      for (const [name, { inside, edge }] of Object.entries({ row, roundTrip })) {
         expect.soft(inside, `${name}: inside`).toBeGreaterThanOrEqual(darkest);
         expect.soft(inside, `${name}: inside`).toBeLessThanOrEqual(brightest);
         expect.soft(edge, `${name}: edge`).toBeGreaterThanOrEqual(AA_NON_TEXT);

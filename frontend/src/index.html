@@ -2319,7 +2319,7 @@
       </div>
 
       <section id="detail-panel" class="detail-panel hidden" aria-labelledby="detail-name">
-        <header id="detail-head" class="panel-head">
+        <div id="detail-head" class="panel-head">
           <button
             id="btn-close-detail"
             type="button"
@@ -2330,7 +2330,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="detail-name" class="detail-title" tabindex="-1"></h2>
-        </header>
+        </div>
         <p class="detail-date">
           <span id="detail-date">—</span>
           <span aria-hidden="true">·</span>
@@ -2421,7 +2421,7 @@
 
       <!-- A saved plan beside its list; what changes it is in the planner. -->
       <section id="plan-card" class="detail-panel hidden" aria-labelledby="plan-card-name">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-plan-card"
             type="button"
@@ -2473,7 +2473,7 @@
             </ul>
           </div>
           <h2 id="plan-card-name" class="detail-title" tabindex="-1"></h2>
-        </header>
+        </div>
         <p id="plan-card-state" class="detail-date"></p>
         <dl id="plan-card-figures" class="detail-meta">
           <div>
@@ -2520,7 +2520,7 @@
       aria-labelledby="new-menu-title"
     >
       <div class="modal sheet">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-new-menu"
             type="button"
@@ -2531,7 +2531,7 @@
             <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="new-menu-title" class="detail-title" data-i18n="nav.new"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <ul class="new-menu-list">
             <li>
@@ -2599,7 +2599,7 @@
       aria-labelledby="help-modal-title"
     >
       <div class="modal help-modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-help"
             type="button"
@@ -2611,7 +2611,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="help-modal-title" class="detail-title" data-i18n="help.title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <!-- Focusable so keyboard users can scroll it; it holds no controls. -->
           <div class="help-content" tabindex="0" role="region" aria-labelledby="help-modal-title">
@@ -2675,7 +2675,7 @@
       aria-labelledby="profile-modal-title"
     >
       <div class="modal">
-        <header class="panel-head profile-head">
+        <div class="panel-head profile-head">
           <button
             id="btn-close-profile"
             type="button"
@@ -2694,7 +2694,7 @@
               <span id="profile-since">—</span>
             </p>
           </div>
-        </header>
+        </div>
         <div class="modal-body">
           <dl class="profile-meta">
             <div id="profile-space" class="hidden">
@@ -2823,7 +2823,7 @@
       aria-describedby="upload-plan-hint"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-upload"
             type="button"
@@ -2835,7 +2835,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="upload-modal-title" class="detail-title" data-i18n="upload.title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <form id="upload-form" class="upload-form">
             <p id="upload-plan-hint" class="hidden"></p>
@@ -2997,7 +2997,7 @@
       aria-labelledby="edit-modal-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-edit"
             type="button"
@@ -3009,7 +3009,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="edit-modal-title" class="detail-title" data-i18n="edit.title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <form id="edit-form" class="upload-form">
             <label class="field">
@@ -3047,7 +3047,7 @@
       aria-labelledby="collection-picker-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-collection-picker"
             type="button"
@@ -3059,7 +3059,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="collection-picker-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="collection-picker-count" class="collection-picker-count"></p>
           <ul id="collection-picker-list" class="collection-picker-list"></ul>
@@ -3096,7 +3096,7 @@
       aria-labelledby="collection-items-title"
     >
       <div class="modal collection-items">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-items"
             type="button"
@@ -3108,7 +3108,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="collection-items-title" class="detail-title" data-i18n="collection.addItems"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="collection-items-count" class="collection-picker-count"></p>
           <div
@@ -3160,7 +3160,7 @@
       aria-labelledby="collection-edit-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-collection-edit"
             type="button"
@@ -3172,7 +3172,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="collection-edit-title" class="detail-title" data-i18n="collection.editTitle"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <form id="collection-edit-form" class="upload-form">
             <label class="field">
@@ -3213,7 +3213,7 @@
       aria-describedby="tour-text-about"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-tour-text"
             type="button"
@@ -3225,7 +3225,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="tour-text-title" class="detail-title" data-i18n="collection.textTitle"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="tour-text-about" class="collection-picker-count"></p>
           <form id="tour-text-form" class="upload-form">
@@ -3265,7 +3265,7 @@
       aria-describedby="rule-text"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-rule"
             type="button"
@@ -3277,7 +3277,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="rule-title" class="detail-title" data-i18n="rule.title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="rule-text" class="planner-hint" data-i18n="rule.text"></p>
           <form id="rule-form" class="upload-form">
@@ -3342,7 +3342,7 @@
       aria-describedby="take-along-text"
     >
       <div class="modal sheet">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-take-along"
             type="button"
@@ -3353,7 +3353,7 @@
             <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="take-along-title" class="detail-title" data-i18n="share.share"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="take-along-text" class="planner-hint" data-i18n="takeAlong.text"></p>
           <ul class="take-along-choices">
@@ -3404,7 +3404,7 @@
       aria-describedby="make-text"
     >
       <div class="modal sheet">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-make"
             type="button"
@@ -3415,7 +3415,7 @@
             <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="make-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="make-text" class="planner-hint"></p>
           <ul id="make-content" class="make-content"></ul>
@@ -3485,7 +3485,7 @@
       aria-labelledby="highlight-title"
     >
       <div class="modal highlight-picker">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-highlights"
             type="button"
@@ -3497,7 +3497,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="highlight-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="highlight-hint" class="collection-picker-count" data-i18n="memory.hint"></p>
           <p id="highlight-none" class="hidden" data-i18n="memory.none"></p>
@@ -3516,7 +3516,7 @@
       aria-labelledby="share-title"
     >
       <div class="modal share-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-share"
             type="button"
@@ -3528,7 +3528,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="share-title" class="detail-title" data-i18n="share.picture"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <div class="share-view">
             <div class="share-frame">
@@ -3606,7 +3606,7 @@
       aria-labelledby="trip-date-title"
     >
       <div class="modal sheet">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-date"
             type="button"
@@ -3617,7 +3617,7 @@
             <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-date-title" class="detail-title" data-i18n="trip.firstDay"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <form id="trip-date-form" class="upload-form">
             <label class="field"
@@ -3649,7 +3649,7 @@
       aria-labelledby="trip-defaults-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-defaults"
             type="button"
@@ -3661,7 +3661,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-defaults-title" class="detail-title" data-i18n="trip.defaults"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p class="planner-hint" data-i18n="trip.defaultsHint"></p>
           <form id="trip-defaults-form" class="upload-form">
@@ -3732,7 +3732,7 @@
       aria-labelledby="trip-day-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-day"
             type="button"
@@ -3744,7 +3744,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-day-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <form id="trip-day-form" class="upload-form">
             <label class="field"
@@ -3777,7 +3777,7 @@
       aria-labelledby="trip-place-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-place"
             type="button"
@@ -3789,7 +3789,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-place-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <div id="trip-place-search" class="trip-search"></div>
         </div>
@@ -3804,7 +3804,7 @@
       aria-labelledby="trip-idea-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-idea"
             type="button"
@@ -3816,7 +3816,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-idea-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <div id="trip-idea-search" class="trip-search"></div>
           <p id="trip-idea-found" class="trip-idea-found" role="status"></p>
@@ -3857,7 +3857,7 @@
       aria-labelledby="move-night-title"
     >
       <div class="modal stay-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-move-night"
             type="button"
@@ -3869,7 +3869,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="move-night-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="move-night-now" class="stay-about"></p>
           <div id="move-night-search" class="stay-search"></div>
@@ -3925,7 +3925,7 @@
       aria-labelledby="stay-title"
     >
       <div class="modal stay-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-stay"
             type="button"
@@ -3937,7 +3937,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="stay-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="stay-about" class="stay-about"></p>
           <div class="stay-ways">
@@ -4137,7 +4137,7 @@
       aria-labelledby="paste-booking-title"
     >
       <div class="modal stay-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-paste-booking"
             type="button"
@@ -4149,7 +4149,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="paste-booking-title" class="detail-title" data-i18n="stay.pasteBooking"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <form id="paste-booking-form" class="upload-form">
             <div class="field">
@@ -4206,7 +4206,7 @@
       aria-labelledby="stay-compare-title"
     >
       <div class="modal stay-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-stay-compare"
             type="button"
@@ -4218,7 +4218,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="stay-compare-title" class="detail-title" data-i18n="stay.compare"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="stay-compare-about" class="stay-about"></p>
           <ul id="stay-compare-list" class="stay-compare-list"></ul>
@@ -4234,7 +4234,7 @@
       aria-labelledby="trip-plans-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-plans"
             type="button"
@@ -4246,7 +4246,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-plans-title" class="detail-title" data-i18n="trip.fromPlans"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="trip-plans-hint" class="planner-hint" data-i18n="trip.fromPlansHint"></p>
           <p id="trip-plans-empty" class="hidden"></p>
@@ -4273,7 +4273,7 @@
       aria-labelledby="trip-gpx-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-gpx"
             type="button"
@@ -4285,7 +4285,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-gpx-title" class="detail-title" data-i18n="trip.fromGpx"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <form id="trip-gpx-form" class="upload-form">
             <div id="trip-gpx-dropzone" class="dropzone dropzone-sm" tabindex="0" role="button">
@@ -4352,7 +4352,7 @@
       aria-labelledby="trip-text-title"
     >
       <div class="modal trip-text-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-text"
             type="button"
@@ -4364,7 +4364,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-text-title" class="detail-title" data-i18n="trip.textTitle"></h2>
-        </header>
+        </div>
         <div id="trip-text-ask" class="modal-step">
           <div class="modal-body">
             <h3 class="trip-text-step" data-i18n="trip.textStep1"></h3>
@@ -4507,7 +4507,7 @@
       aria-labelledby="nearby-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-nearby"
             type="button"
@@ -4519,7 +4519,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="nearby-title" class="detail-title" data-i18n="trip.nearby"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <form id="nearby-form" class="upload-form">
             <label class="field"
@@ -4567,7 +4567,7 @@
       aria-labelledby="trip-list-title"
     >
       <div class="modal stay-dialog line-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-list"
             type="button"
@@ -4579,7 +4579,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-list-title" class="detail-title" data-i18n="trip.list"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="trip-list-progress" class="stay-about" role="status"></p>
           <div id="trip-list-groups"></div>
@@ -4697,7 +4697,7 @@
       aria-labelledby="trip-costs-title"
     >
       <div class="modal stay-dialog line-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-costs"
             type="button"
@@ -4709,7 +4709,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-costs-title" class="detail-title" data-i18n="trip.costs"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <section
             id="trip-costs-total"
@@ -4842,7 +4842,7 @@
       aria-labelledby="trip-papers-title"
     >
       <div class="modal stay-dialog line-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-papers"
             type="button"
@@ -4854,7 +4854,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-papers-title" class="detail-title" data-i18n="trip.papers"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p class="planner-hint" data-i18n="papers.hint"></p>
           <ul id="trip-paper-rows" class="line-rows"></ul>
@@ -4919,7 +4919,7 @@
       aria-labelledby="loop-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-loop"
             type="button"
@@ -4931,7 +4931,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="loop-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <form id="loop-form" class="upload-form">
             <fieldset class="share-choices">
@@ -4974,7 +4974,7 @@
       aria-labelledby="trip-export-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-export"
             type="button"
@@ -4986,7 +4986,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-export-title" class="detail-title" data-i18n="trip.exportTitle"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <section class="trip-export-part" aria-labelledby="trip-export-calendar">
             <h3 id="trip-export-calendar" class="section-title" data-i18n="trip.calendar"></h3>
@@ -5070,7 +5070,7 @@
       aria-labelledby="trip-choice-title"
     >
       <div class="modal sheet">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-trip-choice"
             type="button"
@@ -5081,7 +5081,7 @@
             <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="trip-choice-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="trip-choice-message" class="trip-choice-message"></p>
           <ul id="trip-choice-list" class="trip-choice-list"></ul>
@@ -5097,7 +5097,7 @@
       aria-labelledby="navigate-title"
     >
       <div class="modal sheet today-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-navigate"
             type="button"
@@ -5108,7 +5108,7 @@
             <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="navigate-title" class="detail-title" data-i18n="navigate.title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <div class="today-choices">
             <a
@@ -5147,7 +5147,7 @@
       aria-labelledby="emergency-title"
     >
       <div class="modal today-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-emergency"
             type="button"
@@ -5159,7 +5159,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="emergency-title" class="detail-title" data-i18n="emergency.open"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <a
             id="emergency-call"
@@ -5214,7 +5214,7 @@
       aria-labelledby="tell-title"
     >
       <div class="modal sheet today-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-tell"
             type="button"
@@ -5225,7 +5225,7 @@
             <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="tell-title" class="detail-title" data-i18n="tell.open"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <div class="today-choices">
             <button
@@ -5258,7 +5258,7 @@
       aria-labelledby="note-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-note"
             type="button"
@@ -5270,7 +5270,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="note-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <form id="note-form" class="upload-form">
             <label class="field"
@@ -5291,7 +5291,7 @@
       aria-labelledby="day-rides-title"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-day-rides"
             type="button"
@@ -5303,7 +5303,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="day-rides-title" class="detail-title" data-i18n="rides.choose"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="day-rides-none" class="planner-hint hidden" data-i18n="rides.none"></p>
           <ul id="day-ride-list" class="ride-offer-list"></ul>
@@ -5320,9 +5320,9 @@
       aria-describedby="confirm-modal-message"
     >
       <div class="modal sheet">
-        <header class="panel-head">
+        <div class="panel-head">
           <h2 id="confirm-modal-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="confirm-modal-message"></p>
           <div class="dialog-pair">
@@ -5346,7 +5346,7 @@
       aria-describedby="delete-account-modal-warning"
     >
       <div class="modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-delete-account"
             type="button"
@@ -5362,7 +5362,7 @@
             class="detail-title"
             data-i18n="confirm.deleteAccountTitle"
           ></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="delete-account-modal-warning" data-i18n="confirm.deleteAccount"></p>
           <label class="field">
@@ -5387,7 +5387,7 @@
       aria-labelledby="stats-modal-title"
     >
       <div class="modal stats-modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-stats"
             type="button"
@@ -5399,7 +5399,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="stats-modal-title" class="detail-title" data-i18n="stats.title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <dl class="stats-grid">
             <div class="stat-tile" data-testid="stat-tile">
@@ -5445,7 +5445,7 @@
       aria-describedby="refusal-reason"
     >
       <div class="modal refusal-modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-refusal"
             type="button"
@@ -5457,7 +5457,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="refusal-modal-title" class="detail-title" data-i18n="refused.title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="refusal-reason"></p>
           <a
@@ -5489,7 +5489,7 @@
       aria-labelledby="admin-modal-title"
     >
       <div class="modal admin-modal">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-admin"
             type="button"
@@ -5506,7 +5506,7 @@
             tabindex="-1"
             data-i18n="admin.title"
           ></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <div id="admin-loading" class="tour-loading">
             <span class="spinner" aria-hidden="true"></span>
@@ -5573,7 +5573,7 @@
       aria-describedby="ridden-text ridden-collections"
     >
       <div class="modal sheet ridden-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-ridden"
             type="button"
@@ -5584,7 +5584,7 @@
             <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="ridden-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <ul id="ridden-list" class="ridden-list"></ul>
           <p id="ridden-text"></p>
@@ -5616,7 +5616,7 @@
       aria-describedby="choose-ride-text choose-ride-collections"
     >
       <div class="modal ridden-dialog">
-        <header class="panel-head">
+        <div class="panel-head">
           <button
             id="btn-close-choose-ride"
             type="button"
@@ -5628,7 +5628,7 @@
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="choose-ride-title" class="detail-title"></h2>
-        </header>
+        </div>
         <div class="modal-body">
           <p id="choose-ride-text" data-i18n="ridden.takesPlace"></p>
           <ul id="choose-ride-collections" class="ridden-collections"></ul>

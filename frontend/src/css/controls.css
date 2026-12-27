@@ -5,6 +5,12 @@
   border-radius: 0;
 }
 
+/* Below 16px a phone enlarges the page on focus, and never makes it small again. */
+:where(input, select, textarea) {
+  font: inherit;
+  font-size: var(--text-l);
+}
+
 :where(
   select,
   textarea,
@@ -15,8 +21,6 @@
   border: 1px solid var(--color-control);
   background: var(--color-surface-2);
   color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-l);
 }
 
 :where(fieldset) {

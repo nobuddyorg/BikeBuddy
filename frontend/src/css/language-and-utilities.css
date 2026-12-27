@@ -48,18 +48,7 @@
 .lang-search {
   flex: none;
   width: 100%;
-  padding: 8px 10px;
-  margin-bottom: 6px;
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  color: var(--color-text);
-  font-family: inherit;
-  font-size: var(--text-m);
-}
-
-.lang-search:focus {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -1px;
+  margin-bottom: 8px;
 }
 
 .lang-list {

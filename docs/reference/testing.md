@@ -106,6 +106,9 @@ allows that error by pattern (`allowedConsoleErrors`), and both suites answer
 basemap tiles with a blank image, so no test reaches the network. Both block
 service workers, so every
 request goes through the routes; only `roadTest` allows them ("On the road"). Neither suite retries.
+axe also measures a button of which a head that stays covers a part: `on(page).main.do.scrollToTop()`
+before the check shows it whole. Whether something lies over a button is `takesEveryTap` (`e2e/geometry.ts`),
+as axe does not ask that.
 
 ## Tools and thresholds
 

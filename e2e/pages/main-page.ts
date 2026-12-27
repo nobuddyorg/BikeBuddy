@@ -29,7 +29,7 @@ interface MainPage {
     showPage(): Promise<void>;
     /** Turns the mouse wheel over the page and waits for it to apply the scroll. */
     scrollWithWheel(deltaY: number): Promise<void>;
-    /** To where no part that stays in view covers half of a row. */
+    /** The page and each panel, to where no head that stays covers half of what is below it. */
     scrollToTop(): Promise<void>;
     /** Lets go of a GPX file over the page, beside any field for it. */
     dropGpx(name: string): Promise<void>;
@@ -165,7 +165,10 @@ export function initMainPage(page: Page): MainPage {
         () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
       );
     },
-    scrollToTop: () => page.evaluate(() => scrollTo(0, 0)),
+    scrollToTop: () =>
+      page.evaluate(() => {
+        for (const element of document.querySelectorAll('*')) element.scrollTop = 0;
+      }),
     dropGpx: async (name: string) => dropGpxOn(locators.sidebar, name),
     scrolledBy: async () => page.evaluate(() => window.scrollY),
     uploadGpx: async ({ name, gpx }: { name: string; gpx: string }) => {

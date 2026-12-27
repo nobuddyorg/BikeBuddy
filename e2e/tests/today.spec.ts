@@ -291,13 +291,13 @@ roadTest('rain and a closed road are said in time', async ({ on, page, weatherAp
   const { a11y, tripMap, today } = on(page);
   const { warnings } = today.locators;
   await expect(warnings).toContainText('Rain on your way');
-  await expect(warnings).toContainText('a road on this day is closed at this time');
+  await expect(warnings).toContainText('Road closed (OpenStreetMap)');
   await a11y.check('today with warnings');
 
   weatherApi.closures.show({ closed: false });
   await warnings.getByTestId('trip-go-round').click();
   await expect(tripMap.locators.closures).toHaveCount(1);
-  await expect(warnings).not.toContainText('closed at this time');
+  await expect(warnings).not.toContainText('Road closed');
 
   // Whoever is under way cannot leave later.
   await expect(warnings.getByRole('button', { name: /^Leave at/ })).toBeVisible();
@@ -344,7 +344,7 @@ roadTest.describe('where the rider is', () => {
     await buttons.tell.click();
     await a11y.check('tell someone');
     // The arrival goes without it.
-    await expect(telling.root).toContainText('“Share position” puts a link with your position');
+    await expect(telling.root).toContainText('You choose who gets it.');
     await telling.arrival.click();
     await telling.position.click();
     await expect

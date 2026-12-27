@@ -72,6 +72,25 @@ roadTest(
 );
 
 roadTest(
+  'a form that needs a network is not sent from its field either, and says so once',
+  async ({ network, on, page }) => {
+    const { main, places } = on(page);
+    const { upload } = on(page).modal;
+    await places.do.start('upload');
+    await upload.do.dropGpx('ride.gpx');
+    await network.cut();
+    await expect(upload.locators.buttons.submit).toHaveAttribute('aria-disabled', 'true');
+
+    await upload.locators.name.press('Enter');
+    await upload.locators.name.press('Enter');
+
+    await expect(main.locators.toasts).toHaveText(english['offline.needsNetwork']);
+    await expect(upload()).toBeVisible();
+    await expect(upload.locators.error).toBeHidden();
+  },
+);
+
+roadTest(
   'a trip without a network can be closed and opened again',
   async ({ network, on, page }) => {
     const { collections, device, map, trip, trips } = on(page);

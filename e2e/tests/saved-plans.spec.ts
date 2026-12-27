@@ -305,6 +305,7 @@ staticTest.describe('a plan changed on another device', () => {
     await expect(locators.save.savedActions).toBeHidden();
     await expect(locators.title).toHaveText(english['planner.title']);
     await expect(locators.save.name).toHaveValue('Swabian Alb by day');
+    await on(page).main.do.scrollToTop();
     await on(page).a11y.check('plan changed on another device');
     expect(planApi.stored().map(({ name }) => name)).toEqual(['Swabian Alb by night']);
 

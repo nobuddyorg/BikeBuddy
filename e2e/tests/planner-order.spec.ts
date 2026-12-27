@@ -105,7 +105,7 @@ staticTest.describe('four stops', () => {
     expect((await boxOf(locators.stops.nth(1))).y).toBeGreaterThan(bar.y + bar.height);
     await expect(locators.stopMains.nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect(text).toContainText('Stop 2');
-    await on(page).planner.do.scrollToTop();
+    await on(page).main.do.scrollToTop();
     await on(page).a11y.check('a selected stop');
     const arrow = await boxOf(down);
     await down.click();

@@ -267,6 +267,7 @@ weatherTest.describe('Open-Meteo', () => {
       await expect.poll(() => weatherApi.forecast.asked().length).toBe(2);
       await expect(locators.text).toHaveText(english['weather.unavailable']);
       await expect(locators.retry).toBeFocused();
+      await on(page).main.do.scrollToTop();
       await on(page).a11y.check('a trip whose weather is down');
 
       weatherApi.forecast.repair();

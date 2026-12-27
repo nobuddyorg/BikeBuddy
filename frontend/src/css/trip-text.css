@@ -3,14 +3,7 @@
 .trip-check-list {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-#trip-text-check:not(.hidden) {
-  display: flex;
-  flex-direction: column;
   gap: 16px;
-  text-align: left;
 }
 
 .trip-check-day {

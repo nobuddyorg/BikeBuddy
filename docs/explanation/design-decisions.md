@@ -400,15 +400,26 @@ which the number of tours per rider bounds.
   (`pushLayer`) on top of one, and closing it leads back there. The bar of a phone shows only
   while nothing lies on top, so a screen never names the bar. You is not a place
   either: it stays the dialog it was, which fills the screen of a phone.
-- **A phone's screen is not shared.** A dialog fills it, a menu is a sheet at its lower edge
-  (`ui/menuSheet.js`), where the thumb is; only a yes or no stays small, over what it asks about. The phone's
-  Back closes each of them.
+- **A phone's screen is not shared, and what opens has one of two forms** (`css/dialogs.css`). A page fills it,
+  with the way back at the left. A sheet lies at its lower edge, where the thumb is, with a cross at the
+  right: menus (`ui/menuSheet.js`), a question, one field. Beside a map both are a card, and a menu hangs at
+  its button. Each has the same head (`.panel-head`); only what is below it (`.modal-body`) scrolls, and what ends
+  a form stands in `.dialog-foot` below that, in reach however long the form is.
+- **Back closes what was opened last, at every width**: a menu, a selection, the large map, a dialog, a page. All of
+  them are layers of `ui/router.js`.
+- **One place for a control, one scale.** `css/base.css` has the colours, six sizes of text, the heights and the
+  layers; `css/controls.css` has what is tapped or written in, for every screen. Gaps are 4, 8, 12, 16 or 24 px.
+  A unit test (`stylesheets.test.js`) refuses a size of text or a rounded corner anywhere else; only
+  a place on a map, the avatar and what turns are circles.
+- **A notice covers nothing that can be used** (`css/feedback.css`): above the bar or the buttons at the lower edge,
+  and below the head while a dialog or a menu is open. One without a button takes the place of the one before;
+  an Undo stays until its time is over, an error until it is closed.
 - **The rider sets how much is map.** One height was too small for a trip and too large for a list, so a grip
   below the map (`ui/mapGrip.js`) has three; the browser keeps the choice. The map fits its lines again
   only if they were all in view before.
 - **One head for whatever takes the list's place** (`.panel-head`): the way back, the name and
-  what else there is to do, for a collection, a trip, a new one and the planner. On a phone it
-  stays above the map, so the way back is in sight however far the page has scrolled.
+  what else there is to do, for a collection, a trip, a new one and the planner. It stays while the rest
+  scrolls, on a phone above the map, so the way back is always in sight.
 - **A bar and a rail, one `nav`.** The same buttons in the same order at both widths; CSS alone
   moves them. No header row, so a phone keeps 56 px more for the list, and a laptop too.
 - One Leaflet map: on mobile it moves into the detail panel instead of a second
@@ -495,7 +506,7 @@ which the number of tours per rider bounds.
   the one on top (profile → delete account, lightbox → confirm). A menu that
   uses Escape to close marks the key handled, so its dialog stays open. When
   the session ends, the whole stack closes the same way. With no dialog open,
-  Escape closes the phone's full-screen map, and the focus goes back to the
+  Escape closes the large map, and the focus goes back to the
   button that opened it.
 - In the phone layout, also at 200 % zoom on a desktop, an open tour covers the
   list. The list is then `visibility: hidden`, so neither Tab nor a screen
