@@ -402,22 +402,25 @@ may block a site that breaks their rules, and your
 copy is a site of its own that has to keep them. **Read them before you open it
 to others:**
 
-| Service                                      | Rules                                                                                                        | What matters most                                                                                                                                                                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Map pictures, OpenStreetMap Foundation       | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/)                                    | Keep "© OpenStreetMap contributors" visible on the map; never load tiles in advance or for offline use                                                                                                                           |
-| Place search, Nominatim, the same foundation | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)                           | At most 1 request a second for the whole site; no search while typing; a User-Agent that names your site; a moderate number of users                                                                                             |
-| Routes, Valhalla run by FOSSGIS e.V.         | [Terms of use](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) (English further down) | At most 1 request a second; an email address of the operator that is easy to find; a User-Agent that names your site; a link to [report map errors](https://www.openstreetmap.org/fixthemap); no commercial site built around it |
-| Forecast, Open-Meteo                         | [Terms](https://open-meteo.com/en/terms)                                                                     | **Non-commercial use only**: a site with advertising or subscriptions must [take the weather out](#take-out-the-weather). Keep "Weather data by Open-Meteo.com" with its link beside the data                                    |
-| Rain map, Deutscher Wetterdienst             | [Legal notice](https://www.dwd.de/EN/service/legal_notice/legal_notice.html)                                 | Keep the source "Deutscher Wetterdienst" beside the pictures                                                                                                                                                                     |
+| Service                                       | Rules                                                                                                        | What matters most                                                                                                                                                                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Map pictures, OpenStreetMap Foundation        | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/)                                    | Keep "© OpenStreetMap contributors" visible on the map; never load tiles in advance or for offline use                                                                                                                           |
+| Place search, Nominatim, the same foundation  | [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/)                           | At most 1 request a second for the whole site; no search while typing; a User-Agent that names your site; a moderate number of users                                                                                             |
+| Routes, Valhalla run by FOSSGIS e.V.          | [Terms of use](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/) (English further down) | At most 1 request a second; an email address of the operator that is easy to find; a User-Agent that names your site; a link to [report map errors](https://www.openstreetmap.org/fixthemap); no commercial site built around it |
+| Places on the way, Overpass on dresel.systems | [Questions and answers](https://ovp.dresel.systems/faq.html) (German)                                        | Run by one person in Germany, for Europe only and without a promise: few requests, one at a time, a User-Agent that names your site                                                                                              |
+| Forecast, Open-Meteo                          | [Terms](https://open-meteo.com/en/terms)                                                                     | **Non-commercial use only**: a site with advertising or subscriptions must [take the weather out](#take-out-the-weather). Keep "Weather data by Open-Meteo.com" with its link beside the data                                    |
+| Rain map, Deutscher Wetterdienst              | [Legal notice](https://www.dwd.de/EN/service/legal_notice/legal_notice.html)                                 | Keep the source "Deutscher Wetterdienst" beside the pictures                                                                                                                                                                     |
 
 BikeBuddy shows the credits, spaces its requests a second apart (each of the at
-most two servers for itself, so two a second are possible for a moment) and names
-your site as you set it in step 4. The planner links to where errors in the map
+most two servers for itself, so two a second are possible for a moment), asks for places
+on the way one after the other, and names your site as you set it in step 4. The planner links to where errors in the map
 are reported.
 
 If a service asks you to stop, or your copy grows: `GEOCODING_URL` in
 `infrastructure/functions.tf` points the place search to another Nominatim
-server, or [switches it off](infrastructure.md#switch-off-place-search). The
+server, or [switches it off](infrastructure.md#switch-off-place-search). The same goes
+for `OVERPASS_URL` and the [places on the way](infrastructure.md#switch-off-places-on-the-way),
+whose operator the privacy notice names. The
 addresses of the map (`frontend/src/ui/map.js`, and the security policy in
 `frontend/src/index.html`) and of the routing server
 (`functions/src/lib/routingUrl.js`) are in the code. GitHub Pages has

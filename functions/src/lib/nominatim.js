@@ -11,6 +11,7 @@ const {
   toPlaces,
 } = require('./nominatimPlaces');
 const { toStays, nearestStays } = require('./nominatimStays');
+const { hopBetween } = require('./routeGeometry');
 
 const REQUEST_TIMEOUT_MS = 5000;
 // Nominatim's usage policy: at most one request a second, and answers are kept.
@@ -30,6 +31,10 @@ const STAYS_LIMIT = 40;
 const POSITION_DECIMALS = 4;
 // A street with its town; closer zooms name single buildings.
 const STREET_ZOOM = 16;
+// The town or village, without its streets.
+const TOWN_ZOOM = 10;
+// Further away it is a county or a country, or the shore seen from a boat.
+const MAX_TOWN_KM = 10;
 
 const DID_NOT_ANSWER = 'the place service did not answer';
 
@@ -41,7 +46,8 @@ class PlacesUnavailableError extends Error {}
  * @typedef {{ text: string, near?: Position, language: string }} TextSearch
  * @typedef {{ at: Position, language: string }} PositionLookup
  * @typedef {{ stays: true, at: Position, language: string }} StaysLookup
- * @typedef {(lookup: TextSearch | PositionLookup | StaysLookup) =>
+ * @typedef {{ town: true, at: Position, language: string }} TownLookup
+ * @typedef {(lookup: TextSearch | PositionLookup | StaysLookup | TownLookup) =>
  *   Promise<(import('./nominatimPlaces').Place | import('./nominatimStays').Stay)[]>} FindPlaces
  */
 
@@ -81,6 +87,13 @@ const searchPath = ({ text, near, language }) =>
 const townHallPath = (town) =>
   requestPath('search', { q: `[amenity=townhall] ${town}`, limit: '1' });
 
+/** Only a search knows it for certain. @param {import('./nominatimPlaces').Place} place */
+function withoutKind(place) {
+  const named = { ...place };
+  delete named.kind;
+  return named;
+}
+
 /** Hotels in a small area and nowhere else. @param {StaysLookup} lookup */
 const staysPath = ({ at, language }) =>
   requestPath('search', {
@@ -93,13 +106,13 @@ const staysPath = ({ at, language }) =>
     bounded: '1',
   });
 
-/** @param {PositionLookup} lookup */
-function reversePath({ at, language }) {
+/** @param {PositionLookup} lookup @param {number} zoom */
+function reversePath({ at, language }, zoom) {
   const { lat, lon } = roundedTo(POSITION_DECIMALS, at);
   return requestPath('reverse', {
     lat: String(lat),
     lon: String(lon),
-    zoom: String(STREET_ZOOM),
+    zoom: String(zoom),
     'accept-language': language,
   });
 }
@@ -210,15 +223,28 @@ function createNominatimClient({
       settled(await ask(searchPath(search), toSearchHits)),
     );
 
+  /** @param {PositionLookup} lookup @param {number} zoom */
+  function placesAt(lookup, zoom) {
+    const path = reversePath(lookup, zoom);
+    return placesFrom(path, async () => ({ hits: await ask(path, toHits), isFinal: true }));
+  }
+
   /** @param {PositionLookup} lookup */
   async function namePosition(lookup) {
-    const path = reversePath(lookup);
-    const places = await placesFrom(path, async () => ({
-      hits: await ask(path, toHits),
-      isFinal: true,
-    }));
-    // The stop stays where the rider put it; only its name is Nominatim's.
-    return places.map(({ name, detail }) => ({ name, detail, ...lookup.at }));
+    const places = await placesAt(lookup, STREET_ZOOM);
+    // The stop stays where the rider put it; only what is said of it is Nominatim's.
+    return places.map((place) => ({ ...withoutKind(place), ...lookup.at }));
+  }
+
+  /** The town a position lies in, at its own place. @param {TownLookup} lookup */
+  async function townAt(lookup) {
+    const { at } = lookup;
+    const places = await placesAt(lookup, TOWN_ZOOM);
+    return places
+      .filter(
+        ({ lat, lon }) => hopBetween([at.lat, at.lon], [lat, lon]).meters <= MAX_TOWN_KM * 1000,
+      )
+      .map(withoutKind);
   }
 
   /** @param {StaysLookup} lookup */
@@ -232,6 +258,7 @@ function createNominatimClient({
   /** @type {FindPlaces} */
   async function findPlaces(lookup) {
     if ('stays' in lookup) return staysNear(lookup);
+    if ('town' in lookup) return townAt(lookup);
     return 'at' in lookup ? namePosition(lookup) : searchPlaces(lookup);
   }
 

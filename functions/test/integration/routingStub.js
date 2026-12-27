@@ -3,7 +3,8 @@
 // A local stand-in for Valhalla: one motorway due north, or leaning towards where a leg ends, with a
 // junction every 4 km, over hills whose heights it knows, and two destinations that make it fail. A
 // side road runs along it, for whoever wants an alternative or avoids a position in between. Further north
-// a pass is closed in winter: a longer road leads round it, and none to a place upon it.
+// a pass is closed in winter: a longer road leads round it, and none to a place upon it. What is only
+// passed changes nothing, and what can be reached in a time is a square.
 
 const { once } = require('node:events');
 const { createServer } = require('node:http');
@@ -96,9 +97,10 @@ function plannedTrip(
   { bySideRoad },
 ) {
   const motorways = motorcycle.use_highways === 1;
+  const stops = locations.filter(({ type }) => type !== 'through');
   return {
-    legs: locations.slice(1).map((to, index) => {
-      const ends = { from: locations[index], to };
+    legs: stops.slice(1).map((to, index) => {
+      const ends = { from: stops[index], to };
       const isBlocked = avoided.some((position) => liesBetween(position, ends));
       const onPass = isWinter(time) ? roundPass : overPass;
       const stretches = rideBetween({ ...ends, motorways, junctionFrom }).map((stretch) =>
@@ -121,8 +123,24 @@ const plannedAnswer = (body) => ({
   ...(body.alternates && { alternates: [{ trip: plannedTrip(body, { bySideRoad: true }) }] }),
 });
 
+// A square about as far as the motorway goes in that time.
+function reachAnswer({ locations: [{ lat, lon }], contours: [{ time }] }) {
+  const degrees = time / 100;
+  const edge = [
+    [lon - degrees, lat - degrees],
+    [lon + degrees, lat - degrees],
+    [lon + degrees, lat + degrees],
+    [lon - degrees, lat + degrees],
+    [lon - degrees, lat - degrees],
+  ];
+  return { features: [{ geometry: { type: 'Polygon', coordinates: [edge] } }] };
+}
+
+const ANSWERS = { '/route': plannedAnswer, '/isochrone': reachAnswer };
+
 async function answer(request, response) {
-  if (request.method !== 'POST' || request.url !== '/route') {
+  const documentOf = ANSWERS[request.url];
+  if (request.method !== 'POST' || !documentOf) {
     response.writeHead(404).end();
     return;
   }
@@ -136,7 +154,7 @@ async function answer(request, response) {
     (isWinter(body.date_time) && body.locations.some(isOnPass));
   const [status, document] = isCutOff
     ? [400, { error_code: 442, error: 'No path could be found for input' }]
-    : [200, plannedAnswer(body)];
+    : [200, documentOf(body)];
   response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(document));
 }
 

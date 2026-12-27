@@ -71,7 +71,7 @@ describe('the menu of a day', () => {
   it('has all that a day with a route can do', () => {
     expect(offers(d2, { route: DAY_ROUTE })).toEqual([
       ...['note', 'earlier', 'later', 'reverse', 'loop', 'split', 'join', 'duplicate', 'planB'],
-      ...['transfer', 'optional', 'skip', 'gpx', 'toPlans', 'delete'],
+      ...['transfer', 'optional', 'skip', 'nearby', 'gpx', 'toPlans', 'delete'],
     ]);
   });
 
@@ -123,7 +123,12 @@ describe('the menu of a day', () => {
   });
 
   it('is short for a day of rest', () => {
-    expect(offers(d3)).toEqual(['note', 'later', 'loop', 'join', 'delete']);
+    expect(offers(d3)).toEqual(['note', 'later', 'loop', 'join', 'suggestLoop', 'delete']);
+  });
+
+  it('suggests a loop only from a hotel', () => {
+    const atHome = withDays({ [d1]: { stops: [], end: { kind: 'start' } } });
+    expect(offers(d1, { trip: atHome })).not.toContain('suggestLoop');
   });
 
   it('lets a loop leave its hotel either way', () => {

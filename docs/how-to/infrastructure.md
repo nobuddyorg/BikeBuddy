@@ -133,6 +133,19 @@ keeps working.
 2. Remove `GEOCODING_URL` from `infrastructure/functions.tf` through a pull
    request, before anything else merges: every deploy puts back what is there.
 
+## Switch off places on the way
+
+Petrol stations, food, viewpoints, passes, workshops and camp sites come from an
+Overpass server that a private person offers, and may end or ask to be left alone at any time.
+Without `OVERPASS_URL` the API answers "not available right now", and everything
+else keeps working, hotels nearby included. The steps are those above, with
+`OVERPASS_URL` in place of `GEOCODING_URL`.
+
+Another server is another value of `OVERPASS_URL` in
+`infrastructure/functions.tf`. The privacy notice names who runs it and where
+(`privacy.recipientsNearby` in all seven `frontend/src/locales/*.json`): change both
+in one pull request.
+
 ## Restore user data
 
 What stays recoverable, and for how long (#541; pinned by

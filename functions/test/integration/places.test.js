@@ -9,6 +9,7 @@ const {
   NAMED_POSITION,
   UNNAMED_POSITION,
 } = require('./geocodingStub');
+const { IN_THE_ALPS, TOO_BUSY_AT } = require('./overpassStub');
 
 let rider;
 let hurriedRider;
@@ -83,6 +84,30 @@ describe('POST /api/places/lookup', () => {
       checkInUntilMinute: 1230,
       checkOutUntilMinute: 660,
     });
+  });
+
+  it('names no town far from any', async () => {
+    const response = await lookUp({ town: true, at: UNNAMED_POSITION, language: 'de' });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ places: [] });
+  });
+
+  it('finds petrol stations, without a word on who asks', async () => {
+    const response = await lookUp({ kind: 'fuel', at: IN_THE_ALPS });
+
+    expect(response.status).toBe(200);
+    const { places, isCut } = await response.json();
+    expect(places).toHaveLength(4);
+    expect(places[0]).toMatchObject({ kind: 'fuel', name: 'Hubrol', hours: '24/7' });
+    expect(isCut).toBe(false);
+  });
+
+  it('answers 503 where the server ran out of time, and not that nothing is there', async () => {
+    const response = await lookUp({ kind: 'fuel', at: TOO_BUSY_AT });
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'errors.placesUnavailable' });
   });
 
   it.each([

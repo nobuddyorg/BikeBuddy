@@ -11,6 +11,7 @@ const { jsonRequest } = require('../../test/fakes/jsonRequest');
 const POSITION = { lat: 49.7039, lon: 9.2644 };
 const SEARCH = { text: 'Miltenberg', near: POSITION, language: 'de' };
 const PLACE = { name: 'Miltenberg', detail: 'Bayern, Deutschland', ...POSITION };
+const NEARBY = { places: [{ kind: 'fuel', name: 'Avia', ...POSITION }], isCut: false };
 
 const limiterOf = (capacity) => createRateLimiter({ capacity, refillIntervalMs: 30_000 });
 
@@ -20,8 +21,10 @@ function setUp({
   queued,
   rateLimiter = limiterOf(10),
   answer = async () => [PLACE],
+  nearby = async () => NEARBY,
 } = {}) {
   const findPlaces = vi.fn(answer);
+  const findNearby = vi.fn(nearby);
   const warn = vi.fn();
   const { collaborators } = riderStores({ users, queued });
   const lookupSlots = createRiderSlots(2);
@@ -32,11 +35,12 @@ function setUp({
       rateLimiter,
       lookupSlots,
       places: { findPlaces },
+      placesNearby: { findNearby },
       now: fixedClock,
       warn,
     });
   const withBody = (body) => vi.fn(async () => body);
-  return { findPlaces, warn, run, withBody };
+  return { findPlaces, findNearby, warn, run, withBody };
 }
 
 const failingWith = (failure) => ({
@@ -67,6 +71,30 @@ describe('POST /api/places/lookup', () => {
     await run(withBody({ ...lookup, userId: 'u1' }));
 
     expect(findPlaces.mock.calls).toStrictEqual([[lookup]]);
+  });
+
+  it('asks the other service for what a rider stops for, and only that', async () => {
+    const { findPlaces, findNearby, run, withBody } = setUp();
+
+    const response = await run(withBody({ kind: 'fuel', at: POSITION, language: 'de' }));
+
+    expect(response).toEqual({ status: 200, jsonBody: NEARBY });
+    expect(findNearby.mock.calls).toStrictEqual([[{ kind: 'fuel', at: POSITION }]]);
+    expect(findPlaces).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 where that service is down, and never that nothing is there', async () => {
+    const { run, withBody, warn } = setUp({
+      nearby: async () => {
+        throw new PlacesUnavailableError('the Overpass server ran out of time');
+      },
+    });
+
+    expect(await run(withBody({ kind: 'fuel', at: POSITION }))).toMatchObject({
+      status: 503,
+      jsonBody: { error: 'errors.placesUnavailable' },
+    });
+    expect(warn).toHaveBeenCalledWith('the Overpass server ran out of time');
   });
 
   it('returns 401 without reading the body when the caller is not signed in', async () => {

@@ -3,7 +3,8 @@
 
 /**
  * @typedef {'castle' | 'mountain' | 'pass' | 'viewpoint'} PlaceKind
- * @typedef {{ name: string, detail: string, kind?: PlaceKind, lat: number, lon: number }} Place
+ * @typedef {{ countryCode?: string, regionCodes?: string[] }} Area by ISO 3166, as a trip can store it
+ * @typedef {Area & { name: string, detail: string, kind?: PlaceKind, lat: number, lon: number }} Place
  * @typedef {{ lat: number, lon: number }} Position
  * @typedef {{ south: number, north: number, west: number, east: number }} Box
  * @typedef {Record<string, string | undefined>} Address
@@ -138,6 +139,24 @@ const localityOf = ({ city, town, village, municipality }) =>
 
 const joined = (parts) => [...new Set(parts)].filter(Boolean).join(', ').slice(0, TEXT_MAX_LENGTH);
 
+const COUNTRY_CODE = /^[A-Z]{2}$/;
+const REGION_CODE = /^[A-Z]{2}-[A-Z0-9]{1,3}$/;
+const MAX_REGIONS = 6;
+
+/** Its country, and the regions with a code from the country down. @param {Address} address @returns {Area} */
+function areaOf(address) {
+  const countryCode = address.country_code?.toUpperCase() ?? '';
+  const regionCodes = Object.entries(address).flatMap(([field, code = '']) =>
+    field.startsWith('ISO3166-2-') && REGION_CODE.test(code) ? [code] : [],
+  );
+  return {
+    ...(COUNTRY_CODE.test(countryCode) && { countryCode }),
+    ...(regionCodes.length > 0 && {
+      regionCodes: [...new Set(regionCodes)].slice(0, MAX_REGIONS),
+    }),
+  };
+}
+
 /** @param {Hit} hit @returns {Place} */
 function toPlace({ name, localName, kind, lat, lon, address }) {
   const locality = localityOf(address);
@@ -151,6 +170,7 @@ function toPlace({ name, localName, kind, lat, lon, address }) {
     ...(kind && { kind }),
     lat,
     lon,
+    ...areaOf(address),
   };
 }
 

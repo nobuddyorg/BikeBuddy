@@ -68,7 +68,7 @@ export function nearestInTime(tours, date) {
 }
 
 /** True to shape around this latitude. @param {number} aroundLat */
-function flattening(aroundLat) {
+export function flattening(aroundLat) {
   const kmPerDegreeEast = KM_PER_DEGREE * Math.cos((aroundLat * Math.PI) / 180);
   return (/** @type {LatLon} */ [lat, lon]) => ({
     x: lon * kmPerDegreeEast,

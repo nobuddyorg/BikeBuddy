@@ -122,6 +122,7 @@ describe('a recorded kind of answer', () => {
         detail: 'Miltenberg-Nord, Landkreis Miltenberg, Bayern, Deutschland',
         lat: 49.7033541,
         lon: 9.2646379,
+        countryCode: 'DE',
       },
     ]);
   });

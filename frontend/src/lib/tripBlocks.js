@@ -1,5 +1,6 @@
 // @ts-check
 
+import { areaOf } from './placeArea.js';
 import { inheritedSettings, nightRuns, restDayIds, runDayIds } from './tripDays.js';
 import { dayAfter, variantOf } from './tripDayOperations.js';
 import { proposed } from './tripOperations.js';
@@ -232,6 +233,7 @@ export function splitDay(trip, { dayId, at, newDayId, newStayId }) {
     address: '',
     lat: place.lat,
     lon: place.lon,
+    ...areaOf(place),
     note: '',
     status: 'idea',
   };

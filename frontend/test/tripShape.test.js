@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 import { areLines, isTripShape } from '../src/lib/tripShape.js';
 import { IDS, idAt, smallTrip } from './smallTrip.js';
+import { TRIP_HELPERS } from './trips.js';
 
 const long = (length) => 'x'.repeat(length);
 const without = (item, field) =>
@@ -33,6 +34,10 @@ const FIELDS = [
   [withDefaults, 'motorwayKm', [0, 0.5, 100], [-1, 100.1, NaN, '5']],
   [withDefaults, 'curvy', [true, false], [0, null]],
   [withDefaults, 'longDayHours', [1, 7.5, 24], [0.9, 24.1]],
+  [withDefaults, 'fuelRangeKm', [50, 1000], [49, 1001, 200.5, null]],
+  [smallTrip, 'list', [[]], [undefined, null, {}, [null]]],
+  [smallTrip, 'costs', [{ lines: [] }], [undefined, null, [], {}]],
+  [smallTrip, 'papers', [[]], [undefined, null, {}, [null]]],
   [withDay, 'id', ['a', long(36)], ['', long(37), 5]],
   [withDay, 'title', ['', long(200)], [long(201), null]],
   [withDay, 'note', ['', long(2000)], [long(2001)]],
@@ -57,6 +62,24 @@ const FIELDS = [
   [withStop, 'lon', [-180, 180], [-180.1, 180.1]],
   [withStop, 'visitMinutes', [0, 1440], [-1, 1441, 1.5]],
   [withStop, 'through', [true], [false]],
+  [withStop, 'filledUp', [true], [false]],
+  [withStop, 'countryCode', ['FR'], ['fr', 'FRA', '', 5]],
+  [
+    withStop,
+    'regionCodes',
+    [['FR-68'], ['ES-M', 'IT-BZ', 'AT-7', 'GB-ENG', 'CH-NE', 'DE-BW']],
+    [
+      [],
+      'FR-68',
+      ['FR-68', 'FR-68'],
+      ['68'],
+      ['FR-1234'],
+      ['XFR-68'],
+      ['FR-'],
+      [68],
+      'ABCDEFG'.split('').map((letter) => `ES-${letter}`),
+    ],
+  ],
   [withStay, 'name', ['', long(200)], [long(201)]],
   [withStay, 'address', ['', long(200)], [long(201), undefined]],
   [withStay, 'lat', [90], [91, undefined]],
@@ -188,8 +211,25 @@ describe('isTripShape', () => {
       withDay({ planB: { stops: [{ ...PLACE, id }] } }),
       smallTrip({ days: [RIDE], stays: [HOTEL, { ...HOTEL, id }] }),
       withIdea({ id }),
+      smallTrip({ list: [{ id, text: 'Oil', group: '' }] }),
+      smallTrip({ costs: { lines: [{ id, name: '' }] } }),
+      smallTrip({ papers: [{ id, name: 'Ticket', url: 'https://a.example' }] }),
     ];
     for (const trip of trips) expect(isTripShape(trip)).toBe(false);
+  });
+
+  it('takes the list, costs and papers with every field they have', () => {
+    expect(isTripShape(smallTrip(TRIP_HELPERS))).toBe(true);
+  });
+
+  it('knows where every place is, but not in what country an idea is', () => {
+    const area = { countryCode: 'FR', regionCodes: ['FR-57'] };
+    const place = { ...PLACE, ...area };
+
+    expect(isTripShape(smallTrip({ start: place }))).toBe(true);
+    expect(isTripShape(withEnd({ kind: 'place', ...place }))).toBe(true);
+    expect(isTripShape(withStay({ ...area, wakeUpAt: place }))).toBe(true);
+    expect(isTripShape(withIdea(area))).toBe(false);
   });
 
   it('refuses a stay that is not there, or that is its own alternative', () => {
@@ -241,12 +281,16 @@ describe('isTripShape', () => {
         id: idAt(index + part.note.length),
       }));
     // 42 days of 2,000, 8 ideas of 1,900 with their names, and the name of the trip.
-    const [first, second, third, ...others] = parts(42, day);
+    const [first, second, third, fourth, ...others] = parts(42, day);
     // What the rider did not write does not count.
     const days = [
       { ...first, end: { kind: 'stay', stayId: IDS.HOTEL } },
       { ...second, lineId: IDS.LINE },
       { ...third, motorwayAt: 'both' },
+      {
+        ...fourth,
+        stops: [{ ...PLACE, id: idAt(90), name: '', countryCode: 'FR', regionCodes: ['FR-57'] }],
+      },
       ...others,
     ];
     const { phone, website, wakeUpAt, ...hotel } = HOTEL;
@@ -265,6 +309,9 @@ describe('isTripShape', () => {
     const left = 100_000 - (42 * 2000 + 8 * 1901 + 1);
     expect(isTripShape(trip(long(left)))).toBe(true);
     expect(isTripShape(trip(long(left + 1)))).toBe(false);
+    const list = [{ id: idAt(91), text: 'Oil', group: '' }];
+    expect(isTripShape({ ...trip(long(left - 3)), list })).toBe(true);
+    expect(isTripShape({ ...trip(long(left - 2)), list })).toBe(false);
   });
 });
 

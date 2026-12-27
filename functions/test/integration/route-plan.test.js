@@ -26,7 +26,9 @@ describe('POST /api/routes/plan', () => {
     expect(Object.keys(route).sort()).toEqual([
       'distanceKm',
       'durationSeconds',
+      'hasFerry',
       'motorwayKm',
+      'pace',
       'points',
       'withinMotorwayLimit',
     ]);
@@ -75,6 +77,27 @@ describe('POST /api/routes/plan', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('retry-after')).toBe('30');
     expect(await response.json()).toEqual({ error: 'errors.routingUnavailable' });
+  });
+});
+
+describe('POST /api/routes/reach', () => {
+  const findReach = (body) => rider.api.sendJson('/routes/reach', { method: 'POST', body });
+
+  it('answers with the edge of what can be reached, latitude first', async () => {
+    const response = await findReach({ at: { lat: 48.0712, lon: 6.88 }, minutes: 50 });
+
+    expect(response.status).toBe(200);
+    const { ring, ...others } = await response.json();
+    expect(others).toEqual({});
+    expect(ring).toHaveLength(5);
+    expect(ring[0]).toEqual([47.57, 6.38]);
+  });
+
+  it('answers 400 for a body with anything else in it', async () => {
+    const response = await findReach({ at: { lat: 48, lon: 7 }, minutes: 50, name: 'Hotel' });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'errors.routeInvalid' });
   });
 });
 

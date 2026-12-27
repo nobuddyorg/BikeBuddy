@@ -44,12 +44,33 @@ interface PlannedRoute {
   withinMotorwayLimit: boolean;
 }
 
+interface RouteAnswer extends PlannedRoute {
+  hasFerry: boolean;
+  /** After how many kilometres how many seconds have gone. */
+  pace: [number, number][];
+}
+
+export type NearbyKind = 'fuel' | 'food' | 'viewpoint' | 'pass' | 'motorcycleShop' | 'campSite';
+
+interface NearbyPlace {
+  kind: NearbyKind;
+  /** '' where OpenStreetMap has none. */
+  name: string;
+  lat: number;
+  lon: number;
+  hours?: string;
+  phone?: string;
+  website?: string;
+}
+
 interface FoundPlace {
   name: string;
   detail: string;
   kind?: 'castle' | 'mountain' | 'pass' | 'viewpoint';
   lat: number;
   lon: number;
+  countryCode?: string;
+  regionCodes?: string[];
   /** Only of a place to sleep. */
   phone?: string;
   website?: string;
@@ -145,6 +166,17 @@ export const PLANNED_ROUTE: PlannedRoute = {
   withinMotorwayLimit: true,
 };
 
+/** What the API calculates; a saved plan keeps the first part of it. */
+export const ROUTE_ANSWER: RouteAnswer = {
+  ...PLANNED_ROUTE,
+  hasFerry: false,
+  pace: [
+    [0, 0],
+    [8.2, 300],
+    [86.4, 5700],
+  ],
+};
+
 export const ROUTE_NOT_FOUND = { error: 'errors.routeNotFound' };
 
 const SAVED_AT = '2026-07-01T00:00:00.000Z';
@@ -169,6 +201,21 @@ export const planSummary = ({ id, name, updatedAt, stops, route }: MockPlan) => 
   updatedAt,
   places: stops.flatMap((stop) => stop.name ?? []),
   ...(route && { distanceKm: route.distanceKm, durationSeconds: route.durationSeconds }),
+});
+
+/** A route as it is stored. */
+export const storedRoute = ({
+  points,
+  distanceKm,
+  durationSeconds,
+  motorwayKm,
+  withinMotorwayLimit,
+}: PlannedRoute): PlannedRoute => ({
+  points,
+  distanceKm,
+  durationSeconds,
+  motorwayKm,
+  withinMotorwayLimit,
 });
 
 export const planDetail = (plan: MockPlan) => ({ ...plan });
@@ -233,6 +280,60 @@ export const alternativesAnswer = (roads: [number, number][][]) => ({
     durationSeconds: 2700 + index * 300,
   })),
 });
+
+const NAMES_NEARBY: Record<NearbyKind, string> = {
+  fuel: 'Station at the Bridge',
+  food: 'Café Vista',
+  viewpoint: 'Rocher du Loup',
+  pass: 'Col du Loup',
+  motorcycleShop: 'Moto Valley',
+  campSite: 'Camping Meadow',
+};
+
+/** Places of one kind about a position: the farther one first, and the nearer without a name. */
+export const foundNearby = (
+  kind: NearbyKind,
+  { lat, lon }: { lat: number; lon: number },
+): NearbyPlace[] => [
+  {
+    kind,
+    name: NAMES_NEARBY[kind],
+    lat: lat + 0.03,
+    lon,
+    hours: 'Mo-Sa 07:00-20:00',
+    phone: '+33 0 00 00 00 02',
+    website: 'https://nearby.example/',
+  },
+  { kind, name: '', lat, lon: lon + 0.01 },
+];
+
+export const nearbyAnswer = (places: NearbyPlace[], { isCut = false } = {}) => ({ places, isCut });
+
+/** The town about a position. */
+export const foundTown = ({ lat, lon }: { lat: number; lon: number }): FoundPlace => ({
+  name: 'La Bresse',
+  detail: 'Vosges, Groß-Osten, Frankreich',
+  lat: lat + 0.02,
+  lon,
+  countryCode: 'FR',
+  regionCodes: ['FR-88'],
+});
+
+/** How far one gets: a circle that grows with the time. */
+export const reachAnswer = (
+  { lat, lon }: { lat: number; lon: number },
+  minutes: number,
+): { ring: [number, number][] } => {
+  const degrees = minutes / 200;
+  const corners = Array.from({ length: 36 }, (_, step): [number, number] => {
+    const angle = (step * Math.PI) / 18;
+    return [
+      Number((lat + degrees * Math.cos(angle)).toFixed(5)),
+      Number((lon + (degrees * Math.sin(angle)) / Math.cos((lat * Math.PI) / 180)).toFixed(5)),
+    ];
+  });
+  return { ring: [...corners, corners[0]] };
+};
 
 export const placesAnswer = (places: FoundPlace[]) => ({ places });
 

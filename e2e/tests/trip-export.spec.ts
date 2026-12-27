@@ -3,7 +3,7 @@ import { english } from '../fixtures/collection-journeys';
 import { gpxFile, northFrom } from '../fixtures/gpx-files';
 import type { TripBody } from '../fixtures/trip-api';
 import { accountWith, dayOf, openTrip, storedTrip } from '../fixtures/trip-journeys';
-import { TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
+import { PREPARED, TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
 
 // A trip taken along: every file is read back as another program would read it.
 
@@ -147,25 +147,40 @@ staticTest.describe('the trip file', () => {
     expect(trip.stays[2].note).toBe('Garage in the yard');
   });
 
-  staticTest('makes the same trip again', async ({ on, page, collectionApi }) => {
-    await openTrip(page, { on, trip: WEEKEND });
-    const { do: act, locators } = on(page).tripExport;
-    await act.open();
-    await locators.hideHome.uncheck();
-    const [{ name, text }] = await act.save(locators.file);
-    await locators.close.click();
-    await on(page).trip.do.close();
-    await on(page).tripImport.do.open();
+  staticTest.describe('of a trip with a list and costs', () => {
+    staticTest.use({ mockAccount: accountWith(PREPARED) });
 
-    const file = { name, mimeType: 'application/json', buffer: Buffer.from(text) };
-    await on(page).tripImport.do.pickTripFile(file);
+    staticTest('makes the same trip again', async ({ on, page, collectionApi }) => {
+      await openTrip(page, { on, trip: PREPARED });
+      const { do: act, locators } = on(page).tripExport;
+      await act.open();
+      await locators.hideHome.uncheck();
+      for (const box of [locators.notes, locators.prices]) await box.check();
+      const [{ name, text }] = await act.save(locators.file);
+      await locators.close.click();
+      await on(page).trip.do.close();
+      await on(page).tripImport.do.open();
 
-    await expect(on(page).trip.locators.title).toHaveText(WEEKEND.name);
-    const copies = () => collectionApi.storedTrips().filter((trip) => trip.name === WEEKEND.name);
-    await expect.poll(copies).toHaveLength(2);
-    expect(copies()[1].days.map(({ stops }) => stops.map((stop) => stop.name))).toEqual(
-      WEEKEND.days.map(({ stops }) => stops.map((stop) => stop.name)),
-    );
+      const file = { name, mimeType: 'application/json', buffer: Buffer.from(text) };
+      await on(page).tripImport.do.pickTripFile(file);
+
+      await expect(on(page).trip.locators.title).toHaveText(PREPARED.name);
+      const copies = () =>
+        collectionApi.storedTrips().filter((trip) => trip.name === PREPARED.name);
+      await expect.poll(copies).toHaveLength(2);
+      expect(copies()[1].days.map(({ stops }) => stops.map((stop) => stop.name))).toEqual(
+        PREPARED.days.map(({ stops }) => stops.map((stop) => stop.name)),
+      );
+      // Nothing is packed, paid or uploaded for the copy.
+      expect(copies()[1].list?.map(({ text: line, done }) => [line, done])).toEqual([
+        ['Passport', undefined],
+        ['Green card', undefined],
+        ['Chain spray', undefined],
+      ]);
+      expect(copies()[1].costs?.lines).toMatchObject([{ name: 'Toll', planned: { amount: 40 } }]);
+      expect(copies()[1].costs?.lines[0]).not.toHaveProperty('paid');
+      expect(copies()[1].papers).toBeUndefined();
+    });
   });
 
   staticTest('without a start asks for one', async ({ on, page, collectionApi }) => {
@@ -217,12 +232,19 @@ staticTest('the road book is on paper only', async ({ on, page }) => {
 
   await expect(locators.roadBook).toBeVisible();
   await expect(locators.card).toBeHidden();
-  for (const part of ['Day 1 · Fri', '09:00', 'Hotel at the Gate', 'Main Street 1', 'Triberg']) {
-    await expect(locators.roadBook).toContainText(part);
+  // Of the whole trip, and of each day: a page of its own.
+  await expect(locators.roadBookPages).toHaveCount(1 + WEEKEND.days.length);
+  const day = locators.roadBookPages.nth(1);
+  for (const part of ['Day 1 · Fri', '09:00', 'Hotel at the Gate', 'Main Street 1', '112']) {
+    await expect(day).toContainText(part);
   }
+  await expect(day.locator('polyline')).toHaveCount(1);
+  await expect(locators.roadBook).toContainText('Triberg');
+  await expect(page).toHaveTitle(WEEKEND.name);
   await page.emulateMedia({ media: 'screen' });
   await locators.close.click();
   await expect(locators.roadBook).toBeEmpty();
+  await expect(page).toHaveTitle(/BikeBuddy/);
 });
 
 staticTest(

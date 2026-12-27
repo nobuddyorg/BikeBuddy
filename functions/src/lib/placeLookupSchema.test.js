@@ -12,9 +12,19 @@ describe('placeLookupSchema', () => {
     ['a text', SEARCH],
     ['a text near a position', { ...SEARCH, near: MILTENBERG }],
     ['a position', { at: MILTENBERG, language: 'en' }],
+    ['the town at a position', { town: true, at: MILTENBERG, language: 'en' }],
+    ['petrol stations around a position', { kind: 'fuel', at: MILTENBERG }],
     ['places to sleep around a position', { stays: true, at: MILTENBERG, language: 'en' }],
   ])('takes %s', (_label, body) => {
     expect(placeLookupSchema.parse(body)).toStrictEqual(body);
+  });
+
+  it('takes no tag of a request into a query', () => {
+    const lookup = { kind: 'fuel', at: MILTENBERG };
+
+    expect(placeLookupSchema.parse({ ...lookup, tag: '"];', language: 'de' })).toStrictEqual(
+      lookup,
+    );
   });
 
   it('trims the text before its length counts', () => {
@@ -48,6 +58,8 @@ describe('placeLookupSchema', () => {
     ['a map centre off the globe', { ...SEARCH, near: { lat: 91, lon: 0 } }],
     ['a position off the globe', { at: { lat: 0, lon: 181 }, language: 'de' }],
     ['places to sleep nowhere in particular', { stays: true, language: 'de' }],
+    ['a kind of place it does not know', { kind: 'bank', at: MILTENBERG, language: 'de' }],
+    ['petrol stations nowhere in particular', { kind: 'fuel', language: 'de' }],
     ['no body', undefined],
     ['a JSON null', null],
   ])('refuses %s', (_label, body) => {

@@ -6,7 +6,7 @@ import * as i18n from './i18n.js';
 import { state } from './state.js';
 import { announce, TRIP_CHANGED } from './events.js';
 import * as dom from './tripDom.js';
-import { requestDayRoute } from './tripRequests.js';
+import { calculateDayRoute, requestDayRoute } from './tripRequests.js';
 import { offline } from './offlineState.js';
 import { learnRoute, routes, saving } from './tripStore.js';
 
@@ -54,9 +54,15 @@ function announceSoon(tripId) {
   });
 }
 
+/** Only its points can be missing then. */
+const isStored = (dayId) => routes().get(dayId)?.route !== undefined;
+
 const createQueue = (tripId) =>
   createRouteQueue({
-    ask: ({ dayId }) => requestDayRoute(tripId, { dayId }),
+    ask({ dayId }) {
+      const ask = isStored(dayId) ? requestDayRoute : calculateDayRoute;
+      return ask(tripId, { dayId });
+    },
     schedule: (callback, delayMs) => {
       const timer = setTimeout(callback, delayMs);
       return () => clearTimeout(timer);

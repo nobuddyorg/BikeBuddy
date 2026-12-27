@@ -21,7 +21,7 @@ const {
   SAVE_ID,
   collectionDocument,
 } = require('../../test/fixtures/collections');
-const { TRIP_BODY, tripDocument } = require('../../test/fixtures/trips');
+const { TRIP_BODY, TRIP_HELPERS, tripDocument } = require('../../test/fixtures/trips');
 
 const NOW = new Date('2026-03-01T12:00:00.000Z');
 const PICTURE = { tourId: TOUR_ID, imageId: IMAGE_ID };
@@ -351,6 +351,32 @@ describe('savedCollectionDocument', () => {
 
     expect(saved).not.toHaveProperty('planIds');
     expect(saved).not.toHaveProperty('rule');
+  });
+
+  it('leaves list, costs and papers of a trip to a page that knows of none, and empties them', () => {
+    const { list, costs } = TRIP_HELPERS;
+    const saveWith = (changes, stored = TRIP_HELPERS) =>
+      savedCollectionDocument(tripDocument(stored), {
+        collection: { ...TRIP_BODY, ...changes },
+        saveId: SAVE_ID,
+        updatedAt: NOW,
+      });
+    const EMPTY = { list: [], costs: { lines: [] }, papers: [] };
+
+    expect(saveWith({})).toMatchObject(TRIP_HELPERS);
+    expect(saveWith(EMPTY)).toMatchObject(EMPTY);
+    expect(saveWith({ papers: [] })).toMatchObject({ list, costs, papers: [] });
+    expect(Object.keys(saveWith({}, { list }))).not.toContain('costs');
+  });
+
+  it('adds no helpers of a trip to a collection', () => {
+    const saved = savedCollectionDocument(collectionDocument(TRIP_HELPERS), {
+      collection: COLLECTION_BODY,
+      saveId: SAVE_ID,
+      updatedAt: NOW,
+    });
+
+    expect(saved).not.toHaveProperty('list');
   });
 
   it('ends a rule with an empty one, and leaves it to a page that knows of none', () => {

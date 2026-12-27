@@ -181,6 +181,17 @@ describe('a hint', () => {
     expect([plain(said.text), said.action]).toEqual([text, 'Show day 3']);
   });
 
+  it('about a tank that does not last looks for a station', () => {
+    const known = { trip: smallTrip(), loads: new Map(), fits: [] };
+    const hint = { kind: 'fuelGap', dialog: 'findFuel', values: { distanceKm: 212 } };
+    const { text, action } = words.hint({ dayId: RIDE_HOME, ...hint }, known);
+
+    expect([plain(text), action]).toEqual([
+      'Day 3: your range ends after 212 km.',
+      'Find a station',
+    ]);
+  });
+
   it('about rain and closed roads names the change that helps', () => {
     const change = (changes) => ({ kind: 'changeDay', dayId: RIDE_OUT, changes, unset: [] });
     const known = { trip: smallTrip(), loads: new Map(), fits: [] };

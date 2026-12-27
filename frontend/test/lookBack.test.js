@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { lookBackOfCollection, lookBackOfTrip, riddenParts } from '../src/lib/lookBack.js';
+import {
+  lackingIn,
+  lookBackOfCollection,
+  lookBackOfTrip,
+  riddenParts,
+} from '../src/lib/lookBack.js';
 import { dayColours } from '../src/lib/tripDays.js';
 import { smallTrip, IDS } from './smallTrip.js';
 
@@ -77,6 +82,7 @@ describe('a trip looked back on', () => {
         km: 210,
         climbMetres: 900,
         highestMetres: 1200,
+        withoutTime: [IDS.RIDE_OUT],
         ridden: 1,
         planned: 1,
       },
@@ -387,7 +393,10 @@ describe('a collection looked back on', () => {
           tourIds: [],
         },
       ],
-      totals: { km: 100, highestMetres: 900, ridden: 1, planned: 1 },
+      totals: {
+        ...{ km: 100, highestMetres: 900, ridden: 1, planned: 1 },
+        ...{ withoutTime: ['a'], withoutClimb: ['a'] },
+      },
       photos: [],
       placesFromStart: [],
     });
@@ -445,5 +454,22 @@ describe('a collection looked back on', () => {
   it('has no photo of a ride that came without them', () => {
     const chosen = [{ tourId: 'a', imageId: 'one', url: 'signed' }];
     expect(look([rideItem(ride('a'), 1)], { chosen, suggested: [] }).photos).toEqual([]);
+  });
+});
+
+describe('what the sums leave out', () => {
+  it('is each part with a ride that does not say how long it moved or climbed', () => {
+    const whole = { movingSeconds: 60, elevationGain: 0 };
+    const parts = [
+      { id: 'whole', rides: [whole] },
+      { id: 'no time', rides: [whole, { ...whole, movingSeconds: 0 }] },
+      { id: 'no heights', rides: [{ movingSeconds: 60 }, whole] },
+      { id: 'a day of rest', rides: [] },
+    ];
+    expect(lackingIn(parts)).toStrictEqual({
+      withoutTime: ['no time'],
+      withoutClimb: ['no heights'],
+    });
+    expect(lackingIn(parts.slice(0, 1))).toStrictEqual({});
   });
 });

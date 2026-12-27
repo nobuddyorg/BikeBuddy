@@ -1,0 +1,110 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-25T21:21:35Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 389709012,
+      "lat": 48.0708971,
+      "lon": 6.8677336,
+      "tags": {
+        "addr:housenumber": "2",
+        "amenity": "restaurant",
+        "contact:website": "https://www.beau-rivage-hotel.fr",
+        "name": "Hôtel Restaurant Beau-rivage",
+        "phone": "+33 3 29 63 22 28",
+        "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre;mise à jour : 2009",
+        "stars": "3",
+        "tourism": "hotel",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1588765968,
+      "lat": 48.071274,
+      "lon": 6.8726441,
+      "tags": {
+        "addr:city": "Gérardmer",
+        "addr:housenumber": "5",
+        "addr:postcode": "88400",
+        "addr:street": "Rue François Mitterrand",
+        "amenity": "restaurant",
+        "cuisine": "burger",
+        "diet:vegan": "yes",
+        "diet:vegetarian": "yes",
+        "name": "Le Bistro Burger",
+        "opening_hours": "Su, Tu-Fr 11:30-14:00, 18:30-21:00; Sa 11:30-14:00, 18:30-21:30",
+        "phone": "+33 3 29 51 67 72",
+        "source": "knowledge",
+        "website": "https://www.bistro-burger-gerardmer.com"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1588765994,
+      "lat": 48.0712668,
+      "lon": 6.8716261,
+      "tags": {
+        "addr:housenumber": "25",
+        "amenity": "restaurant",
+        "name": "Le Couaroge",
+        "phone": "+33 3 29 63 46 27",
+        "source": "knowledge"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1588765999,
+      "lat": 48.0715671,
+      "lon": 6.8695324,
+      "tags": {
+        "addr:housenumber": "10",
+        "amenity": "restaurant",
+        "check_date": "2026-06-23",
+        "name": "Les Copains",
+        "outdoor_seating": "yes",
+        "phone": "+33 3 29 41 96 61",
+        "source": "knowledge"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1588766009,
+      "lat": 48.0715937,
+      "lon": 6.8692301,
+      "tags": {
+        "addr:housenumber": "8",
+        "amenity": "restaurant",
+        "check_date": "2026-06-23",
+        "contact:phone": "+33 3 29 63 34 22",
+        "contact:website": "https://www.restaurant-olac.fr",
+        "name": "Restaurant Brasserie Olac",
+        "opening_hours": "closed",
+        "panoramax": "2e1d8ca9-047c-440d-91c2-6188a6ee26d8",
+        "source": "knowledge"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1588880877,
+      "lat": 48.0728509,
+      "lon": 6.87036,
+      "tags": {
+        "addr:housenumber": "2",
+        "amenity": "restaurant",
+        "check_date": "2026-06-24",
+        "name": "Hôtel Restaurant La Jamagne",
+        "phone": "+33 3 29 63 36 86",
+        "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre;mise à jour : 2009",
+        "stars": "3",
+        "tourism": "hotel",
+        "wheelchair": "no"
+      }
+    }
+  ]
+}

@@ -11,6 +11,7 @@ const {
 } = require('./validation');
 const { COLLECTION_SCHEMA_VERSION } = require('./schemaVersion');
 const { ruleSchema, ruleAfter } = require('./collectionRule');
+const { HELPER_FIELDS } = require('./tripHelperSchema');
 const { tripFields, isConsistentTrip, textsOfTrip } = require('./tripSchema');
 
 const MAX_COLLECTIONS_PER_USER = 100;
@@ -133,9 +134,23 @@ function plansLeftAlone({ planIds, itemOrder }, collection) {
 }
 
 /**
+ * A page from before a trip had a list, costs and papers sends none, and must not take them out. One
+ * that has emptied them sends them empty.
+ *
+ * @param {Record<string, unknown>} stored @param {Collection} collection
+ */
+function helpersLeftAlone(stored, collection) {
+  if (collection.kind !== 'trip') return {};
+  const kept = HELPER_FIELDS.filter(
+    (field) => collection[field] === undefined && stored[field] !== undefined,
+  );
+  return Object.fromEntries(kept.map((field) => [field, stored[field]]));
+}
+
+/**
  * @param {{ id: string, userId: string, recentSaveIds: string[], revision: number,
  *   createdAt: string, planIds?: string[], itemOrder?: string[],
- *   rule?: import('./collectionRule').Rule }} stored
+ *   rule?: import('./collectionRule').Rule, list?: unknown, costs?: unknown, papers?: unknown }} stored
  * @param {{ collection: Collection, saveId: string, updatedAt: Date }} save
  */
 const savedCollectionDocument = (stored, { collection, saveId, updatedAt }) => ({
@@ -144,6 +159,7 @@ const savedCollectionDocument = (stored, { collection, saveId, updatedAt }) => (
   schemaVersion: COLLECTION_SCHEMA_VERSION,
   ...withRuleAfter(stored, collection),
   ...plansLeftAlone(stored, collection),
+  ...helpersLeftAlone(stored, collection),
   recentSaveIds: [...stored.recentSaveIds, saveId].slice(-REMEMBERED_SAVES),
   revision: stored.revision + 1,
   createdAt: stored.createdAt,

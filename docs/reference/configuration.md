@@ -20,6 +20,8 @@
 | `ROUTING_CLIENT_ID`                 | Optional app name for the public routing server (`X-Client-Id`, `User-Agent`) |
 | `GEOCODING_URL`                     | Nominatim server for places and hotels nearby; unset, both are off            |
 | `GEOCODING_USER_AGENT`              | Names this deployment to that server; unset, the search is off                |
+| `OVERPASS_URL`                      | Overpass server for places on the way; unset, they are not available          |
+| `OVERPASS_USER_AGENT`               | Names this deployment to that server; unset, they are not available           |
 | `AzureWebJobsStorage`               | Functions host storage (`UseDevelopmentStorage=true` locally)                 |
 | `FUNCTIONS_WORKER_RUNTIME`          | `node`                                                                        |
 | `FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` | Longest request body in bytes the host accepts (12 MiB); see below            |

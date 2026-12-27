@@ -84,10 +84,12 @@ export function createTripWords({ translate, locale }) {
   }
 
   /** @param {{ dialog: string, dayId?: string }} hint @param {Trip} trip */
-  const openingOf = ({ dialog, dayId }, trip) =>
-    dialog === 'showDay'
-      ? translate('trip.hintDo.showDay', { number: numberOf(trip, dayId) })
-      : translate('trip.chooseNight');
+  function openingOf({ dialog, dayId }, trip) {
+    if (dialog === 'showDay') {
+      return translate('trip.hintDo.showDay', { number: numberOf(trip, dayId) });
+    }
+    return translate(dialog === 'findFuel' ? 'trip.hintDo.findFuel' : 'trip.chooseNight');
+  }
 
   return {
     /** @param {string} code of any `{ refused }` */

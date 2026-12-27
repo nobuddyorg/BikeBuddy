@@ -2,7 +2,9 @@
 
 const { toDayRoute, toPlannedRouteResponse } = require('./plannedRouteResponse');
 
+const roads = (...stretches) => ({ stretches });
 const ROUTE = {
+  legs: [roads({ km: 20, seconds: 1200 }), roads({ km: 22.256, seconds: 2400.6 })],
   points: [
     [50.1234567, 8.6543219],
     [50.2, 8.7],
@@ -24,6 +26,12 @@ describe('toPlannedRouteResponse', () => {
       durationSeconds: 3601,
       motorwayKm: 19.9,
       withinMotorwayLimit: true,
+      hasFerry: false,
+      pace: [
+        [0, 0],
+        [20, 1200],
+        [42.3, 3601],
+      ],
     });
   });
 
@@ -33,7 +41,41 @@ describe('toPlannedRouteResponse', () => {
   });
 
   it('sends only what the planner shows', () => {
-    expect(toPlannedRouteResponse({ ...ROUTE, stretches: [] })).not.toHaveProperty('stretches');
+    expect(toPlannedRouteResponse(ROUTE)).not.toHaveProperty('legs');
+  });
+
+  it('says that a ferry is on the way', () => {
+    const crossing = roads({ km: 1, seconds: 60 }, { km: 9, seconds: 900, ferry: true });
+
+    expect(toPlannedRouteResponse({ ...ROUTE, legs: [ROUTE.legs[0], crossing] }).hasFerry).toBe(
+      true,
+    );
+  });
+
+  it('names the pace in at most a hundred steps, the last one at the end', () => {
+    const short = roads(...Array.from({ length: 1000 }, () => ({ km: 0.5, seconds: 40 })));
+    const route = { ...ROUTE, legs: [short], durationSeconds: 40_000 };
+
+    const { pace } = toPlannedRouteResponse(route);
+
+    expect(pace).toHaveLength(101);
+    expect(pace.slice(0, 3)).toEqual([
+      [0, 0],
+      [5, 400],
+      [10, 800],
+    ]);
+    expect(pace.at(-1)).toEqual([500, 40_000]);
+  });
+
+  it('names the end also right after a step', () => {
+    const legs = [roads({ km: 50, seconds: 3000 }, { km: 0.1, seconds: 5 })];
+
+    const { pace } = toPlannedRouteResponse({ ...ROUTE, legs, durationSeconds: 3005 });
+
+    expect(pace.slice(1)).toEqual([
+      [50, 3000],
+      [50.1, 3005],
+    ]);
   });
 
   it('thins a long route to 5000 points, keeping both ends', () => {

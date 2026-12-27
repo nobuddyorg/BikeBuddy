@@ -304,7 +304,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
       );
 
     it('of a route the routing server finds', async () => {
-      const { points, distanceKm, durationSeconds, motorwayKm } = mocks.PLANNED_ROUTE;
+      const { points, distanceKm, durationSeconds, motorwayKm } = mocks.ROUTE_ANSWER;
       const stretches = [
         { motorway: true, km: motorwayKm, seconds: 300, points: points.slice(0, 2) },
         {
@@ -317,7 +317,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
 
       const response = await planWith(async () => [[{ stretches }]]);
 
-      expect(asSent(response)).toStrictEqual(mocked(mocks.PLANNED_ROUTE));
+      expect(asSent(response)).toStrictEqual(mocked(mocks.ROUTE_ANSWER));
     });
 
     it('of stops no road connects', async () => {
@@ -383,7 +383,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
       curvy: false,
       roundTrip: true,
     };
-    const withRoute = () => ({ ...withoutRoute, route: mocks.PLANNED_ROUTE });
+    const withRoute = () => ({ ...withoutRoute, route: mocks.ROUTE_ANSWER });
     const opened = (index) => plans()[index].updatedAt;
 
     it.each([
@@ -499,7 +499,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
 
     function bothSides() {
       const stored = fakeCollectionsContainer(
-        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 5 })),
+        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 6 })),
       );
       const shared = {
         ...asRider(),

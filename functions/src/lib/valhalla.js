@@ -3,6 +3,9 @@
 
 const { setTimeout } = require('node:timers/promises');
 
+const { z } = require('zod');
+
+const { readCappedJson } = require('./cappedAnswer');
 const { decodePolyline } = require('./routeGeometry');
 
 const REQUEST_TIMEOUT_MS = 10000;
@@ -14,6 +17,8 @@ const MAX_QUEUE_MS = 10000;
 const ALTERNATIVES = 2;
 // The direction of travel picks the right carriageway where a route is continued on a motorway.
 const HEADING_TOLERANCE_DEGREES = 45;
+// Any road near a place that is only passed will do: on the very next one the line would turn back.
+const PASSING_RADIUS_METERS = 200;
 // Fine enough for a pass; a leg names its heights at every such step and at its end.
 const HEIGHT_INTERVAL_METERS = 100;
 // `date_time.type`: departure at the clock of the first place; the server moves it on along the way.
@@ -21,6 +26,16 @@ const DEPART_AT = 1;
 // Valhalla's "unknown", and more than any road reaches.
 const NO_HEIGHT_METERS = -500;
 const MAX_HEIGHT_METERS = 9000;
+// About a kilometre: enough to say how far one gets in an hour.
+const REACH_DECIMALS = 2;
+const REACH_GENERALIZE_METERS = 500;
+const MAX_REACH_BYTES = 200_000;
+
+/**
+ * @typedef {import('./routeGeometry').Point} Point
+ * @typedef {(wish: { at: { lat: number, lon: number }, minutes: number }) => Promise<Point[]>} FindReach
+ *   the edge of what can be reached in that time without a motorway
+ */
 
 /** No road route connects the stops, or a stop is nowhere near a road. */
 class NoRouteError extends Error {}
@@ -28,9 +43,10 @@ class NoRouteError extends Error {}
 class RoutingUnavailableError extends Error {}
 
 /** @param {import('./planRoute').Stop} stop */
-const toLocation = ({ lat, lon, heading }) => ({
+const toLocation = ({ lat, lon, heading, through }) => ({
   lat,
   lon,
+  ...(through && { type: 'through', radius: PASSING_RADIUS_METERS }),
   ...(heading !== undefined && { heading, heading_tolerance: HEADING_TOLERANCE_DEGREES }),
 });
 
@@ -111,11 +127,52 @@ function createPacer({ now, wait }) {
   };
 }
 
-/** @param {() => Promise<Response>} send */
-async function readAnswer(send) {
+const rounded = (degrees) => Number(degrees.toFixed(REACH_DECIMALS));
+
+/** @param {{ at: { lat: number, lon: number }, minutes: number }} wish */
+const reachBody = ({ at, minutes }) => ({
+  locations: [{ lat: rounded(at.lat), lon: rounded(at.lon) }],
+  costing: 'motorcycle',
+  costing_options: { motorcycle: { use_highways: 0, use_trails: 0 } },
+  contours: [{ time: minutes }],
+  polygons: true,
+  denoise: 1,
+  generalize: REACH_GENERALIZE_METERS,
+});
+
+// GeoJSON: longitude before latitude, the outer ring of a polygon first.
+const ringSchema = z.array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]));
+const reachSchema = z.object({
+  features: z.tuple([
+    z.object({
+      geometry: z.discriminatedUnion('type', [
+        z.object({ type: z.literal('Polygon'), coordinates: z.array(ringSchema).min(1) }),
+        z.object({
+          type: z.literal('MultiPolygon'),
+          coordinates: z.array(z.array(ringSchema).min(1)).min(1),
+        }),
+      ]),
+    }),
+  ]),
+});
+
+/** @param {unknown} body @returns {Point[]} the largest area's edge, islands and holes left out */
+function toRing(body) {
+  const answer = reachSchema.safeParse(body);
+  if (!answer.success) throw new RoutingUnavailableError('the routing server gave no area');
+  const [{ geometry }] = answer.data.features;
+  const areas = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  const [[edge]] = areas.toSorted(([one], [other]) => other.length - one.length);
+  return edge.map(([lon, lat]) => [lat, lon]);
+}
+
+const readJson = (/** @type {Response} */ response) => response.json();
+
+/** @param {() => Promise<Response>} send @param {(response: Response) => Promise<any>} [read] */
+async function readAnswer(send, read = readJson) {
   try {
     const response = await send();
-    return { status: response.status, body: await response.json() };
+    return { status: response.status, body: await read(response) };
   } catch (failure) {
     throw new RoutingUnavailableError('the routing server did not answer', { cause: failure });
   }
@@ -125,7 +182,7 @@ async function readAnswer(send) {
  * @param {{ url: string, clientId?: string, fetchRoute?: typeof fetch, now?: () => number,
  *   wait?: (milliseconds: number) => Promise<unknown> }} options `clientId` names the app to the
  *   public server, which asks published apps for it
- * @returns {{ findRoutes: import('./planRoute').FindRoutes }}
+ * @returns {{ findRoutes: import('./planRoute').FindRoutes, findReach: FindReach }}
  */
 function createValhallaClient({
   url,
@@ -136,29 +193,44 @@ function createValhallaClient({
 }) {
   const takeTurn = createPacer({ now, wait });
 
-  async function findRoutes(request) {
+  /** @param {string} path @param {object} body @param {(response: Response) => Promise<any>} [read] */
+  async function ask(path, body, read) {
     await takeTurn();
-    const { status, body } = await readAnswer(() =>
-      fetchRoute(`${url}/route`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          // The operator's terms refuse a library's default User-Agent.
-          ...(clientId && { 'X-Client-Id': clientId, 'User-Agent': clientId }),
-        },
-        body: JSON.stringify(requestBody(request)),
-        // Riders' stops go to the configured host and no other.
-        redirect: 'error',
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      }),
+    const answer = await readAnswer(
+      () =>
+        fetchRoute(`${url}${path}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            // The operator's terms refuse a library's default User-Agent.
+            ...(clientId && { 'X-Client-Id': clientId, 'User-Agent': clientId }),
+          },
+          body: JSON.stringify(body),
+          // Riders' stops go to the configured host and no other.
+          redirect: 'error',
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        }),
+      read,
     );
-    if (status === 200) return toRoutes(body);
-    const failure = `the routing server answered ${status}, error ${body.error_code}`;
-    if (NO_ROUTE_ERROR_CODES.has(body.error_code)) throw new NoRouteError(failure);
+    if (answer.status === 200) return answer.body;
+    const code = answer.body?.error_code;
+    const failure = `the routing server answered ${answer.status}, error ${code}`;
+    if (NO_ROUTE_ERROR_CODES.has(code)) throw new NoRouteError(failure);
     throw new RoutingUnavailableError(failure);
   }
 
-  return { findRoutes };
+  /** @type {import('./planRoute').FindRoutes} */
+  const findRoutes = async (request) => toRoutes(await ask('/route', requestBody(request)));
+
+  /** @type {FindReach} */
+  const findReach = async (wish) =>
+    toRing(
+      await ask('/isochrone', reachBody(wish), (response) =>
+        readCappedJson(response, { maxBytes: MAX_REACH_BYTES }),
+      ),
+    );
+
+  return { findRoutes, findReach };
 }
 
 module.exports = { NoRouteError, RoutingUnavailableError, createValhallaClient };

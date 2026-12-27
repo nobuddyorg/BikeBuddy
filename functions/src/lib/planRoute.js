@@ -20,7 +20,7 @@ const JUNCTION_MARGIN_KM = 2;
 /**
  * @typedef {import('./motorwayAllowance').Leg} Leg
  * @typedef {import('./motorwayAllowance').Route} Route
- * @typedef {{ lat: number, lon: number, heading?: number }} Stop
+ * @typedef {{ lat: number, lon: number, heading?: number, through?: true }} Stop
  * @typedef {{ stops: Stop[], motorways: boolean, alternatives: boolean, avoid?: Stop[],
  *   heights?: boolean, departAt?: string }} RouteRequest no route leads over a position to `avoid`;
  *   `departAt` is '2027-06-03T09:00' where the ride starts, without it a road that is open at certain

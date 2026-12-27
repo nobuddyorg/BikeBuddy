@@ -5,6 +5,7 @@ import {
   PLAN_NOT_FOUND,
   planDetail,
   planSummary,
+  storedRoute,
   type MockPlan,
 } from './api-responses';
 
@@ -25,7 +26,7 @@ export function createPlanApi({ plans, now = () => new Date() }: PlanStore) {
     motorwayKm,
     curvy,
     roundTrip,
-    ...(route && { route }),
+    ...(route && { route: storedRoute(route) }),
   });
 
   return {

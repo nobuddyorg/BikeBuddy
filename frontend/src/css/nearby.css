@@ -1,0 +1,59 @@
+/* Places on the way: one kind around one spot of a day. */
+/* What is chosen stands beside the question, the slider below both. */
+#nearby-where {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+#nearby-km {
+  flex: 1 0 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  accent-color: var(--color-primary-strong);
+}
+
+#nearby-km-value {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.nearby-place {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Written by strangers: it turns no text around it, and stays in its line. */
+.nearby-name,
+.nearby-fact,
+.nearby-link {
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+
+.nearby-name {
+  font-weight: 600;
+}
+
+.nearby-fact {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.nearby-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 6px;
+}
+
+.nearby-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primary-text);
+  font-size: 14px;
+}

@@ -1,6 +1,8 @@
 // @ts-check
 
 import { stayIdOf } from './tripDays.js';
+import { plannedLines } from './tripCostLines.js';
+import { EMPTY_HELPERS } from './tripHelperOperations.js';
 import { proposed, tripBody } from './tripOperations.js';
 import { without } from './tripParts.js';
 import { ROAD_FIELDS } from './tripRoadOperations.js';
@@ -41,9 +43,18 @@ export function duplicateDay(trip, { dayId, newId }) {
   });
 }
 
+/** @template {{ id: string }} T @param {T[]} items @param {() => string} newId */
+const renamed = (items, newId) => items.map((item) => ({ ...item, id: newId() }));
+
+/** To pack again, and nothing paid yet; the papers belong to the first trip. @param {Trip} trip @param {() => string} newId */
+const copiedHelpers = ({ list, costs }, newId) => ({
+  ...(list && { list: renamed(list, newId).map((item) => without(item, ['done'])) }),
+  ...(costs && { costs: { ...costs, lines: renamed(plannedLines(costs.lines), newId) } }),
+});
+
 /**
- * A trip of its own to begin another one from: without dates and bookings, and without the stays that
- * were cancelled.
+ * A trip of its own to begin another one from: without dates, bookings and papers, and without the
+ * stays that were cancelled.
  *
  * @param {Trip} trip @param {{ id: string, name: string, newId: () => string }} copy
  */
@@ -65,12 +76,13 @@ export function copyTrip(trip, { id, name, newId }) {
     end: stayIdOf(day) ? { kind: 'stay', stayId: newIds.get(stayIdOf(day)) } : day.end,
   }));
   return {
-    ...without(tripBody(trip), ['startDate']),
+    ...without(tripBody(trip), ['startDate', ...Object.keys(EMPTY_HELPERS)]),
     id,
     name,
     days,
     stays,
-    ideas: trip.ideas.map((idea) => ({ ...idea, id: newId() })),
+    ideas: renamed(trip.ideas, newId),
     calendarSequence: 0,
+    ...copiedHelpers(trip, newId),
   };
 }

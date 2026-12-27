@@ -47,6 +47,7 @@ interface TripMap {
       split: Locator;
       otherRoad: Locator;
       closed: Locator;
+      nearby: Locator;
     };
     roads: {
       chooser: Locator;
@@ -76,6 +77,7 @@ export function initTripMap(page: Page): TripMap {
       split: page.locator('#btn-line-split'),
       otherRoad: page.locator('#btn-line-other-road'),
       closed: page.locator('#btn-line-closed'),
+      nearby: page.locator('#btn-line-nearby'),
     },
     roads: {
       chooser: page.locator('#road-chooser'),

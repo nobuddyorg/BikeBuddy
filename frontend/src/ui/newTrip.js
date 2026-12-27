@@ -1,10 +1,11 @@
 // A new trip, in the place of the list: two questions, or one of the ways from something that is there.
 import { tripOf } from '../lib/tripDrafts.js';
+import { areaOf } from '../lib/placeArea.js';
 import { stopPlace } from '../lib/planner.js';
 import { tripFromFile } from '../lib/tripFile.js';
 import { daysFromRides } from '../lib/tripRides.js';
 import * as i18n from './i18n.js';
-import { setVisible } from './dom.js';
+import { hideElement, setVisible, showElement } from './dom.js';
 import { onceAtATime, showProblem } from './dialogTalk.js';
 import * as dom from './newTripDom.js';
 import { mapTaps } from './newTripMap.js';
@@ -13,6 +14,7 @@ import { focusNew } from './places.js';
 import { createPlaceField } from './placeField.js';
 import { createPlaceNames } from './placeNames.js';
 import { lazily, openOnTap } from './screens.js';
+import { loadStyles } from './styles.js';
 import { tripWords } from './tripSentences.js';
 import { makeTrip, newId, showTrip, suggestedName } from './tripMaking.js';
 
@@ -32,6 +34,8 @@ let start = null;
 // The trip of a file that does not say where it starts.
 let fromFile = NO_FILE;
 const names = createPlaceNames();
+/** What closes the first draft; nothing before one was asked for. */
+let leaveDraft = () => {};
 
 const placeName = (place) => place.name || names.nameOf(place);
 
@@ -39,6 +43,7 @@ const frame = createPanelFrame({
   panel: dom.newTripPanel,
   title: dom.newTripTitle,
   onLeave() {
+    leaveDraft();
     taps.stop();
     forgetAnswers();
   },
@@ -101,6 +106,7 @@ async function createToEnd(end) {
     name: placeName({ lat, lon, ...place }),
     lat,
     lon,
+    ...areaOf(place),
   }));
   const makeOfPlaces = () => {
     const read = daysFromRides([{ title: '', places }], { newId });
@@ -193,10 +199,32 @@ async function readTripFile() {
   search.input.focus();
 }
 
+const loadFirstDraft = lazily(
+  async () => (await Promise.all([import('./firstDraft.js'), loadStyles('draft')]))[0],
+);
 const loadFromPlans = lazily(() => import('./tripFromPlans.js'));
 const loadFromGpx = lazily(() => import('./tripFromGpx.js'));
 const loadFromText = lazily(() => import('./tripFromText.js'));
 
+function backFromDraft() {
+  if (frame.shownId() !== ADDRESS) return;
+  showElement(dom.newTripQuestions);
+  listenToMap();
+  render();
+  dom.newTripDraftButton.focus();
+}
+
+const openDraft = () =>
+  openOnTap({
+    name: 'firstDraft',
+    load: loadFirstDraft,
+    open({ openFirstDraft, leaveFirstDraft }) {
+      leaveDraft = leaveFirstDraft;
+      taps.stop();
+      hideElement(dom.newTripQuestions);
+      openFirstDraft({ onLeft: backFromDraft });
+    },
+  });
 const openFromPlans = () =>
   openOnTap({
     name: 'tripFromPlans',
@@ -216,9 +244,12 @@ const openFromText = () =>
     open: ({ openTripFromText }) => openTripFromText(),
   });
 
+const listenToMap = () => taps.start(() => frame.shownId() === ADDRESS && start === null);
+
 export function openNewTrip() {
   frame.show(ADDRESS);
-  taps.start(() => frame.shownId() === ADDRESS && start === null);
+  showElement(dom.newTripQuestions);
+  listenToMap();
   render();
 }
 
@@ -232,6 +263,7 @@ export function setup() {
   dom.closeNewTripButton.addEventListener('click', frame.close);
   dom.changeNewTripStartButton.addEventListener('click', changeStart);
   dom.useLocationButton.addEventListener('click', onceAtATime(dom.useLocationButton, startHere));
+  dom.newTripDraftButton.addEventListener('click', openDraft);
   dom.newTripPlansButton.addEventListener('click', openFromPlans);
   dom.newTripGpxButton.addEventListener('click', openFromGpx);
   dom.newTripTextButton.addEventListener('click', openFromText);

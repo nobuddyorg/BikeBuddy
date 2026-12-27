@@ -1,4 +1,5 @@
 // The dialogs of an open trip with fields that wait for "Save".
+import { placeFrom } from '../lib/placeArea.js';
 import { addIdea, changeIdea, removeIdea, setDefaults, setStartDate } from '../lib/tripChanges.js';
 import { setDaySettings } from '../lib/tripBlocks.js';
 import { dayNumbers } from '../lib/tripDays.js';
@@ -9,7 +10,6 @@ import * as dom from './tripDom.js';
 import { createForm } from './editForm.js';
 import { createPlaceField } from './placeField.js';
 import { minuteOf } from './tripDaySettings.js';
-import { asPlace } from './tripPlaces.js';
 import { breakOptions, motorwayOptions } from './tripRoads.js';
 import { applyWithUndo } from './tripNotice.js';
 import { applyChange } from './tripTalk.js';
@@ -73,6 +73,7 @@ const openDefaultsForm = createForm({
     motorwayKm: dom.tripDefaultMotorway,
     curvy: curvyField,
     longDayHours: dom.tripDefaultLongDay,
+    fuelRangeKm: dom.tripDefaultRange,
   },
 });
 
@@ -82,6 +83,7 @@ const READ_DEFAULT = {
   motorwayKm: Number,
   curvy: (value) => value === ON,
   longDayHours: Number,
+  fuelRangeKm: Number,
 };
 
 function fillSelect(select, options) {
@@ -91,7 +93,7 @@ function fillSelect(select, options) {
 /** "For all days": what applies to every day that says nothing itself. */
 export function openDefaultsDialog() {
   const { defaults } = trip();
-  const { departMinute, breakMinutes, motorwayKm, curvy, longDayHours } = defaults;
+  const { departMinute, breakMinutes, motorwayKm, curvy, longDayHours, fuelRangeKm } = defaults;
   fillSelect(dom.tripDefaultBreaks, breakOptions(breakMinutes));
   fillSelect(dom.tripDefaultMotorway, motorwayOptions(motorwayKm));
   fillSelect(
@@ -109,14 +111,18 @@ export function openDefaultsDialog() {
       motorwayKm: String(motorwayKm),
       curvy: curvy ? ON : '',
       longDayHours: String(longDayHours),
+      fuelRangeKm: String(fuelRangeKm ?? ''),
     },
     onSave(changed) {
-      const entries = Object.entries(changed);
-      if (entries.length === 0) return;
-      const changes = Object.fromEntries(
-        entries.map(([field, value]) => [field, READ_DEFAULT[field](value)]),
+      if (Object.keys(changed).length === 0) return;
+      // Only the range may be left empty.
+      const unset = changed.fuelRangeKm === '' ? ['fuelRangeKm'] : [];
+      const defaults = Object.fromEntries(
+        Object.entries(changed)
+          .filter(([field]) => !unset.includes(field))
+          .map(([field, value]) => [field, READ_DEFAULT[field](value)]),
       );
-      applyChange(setDefaults(trip(), { defaults: changes }), { label: t('trip.did.defaults') });
+      applyChange(setDefaults(trip(), { defaults, unset }), { label: t('trip.did.defaults') });
     },
   });
 }
@@ -181,7 +187,7 @@ export function openIdeaDialog(ideaId = '') {
     container: dom.tripIdeaSearch,
     label: t('planner.searchLabel'),
     onPick(found) {
-      const { name, lat, lon } = asPlace(found);
+      const { name, lat, lon } = placeFrom(found);
       ideaPlace.value = JSON.stringify({ lat, lon });
       dom.tripIdeaName.value ||= name;
       ideaPlace.dataset.name = name;

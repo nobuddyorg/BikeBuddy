@@ -2,6 +2,7 @@
 
 const { NoRouteError, RoutingUnavailableError, createValhallaClient } = require('./valhalla');
 const { valhallaLeg } = require('../../test/fixtures/valhallaAnswers');
+const REACH = require('../../test/fixtures/services/valhalla-reach.json');
 
 const URL_OF_SERVER = 'http://127.0.0.1:8002';
 const T0 = Date.parse('2026-09-26T10:00:00Z');
@@ -153,6 +154,106 @@ describe('the request to Valhalla', () => {
   });
 });
 
+describe('a place that is only passed', () => {
+  it('is no stop, and any road within 200 m of it will do', async () => {
+    const { findRoutes, sent } = setUp();
+
+    await findRoutes({ ...REQUEST, stops: [FRANKFURT, { ...FELDBERG, through: true }, FRANKFURT] });
+
+    expect(sent().body.locations).toStrictEqual([
+      FRANKFURT,
+      { ...FELDBERG, type: 'through', radius: 200 },
+      FRANKFURT,
+    ]);
+  });
+});
+
+describe('how far one gets', () => {
+  const WISH = { at: { lat: 48.0712, lon: 6.8794 }, minutes: 54 };
+  const area = (...rings) => ({ type: 'Polygon', coordinates: rings });
+  const reach = (geometry) => answering({ features: [{ geometry }] });
+  const SMALL = [
+    [6, 48],
+    [6.1, 48],
+    [6, 48],
+  ];
+  const LARGE = [...SMALL.slice(0, 2), [6.1, 48.1], [6, 48]];
+
+  it('is asked without motorways and tracks, from about there', async () => {
+    const { findReach, sent } = setUp({ respond: answering(REACH), clientId: 'bikebuddy.example' });
+
+    await findReach(WISH);
+
+    const { url, headers, redirect, body } = sent();
+    expect([url, redirect]).toEqual([`${URL_OF_SERVER}/isochrone`, 'error']);
+    expect(headers).toMatchObject({ 'User-Agent': 'bikebuddy.example' });
+    expect(body).toStrictEqual({
+      locations: [{ lat: 48.07, lon: 6.88 }],
+      costing: 'motorcycle',
+      costing_options: { motorcycle: { use_highways: 0, use_trails: 0 } },
+      contours: [{ time: 54 }],
+      polygons: true,
+      denoise: 1,
+      generalize: 500,
+    });
+  });
+
+  it('is the edge of the area, latitude first', async () => {
+    const edge = await setUp({ respond: answering(REACH) }).findReach(WISH);
+
+    expect(edge.slice(0, 2)).toEqual([
+      [48.343219, 6.928],
+      [48.325542, 6.912],
+    ]);
+    expect(edge).toHaveLength(REACH.features[0].geometry.coordinates[0].length);
+  });
+
+  it.each([
+    ['holes', area(LARGE, SMALL)],
+    ['islands', { type: 'MultiPolygon', coordinates: [[SMALL], [LARGE], [SMALL]] }],
+  ])('leaves out %s', async (_title, geometry) => {
+    expect(await setUp({ respond: reach(geometry) }).findReach(WISH)).toHaveLength(4);
+  });
+
+  it.each([
+    ['no area', answering({ features: [] })],
+    ['a line', reach({ type: 'LineString', coordinates: SMALL })],
+    ['an area without an edge', reach(area())],
+    ['islands without one', reach({ type: 'MultiPolygon', coordinates: [] })],
+    ['an island without an edge', reach({ type: 'MultiPolygon', coordinates: [[]] })],
+    ['a place off the globe', reach(area([[6, 91]]))],
+    ['a place beyond the date line', reach(area([[-181, 48]]))],
+  ])('is not known from %s', async (_title, respond) => {
+    await expect(setUp({ respond }).findReach(WISH)).rejects.toThrow(
+      new RoutingUnavailableError('the routing server gave no area'),
+    );
+  });
+
+  it('is not read from an answer of more than 200 KB', async () => {
+    const respond = answering({ ...REACH, filler: 'x'.repeat(200_000) });
+
+    await expect(setUp({ respond }).findReach(WISH)).rejects.toThrow(RoutingUnavailableError);
+  });
+
+  it('is nowhere where no road is', async () => {
+    const respond = answering({ error_code: 171, error: 'No suitable edges' }, { status: 400 });
+
+    await expect(setUp({ respond }).findReach(WISH)).rejects.toThrow(NoRouteError);
+  });
+
+  it('waits its turn behind the routes', async () => {
+    const { findRoutes, findReach, clock, fetchRoute } = setUp();
+    fetchRoute
+      .mockImplementationOnce(answering({ trip: TRIP }))
+      .mockImplementationOnce(answering(REACH));
+
+    await findRoutes(REQUEST);
+    await findReach(WISH);
+
+    expect(clock.waits.at(-1)).toBe(1000);
+  });
+});
+
 describe('the answer from Valhalla', () => {
   it('is one route of legs, each maneuver with its own part of the line', async () => {
     const { findRoutes } = setUp();
@@ -257,6 +358,12 @@ describe('the answer from Valhalla', () => {
 
     expect(failure).toBeInstanceOf(RoutingUnavailableError);
     expect(failure.message).toBe(`the routing server answered ${status}, error ${code}`);
+  });
+
+  it('is a RoutingUnavailableError for a refusal that says nothing', async () => {
+    const { findRoutes } = setUp({ respond: answering(null, { status: 500 }) });
+
+    await expect(findRoutes(REQUEST)).rejects.toThrow(RoutingUnavailableError);
   });
 
   it.each([200, 400, 502])('is a RoutingUnavailableError for a %i with HTML', async (status) => {

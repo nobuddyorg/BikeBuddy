@@ -6,14 +6,14 @@ const db = require('../lib/db');
 const { loadRider } = require('../lib/admittedRider');
 const { readJsonBody } = require('../lib/jsonBody');
 const system = require('../lib/system');
-const { routeWishSchema } = require('../lib/validation');
+const { routeRequestSchema } = require('../lib/validation');
 const { planRoute } = require('../lib/planRoute');
 const { toPlannedRouteResponse } = require('../lib/plannedRouteResponse');
 const { answerFromRouting } = require('../lib/routePlanning');
 const { ERROR_KEYS, error } = require('../lib/http');
 
 async function answerWish(request, routing) {
-  const wish = routeWishSchema.safeParse(await readJsonBody(request));
+  const wish = routeRequestSchema.safeParse(await readJsonBody(request));
   if (!wish.success) return error(400, ERROR_KEYS.routeInvalid);
   const route = await planRoute(wish.data, routing);
   return { status: 200, jsonBody: toPlannedRouteResponse(route) };

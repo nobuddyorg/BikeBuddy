@@ -9,6 +9,7 @@ const {
   languageSchema,
   MAX_ROUTE_STOPS,
   MAX_MOTORWAY_KM,
+  routeRequestSchema,
   routeWishSchema,
   SUPPORTED_LANGUAGE_CODES,
 } = require('./validation');
@@ -193,6 +194,34 @@ describe('validation helpers', () => {
         stops: [{ ...STOP, name: 'Home', heading: 90 }, STOP],
       });
       expect(data).toStrictEqual(WISH);
+    });
+  });
+
+  describe('routeRequestSchema', () => {
+    const STOP = { lat: 50.11, lon: 8.68 };
+    const PLAIN = { stops: [STOP, STOP], motorwayKm: 0, curvy: false, roundTrip: false };
+    const takes = (body) => routeRequestSchema.safeParse(body).success;
+
+    it('takes a wish as it is stored, with 2 to 10 stops', () => {
+      const wish = { ...PLAIN, motorwayKm: 20, curvy: true, roundTrip: true };
+
+      expect(routeRequestSchema.parse(wish)).toStrictEqual(wish);
+      expect(
+        [1, 2, 10, 11].map((count) => takes({ ...PLAIN, stops: Array(count).fill(STOP) })),
+      ).toEqual([false, true, true, false]);
+    });
+
+    it('passes about a place between two stops, on one plain way there', () => {
+      const passing = { ...STOP, through: true };
+      const loop = { ...PLAIN, stops: [STOP, passing, passing, STOP] };
+
+      expect(routeRequestSchema.parse(loop)).toStrictEqual(loop);
+      expect(takes({ ...loop, motorwayKm: 1 })).toBe(false);
+      expect(takes({ ...loop, curvy: true })).toBe(false);
+      expect(takes({ ...loop, roundTrip: true })).toBe(false);
+      expect(takes({ ...loop, stops: [passing, STOP] })).toBe(false);
+      expect(takes({ ...loop, stops: [STOP, passing] })).toBe(false);
+      expect(takes({ ...loop, stops: [STOP, { ...STOP, through: false }, STOP] })).toBe(false);
     });
   });
 });

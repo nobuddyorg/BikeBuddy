@@ -17,7 +17,13 @@ const {
   collectionDocument,
 } = require('../../test/fixtures/collections');
 const { planDocument, PLAN_POINTS } = require('../../test/fixtures/plans');
-const { DAY_IDS, DAY_ROUTE, TRIP_BODY, tripDocument } = require('../../test/fixtures/trips');
+const {
+  DAY_IDS,
+  DAY_ROUTE,
+  TRIP_BODY,
+  TRIP_HELPERS,
+  tripDocument,
+} = require('../../test/fixtures/trips');
 const { dayRoutesOf } = require('./routeFingerprint');
 
 const SIGNING = { userId: 'u1', signUrl: async (blobName) => `signed:${blobName}` };
@@ -77,25 +83,26 @@ describe('toTripDetailResponse', () => {
 
   it('answers the trip without what stays on the server, and its routes by day', () => {
     const { collection, dayRoutes, routes } = toTripDetailResponse(
-      { ...tripDocument(), _etag: '"1"' },
+      { ...tripDocument(TRIP_HELPERS), _etag: '"1"' },
       { routes: [STORED], ownTourIds: [] },
     );
 
-    const { userId, schemaVersion, recentSaveIds, ...shown } = tripDocument();
-    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 5, []]);
+    const { userId, schemaVersion, recentSaveIds, ...shown } = tripDocument(TRIP_HELPERS);
+    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 6, []]);
     expect(collection).toStrictEqual(shown);
     expect(dayRoutes).toEqual(dayRoutesOf(TRIP_BODY));
     expect(routes).toMatchObject([{ routeId, distanceKm: DAY_ROUTE.distanceKm }]);
     expect(JSON.stringify(routes)).not.toMatch(/"userId"|"points"|_etag/);
   });
 
-  it('names no date where the trip has none', () => {
+  it('names no date and no helper where the trip has none', () => {
     const { collection } = toTripDetailResponse(tripDocument({ startDate: undefined }), {
       routes: [],
       ownTourIds: [],
     });
 
-    expect(collection).not.toHaveProperty('startDate');
+    for (const field of ['startDate', 'list', 'costs', 'papers'])
+      expect(collection).not.toHaveProperty(field);
   });
 });
 

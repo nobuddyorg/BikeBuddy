@@ -60,6 +60,7 @@ blockquote { margin-top: 12px; padding-left: 12px; border-left: 3px solid var(--
 .photos:not(.several) img { width: auto; max-width: 100%; max-height: 80vh; margin-inline: auto; }
 .photos.several { columns: 2; column-gap: 8px; }
 .photos img { margin-bottom: 8px; border-radius: 8px; break-inside: avoid; }
+.figures .note { flex-basis: 100%; color: var(--quiet); font-size: 13px; font-weight: 400; }
 footer { padding-top: 24px; color: var(--quiet); font-size: 13px; text-align: center; }
 `;
 
@@ -159,7 +160,9 @@ function partMarkup(told, part) {
  */
 export function storyPage({ lookBack, language, lang, pictures }) {
   const told = { lookBack, language, pictures, words: lookBackWords(language) };
-  const figures = told.words.totals(lookBack).map(({ text }) => element('li', '', text));
+  const figures = told.words
+    .totals(lookBack)
+    .map(({ text, isNote }) => element('li', isNote ? ' class="note"' : '', text));
   return [
     `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">`,
     `<meta http-equiv="Content-Security-Policy" content="${POLICY}">`,

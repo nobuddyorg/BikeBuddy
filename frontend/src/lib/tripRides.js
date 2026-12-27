@@ -2,6 +2,7 @@
 
 import { distanceKm } from './earthDistance.js';
 import { cutText } from './format.js';
+import { areaOf } from './placeArea.js';
 import {
   MAX_DAY_STOPS,
   MAX_NAME_LENGTH,
@@ -36,7 +37,14 @@ const NEAR_KM = 5;
 // The same door: two recordings never start on the same metre.
 const SAME_PLACE_KM = 0.25;
 
-const placeOf = (/** @type {Place} */ { name = '', lat, lon }) => ({ name, lat, lon });
+const placeOf = (
+  /** @type {Place & import('./placeArea.js').Area} */ { name = '', lat, lon, ...found },
+) => ({
+  name,
+  lat,
+  lon,
+  ...areaOf(found),
+});
 
 /** @param {Place} place @param {{ start: Place, reached?: Reached }} known @returns {Reached} */
 function endAt(place, { start, reached }) {

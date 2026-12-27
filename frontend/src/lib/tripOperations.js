@@ -3,16 +3,20 @@
 import { activeDays, routedDays } from './tripDays.js';
 import {
   MAX_AVOIDED,
+  MAX_COST_LINES,
   MAX_DAY_STOPS,
   MAX_DAY_TOURS,
+  MAX_LIST_ITEMS,
   MAX_NOTE_LENGTH,
+  MAX_PAPERS,
   MAX_ROUTE_DAYS,
   MAX_TRIP_CHARACTERS,
   MAX_TRIP_DAYS,
   MAX_TRIP_IDEAS,
   MAX_TRIP_STAYS,
 } from './tripLimits.js';
-import { holdsId, without } from './tripParts.js';
+import { EMPTY_HELPERS, HELPER_OPERATIONS } from './tripHelperOperations.js';
+import { changed, holdsId, without } from './tripParts.js';
 import { ROAD_OPERATIONS, withoutStrayMarks } from './tripRoadOperations.js';
 import { DAY_OPERATIONS } from './tripDayOperations.js';
 import { STAY_OPERATIONS } from './tripStayOperations.js';
@@ -26,7 +30,7 @@ import { STOP_OPERATIONS } from './tripStopOperations.js';
 /** @typedef {import('./tripDays.js').Variant} Variant */
 /** @typedef {{ refused: string }} Refusal */
 
-const TRIP_DEFAULTS = {
+export const TRIP_DEFAULTS = {
   departMinute: 9 * 60,
   breakMinutes: 20,
   motorwayKm: 20,
@@ -35,9 +39,12 @@ const TRIP_DEFAULTS = {
 };
 const BODY_FIELDS = [
   ...['kind', 'name', 'description', 'startDate', 'start', 'defaults'],
-  ...['days', 'stays', 'ideas', 'calendarSequence'],
+  ...['days', 'stays', 'ideas', 'calendarSequence', 'list', 'costs', 'papers'],
 ];
-const TEXT_FIELDS = ['name', 'title', 'description', 'note', 'address', 'phone', 'website'];
+const TEXT_FIELDS = [
+  ...['name', 'title', 'description', 'note', 'address', 'phone', 'website'],
+  ...['text', 'group', 'url'],
+];
 /** What a line that is kept exactly leaves no room for. */
 const ROUTE_FIELDS = ['transfer', 'curvy', 'motorwayKm', 'motorwayAt', 'avoid'];
 
@@ -93,6 +100,9 @@ const RULES = [
   ['tooManyDays', (trip) => routedDays(trip).length > MAX_ROUTE_DAYS],
   ['tooManyStays', ({ stays }) => stays.length > MAX_TRIP_STAYS],
   ['tooManyIdeas', ({ ideas }) => ideas.length > MAX_TRIP_IDEAS],
+  ['tooManyListItems', ({ list }) => (list?.length ?? 0) > MAX_LIST_ITEMS],
+  ['tooManyCosts', ({ costs }) => (costs?.lines.length ?? 0) > MAX_COST_LINES],
+  ['tooManyPapers', ({ papers }) => (papers?.length ?? 0) > MAX_PAPERS],
   [
     'exactLine',
     onAnyDay((day) =>
@@ -113,13 +123,21 @@ const RULES = [
     ({ days, stays, ideas }) =>
       [...days, ...stays, ...ideas].some(({ note }) => note.length > MAX_NOTE_LENGTH),
   ],
-  ['noName', (trip) => [trip, ...trip.ideas].some(({ name }) => name.trim() === '')],
+  [
+    'noName',
+    (trip) => [trip, ...trip.ideas, ...(trip.papers ?? [])].some(({ name }) => !name.trim()),
+  ],
+  ['noText', ({ list = [] }) => list.some(({ text }) => !text.trim())],
   ['tooMuchText', (trip) => charactersOf(trip) > MAX_TRIP_CHARACTERS],
 ];
 // A trip that breaks a rule already can still be changed, or it could never be put right.
 /** @param {Trip} before @param {Trip} after */
 const newlyBroken = (before, after) =>
   RULES.find(([, isBroken]) => isBroken(after) && !isBroken(before))?.[0] ?? '';
+
+/** The helpers this trip has, with nothing in them. @param {Trip} trip */
+const emptiedHelpers = (trip) =>
+  Object.fromEntries(Object.entries(EMPTY_HELPERS).filter(([field]) => field in trip));
 
 /** @type {Record<string, Rule>} */
 const TRIP_OPERATIONS = {
@@ -138,9 +156,12 @@ const TRIP_OPERATIONS = {
   /** `{ start }` */
   setStart: { change: (trip, { start }) => ({ ...trip, start }) },
 
-  /** `{ defaults }`: those that change */
+  /** `{ defaults, unset }`: those that change, and those that are not known any more */
   setDefaults: {
-    change: (trip, { defaults }) => ({ ...trip, defaults: { ...trip.defaults, ...defaults } }),
+    change: (trip, { defaults, unset }) => ({
+      ...trip,
+      defaults: changed(trip.defaults, { changes: defaults, unset }),
+    }),
   },
 
   /** `{ calendarSequence }`: calendars ignore an entry with a lower number than theirs */
@@ -157,6 +178,7 @@ const TRIP_OPERATIONS = {
       revision === loadedRevision ? '' : 'changedElsewhere',
     change: (document, { trip }) => ({
       ...without(document, BODY_FIELDS),
+      ...emptiedHelpers(document),
       ...trip,
       calendarSequence: Math.max(document.calendarSequence, trip.calendarSequence),
     }),
@@ -172,6 +194,7 @@ const OPERATIONS = {
   ...STAY_OPERATIONS,
   ...DAY_OPERATIONS,
   ...ROAD_OPERATIONS,
+  ...HELPER_OPERATIONS,
 };
 
 /** @param {Trip} trip @param {Operation} operation @returns {{ trip: Trip, refused: string }} */

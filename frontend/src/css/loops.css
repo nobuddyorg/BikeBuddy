@@ -1,0 +1,62 @@
+/* Loops from the hotel. */
+#loop-title {
+  /* Clears the 44px-wide .modal-close, and stays in the middle. */
+  margin: 0 24px;
+}
+
+.loop-question {
+  margin-bottom: 8px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.loop {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.loop-picture {
+  grid-row: span 2;
+  align-self: start;
+  width: 76px;
+  height: 76px;
+}
+
+.loop-picture polyline {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.loop-picture circle {
+  fill: var(--color-text);
+  stroke: var(--color-surface);
+  stroke-width: 4;
+}
+
+.loop-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.loop-direction {
+  font-weight: 600;
+}
+
+.loop-notes {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.loop-notes:empty {
+  display: none;
+}
+
+.loop .btn {
+  justify-self: start;
+}

@@ -1,0 +1,42 @@
+{
+  "place_id": 93591113,
+  "licence": "Data © OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+  "osm_type": "relation",
+  "osm_id": 952287,
+  "lat": "47.9096750",
+  "lon": "6.9756051",
+  "category": "boundary",
+  "type": "administrative",
+  "place_rank": 16,
+  "importance": 0.5568456118754109,
+  "addresstype": "village",
+  "name": "Odern",
+  "display_name": "Odern, Kreis im Oberelsass, Oberelsass, Groß-Osten, Metropolitanes Frankreich, 68830, Frankreich",
+  "address": {
+    "village": "Odern",
+    "municipality": "Kreis im Oberelsass",
+    "county": "Oberelsass",
+    "ISO3166-2-lvl6": "FR-68",
+    "state": "Groß-Osten",
+    "region": "Metropolitanes Frankreich",
+    "postcode": "68830",
+    "country": "Frankreich",
+    "country_code": "fr"
+  },
+  "extratags": {
+    "wikidata": "Q148086",
+    "ref:INSEE": "68247",
+    "wikipedia": "fr:Oderen",
+    "population": "1242",
+    "linked_place": "village",
+    "ref:FR:SIREN": "216802470",
+    "population:date": "2021",
+    "admin_level": "8"
+  },
+  "namedetails": {
+    "name": "Oderen",
+    "name:fr": "Oderen",
+    "name:de": "Odern"
+  },
+  "boundingbox": ["47.8992376", "47.9682907", "6.9435834", "7.0366850"]
+}

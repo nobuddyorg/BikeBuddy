@@ -62,15 +62,21 @@
     <link rel="stylesheet" href="css/weather.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/line-selection.css" />
     <link rel="stylesheet" href="css/trip-map.css" data-screen="trip" disabled />
+    <link rel="stylesheet" href="css/fuel.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/offline.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/rides.css" data-screen="trip" disabled />
     <link rel="stylesheet" href="css/waiting.css" data-screen="trip" disabled />
+    <link rel="stylesheet" href="css/first-draft.css" data-screen="draft" disabled />
+    <link rel="stylesheet" href="css/nearby.css" data-screen="nearby" disabled />
+    <link rel="stylesheet" href="css/trip-lists.css" data-screen="lists" disabled />
+    <link rel="stylesheet" href="css/loops.css" data-screen="loops" disabled />
     <link rel="stylesheet" href="css/today.css" data-screen="today" disabled />
     <link rel="stylesheet" href="css/rain-map.css" data-screen="rain" disabled />
     <link rel="stylesheet" href="css/replay.css" data-screen="replay" disabled />
     <link rel="stylesheet" href="css/take-along.css" data-screen="takeAlong" disabled />
     <link rel="stylesheet" href="css/photo-book.css" data-screen="takeAlong" disabled />
     <link rel="stylesheet" href="css/year.css" data-screen="year" disabled />
+    <link rel="stylesheet" href="css/choice-tiles.css" data-screen="share loops" disabled />
     <link rel="stylesheet" href="css/share.css" data-screen="share" disabled />
     <link rel="stylesheet" href="css/profile.css" />
     <link rel="stylesheet" href="css/you.css" />
@@ -169,6 +175,7 @@
           <p class="auth-pitch-lead" data-i18n="help.a1"></p>
           <ul class="auth-pitch-points">
             <li data-i18n="signedOut.pointRoutes"></li>
+            <li data-i18n="signedOut.pointTrips"></li>
             <li data-i18n="signedOut.pointPhotos"></li>
             <li data-i18n="signedOut.pointData"></li>
           </ul>
@@ -1253,7 +1260,40 @@
                     data-i18n="trip.addIdea"
                   ></button>
                 </li>
+                <li class="trip-menu-group">
+                  <button
+                    id="btn-trip-list"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="trip.list"
+                  ></button>
+                </li>
                 <li>
+                  <button
+                    id="btn-trip-costs"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="trip.costs"
+                  ></button>
+                </li>
+                <li>
+                  <button
+                    id="btn-trip-papers"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="trip.papers"
+                  ></button>
+                </li>
+                <li>
+                  <button
+                    id="btn-trip-ridden-roads"
+                    type="button"
+                    class="sort-menu-option"
+                    aria-pressed="false"
+                    data-i18n="trip.riddenRoads"
+                  ></button>
+                </li>
+                <li class="trip-menu-group">
                   <button
                     id="btn-copy-trip"
                     type="button"
@@ -1277,7 +1317,7 @@
                     data-i18n="share.picture"
                   ></button>
                 </li>
-                <li>
+                <li class="trip-menu-group">
                   <button
                     id="btn-delete-trip"
                     type="button"
@@ -1624,6 +1664,22 @@
         </li>
         <li>
           <button
+            id="btn-day-suggest-loop"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="trip.suggestLoop"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-day-nearby"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="trip.nearby"
+          ></button>
+        </li>
+        <li>
+          <button
             id="btn-day-plan-b"
             type="button"
             class="sort-menu-option"
@@ -1757,6 +1813,15 @@
         </li>
         <li>
           <button
+            id="btn-stop-filled-up"
+            type="button"
+            class="sort-menu-option"
+            aria-pressed="false"
+            data-i18n="trip.filledUp"
+          ></button>
+        </li>
+        <li>
+          <button
             id="btn-stop-to-day"
             type="button"
             class="sort-menu-option"
@@ -1795,6 +1860,14 @@
             type="button"
             class="sort-menu-option"
             data-i18n="trip.sleepHere"
+          ></button>
+        </li>
+        <li>
+          <button
+            id="btn-line-nearby"
+            type="button"
+            class="sort-menu-option"
+            data-i18n="trip.nearbyHere"
           ></button>
         </li>
         <li>
@@ -1840,7 +1913,7 @@
           </button>
           <h2 id="new-trip-title" class="detail-title" tabindex="-1" data-i18n="trip.new"></h2>
         </div>
-        <div class="new-trip">
+        <div id="new-trip-questions" class="new-trip">
           <div id="new-trip-chosen-start" class="new-trip-chosen hidden">
             <span id="new-trip-start-name" class="new-trip-start-name"></span>
             <button
@@ -1862,6 +1935,12 @@
           <p id="new-trip-status" class="planner-hint" role="status"></p>
           <p id="new-trip-error" class="upload-error hidden" role="alert"></p>
           <div id="new-trip-sources" class="new-trip-sources hidden">
+            <button
+              id="btn-new-trip-draft"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="trip.fromDraft"
+            ></button>
             <h3 class="new-trip-question" data-i18n="trip.or"></h3>
             <button
               id="btn-new-trip-plans"
@@ -1888,6 +1967,136 @@
               data-i18n="trip.fromFile"
             ></button>
             <input id="trip-file-input" type="file" accept=".json,application/json" hidden />
+          </div>
+        </div>
+        <!-- One route cut into days, in the place of the questions above. -->
+        <div id="first-draft" class="new-trip first-draft hidden">
+          <h3
+            id="first-draft-title"
+            class="new-trip-question"
+            tabindex="-1"
+            data-i18n="trip.fromDraft"
+          ></h3>
+          <div id="first-draft-form" class="first-draft-part">
+            <p class="planner-hint" data-i18n="draft.intro"></p>
+            <div role="group" aria-labelledby="first-draft-start-label">
+              <h4
+                id="first-draft-start-label"
+                class="first-draft-label"
+                data-i18n="planner.start"
+              ></h4>
+              <ul id="first-draft-start" class="draft-chosen-list hidden"></ul>
+              <div id="first-draft-start-search" class="trip-search hidden"></div>
+              <button
+                id="btn-draft-use-location"
+                type="button"
+                class="btn btn-secondary hidden"
+                data-i18n="trip.useLocation"
+              ></button>
+            </div>
+            <label class="planner-check"
+              ><input id="first-draft-round-trip" type="checkbox" /><span
+                data-i18n="draft.roundTrip"
+              ></span
+            ></label>
+            <div id="first-draft-end-box" role="group" aria-labelledby="first-draft-end-label">
+              <h4
+                id="first-draft-end-label"
+                class="first-draft-label"
+                data-i18n="planner.destination"
+              ></h4>
+              <ul id="first-draft-end" class="draft-chosen-list hidden"></ul>
+              <div id="first-draft-end-search" class="trip-search hidden"></div>
+            </div>
+            <div role="group" aria-labelledby="first-draft-wishes-label">
+              <h4
+                id="first-draft-wishes-label"
+                class="first-draft-label"
+                data-i18n="draft.wishes"
+              ></h4>
+              <p id="first-draft-wishes-hint" class="planner-hint"></p>
+              <ul id="first-draft-wishes" class="draft-chosen-list hidden"></ul>
+              <div id="first-draft-wishes-search" class="trip-search hidden"></div>
+              <button
+                id="btn-draft-add-place"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n="draft.addPlace"
+              ></button>
+            </div>
+            <fieldset id="first-draft-division" class="first-draft-division">
+              <legend class="first-draft-label" data-i18n="draft.divideBy"></legend>
+              <div class="draft-division">
+                <label class="planner-check"
+                  ><input type="radio" name="first-draft-division" value="hours" checked /><span
+                    id="first-draft-hours-label"
+                    data-i18n="draft.byHours"
+                  ></span
+                ></label>
+                <select id="first-draft-hours" aria-labelledby="first-draft-hours-label"></select>
+              </div>
+              <div class="draft-division">
+                <label class="planner-check"
+                  ><input type="radio" name="first-draft-division" value="days" /><span
+                    id="first-draft-days-label"
+                    data-i18n="draft.byDays"
+                  ></span
+                ></label>
+                <select
+                  id="first-draft-day-count"
+                  aria-labelledby="first-draft-days-label"
+                ></select>
+              </div>
+            </fieldset>
+            <button
+              id="btn-show-draft"
+              type="button"
+              class="btn btn-primary"
+              data-i18n="draft.calculate"
+            ></button>
+            <p id="first-draft-status" class="planner-hint" role="status"></p>
+            <p id="first-draft-problem" class="upload-error hidden" role="alert"></p>
+            <button
+              id="btn-draft-solve"
+              type="button"
+              class="btn btn-secondary hidden"
+              data-i18n="draft.change"
+            ></button>
+          </div>
+          <div id="first-draft-result" class="first-draft-part hidden">
+            <p id="first-draft-summary" class="first-draft-summary" tabindex="-1"></p>
+            <ol id="first-draft-days" class="draft-days"></ol>
+            <p id="first-draft-ferry" class="planner-hint hidden" data-i18n="draft.hasFerry"></p>
+            <p id="first-draft-towns" class="planner-hint" role="status"></p>
+            <p id="first-draft-nights" class="planner-hint" data-i18n="draft.nightsOpen"></p>
+            <p id="first-draft-error" class="upload-error hidden" role="alert"></p>
+            <button
+              id="btn-create-draft"
+              type="button"
+              class="btn btn-primary"
+              data-i18n="trip.create"
+            ></button>
+            <button
+              id="btn-change-draft"
+              type="button"
+              class="btn btn-secondary"
+              data-i18n="draft.change"
+            ></button>
+            <div class="planner-hint service-credit">
+              <p data-i18n="planner.credit"></p>
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noopener noreferrer"
+                >© OpenStreetMap</a
+              >
+              <a
+                href="https://www.openstreetmap.org/fixthemap"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="planner.reportMapError"
+              ></a>
+            </div>
           </div>
         </div>
       </section>
@@ -2403,6 +2612,11 @@
           <div id="help-trips">
             <h3 data-i18n="help.q11"></h3>
             <p data-i18n-html="help.a11"></p>
+          </div>
+          <div id="help-planning">
+            <h3 data-i18n="help.q15"></h3>
+            <p data-i18n-html="help.a15"></p>
+            <p class="planner-hint" data-i18n="help.holidays"></p>
           </div>
           <div id="help-weather">
             <h3 data-i18n="help.q12"></h3>
@@ -3098,7 +3312,7 @@
         <form id="make-form" class="share-form">
           <fieldset id="make-formats" class="share-choices">
             <legend class="visually-hidden" data-i18n="share.format"></legend>
-            <div class="share-formats">
+            <div class="choice-tiles">
               <label>
                 <input type="radio" name="video-format" value="story" checked />
                 <span data-i18n="share.formatStory"></span>
@@ -3199,7 +3413,7 @@
         <form id="share-form" class="share-form">
           <fieldset id="share-formats" class="share-choices">
             <legend class="visually-hidden" data-i18n="share.format"></legend>
-            <div class="share-formats">
+            <div class="choice-tiles">
               <label>
                 <input type="radio" name="share-format" value="story" checked />
                 <span data-i18n="share.formatStory"></span>
@@ -3328,6 +3542,20 @@
             ><span data-i18n="trip.longDay"></span
             ><select id="trip-default-long-day"></select
           ></label>
+          <div id="trip-default-fuel" class="upload-form">
+            <label class="field"
+              ><span data-i18n="fuel.range"></span
+              ><input
+                id="trip-default-range"
+                type="number"
+                inputmode="numeric"
+                min="50"
+                max="1000"
+                step="1"
+                aria-describedby="trip-default-range-hint"
+            /></label>
+            <p id="trip-default-range-hint" class="planner-hint" data-i18n="fuel.rangeHint"></p>
+          </div>
           <button
             id="btn-save-trip-defaults"
             type="submit"
@@ -4015,6 +4243,417 @@
             class="btn btn-secondary btn-full"
             data-i18n="trip.checkBack"
           ></button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="nearby-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="nearby-title"
+    >
+      <div class="modal">
+        <button
+          id="btn-close-nearby"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="nearby-title" class="profile-name" data-i18n="trip.nearby"></h2>
+        <form id="nearby-form" class="upload-form">
+          <label class="field"
+            ><span data-i18n="nearby.kind"></span
+            ><select id="nearby-kind"></select
+          ></label>
+          <div id="nearby-where" class="field">
+            <label id="nearby-where-label" for="nearby-km"></label>
+            <output id="nearby-km-value" for="nearby-km"></output>
+            <input id="nearby-km" type="range" min="0" step="1" />
+          </div>
+          <button
+            id="btn-search-nearby"
+            type="submit"
+            class="btn btn-primary btn-full"
+            data-i18n="nearby.search"
+          ></button>
+        </form>
+        <p id="nearby-status" class="found-status" role="status"></p>
+        <ul id="nearby-list" class="found-list" data-i18n-aria-label="trip.nearby"></ul>
+        <div class="planner-hint service-credit">
+          <p data-i18n="nearby.source"></p>
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener noreferrer"
+            >© OpenStreetMap</a
+          >
+          <a
+            href="https://www.openstreetmap.org/fixthemap"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="planner.reportMapError"
+          ></a>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="trip-list-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trip-list-title"
+    >
+      <div class="modal stay-dialog line-dialog">
+        <button
+          id="btn-close-trip-list"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="trip-list-title" class="profile-name" data-i18n="trip.list"></h2>
+        <p id="trip-list-progress" class="stay-about" role="status"></p>
+        <div id="trip-list-groups"></div>
+        <p id="trip-list-empty" class="planner-hint" data-i18n="list.empty"></p>
+        <button
+          id="btn-start-list"
+          type="button"
+          class="btn btn-secondary btn-full"
+          data-i18n="list.start"
+        ></button>
+        <form id="trip-list-add" class="line-form">
+          <label class="field"
+            ><span data-i18n="list.item"></span
+            ><input id="trip-list-add-text" type="text" maxlength="200" required autocomplete="off"
+          /></label>
+          <label class="field"
+            ><span data-i18n="list.group"></span
+            ><input
+              id="trip-list-add-group"
+              type="text"
+              maxlength="200"
+              autocomplete="off"
+              list="trip-list-group-names"
+              aria-describedby="trip-list-group-hint"
+          /></label>
+          <p id="trip-list-group-hint" class="planner-hint" data-i18n="list.groupHint"></p>
+          <button type="submit" class="btn btn-primary btn-full" data-i18n="list.add"></button>
+        </form>
+        <datalist id="trip-list-group-names"></datalist>
+        <section id="trip-list-take-over" class="stay-section">
+          <button
+            id="btn-take-over-list"
+            type="button"
+            class="btn btn-secondary btn-full"
+            aria-expanded="false"
+            aria-controls="trip-list-sources"
+            data-i18n="list.takeOver"
+          ></button>
+          <div id="trip-list-sources" class="hidden">
+            <p id="trip-list-sources-hint" class="planner-hint" data-i18n="list.takeOverHint"></p>
+            <ul id="trip-list-source-choices" class="trip-choice-list"></ul>
+          </div>
+          <p id="trip-list-message" class="planner-hint" role="status"></p>
+        </section>
+        <div id="trip-list-forms" class="hidden">
+          <form id="trip-list-edit" class="line-form">
+            <label class="field"
+              ><span id="trip-list-edit-label"></span
+              ><input
+                id="trip-list-edit-text"
+                type="text"
+                maxlength="200"
+                required
+                autocomplete="off"
+            /></label>
+            <label class="field"
+              ><span data-i18n="list.group"></span
+              ><input
+                id="trip-list-edit-group"
+                type="text"
+                maxlength="200"
+                autocomplete="off"
+                list="trip-list-group-names"
+            /></label>
+            <div class="line-form-ends">
+              <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+              <button
+                id="btn-cancel-list-item"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n="common.cancel"
+              ></button>
+              <button id="btn-remove-list-item" type="button" class="btn btn-danger-quiet"></button>
+            </div>
+          </form>
+          <form id="trip-list-rename" class="line-form">
+            <label class="field"
+              ><span id="trip-list-rename-label"></span
+              ><input
+                id="trip-list-rename-name"
+                type="text"
+                maxlength="200"
+                required
+                autocomplete="off"
+            /></label>
+            <div class="line-form-ends">
+              <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+              <button
+                id="btn-cancel-list-group"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n="common.cancel"
+              ></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="trip-costs-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trip-costs-title"
+    >
+      <div class="modal stay-dialog line-dialog">
+        <button
+          id="btn-close-trip-costs"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="trip-costs-title" class="profile-name" data-i18n="trip.costs"></h2>
+        <section id="trip-costs-total" class="cost-total" aria-labelledby="trip-costs-total-title">
+          <h3 id="trip-costs-total-title" class="images-title" data-i18n="costs.sum"></h3>
+          <ul id="trip-costs-sums" class="cost-sums"></ul>
+          <p id="trip-costs-currencies" class="planner-hint" data-i18n="costs.currencies"></p>
+        </section>
+        <p id="trip-costs-without-price" class="planner-hint"></p>
+        <ul id="trip-cost-rows" class="line-rows"></ul>
+        <p id="trip-costs-empty" class="planner-hint" data-i18n="costs.empty"></p>
+        <button
+          id="btn-add-cost"
+          type="button"
+          class="btn btn-secondary btn-full"
+          data-edit="new"
+          data-i18n="costs.add"
+        ></button>
+        <div id="trip-cost-new"></div>
+        <details id="trip-cost-settings" class="stay-section stay-more">
+          <summary data-i18n="costs.settings"></summary>
+          <form id="trip-cost-settings-form" class="line-form">
+            <p id="trip-cost-fuel-missing" class="planner-hint" data-i18n="costs.fuelMissing"></p>
+            <label class="field"
+              ><span data-i18n="costs.litres"></span
+              ><input
+                id="trip-cost-litres"
+                type="text"
+                inputmode="decimal"
+                maxlength="6"
+                autocomplete="off"
+            /></label>
+            <fieldset id="trip-cost-litre-price" class="field money-field">
+              <legend data-i18n="costs.pricePerLitre"></legend>
+              <input
+                id="trip-cost-litre-price-amount"
+                type="text"
+                inputmode="decimal"
+                maxlength="12"
+                autocomplete="off"
+                data-i18n-aria-label="costs.amount"
+              /><input
+                id="trip-cost-litre-price-currency"
+                type="text"
+                maxlength="3"
+                pattern="[A-Za-z]{3}"
+                autocomplete="off"
+                autocapitalize="characters"
+                data-i18n-aria-label="stay.currency"
+              />
+            </fieldset>
+            <label class="field"
+              ><span data-i18n="costs.people"></span
+              ><input id="trip-cost-people" type="number" min="1" max="20" step="1"
+            /></label>
+            <button type="submit" class="btn btn-primary btn-full" data-i18n="edit.save"></button>
+          </form>
+        </details>
+        <div id="trip-cost-forms" class="hidden">
+          <form id="trip-cost-form" class="line-form">
+            <label id="trip-cost-name-field" class="field"
+              ><span data-i18n="costs.what"></span
+              ><input id="trip-cost-name" type="text" maxlength="200" required autocomplete="off"
+            /></label>
+            <fieldset id="trip-cost-planned" class="field money-field">
+              <legend data-i18n="costs.planned"></legend>
+              <input
+                id="trip-cost-planned-amount"
+                type="text"
+                inputmode="decimal"
+                maxlength="12"
+                autocomplete="off"
+                data-i18n-aria-label="costs.amount"
+              /><input
+                id="trip-cost-planned-currency"
+                type="text"
+                maxlength="3"
+                pattern="[A-Za-z]{3}"
+                autocomplete="off"
+                autocapitalize="characters"
+                data-i18n-aria-label="stay.currency"
+              />
+            </fieldset>
+            <fieldset id="trip-cost-paid" class="field money-field">
+              <legend data-i18n="costs.paid"></legend>
+              <input
+                id="trip-cost-paid-amount"
+                type="text"
+                inputmode="decimal"
+                maxlength="12"
+                autocomplete="off"
+                data-i18n-aria-label="costs.amount"
+              /><input
+                id="trip-cost-paid-currency"
+                type="text"
+                maxlength="3"
+                pattern="[A-Za-z]{3}"
+                autocomplete="off"
+                autocapitalize="characters"
+                data-i18n-aria-label="stay.currency"
+              />
+            </fieldset>
+            <div class="line-form-ends">
+              <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+              <button
+                id="btn-cancel-cost"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n="common.cancel"
+              ></button>
+              <button id="btn-remove-cost" type="button" class="btn btn-danger-quiet"></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="trip-papers-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trip-papers-title"
+    >
+      <div class="modal stay-dialog line-dialog">
+        <button
+          id="btn-close-trip-papers"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="trip-papers-title" class="profile-name" data-i18n="trip.papers"></h2>
+        <p class="planner-hint" data-i18n="papers.hint"></p>
+        <ul id="trip-paper-rows" class="line-rows"></ul>
+        <p id="trip-papers-empty" class="planner-hint" data-i18n="papers.empty"></p>
+        <button
+          id="btn-add-paper"
+          type="button"
+          class="btn btn-secondary btn-full"
+          data-edit="new"
+          data-i18n="papers.add"
+        ></button>
+        <div id="trip-paper-new"></div>
+        <div id="trip-paper-forms" class="hidden">
+          <form id="trip-paper-form" class="line-form">
+            <label class="field"
+              ><span data-i18n="papers.name"></span
+              ><input id="trip-paper-name" type="text" maxlength="200" required autocomplete="off"
+            /></label>
+            <label class="field"
+              ><span data-i18n="papers.url"></span
+              ><input
+                id="trip-paper-url"
+                type="text"
+                inputmode="url"
+                maxlength="500"
+                required
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="https://"
+            /></label>
+            <div class="line-form-ends">
+              <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+              <button
+                id="btn-cancel-paper"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n="common.cancel"
+              ></button>
+              <button id="btn-remove-paper" type="button" class="btn btn-danger-quiet"></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="loop-modal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="loop-title"
+    >
+      <div class="modal">
+        <button
+          id="btn-close-loop"
+          type="button"
+          class="modal-close"
+          data-i18n-aria-label="common.close"
+        >
+          ✕
+        </button>
+        <h2 id="loop-title" class="profile-name"></h2>
+        <form id="loop-form" class="upload-form">
+          <fieldset class="share-choices">
+            <legend class="loop-question" data-i18n="loop.howLong"></legend>
+            <div id="loop-hours" class="choice-tiles"></div>
+          </fieldset>
+          <button
+            id="btn-find-loops"
+            type="submit"
+            class="btn btn-primary btn-full"
+            data-i18n="loop.search"
+          ></button>
+        </form>
+        <p id="loop-status" class="found-status" role="status"></p>
+        <ul id="loop-list" class="found-list" aria-labelledby="loop-title"></ul>
+        <div class="planner-hint service-credit">
+          <p data-i18n="planner.credit"></p>
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener noreferrer"
+            >© OpenStreetMap</a
+          >
+          <a
+            href="https://www.openstreetmap.org/fixthemap"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="planner.reportMapError"
+          ></a>
         </div>
       </div>
     </div>

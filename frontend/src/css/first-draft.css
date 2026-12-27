@@ -1,0 +1,156 @@
+/* The first draft of a trip, in the place of the questions of a new one. */
+.first-draft-part:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.first-draft .planner-hint {
+  text-align: left;
+}
+
+/* It stays in the page, so that a screen reader hears what is written into it. */
+.first-draft [role='status']:empty {
+  margin-top: -16px;
+}
+
+/* `disabled` would take the focus off the button. */
+.first-draft [aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.first-draft [role='group'] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.first-draft-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.first-draft .planner-check {
+  margin-block: -8px;
+  font-size: 14px;
+}
+
+.first-draft .draft-division .planner-check {
+  margin-block: 0;
+}
+
+.draft-chosen-list {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  list-style: none;
+}
+
+.draft-chosen {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+}
+
+.draft-chosen + .draft-chosen {
+  border-top: 1px solid var(--color-border);
+}
+
+.draft-chosen-name {
+  flex: 1;
+  min-width: 0;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+}
+
+.first-draft-division {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: none;
+}
+
+.draft-division {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.draft-division select {
+  flex: none;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-control);
+  border-radius: 8px;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.draft-division select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+.first-draft-summary {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The days of a draft */
+
+.draft-days {
+  margin-inline: -16px;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.draft-days li {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.draft-day {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.draft-day:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* The bar at the edge is what tells it apart without colours. */
+.draft-day[aria-pressed='true'] {
+  background: var(--color-surface-2);
+  box-shadow: inset 4px 0 0 var(--color-primary-strong);
+}
+
+.draft-day-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.draft-day-name,
+.draft-day-meta {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.draft-day-meta {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}

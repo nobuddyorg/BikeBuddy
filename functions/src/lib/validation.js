@@ -75,6 +75,17 @@ const routeWishSchema = z.object({
   roundTrip: z.boolean(),
 });
 
+// `through`: the line passes about there, and nobody stops.
+const passedStopSchema = stopSchema.extend({ through: z.literal(true).optional() });
+/** A wish to calculate and not to store, which may name places to pass. */
+const routeRequestSchema = routeWishSchema
+  .extend({ stops: z.array(passedStopSchema).min(2).max(MAX_ROUTE_STOPS) })
+  // A motorway allowance, curves and the way back are counted from stop to stop.
+  .refine(({ stops, motorwayKm, curvy, roundTrip }) => {
+    const passed = stops.map(({ through }) => through === true);
+    if (!passed.includes(true)) return true;
+    return motorwayKm === 0 && !curvy && !roundTrip && !passed[0] && !passed[passed.length - 1];
+  });
 const isImageContentType = (contentType) =>
   contentType === 'image/jpeg' || contentType === 'image/png';
 
@@ -95,6 +106,7 @@ module.exports = {
   languageSchema,
   MAX_ROUTE_STOPS,
   MAX_MOTORWAY_KM,
+  routeRequestSchema,
   routeWishSchema,
   stopSchema,
   SUPPORTED_LANGUAGE_CODES,

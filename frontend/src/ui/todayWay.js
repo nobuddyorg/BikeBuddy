@@ -5,7 +5,7 @@ import { inheritedSettings } from '../lib/tripDays.js';
 import { pause } from './dialogTalk.js';
 import { announce, WEATHER_CHANGED } from './events.js';
 import { offline } from './offlineState.js';
-import { requestRoute } from './plannerRequests.js';
+import { requestRoute } from './mapServices.js';
 
 /** @typedef {import('../lib/tripDays.js').Position} Position */
 

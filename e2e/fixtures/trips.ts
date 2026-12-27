@@ -1,7 +1,7 @@
 // Trips as riders plan them. No Playwright here: functions/test/unit/e2eTripMockContract.test.js sends
 // them to the real handlers, which refuse what no rider could have stored.
 import { mockTrip, type MockTrip } from './collection-api';
-import { TIMED_PASS, type Place, type TripDay, type TripStay } from './trip-api';
+import { FERRY_PORT, TIMED_PASS, type Place, type TripDay, type TripStay } from './trip-api';
 
 /** A day: where it ends, over what, and what is particular about the day or its hotel. */
 interface Stage {
@@ -13,7 +13,7 @@ interface Stage {
 }
 
 // `group` is the trip and the kind of thing, `number` its place there.
-const idOf = (group: number, number: number) =>
+export const idOf = (group: number, number: number) =>
   `${String(group).padStart(8, '0')}-0000-4000-8000-${String(number).padStart(12, '0')}`;
 
 const place = (name: string, lat: number, lon: number): Place => ({ name, lat, lon });
@@ -155,6 +155,68 @@ export const TWELVE_DAYS = buildTrip({
   ],
 });
 
+const colmar: Place = { ...COLMAR, countryCode: 'FR', regionCodes: ['FR-68'] };
+
+/**
+ * Four days with a rest day at a hotel, on a tank that does not last a day, and with a list, costs and
+ * papers. No date: a spec about holidays gives it one.
+ */
+export const PREPARED = buildTrip({
+  group: 80,
+  name: 'Vosges with a rest day',
+  updatedAt: '2026-07-05T00:00:00.000Z',
+  defaults: {
+    departMinute: 540,
+    breakMinutes: 20,
+    motorwayKm: 20,
+    curvy: false,
+    longDayHours: 7,
+    fuelRangeKm: 120,
+  },
+  stages: [
+    {
+      to: colmar,
+      via: [
+        { ...DUERKHEIM, countryCode: 'DE', regionCodes: ['DE-RP'] },
+        { ...HAUT_BARR, countryCode: 'FR', regionCodes: ['FR-67'] },
+      ],
+      hotel: {
+        name: 'Hotel on the Canal',
+        phone: '+33 0 00 00 00 00',
+        price: { amount: 288, currency: 'EUR' },
+      },
+    },
+    { to: 'stays' },
+    { to: 'stays', via: [GRAND_BALLON] },
+    { to: 'home', via: [TRIBERG] },
+  ],
+  list: [
+    { id: idOf(84, 1), text: 'Passport', group: 'Papers', done: true },
+    { id: idOf(84, 2), text: 'Green card', group: 'Papers' },
+    { id: idOf(84, 3), text: 'Chain spray', group: 'Bike' },
+  ],
+  costs: {
+    people: 2,
+    litresPer100Km: 5,
+    pricePerLitre: { amount: 1.8, currency: 'EUR' },
+    lines: [
+      {
+        id: idOf(85, 1),
+        name: 'Toll',
+        planned: { amount: 40, currency: 'CHF' },
+        paid: { amount: 40, currency: 'CHF' },
+      },
+      {
+        id: idOf(85, 2),
+        name: 'Hotel on the Canal',
+        stayId: idOf(82, 1),
+        paid: { amount: 288, currency: 'EUR' },
+      },
+    ],
+  },
+  papers: [{ id: idOf(86, 1), name: 'Ferry ticket', url: 'https://tickets.example/1' }],
+});
+
 const ACROSS_THE_ALPS: Place[] = [
   place('Freiburg', 47.999, 7.8421),
   place('Interlaken', 46.6863, 7.8632),
@@ -197,6 +259,16 @@ export const OVER_A_PASS = buildTrip({
   startDate: '2090-06-02',
   updatedAt: '2026-07-04T00:00:00.000Z',
   stages: [{ to: place('Prato', 46.6186, 10.5903), via: [TIMED_PASS] }, { to: 'home' }],
+});
+
+/** Two days in June 2090, the first over a lake. */
+export const OVER_A_LAKE = buildTrip({
+  group: 60,
+  name: 'Over the lake',
+  start: BORMIO,
+  startDate: '2090-06-02',
+  updatedAt: '2026-07-05T00:00:00.000Z',
+  stages: [{ to: place('Friedrichshafen', 47.6542, 9.4792), via: [FERRY_PORT] }, { to: 'home' }],
 });
 
 /** Over since long: its group is on top of the ridden tab. */

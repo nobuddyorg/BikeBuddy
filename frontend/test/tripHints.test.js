@@ -293,6 +293,14 @@ describe('what weather and closed roads have to say', () => {
     ]);
   });
 
+  it('ends with a tank that does not last', () => {
+    const found = [
+      { kind: 'fuelGap', dayId: d2, dialog: 'findFuel', values: { distanceKm: 212 } },
+      { kind: 'rain', dayId: d2, operation: leaveAt(d2, 780) },
+    ];
+    expect(kindsOf({ found })).toEqual(['rain', 'fuelGap']);
+  });
+
   it('is said once for a day where the way out is the same', () => {
     expect(kindsOf({ found: [showDay('ice', d1), showDay('storm', d1)] })).toEqual(['storm']);
     expect(
@@ -312,5 +320,11 @@ describe('what weather and closed roads have to say', () => {
     expect(
       kindsOf({ found: [{ kind: 'closedRoad', dayId: d1, operation: { refused: 'gone' } }] }),
     ).toEqual([]);
+  });
+
+  it('is said behind one the page cannot settle', () => {
+    const refused = { kind: 'closedRoad', dayId: d1, operation: { refused: 'gone' } };
+
+    expect(kindsOf({ found: [refused, showDay('storm', d2)] })).toEqual(['storm']);
   });
 });

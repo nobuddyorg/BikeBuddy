@@ -144,15 +144,22 @@
 }
 
 @page road-book {
-  margin: 15mm;
+  size: A4 portrait;
+  margin: 14mm;
 }
 
 @media print {
+  /* What is around the pages is dark in dark mode. */
+  :root:has(body.prints-trip) {
+    background: #fff;
+  }
+
   body.prints-trip > :not(.road-book) {
     display: none !important;
   }
 
   body.prints-trip {
+    display: block;
     height: auto;
     overflow: visible;
     background: #fff;
@@ -162,62 +169,196 @@
     display: block;
     page: road-book;
     color: #000;
+    color-scheme: light;
     font-size: 11pt;
     line-height: 1.35;
+    overflow-wrap: anywhere;
+    print-color-adjust: exact;
   }
 
-  .road-book h1 {
-    font-size: 20pt;
+  .road-book-page + .road-book-page {
+    break-before: page;
   }
 
+  /* As high as a page, and as low as one of US Letter, so that none of it runs over. */
   .road-book-day {
-    margin-top: 14pt;
-    padding-top: 8pt;
-    border-top: 1pt solid #999;
+    display: flex;
+    flex-direction: column;
+    min-height: 248mm;
+  }
+
+  .road-book :is(h1, h2, h3, li, tr, svg, .road-book-hotel) {
     break-inside: avoid;
   }
 
+  .road-book :is(h1, h2, h3) {
+    break-after: avoid;
+  }
+
+  .road-book h1 {
+    font-size: 24pt;
+    line-height: 1.2;
+  }
+
   .road-book-head {
-    font-size: 13pt;
+    font-size: 17pt;
+    line-height: 1.25;
   }
 
   .road-book-number {
     display: block;
     color: #444;
-    font-size: 10pt;
+    font-size: 11pt;
     font-weight: 400;
   }
 
   .road-book-figures {
+    margin-top: 1mm;
     color: #444;
   }
 
+  .road-book-days {
+    width: 100%;
+    margin-top: 6mm;
+    border-collapse: collapse;
+  }
+
+  .road-book-days :is(th, td) {
+    padding: 1.4mm 4mm 1.4mm 0;
+    border-top: 0.3mm solid #bbb;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .road-book-days :is(th, td:last-child) {
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  .road-book-days td:last-child {
+    padding-right: 0;
+    text-align: right;
+  }
+
+  .road-book-days td:nth-child(2) {
+    font-weight: 600;
+  }
+
+  /* The places, and beside them the line with the same numbers. */
+  .road-book-ride {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6mm;
+    margin-top: 5mm;
+  }
+
   .road-book-way {
-    margin: 6pt 0;
     list-style: none;
+    counter-reset: place;
   }
 
   .road-book-way li {
-    display: flex;
-    gap: 10pt;
-  }
-
-  .road-book-time {
-    min-width: 34pt;
+    display: grid;
+    grid-template-columns: 6mm 12mm 17mm minmax(0, 1fr);
+    gap: 2mm;
+    padding-block: 1.2mm;
+    border-bottom: 0.2mm solid #ddd;
+    counter-increment: place;
     font-variant-numeric: tabular-nums;
   }
 
+  .road-book-way li::before {
+    color: #444;
+    content: counter(place);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .road-book-km {
+    color: #444;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .road-book-sketch {
+    width: 72mm;
+  }
+
+  .road-book-sketch svg {
+    display: block;
+    width: 72mm;
+    height: 60mm;
+    border: 0.3mm solid #ccc;
+    border-radius: 2mm;
+    fill: none;
+    stroke-linejoin: round;
+    stroke-width: 7;
+  }
+
+  .road-book-sketch text {
+    fill: #000;
+    font-size: 28px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+
+  .road-book-sketch figcaption {
+    margin-top: 1mm;
+    color: #444;
+    font-size: 7pt;
+    text-align: right;
+  }
+
   .road-book-note {
+    margin-top: 4mm;
+    orphans: 3;
     white-space: pre-line;
+    widows: 3;
   }
 
   .road-book-hotel {
-    margin-top: 6pt;
-    padding-left: 10pt;
-    border-left: 2pt solid #999;
+    margin-top: 5mm;
+    padding-left: 4mm;
+    border-left: 1mm solid #999;
   }
 
   .road-book-hotel-name {
+    font-size: 13pt;
     font-weight: 600;
+  }
+
+  .road-book-phone {
+    font-weight: 600;
+  }
+
+  .road-book-room {
+    display: flex;
+    flex: 1 0 45mm;
+    flex-direction: column;
+    margin-top: 6mm;
+    break-inside: avoid;
+  }
+
+  .road-book-room h3 {
+    color: #444;
+    font-size: 11pt;
+    font-weight: 400;
+  }
+
+  /* Whole lines only: what does not fit is not begun. */
+  .road-book-lines {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .road-book-lines div {
+    height: 9mm;
+    border-bottom: 0.2mm solid #999;
+  }
+
+  .road-book-emergency {
+    margin-top: 5mm;
+    font-size: 9pt;
   }
 }

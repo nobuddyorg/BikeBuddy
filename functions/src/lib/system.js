@@ -3,9 +3,10 @@
 
 const { randomUUID } = require('node:crypto');
 const db = require('./db');
-const { geocodingSettings } = require('./geocodingSettings');
+const { geocodingSettings, overpassSettings } = require('./geocodingSettings');
 const { isStoredAdmin } = require('./loadAdmin');
 const { createNominatimClient, placesSwitchedOff } = require('./nominatim');
+const { createOverpassClient, nearbySwitchedOff } = require('./overpass');
 const {
   createRateLimiter,
   uploadRateLimits,
@@ -65,6 +66,8 @@ const placeLookupRateLimiter = createRateLimiter(PLACE_LOOKUP_LIMITS);
 // One client per instance here too, for its pace and its kept answers.
 const geocoding = geocodingSettings(process.env);
 const places = geocoding.enabled ? createNominatimClient(geocoding) : placesSwitchedOff;
+const overpass = overpassSettings(process.env);
+const placesNearby = overpass.enabled ? createOverpassClient(overpass) : nearbySwitchedOff;
 
 // One plan is several requests to the shared server, so one rider must not fill its queue.
 const planSlots = createRiderSlots(1);
@@ -85,6 +88,7 @@ module.exports = {
   routing,
   placeLookupRateLimiter,
   places,
+  placesNearby,
   planSlots,
   lookupSlots,
 };

@@ -45,6 +45,8 @@ resource "azurerm_function_app_flex_consumption" "main" {
     # usage policy asks, so a fork must put its own site here.
     GEOCODING_URL        = "https://nominatim.openstreetmap.org"
     GEOCODING_USER_AGENT = "BikeBuddy (+https://nobuddy.org/BikeBuddy/)"
+    OVERPASS_URL         = "https://ovp.dresel.systems/api/interpreter"
+    OVERPASS_USER_AGENT  = "BikeBuddy (+https://nobuddy.org/BikeBuddy/)"
     # 12 MiB: the host reads and parses a JSON body before any handler runs. Room for a
     # 10 MB upload; keep it equal to functions/local.settings.json.example.
     FUNCTIONS_REQUEST_BODY_SIZE_LIMIT = "12582912"

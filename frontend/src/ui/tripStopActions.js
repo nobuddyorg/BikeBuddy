@@ -35,6 +35,11 @@ function toggleThrough(stopId) {
   else change(stopId, { changes: { through: true }, unset: ['visitMinutes'] });
 }
 
+function toggleFilledUp(stopId) {
+  const { filledUp } = findStop(stopId).stop;
+  change(stopId, filledUp ? { unset: ['filledUp'] } : { changes: { filledUp: true } });
+}
+
 async function askForVisit(stopId) {
   const { visitMinutes = 0, name } = findStop(stopId).stop;
   const answer = await askChoice({
@@ -89,6 +94,7 @@ export const STOP_ACTIONS = {
   later: (stopId) => step(stopId, 1),
   visit: askForVisit,
   through: toggleThrough,
+  filledUp: toggleFilledUp,
   toDay: moveToDay,
   toIdeas: (stopId) =>
     applyWithUndo(stopToIdeas(trip(), { stopId }), { label: t('trip.did.stopMoved') }),

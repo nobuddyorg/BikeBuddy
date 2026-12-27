@@ -32,7 +32,8 @@ import {
   tapMap,
 } from './plannerEditing.js';
 import { showFigures, showProblem } from './plannerResult.js';
-import { fetchPlan, requestRoute } from './plannerRequests.js';
+import { requestRoute } from './mapServices.js';
+import { fetchPlan } from './plannerRequests.js';
 import { clearSearch } from './plannerSearch.js';
 import {
   setupPlannerSave,

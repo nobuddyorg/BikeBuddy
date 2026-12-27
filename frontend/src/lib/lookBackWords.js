@@ -13,8 +13,11 @@ import {
 /** @typedef {import('./lookBack.js').Part} Part */
 /** @typedef {import('./lookBack.js').LookBack} LookBack */
 /** @typedef {import('./lookBack.js').Figures} Figures */
-/** @typedef {{ text: string, name?: string }} Figure `name` where the number alone does not say what it is */
+/** @typedef {{ text: string, name?: string, isNote?: boolean }} Figure `name` where the number alone does not say what it is; `isNote` for a line about the others */
 /** @typedef {'longest' | 'highest' | 'climb' | 'curves' | 'average'} RecordKind */
+
+// More of them would take more room than the sums.
+const MOST_NAMED = 3;
 
 const isKnown = (/** @type {number | undefined} */ value) => value !== undefined;
 
@@ -56,15 +59,48 @@ export function lookBackWords({ t, locale }) {
     return t(kind === 'trip' ? 'trip.day' : 'collection.tourNumber', { number: part.number });
   };
 
+  /** "Day 3", as several days at one hotel have the same name; of a ride its name. @param {Pick<LookBack, 'kind'>} lookBack @param {Pick<Part, 'kind' | 'number' | 'count' | 'name'>} part */
+  const listed = (lookBack, part) =>
+    (lookBack.kind === 'collection' && part.name) || counted(lookBack, part);
+
+  /** @param {Pick<LookBack, 'kind'>} lookBack @param {number} count */
+  const countOf = ({ kind }, count) =>
+    t(kind === 'trip' ? 'collection.days' : 'collection.tourCount', { count });
+
+  /**
+   * "Moving time without Day 6 · Elevation gain without Day 6", of the sums that are there and leave something out.
+   *
+   * @param {{
+   *   kind: LookBack['kind'], parts: Pick<Part, 'id' | 'kind' | 'number' | 'count' | 'name'>[],
+   *   totals: Pick<LookBack['totals'], 'movingSeconds' | 'climbMetres' | 'withoutTime' | 'withoutClimb'>,
+   * }} lookBack
+   * @returns {Figure[]}
+   */
+  const leftOut = ({ kind, parts, totals }) => {
+    const { movingSeconds, climbMetres, withoutTime = [], withoutClimb = [] } = totals;
+    const sentences = [
+      { sum: 'detail.movingTime', value: movingSeconds, ids: withoutTime },
+      { sum: 'detail.elevationGain', value: climbMetres, ids: withoutClimb },
+    ]
+      .filter(({ value, ids }) => isKnown(value) && ids.length > 0)
+      .map(({ sum, ids }) => {
+        const lacking = parts.filter(({ id }) => ids.includes(id));
+        const names =
+          ids.length > MOST_NAMED
+            ? countOf({ kind }, ids.length)
+            : lacking.map((part) => listed({ kind }, part)).join(', ');
+        return t('lookBack.sumWithout', { sum: t(sum), names });
+      });
+    return sentences.length > 0 ? [{ text: sentences.join(' · '), isNote: true }] : [];
+  };
+
   return {
     counted,
+    listed,
+    leftOut,
 
     /** Its name, else "Day 3". @param {LookBack} lookBack @param {Part} part */
     name: (lookBack, part) => part.name || counted(lookBack, part),
-
-    /** "Day 3", as several days at one hotel have the same name; of a ride its name. @param {LookBack} lookBack @param {Part} part */
-    listed: (lookBack, part) =>
-      (lookBack.kind === 'collection' && part.name) || counted(lookBack, part),
 
     /** "Fri 4 Jun", '' without a date. @param {Pick<Part, 'date'>} part */
     date: ({ date }) => (date ? formatDay(date, locale) : ''),
@@ -80,14 +116,15 @@ export function lookBackWords({ t, locale }) {
       ];
     },
 
-    /** The sums of all that was ridden. @param {LookBack} lookBack @returns {Figure[]} */
-    totals: ({ kind, totals }) => [
+    /** The sums of all that was ridden, and what they leave out. @param {LookBack} lookBack @returns {Figure[]} */
+    totals: (lookBack) => [
       {
-        text: t(kind === 'trip' ? 'lookBack.riddenDays' : 'collection.tourCount', {
-          count: totals.ridden,
+        text: t(lookBack.kind === 'trip' ? 'lookBack.riddenDays' : 'collection.tourCount', {
+          count: lookBack.totals.ridden,
         }),
       },
-      ...riddenFigures(totals),
+      ...riddenFigures(lookBack.totals),
+      ...leftOut(lookBack),
     ],
 
     /** "Longest day", in a collection "Longest ride". @param {Pick<LookBack, 'kind'>} lookBack @param {RecordKind} record */

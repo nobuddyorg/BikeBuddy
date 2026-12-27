@@ -50,6 +50,12 @@ export function formatCount(count, locale) {
   return new Intl.NumberFormat(locale).format(count);
 }
 
+/** "96.50 EUR", and "96 EUR" without cents. @param {{ amount: number, currency: string }} money @param {string} locale */
+export function formatMoney({ amount, currency }, locale) {
+  const minimumFractionDigits = Number.isInteger(amount) ? 0 : 2;
+  return `${new Intl.NumberFormat(locale, { minimumFractionDigits }).format(amount)} ${currency}`;
+}
+
 export function formatPercent(fraction, locale) {
   return new Intl.NumberFormat(locale, { style: 'percent' }).format(fraction);
 }

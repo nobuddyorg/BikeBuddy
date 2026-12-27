@@ -9,6 +9,7 @@ import { dayOfRide } from './searchDates.js';
 /** @typedef {{ startDate: string, dayCount: number, tourIds: string[], km: number }} Suggestion */
 /** @typedef {{ tours: Ride[], taken: string[], refused: string[], today: string }} Known */
 /** @typedef {{ tour: Ride, date: string, from: Position, to: Position }} Leg */
+/** @typedef {Leg & { home: Position }} HomedLeg `home`: where the rider started from in those days */
 
 // A ride that begins as near as this to the end of the one before goes on from there.
 const SAME_PLACE_KM = 15;
@@ -60,21 +61,29 @@ const homesAlong = (legs) =>
     return usualStart(legs.slice(Math.max(0, first - RIDES_AROUND), first + 2 * RIDES_AROUND));
   });
 
-/** Whether a ride goes on where the one before ended, with every night far from home. @param {Leg} before @param {Leg} leg @param {Position} home */
-function goesOn(before, leg, home) {
+/** @param {Leg[]} legs @returns {HomedLeg[]} */
+function withHomes(legs) {
+  const homes = homesAlong(legs);
+  return legs.map((leg, index) => ({ ...leg, home: homes[Math.floor(index / RIDES_AROUND)] }));
+}
+
+/** @param {Leg} before @param {Leg} leg */
+const beginsWhereEnded = (before, leg) => distanceKm(before.to, leg.from) <= SAME_PLACE_KM;
+
+/** Whether a ride goes on where the one before ended, with every night far from home. @param {Leg} before @param {HomedLeg} leg */
+function goesOn(before, leg) {
+  const { home } = leg;
   const daysApart = daysBetween(before.date, leg.date);
-  if (daysApart > MOST_DAYS_APART || distanceKm(before.to, leg.from) > SAME_PLACE_KM) return false;
+  if (daysApart > MOST_DAYS_APART || !beginsWhereEnded(before, leg)) return false;
   return distanceKm(before.to, home) >= (daysApart === 0 ? SAME_PLACE_KM : AWAY_KM);
 }
 
-/** @param {Leg[]} legs @returns {Leg[][]} each ride in one of them, most of them alone */
+/** @param {HomedLeg[]} legs @returns {HomedLeg[][]} each ride in one of them, most of them alone */
 function journeys(legs) {
-  const homes = homesAlong(legs);
-  /** @type {Leg[][]} */
+  /** @type {HomedLeg[][]} */
   const found = [];
   for (const [index, leg] of legs.entries()) {
-    const home = homes[Math.floor(index / RIDES_AROUND)];
-    if (index > 0 && goesOn(legs[index - 1], leg, home)) found[found.length - 1].push(leg);
+    if (index > 0 && goesOn(legs[index - 1], leg)) found[found.length - 1].push(leg);
     else found.push([leg]);
   }
   return found;
@@ -83,6 +92,16 @@ function journeys(legs) {
 /** @param {{ date: string }[]} rides */
 const hasDaysInRow = (rides) =>
   rides.slice(1).some(({ date }, index) => daysBetween(rides[index].date, date) === 1);
+
+/** Whether a trip had begun the day before, with a first night that was not far from home. @param {HomedLeg[]} before @param {HomedLeg[]} journey */
+function isDayBefore(before, [first]) {
+  const last = before[before.length - 1];
+  return (
+    daysBetween(before[0].date, first.date) === 1 &&
+    beginsWhereEnded(last, first) &&
+    distanceKm(last.to, first.home) > SAME_PLACE_KM
+  );
+}
 
 /** Back where it began, or so long ago that nothing more will follow. @param {Leg[]} journey @param {string} today */
 function isOver(journey, today) {
@@ -120,9 +139,16 @@ function openAmong({ taken, refused }) {
  */
 export function suggestTrips({ tours, taken, refused, today }) {
   const isOpen = openAmong({ taken, refused });
-  return journeys(legsOf(tours))
-    .filter((journey) => hasDaysInRow(journey) && isOver(journey, today))
-    .filter((journey) => journey.every(({ tour }) => isOpen(tour)))
+  const found = journeys(withHomes(legsOf(tours))).filter((journey) =>
+    journey.every(({ tour }) => isOpen(tour)),
+  );
+  return found
+    .flatMap((journey, index) => {
+      if (!hasDaysInRow(journey)) return [];
+      const before = found[index - 1];
+      return [before && isDayBefore(before, journey) ? [...before, ...journey] : journey];
+    })
+    .filter((journey) => isOver(journey, today))
     .map(suggestionOf)
     .reverse();
 }

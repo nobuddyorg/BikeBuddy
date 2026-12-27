@@ -10,6 +10,7 @@ const {
   MAX_TRIP_STAYS,
   MAX_TRIP_IDEAS,
   MAX_AVOIDED,
+  FUEL_RANGE_KM,
 } = require('./tripSchema');
 const {
   TRIP_ID,
@@ -22,6 +23,7 @@ const {
 } = require('../../test/fixtures/trips');
 
 const PLACE = { name: 'Colmar', lat: 48.1, lon: 7.4 };
+const AREA = { countryCode: 'FR', regionCodes: ['FR-68', 'FR-67'] };
 const POSITION = { lat: 48.1, lon: 7.4 };
 const UNKNOWN_ID = '99999999-9999-4999-8999-999999999999';
 const IDEA = { id: UNKNOWN_ID, name: 'Museum', note: '' };
@@ -46,7 +48,9 @@ describe('the schema of a trip', () => {
 
   it('keeps everything a day, a stay and an idea can hold', () => {
     const ride = {
-      stops: [{ id: UNKNOWN_ID, ...PLACE, visitMinutes: 0, through: true }],
+      stops: [
+        { id: UNKNOWN_ID, ...PLACE, ...AREA, visitMinutes: 0, through: true, filledUp: true },
+      ],
       motorwayKm: 5.5,
       motorwayAt: 'both',
       curvy: false,
@@ -66,7 +70,9 @@ describe('the schema of a trip', () => {
         done: [DAY.stops[0].id],
         skippedStops: [],
       }),
-      ...withStay({ alternativeTo: STAY_IDS.C, wakeUpAt: PLACE }),
+      ...withStay({ alternativeTo: STAY_IDS.C, wakeUpAt: { ...PLACE, ...AREA }, ...AREA }),
+      ...withDefaults({ fuelRangeKm: 280 }),
+      start: { ...PLACE, ...AREA },
       ideas: [{ id: TRIP_ID, name: 'Museum', note: 'On Monday', ...POSITION }],
     });
 
@@ -210,6 +216,13 @@ describe('the schema of a trip', () => {
     ['an optional day that is not', withDay({ optional: false })],
     ['a skipped day that is not', withDay({ skipped: false })],
     ['a stop ridden through that is not', withStop({ through: false })],
+    ['a tank that is not full', withStop({ filledUp: false })],
+    ['a country by its name', withStop({ countryCode: 'France' })],
+    ['a country in small letters', withStop({ countryCode: 'fr' })],
+    ['no region where some are named', withStop({ regionCodes: [] })],
+    ['a region twice', withStop({ regionCodes: ['FR-68', 'FR-68'] })],
+    ['a region without its country', withStop({ regionCodes: ['68'] })],
+    ['a region that is too long', withStop({ regionCodes: ['FR-6800'] })],
     ['no closed point where some are named', withDay({ avoid: [] })],
     ['a trip without a day', { days: [] }],
     ['half a calendar sequence', { calendarSequence: 0.5 }],
@@ -224,6 +237,7 @@ describe('the limits of a trip', () => {
     const lists = [MAX_TRIP_DAYS, MAX_ROUTE_DAYS, MAX_DAY_STOPS, MAX_TRIP_STAYS, MAX_TRIP_IDEAS];
 
     expect([...lists, MAX_AVOIDED, MAX_DAY_TOURS]).toEqual([42, 28, 8, 60, 60, 5, 5]);
+    expect(FUEL_RANGE_KM).toEqual({ min: 50, max: 1000 });
   });
 
   const text = (length) => 'x'.repeat(length);
@@ -267,6 +281,13 @@ describe('the limits of a trip', () => {
     ['motorway of a day', 100, (motorwayKm) => withDay({ motorwayKm })],
     ['motorway of plan B', 100, (motorwayKm) => withDay({ planB: { stops: [], motorwayKm } })],
     ['hours of a long day', 24, (longDayHours) => withDefaults({ longDayHours })],
+    ['kilometres on a full tank', 1000, (fuelRangeKm) => withDefaults({ fuelRangeKm })],
+    [
+      'regions of a place',
+      6,
+      (count) =>
+        withStop({ regionCodes: Array.from({ length: count }, (_, index) => `FR-${index}`) }),
+    ],
     ['a price', 1_000_000, (amount) => withStay({ price: { amount, currency: 'EUR' } })],
     ['the name of the trip', 200, (length) => ({ name: text(length) })],
     ['the description', 2000, (length) => ({ description: text(length) })],
@@ -295,6 +316,7 @@ describe('the limits of a trip', () => {
     ['minutes of break in a day', 0, (breakMinutes) => withDay({ breakMinutes })],
     ['motorway of a day', 0, (motorwayKm) => withDay({ motorwayKm })],
     ['hours of a long day', 1, (longDayHours) => withDefaults({ longDayHours })],
+    ['kilometres on a full tank', 50, (fuelRangeKm) => withDefaults({ fuelRangeKm })],
     ['a price', 0, (amount) => withStay({ price: { amount, currency: 'EUR' } })],
   ])('accepts %s down to %i and none below it', (_title, limit, changeWith) => {
     expect([accepts(changeWith(limit)), accepts(changeWith(limit - 1))]).toEqual([true, false]);
@@ -303,6 +325,7 @@ describe('the limits of a trip', () => {
   it('counts whole minutes, and takes part of a motorway kilometre', () => {
     expect(accepts(withDay({ departMinute: 480.5 }))).toBe(false);
     expect(accepts(withDay({ breakMinutes: 0.5 }))).toBe(false);
+    expect(accepts(withDefaults({ fuelRangeKm: 99.5 }))).toBe(false);
     expect(accepts(withDefaults({ breakMinutes: 0.5 }))).toBe(false);
     expect(accepts(withStop({ visitMinutes: 0.5 }))).toBe(false);
     expect(accepts(withStay({ bookedNights: 1.5 }))).toBe(false);

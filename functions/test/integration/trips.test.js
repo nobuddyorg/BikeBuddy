@@ -132,6 +132,28 @@ describe('a trip', () => {
     expect(collections[0].days).toEqual(ridden);
   });
 
+  test('keeps its list, costs and papers from an older app, exports them, and loses them when emptied', async () => {
+    const helpers = {
+      list: [{ id: randomUUID(), text: 'Rain gear', group: 'Bags', done: true }],
+      costs: { people: 2, lines: [{ id: randomUUID(), name: 'Toll' }] },
+      papers: [{ id: randomUUID(), name: 'Ticket', url: 'https://tickets.example/1' }],
+    };
+    const { id } = await rider.api.createTrip(helpers);
+
+    const older = await save(id, { revision: 1, name: 'Renamed' });
+    expect(older.status).toBe(200);
+    expect((await read(id)).collection).toMatchObject({ name: 'Renamed', ...helpers });
+    const { collections } = await rider.api.readJson('/me/export');
+    expect(collections[0]).toMatchObject({ schemaVersion: 6, ...helpers });
+
+    const emptied = { list: [], costs: { lines: [] }, papers: [] };
+    expect((await save(id, { revision: 2, ...emptied })).status).toBe(200);
+    expect((await read(id)).collection).toMatchObject(emptied);
+    const [paper] = helpers.papers;
+    const unsafe = { papers: [{ ...paper, url: 'http://tickets.example/1' }] };
+    expect((await save(id, { revision: 3, ...unsafe })).status).toBe(400);
+  }, 60_000);
+
   test('with a text cut within an emoji is stored, though the database takes no half one', async () => {
     const { id } = await rider.api.createTrip({ name: 'Alps 🏍'.slice(0, -1) });
 

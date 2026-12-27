@@ -7,6 +7,7 @@ const { resolve } = require('node:path');
 const { assertEmulatorTargets } = require('./emulatorGuard');
 const { startOidcProvider } = require('./oidcProvider');
 const { GEOCODING_USER_AGENT, startGeocodingStub } = require('./geocodingStub');
+const { OVERPASS_USER_AGENT, startOverpassStub } = require('./overpassStub');
 const { startRoutingStub } = require('./routingStub');
 const { openForSpecs, removeLimits } = require('./sharedLimits');
 const { Values: localSettings } = JSON.parse(
@@ -63,6 +64,7 @@ function hostEnvironment({
   metadataUrl,
   routingUrl,
   geocodingUrl,
+  overpassUrl,
   cosmosConnectionString,
   blobConnectionString,
 }) {
@@ -73,6 +75,8 @@ function hostEnvironment({
     ROUTING_URL: routingUrl,
     GEOCODING_URL: geocodingUrl,
     GEOCODING_USER_AGENT,
+    OVERPASS_URL: overpassUrl,
+    OVERPASS_USER_AGENT,
     FUNCTIONS_REQUEST_BODY_SIZE_LIMIT: localSettings.FUNCTIONS_REQUEST_BODY_SIZE_LIMIT,
     // The isolation specs read and export the owner's data after every request.
     DOWNLOAD_RATE_LIMIT_PER_HOUR: localSettings.DOWNLOAD_RATE_LIMIT_PER_HOUR,
@@ -99,7 +103,7 @@ async function startHost(environment) {
   return child;
 }
 
-// Starts a local OIDC issuer, routing and geocoding stubs and an authenticated Functions host;
+// Starts a local OIDC issuer, routing, geocoding and Overpass stubs and an authenticated Functions host;
 // Cosmos and Azurite must run.
 module.exports = async function setup(project) {
   const { cosmosConnectionString, blobConnectionString } = assertEmulatorTargets();
@@ -114,20 +118,24 @@ module.exports = async function setup(project) {
   const issuer = await startOidcProvider({ audience: TEST_ENTRA_SETTINGS.ENTRA_CLIENT_ID });
   let routing;
   let geocoding;
+  let overpass;
   let host;
   try {
     routing = await startRoutingStub();
     geocoding = await startGeocodingStub();
+    overpass = await startOverpassStub();
     host = await startHost(
       hostEnvironment({
         metadataUrl: issuer.metadataUrl,
         routingUrl: routing.url,
         geocodingUrl: geocoding.url,
+        overpassUrl: overpass.url,
         cosmosConnectionString,
         blobConnectionString,
       }),
     );
   } catch (error) {
+    await overpass?.close();
     await geocoding?.close();
     await routing?.close();
     await issuer.close();
@@ -138,6 +146,7 @@ module.exports = async function setup(project) {
   return async () => {
     stopProcessGroup(host);
     await removeLimits();
+    await overpass.close();
     await geocoding.close();
     await routing.close();
     await issuer.close();

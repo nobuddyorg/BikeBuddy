@@ -4,14 +4,16 @@
 const { z } = require('zod');
 const {
   MAX_MOTORWAY_KM,
-  textSchema,
   nameSchema,
   titleSchema,
   descriptionSchema,
   stopSchema,
   idListSchema,
+  listWithoutRepeats,
 } = require('./validation');
 const { routeDays } = require('./trip');
+const { helperFields, helperParts, textsOfHelpers } = require('./tripHelperSchema');
+const { flagSchema, moneySchema, phoneSchema, websiteSchema } = require('./tripValueSchemas');
 
 // frontend/src/lib/tripLimits.js names the same limits.
 const MAX_TRIP_DAYS = 42;
@@ -25,8 +27,9 @@ const MAX_AVOIDED = 5;
 const LAST_MINUTE_OF_DAY = 24 * 60 - 1;
 const MAX_BREAK_MINUTES = 120;
 const MAX_VISIT_MINUTES = 24 * 60;
-const MAX_PRICE = 1_000_000;
-const MAX_LINK_LENGTH = 500;
+const FUEL_RANGE_KM = { min: 50, max: 1000 };
+// The country, its region, county and district of a place in Nominatim, at most.
+const MAX_REGIONS = 6;
 const FIRST_DATE = '2000-01-01';
 const LAST_DATE = '2100-12-31';
 
@@ -34,40 +37,40 @@ const minuteSchema = z.int().min(0).max(LAST_MINUTE_OF_DAY);
 const dateSchema = z.iso.date().refine((date) => date >= FIRST_DATE && date <= LAST_DATE);
 const nightsSchema = z.int().min(1).max(MAX_TRIP_DAYS);
 const motorwaySchema = z.number().min(0).max(MAX_MOTORWAY_KM);
-// A flag is there or it is not, so that one state is not written in two ways.
-const flagSchema = z.literal(true).optional();
-// It becomes a `tel:` link, which can carry nothing else then.
-const phoneSchema = z
-  .string()
-  .trim()
-  .regex(/^[+0-9 ()/.-]{3,30}$/);
-
-/** Whether a rider can be sent there: an https page, and no account's name or password in it. */
-function isSafeLink(link) {
-  if (!/^https:\/\/\S+$/.test(link) || !URL.canParse(link)) return false;
-  const { username, password } = new URL(link);
-  return username === '' && password === '';
-}
-const websiteSchema = textSchema.max(MAX_LINK_LENGTH).refine(isSafeLink);
 
 const position = stopSchema.shape;
 const positionSchema = z.strictObject(position);
+// Where a place lies by ISO 3166, for the public holidays there; absent where it was not looked up.
+const areaFields = {
+  countryCode: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
+  regionCodes: listWithoutRepeats(z.string().regex(/^[A-Z]{2}-[A-Z0-9]{1,3}$/), {
+    max: MAX_REGIONS,
+    keyOf: (code) => code,
+  })
+    .min(1)
+    .optional(),
+};
 // Nameless until its name is looked up.
-const placeSchema = z.strictObject({ name: titleSchema, ...position });
+const placeFields = { name: titleSchema, ...position, ...areaFields };
+const placeSchema = z.strictObject(placeFields);
 
 const endSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('stay'), stayId: z.uuid() }),
   z.strictObject({ kind: z.literal('start') }),
-  z.strictObject({ kind: z.literal('place'), name: titleSchema, ...position }),
+  z.strictObject({ kind: z.literal('place'), ...placeFields }),
   z.strictObject({ kind: z.literal('open') }),
 ]);
 
 const tripStopSchema = z.strictObject({
   id: z.uuid(),
-  name: titleSchema,
-  ...position,
+  ...placeFields,
   visitMinutes: z.int().min(0).max(MAX_VISIT_MINUTES).optional(),
   through: flagSchema,
+  // The tank is full when the rider leaves there.
+  filledUp: flagSchema,
 });
 const rideFields = {
   stops: z.array(tripStopSchema).max(MAX_DAY_STOPS),
@@ -98,9 +101,8 @@ const daySchema = z.strictObject({
 });
 const staySchema = z.strictObject({
   id: z.uuid(),
-  name: titleSchema,
+  ...placeFields,
   address: titleSchema,
-  ...position,
   note: descriptionSchema,
   status: z.enum(['idea', 'booked', 'toCancel', 'cancelled']),
   bookedFrom: dateSchema.optional(),
@@ -110,12 +112,7 @@ const staySchema = z.strictObject({
   checkInFromMinute: minuteSchema.optional(),
   checkInUntilMinute: minuteSchema.optional(),
   checkOutUntilMinute: minuteSchema.optional(),
-  price: z
-    .strictObject({
-      amount: z.number().min(0).max(MAX_PRICE),
-      currency: z.string().regex(/^[A-Z]{3}$/),
-    })
-    .optional(),
+  price: moneySchema.optional(),
   alternativeTo: z.uuid().optional(),
   wakeUpAt: placeSchema.optional(),
 });
@@ -139,11 +136,13 @@ const tripFields = {
     motorwayKm: motorwaySchema,
     curvy: z.boolean(),
     longDayHours: z.number().min(1).max(24),
+    fuelRangeKm: z.int().min(FUEL_RANGE_KM.min).max(FUEL_RANGE_KM.max).optional(),
   }),
   days: z.array(daySchema).min(1).max(MAX_TRIP_DAYS),
   stays: z.array(staySchema).max(MAX_TRIP_STAYS),
   ideas: z.array(ideaSchema).max(MAX_TRIP_IDEAS),
   calendarSequence: z.int().min(0),
+  ...helperFields,
 };
 
 /**
@@ -155,8 +154,8 @@ const tripFields = {
 const allStopsOf = ({ stops, planB }) => [...stops, ...(planB?.stops ?? [])];
 
 /** @param {Trip} trip */
-function hasUniqueIds({ days, stays, ideas }) {
-  const parts = [...days, ...days.flatMap(allStopsOf), ...stays, ...ideas];
+function hasUniqueIds({ days, stays, ideas, ...others }) {
+  const parts = [...days, ...days.flatMap(allStopsOf), ...stays, ...ideas, ...helperParts(others)];
   return new Set(parts.map(({ id }) => id)).size === parts.length;
 }
 
@@ -206,7 +205,7 @@ const RULES = [
 const isConsistentTrip = (trip) => RULES.every((rule) => rule(trip));
 
 /** @param {Trip} trip all that is written in it, with a gap where an optional text is not */
-const textsOfTrip = ({ name, description, start, days, stays, ideas }) => [
+const textsOfTrip = ({ name, description, start, days, stays, ideas, ...others }) => [
   name,
   description,
   start.name,
@@ -225,6 +224,7 @@ const textsOfTrip = ({ name, description, start, days, stays, ideas }) => [
     stay.wakeUpAt?.name,
   ]),
   ...ideas.flatMap((idea) => [idea.name, idea.note]),
+  ...textsOfHelpers(others),
 ];
 
 module.exports = {
@@ -235,9 +235,8 @@ module.exports = {
   MAX_TRIP_STAYS,
   MAX_TRIP_IDEAS,
   MAX_AVOIDED,
+  FUEL_RANGE_KM,
   LAST_MINUTE_OF_DAY,
-  phoneSchema,
-  websiteSchema,
   tripFields,
   isConsistentTrip,
   textsOfTrip,

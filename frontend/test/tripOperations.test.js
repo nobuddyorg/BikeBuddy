@@ -20,6 +20,7 @@ import {
   STAY_IDS,
   STOP_IDS,
   TRIP_BODY,
+  TRIP_HELPERS,
   TRIP_ID,
   fullTripBody,
   tripDocument,
@@ -78,6 +79,7 @@ describe('a new trip', () => {
 
 it('is sent without what the API keeps itself', () => {
   expect(tripBody(tripDocument())).toEqual(TRIP_BODY);
+  expect(tripBody(tripDocument(TRIP_HELPERS))).toEqual({ ...TRIP_BODY, ...TRIP_HELPERS });
 });
 
 describe('the trip itself', () => {
@@ -112,6 +114,16 @@ describe('the trip itself', () => {
     expect(operation).toEqual({ kind: 'setDefaults', defaults: { curvy: true } });
     expect(applied(TRIP_BODY, operation).defaults).toEqual({ ...TRIP_BODY.defaults, curvy: true });
     expect(setDefaults(TRIP_BODY, { defaults: { curvy: false } })).toEqual(nothingToDo);
+  });
+
+  it('takes a default that need not be there, and forgets it', () => {
+    const set = setDefaults(TRIP_BODY, { defaults: { fuelRangeKm: 280 } });
+    const ranged = applied(TRIP_BODY, set);
+
+    expect(ranged.defaults.fuelRangeKm).toBe(280);
+    expect(applied(ranged, setDefaults(ranged, { unset: ['fuelRangeKm'] })).defaults).toStrictEqual(
+      TRIP_BODY.defaults,
+    );
   });
 
   it('never goes back in the calendar', () => {
@@ -172,6 +184,20 @@ describe('taking back', () => {
 
     expect(kept(restore())).toBe(3);
     expect(kept(restore({ calendarSequence: 5 }))).toBe(5);
+  });
+
+  it('says of what was not there yet that it is empty, or the API would keep it', () => {
+    const document = tripDocument(TRIP_HELPERS);
+
+    expect(applyOperations(document, [restore()]).document).toEqual(
+      tripDocument({ list: [], costs: { lines: [] }, papers: [] }),
+    );
+    expect(applyOperations(tripDocument({ list: [] }), [restore()]).document).toEqual(
+      tripDocument({ list: [] }),
+    );
+    expect(
+      applyOperations(document, [restore({ papers: TRIP_HELPERS.papers })]).document.papers,
+    ).toEqual(TRIP_HELPERS.papers);
   });
 
   it('is skipped once another device has changed the trip', () => {
@@ -299,6 +325,40 @@ describe('the limits', () => {
     for (const field of ['name', 'address', 'note', 'phone', 'website']) {
       expect(withStay({ [field]: 'x' })).not.toHaveProperty('refused');
       expect(withStay({ [field]: 'xx' })).toEqual({ refused: 'tooMuchText' });
+    }
+  });
+
+  it('count what is written in the list, the costs and the papers', () => {
+    const NOTES = 50;
+    const texts = { list: 9, costs: 5, papers: 25 };
+    const helpers = {
+      list: [{ id: 'l', text: 'Tools', group: 'Bike' }],
+      costs: { lines: [{ id: 'c', name: 'Ferry' }] },
+      papers: [{ id: 'p', name: 'Ticket', url: 'https://a.example/x' }],
+    };
+    const base = {
+      ...TRIP_BODY,
+      ...{ name: 'n', description: '', start: { ...START, name: '' }, stays: [] },
+      days: [{ ...TRIP_BODY.days[0], title: '', stops: [], end: { kind: 'start' } }],
+      ideas: Array.from({ length: NOTES }, (_, index) => ({
+        id: `i${index}`,
+        name: 'i',
+        note: '',
+      })),
+    };
+    const roomLeft = (characters) => {
+      const [first, ...others] = base.ideas;
+      const written = 1 + NOTES + (NOTES - 1) * 1990;
+      return [
+        { ...first, note: note(100_000 - written - characters) },
+        ...others.map((idea) => ({ ...idea, note: note(1990) })),
+      ];
+    };
+    for (const [part, characters] of Object.entries(texts)) {
+      const trip = (room) => ({ ...base, [part]: helpers[part], ideas: roomLeft(room) });
+      const renamed = { description: 'd' };
+      expect(describeTrip(trip(characters), renamed)).toEqual({ refused: 'tooMuchText' });
+      expect(describeTrip(trip(characters + 1), renamed)).not.toHaveProperty('refused');
     }
   });
 

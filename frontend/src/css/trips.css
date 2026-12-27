@@ -183,6 +183,10 @@
   margin-top: 12px;
 }
 
+.new-trip-sources .btn + .new-trip-question {
+  margin-top: 16px;
+}
+
 .new-trip .btn {
   min-height: 44px;
 }

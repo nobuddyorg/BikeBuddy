@@ -28,13 +28,14 @@ describe('tripEnds', () => {
 
 describe('tripOf', () => {
   it('is a new trip of the days that were read', () => {
-    const { days, start } = read([at(METZ)]);
+    const { days } = read([at(METZ)]);
+    const start = { ...TRIER, countryCode: 'DE', regionCodes: ['DE-RP'] };
     const { trip } = tripOf(
       { start: { ...start, detail: 'a town' }, days, ideas: [{ id: 'i' }] },
       { id: 't', name: 'x'.repeat(201), newId: countingIds() },
     );
-    expect(trip).toMatchObject({ id: 't', kind: 'trip', start: TRIER, days, ideas: [{ id: 'i' }] });
-    expect(trip.start).toEqual(TRIER);
+    expect(trip).toMatchObject({ id: 't', kind: 'trip', start, days, ideas: [{ id: 'i' }] });
+    expect(trip.start).toEqual(start);
     expect(trip.name.length).toBeLessThanOrEqual(200);
     expect(tripBody(trip)).toMatchObject({ stays: [], calendarSequence: 0 });
     expect(trip).not.toHaveProperty('startDate');

@@ -1,6 +1,7 @@
 // @ts-check
 
 import { heightsAlong } from './lineHeights.js';
+import { plannedLines } from './tripCostLines.js';
 import { routedDays } from './tripDays.js';
 import { MAX_ROUTE_DAYS } from './tripLimits.js';
 import { without } from './tripParts.js';
@@ -12,7 +13,9 @@ import { lineWithoutHome, tripWithoutHome } from './tripWithoutHome.js';
 /** @typedef {{ lineId: string, points: [number, number][], heights: number[] }} Line as the API stores it */
 
 const FORMAT = 'bikebuddy-trip';
-const VERSION = 1;
+// An app from before the list and the costs refuses a file with them, and says that it is too old.
+const VERSION = 2;
+const READABLE_VERSIONS = [1, VERSION];
 // Room for a line of 5,000 points on each of them.
 const MAX_CHARACTERS = 10_000_000;
 /** Of a file that does not say from where. */
@@ -22,7 +25,7 @@ const NOWHERE = { name: '', lat: 0, lon: 0 };
 
 /** The fields of a trip that make sense to someone else. @param {Trip} trip @param {Include} include */
 function shared(trip, { notes, prices, contacts }) {
-  const { name, description, startDate, start, defaults, days, stays, ideas } = trip;
+  const { name, description, startDate, start, defaults, days, stays, ideas, list, costs } = trip;
   const noted = (/** @type {object} */ item) => (notes ? item : { ...item, note: '' });
   const ownFields = Object.entries({
     bookedFrom: false,
@@ -48,12 +51,15 @@ function shared(trip, { notes, prices, contacts }) {
       status: 'idea',
     })),
     ideas: ideas.map(noted),
+    ...(notes &&
+      list && { list: list.map((/** @type {object} */ item) => without(item, ['done'])) }),
+    ...(prices && costs && { costs: { ...costs, lines: plannedLines(costs.lines) } }),
   };
 }
 
 /**
- * A trip as a file for another rider. Bookings are never in it; notes, prices, phone numbers, links
- * and the home only if the rider wants them to be.
+ * A trip as a file for another rider. Bookings, papers and what was paid are never in it; notes and
+ * the list, prices, phone numbers, links and the home only if the rider wants them to be.
  *
  * @param {Trip} trip
  * @param {{
@@ -143,9 +149,15 @@ function renewed(trip, lines, newId) {
     id: fresh(stay.id),
     ...(stay.alternativeTo && { alternativeTo: fresh(stay.alternativeTo) }),
   }));
-  const ideas = trip.ideas.map((/** @type {any} */ idea) => ({ ...idea, id: fresh(idea.id) }));
+  const renamed = (/** @type {any} */ part) => ({ ...part, id: fresh(part.id) });
+  const { ideas, list, costs, papers } = trip;
+  const helpers = {
+    ...(list && { list: list.map(renamed) }),
+    ...(costs && { costs: { ...costs, lines: costs.lines.map(renamed) } }),
+    ...(papers && { papers: papers.map(renamed) }),
+  };
   return {
-    trip: { ...trip, days, stays, ideas },
+    trip: { ...trip, days, stays, ideas: ideas.map(renamed), ...helpers },
     lines: lines.map((line) => ({ ...line, lineId: fresh(line.lineId) })),
   };
 }
@@ -167,7 +179,7 @@ export function tripFromFile(text, { newId }) {
   if (Number.isInteger(version) && version > VERSION) return { refused: 'newerVersion' };
   const read = { calendarSequence: 0, start: NOWHERE, ...trip };
   const isValid =
-    version === VERSION &&
+    READABLE_VERSIONS.includes(version) &&
     Object.keys(others).length === 0 &&
     isTripShape(read) &&
     areLines(lines) &&

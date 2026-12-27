@@ -1,6 +1,6 @@
 'use strict';
 
-const { geocodingSettings } = require('./geocodingSettings');
+const { geocodingSettings, overpassSettings } = require('./geocodingSettings');
 
 const PUBLIC_SERVER = 'https://nominatim.example.org';
 const USER_AGENT = 'BikeBuddy (+https://bikebuddy.example.org/)';
@@ -80,5 +80,36 @@ describe('geocodingSettings', () => {
     } finally {
       consoleError.mockRestore();
     }
+  });
+});
+
+describe('overpassSettings', () => {
+  const OVERPASS_URL = 'https://overpass.example.org/api/interpreter';
+
+  it('is on with an address and a User-Agent of its own, and off without', () => {
+    const logError = vi.fn();
+    const OVERPASS_USER_AGENT = USER_AGENT;
+
+    expect(overpassSettings({ OVERPASS_URL, OVERPASS_USER_AGENT }, logError)).toEqual({
+      enabled: true,
+      url: OVERPASS_URL,
+      userAgent: USER_AGENT,
+    });
+    expect(overpassSettings({ OVERPASS_USER_AGENT }, logError)).toEqual({ enabled: false });
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('says what is off, and by which setting', () => {
+    const logError = vi.fn();
+
+    overpassSettings({ OVERPASS_URL, GEOCODING_USER_AGENT: USER_AGENT }, logError);
+    overpassSettings({ OVERPASS_URL: 'http://overpass.example.org' }, logError);
+
+    expect(logError.mock.calls).toEqual([
+      ['The search for places on the way is off: OVERPASS_USER_AGENT must name this app'],
+      [
+        'The search for places on the way is off: OVERPASS_URL must be an https URL or name a loopback host',
+      ],
+    ]);
   });
 });

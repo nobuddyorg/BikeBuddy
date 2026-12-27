@@ -10,7 +10,7 @@ import * as i18n from './i18n.js';
 import { createTextSpan, setVisible } from './dom.js';
 import { onceAtATime, pauseSaying, showProblem } from './dialogTalk.js';
 import * as dom from './newTripDom.js';
-import { lookUpPlaces } from './plannerRequests.js';
+import { lookUpPlaces } from './mapServices.js';
 import { createPlaceCheck } from './tripTextPlace.js';
 import { makeTrip, newId, suggestedName } from './tripMaking.js';
 import { tripWords } from './tripSentences.js';

@@ -1,6 +1,6 @@
 import { positionKey, unnamedStops } from '../lib/planner.js';
 import { debounce } from '../lib/debounce.js';
-import { lookUpPlaces } from './plannerRequests.js';
+import { lookUpPlaces } from './mapServices.js';
 
 // Long enough to drag a stop a few times for one lookup.
 const NAME_DELAY_MS = 600;

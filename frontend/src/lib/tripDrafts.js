@@ -2,6 +2,7 @@
 
 import { distanceKm } from './earthDistance.js';
 import { cutText } from './format.js';
+import { placeFrom } from './placeArea.js';
 import { MAX_NAME_LENGTH, MAX_TRIP_IDEAS } from './tripLimits.js';
 import { withHotels } from './tripHotels.js';
 import { newTrip } from './tripOperations.js';
@@ -36,13 +37,12 @@ export function tripEnds(read) {
  */
 export function tripOf({ start, days, ideas }, { id, name, newId }) {
   if (ideas.length > MAX_TRIP_IDEAS) return { refused: 'tooManyIdeas' };
-  const { name: startName = '', lat, lon } = start;
   const trip = /** @type {import('./tripDays.js').Trip} */ (
     /** @type {any} */ ({
       ...newTrip({
         id,
         name: cutText(name, MAX_NAME_LENGTH),
-        start: { name: startName, lat, lon },
+        start: placeFrom({ ...start, name: start.name ?? '' }),
         firstDayId: days[0].id,
       }),
       days,

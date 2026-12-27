@@ -35,14 +35,23 @@ export const ideaNames = (trip) => trip.ideas.map(({ name }) => name);
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const DATE = /^2\d{3}-\d{2}-\d{2}$/;
 const FIELDS = {
-  trip: 'kind name description startDate start defaults days stays ideas calendarSequence',
+  trip: 'kind name description startDate start defaults days stays ideas calendarSequence list costs papers',
   day: 'id title note stops end departMinute breakMinutes motorwayKm motorwayAt curvy transfer optional skipped avoid planB lineId tourIds done skippedStops',
   variant: 'stops motorwayKm motorwayAt curvy avoid',
-  stop: 'id name lat lon visitMinutes through',
-  stay: 'id name address lat lon note status bookedFrom bookedNights phone website checkInFromMinute checkInUntilMinute checkOutUntilMinute price alternativeTo wakeUpAt',
+  stop: 'id name lat lon countryCode regionCodes visitMinutes through filledUp',
+  stay: 'id name address lat lon countryCode regionCodes note status bookedFrom bookedNights phone website checkInFromMinute checkInUntilMinute checkOutUntilMinute price alternativeTo wakeUpAt',
   idea: 'id name note lat lon',
+  item: 'id text group done',
+  costs: 'people litresPer100Km pricePerLitre lines',
+  cost: 'id name stayId isFuel planned paid',
+  paper: 'id name url',
 };
-const END_FIELDS = { stay: 'kind stayId', start: 'kind', place: 'kind name lat lon', open: 'kind' };
+const END_FIELDS = {
+  stay: 'kind stayId',
+  start: 'kind',
+  place: 'kind name lat lon countryCode regionCodes',
+  open: 'kind',
+};
 
 const variantsOf = (day) => [day, ...(day.planB ? [day.planB] : [])];
 const stopsOf = (day) => variantsOf(day).flatMap(({ stops }) => stops);
@@ -55,12 +64,18 @@ const unknownFields = (what, items, fields) =>
       .map(([field]) => `${what} with ${field}`),
   );
 const flags = (item) =>
-  ['transfer', 'optional', 'skipped', 'through'].filter((flag) => flag in item && !item[flag]);
+  ['transfer', 'optional', 'skipped', 'through', 'filledUp', 'done', 'isFuel'].filter(
+    (flag) => flag in item && !item[flag],
+  );
 
 /** What the API refuses a trip for, as section 2 of the contracts has it; none is the good answer. */
 export function broken(trip) {
   const stops = trip.days.flatMap(stopsOf);
-  const ids = [...trip.days, ...stops, ...trip.stays, ...trip.ideas].map(({ id }) => id);
+  const { list = [], costs = { lines: [] }, papers = [] } = trip;
+  const helpers = [...list, ...costs.lines, ...papers];
+  const ids = [...trip.days, ...stops, ...trip.stays, ...trip.ideas, ...helpers].map(
+    ({ id }) => id,
+  );
   const stayIds = trip.stays.map(({ id }) => id);
   const nights = trip.days.flatMap(({ end }) => (end.kind === 'stay' ? [end.stayId] : []));
   const has = (item, field) => item[field] !== undefined;
@@ -91,6 +106,12 @@ export function broken(trip) {
     'days with a route': routedDays(trip).length <= 28,
     'the lists': trip.days.length >= 1 && trip.days.length <= 42,
     'stays and ideas': trip.stays.length <= 60 && trip.ideas.length <= 60,
+    'the list, costs and papers':
+      list.length <= 100 && costs.lines.length <= 100 && papers.length <= 30,
+    'a line that says nothing': [
+      ...list.map(({ text }) => text),
+      ...papers.map(({ name }) => name),
+    ].every((text) => text.trim() !== ''),
     'the stops of a day': trip.days.flatMap(variantsOf).every((v) => v.stops.length <= 8),
     'closed points': trip.days
       .flatMap(variantsOf)
@@ -120,8 +141,12 @@ export function broken(trip) {
     ...unknownFields('stop', stops, FIELDS.stop),
     ...unknownFields('stay', trip.stays, FIELDS.stay),
     ...unknownFields('idea', trip.ideas, FIELDS.idea),
+    ...unknownFields('line of the list', list, FIELDS.item),
+    ...unknownFields('costs', [costs], FIELDS.costs),
+    ...unknownFields('cost', costs.lines, FIELDS.cost),
+    ...unknownFields('paper', papers, FIELDS.paper),
     ...trip.days.flatMap(({ end }) => unknownFields('end', [end], END_FIELDS[end.kind])),
-    ...[...trip.days, ...stops].flatMap(flags),
+    ...[...trip.days, ...stops, ...list, ...costs.lines].flatMap(flags),
   ];
 }
 

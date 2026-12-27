@@ -32,6 +32,7 @@ import { askForRoutes, stopAskingForRoutes } from './tripRoutes.js';
 import { focusCard } from './collectionsPage.js';
 import { forgetSelection, selectedInTrip, selectInTrip } from './tripSelection.js';
 import { leaveRoad, showRoad } from './tripRoad.js';
+import { leaveRiddenRoads } from './tripScreens.js';
 import { dropTrip, holdTrip, saveNow, saving, trip } from './tripStore.js';
 import { leaveWeather, showWeather } from './tripWeather.js';
 import { toast } from './toast.js';
@@ -111,6 +112,7 @@ function resetPanel() {
   leaveClosures();
   leaveRainMap();
   leaveRoad();
+  leaveRiddenRoads();
   clearTripMap();
   closeTripMenus();
   saveStatus.clear();

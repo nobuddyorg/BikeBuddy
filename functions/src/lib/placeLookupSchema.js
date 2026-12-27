@@ -2,6 +2,7 @@
 'use strict';
 
 const { z } = require('zod');
+const { NEARBY_KINDS } = require('./overpassPlaces');
 const { languageSchema, stopSchema } = require('./validation');
 
 // The search field's maxlength must match the upper limit.
@@ -13,10 +14,23 @@ const textSearchSchema = z.object({
   near: stopSchema.optional(),
   language: languageSchema,
 });
-const positionSchema = z.object({ at: stopSchema, language: languageSchema });
-const staysSchema = positionSchema.extend({ stays: z.literal(true) });
+const around = { at: stopSchema, language: languageSchema };
+const staysSchema = z.object({ ...around, stays: z.literal(true) });
+const townSchema = z.object({ ...around, town: z.literal(true) });
+const nearbySchema = z.object({ kind: z.enum(NEARBY_KINDS), at: stopSchema });
+// A kind of place this version does not know is no wish for a name.
+const positionSchema = z.object({ ...around, kind: z.never().optional() });
 
-/** A text to search for, `near` the map's centre; places to sleep around a position; or one to name. */
-const placeLookupSchema = z.union([textSearchSchema, staysSchema, positionSchema]);
+/**
+ * A text to search for, `near` the map's centre; around a position: places to sleep, the town, or what
+ * a rider stops for; or a position to name. That one last, as it would take any of the others for one.
+ */
+const placeLookupSchema = z.union([
+  textSearchSchema,
+  staysSchema,
+  townSchema,
+  nearbySchema,
+  positionSchema,
+]);
 
 module.exports = { placeLookupSchema };

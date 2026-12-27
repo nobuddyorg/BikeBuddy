@@ -72,6 +72,8 @@ describe('the page to pass on', () => {
     const page = pageOf({ description: 'Six days, two friends.' });
     expect(page).toMatch(/<h1>Vosges<\/h1><p>6 ?– ?9 Jun 2025<\/p><\/div><\/header>\n/);
     expect(page).toContain('<ul class="figures"><li>1 day ridden</li><li>212 km</li></ul>');
+    const totals = { movingSeconds: 60, ridden: 1, planned: 0, withoutTime: [part().id] };
+    expect(pageOf({ totals })).toContain('<li class="note">Moving time without Day 1</li></ul>');
     expect(page).toContain('<p class="text description">Six days, two friends.</p>');
     expect(page).toMatch(
       /<figure class="map"><svg [^>]*viewBox="0 0 640 520"[^>]*aria-label="Vosges"/,

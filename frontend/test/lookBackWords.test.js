@@ -39,6 +39,12 @@ describe('what is said of a part', () => {
     expect(english.date(part({ date: '' }))).toBe('');
   });
 
+  it('is listed as a day, or as the ride by its name', () => {
+    expect(english.listed(TRIP, part())).toBe('Day 3');
+    expect(english.listed(COLLECTION, part())).toBe('Colmar – Triberg');
+    expect(english.listed(COLLECTION, part({ name: '' }))).toBe('Tour 3');
+  });
+
   it('has the figures of a ride as far as they are known, each with a name or a word', () => {
     expect(english.figures(part({ figures: ALL }))).toEqual([
       { text: expect.stringContaining('212'), name: 'Distance' },
@@ -71,6 +77,40 @@ describe('what is said of all of it', () => {
     expect(textsOf(english.totals({ kind: 'collection', totals: { ridden: 1 } }))).toEqual([
       '1 tour',
     ]);
+  });
+
+  describe('what the sums leave out', () => {
+    const parts = [1, 2, 3, 4].map((number) => part({ id: String(number), number, name: '' }));
+    const ids = parts.map(({ id }) => id);
+    const leftOut = (kind, totals) =>
+      textsOf(english.leftOut({ kind, parts, totals: { ...ALL, ...totals } }));
+
+    it('is named beside the sums', () => {
+      expect(leftOut('trip', { withoutTime: ids.slice(1, 3), withoutClimb: ['4'] })).toEqual([
+        'Moving time without Day 2, Day 3 · Elevation gain without Day 4',
+      ]);
+      const totals = { ...ALL, ridden: 4, withoutTime: ['2'] };
+      expect(english.totals({ kind: 'trip', parts, totals }).pop()).toEqual({
+        text: 'Moving time without Day 2',
+        isNote: true,
+      });
+    });
+
+    it('is counted where it is much', () => {
+      expect(leftOut('trip', { withoutTime: ids.slice(1) })).toEqual([
+        'Moving time without Day 2, Day 3, Day 4',
+      ]);
+      expect(leftOut('trip', { withoutTime: ids })).toEqual(['Moving time without 4 days']);
+      expect(leftOut('collection', { withoutClimb: ids })).toEqual([
+        'Elevation gain without 4 tours',
+      ]);
+    });
+
+    it('is nothing where there is no sum', () => {
+      const unknown = { movingSeconds: undefined, climbMetres: undefined };
+      expect(leftOut('trip', { ...unknown, withoutTime: ids, withoutClimb: ids })).toEqual([]);
+      expect(leftOut('trip', {})).toEqual([]);
+    });
   });
 
   it('names a record, the longest one by what it is among', () => {
@@ -127,7 +167,13 @@ describe.each(LANGUAGES)('in %s', (code) => {
       words.replayEnd({ totals: ALL }),
       words.pace({ share: 0.08, days: 5 }),
       words.pace({ share: -0.08, days: 5 }),
-      ...textsOf(words.totals({ kind: 'trip', totals: { ...ALL, ridden: 2 } })),
+      ...textsOf(
+        words.totals({
+          kind: 'trip',
+          parts: [part({ id: 'a' })],
+          totals: { ...ALL, ridden: 2, withoutTime: ['a'] },
+        }),
+      ),
       ...textsOf(words.figures(part({ kind: 'planned' }))),
     ];
     for (const text of said) {

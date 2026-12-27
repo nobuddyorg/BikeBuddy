@@ -20,7 +20,7 @@ const {
   MAX_CHOSEN_HIGHLIGHTS,
   MAX_DISMISSED_IMAGES,
 } = require('../../src/lib/collection');
-const { phoneSchema, websiteSchema } = require('../../src/lib/tripSchema');
+const { moneySchema, phoneSchema, websiteSchema } = require('../../src/lib/tripValueSchemas');
 const { MAX_TOUR_IMAGES } = require('../../src/UploadImage');
 const { MAX_FILE_BYTES } = require('../../src/lib/parseMultipart');
 const { MAX_STORED_BYTES_PER_USER } = require('../../src/lib/userQuota');
@@ -169,16 +169,22 @@ describe('limits', () => {
   // Whether the API takes a text this long, asked of the schemas themselves.
   const acceptsSearch = (length) =>
     placeLookupSchema.safeParse({ text: 'x'.repeat(length), language: 'en' }).success;
+  const acceptsWebsite = (length) =>
+    websiteSchema.safeParse('https://a.eu/'.padEnd(length, 'a')).success;
+  const acceptsCurrency = (length) =>
+    moneySchema.safeParse({ amount: 1, currency: 'E'.repeat(length) }).success;
   const acceptsPlanName = (length) => planSchema.shape.name.safeParse('x'.repeat(length)).success;
 
   test.each([
     ['planner-name', acceptsPlanName],
     ['planner-search-input', acceptsSearch],
     ['stay-phone', (length) => phoneSchema.safeParse('1'.repeat(length)).success],
-    [
-      'stay-website',
-      (length) => websiteSchema.safeParse('https://a.eu/'.padEnd(length, 'a')).success,
-    ],
+    ['stay-website', acceptsWebsite],
+    ['trip-paper-url', acceptsWebsite],
+    ['stay-currency', acceptsCurrency],
+    ['trip-cost-planned-currency', acceptsCurrency],
+    ['trip-cost-paid-currency', acceptsCurrency],
+    ['trip-cost-litre-price-currency', acceptsCurrency],
   ])("the maxlength of #%s is the API's longest text", (id, accepts) => {
     const html = readText(path.join(FRONTEND, 'index.html'));
     const [field] = new RegExp(`<input\\s+id="${id}"[^>]*>`).exec(html);
@@ -204,7 +210,10 @@ describe('limits', () => {
       // The question to copy and the emergency numbers never reach the API; the others here have limits of their own.
       .filter(
         ({ id, maxLength }) =>
-          maxLength && !/^trip-question-|^emergency-|^stay-(?:currency|phone|website)$/.test(id),
+          maxLength &&
+          !/^trip-question-|^emergency-|^stay-(?:phone|website)$|^trip-paper-url$|-(?:amount|currency|litres)$/.test(
+            id,
+          ),
       );
     const isLongText = (id) => /-(?:description|body|quote|note)$|^note-text$/.test(id);
     const expected = (id) => (isLongText(id) ? DESCRIPTION_MAX_LENGTH : NAME_MAX_LENGTH);
@@ -226,10 +235,17 @@ describe('limits', () => {
       'tour-text-body',
       'tour-text-heading',
       'tour-text-quote',
+      'trip-cost-name',
       'trip-day-note',
       'trip-day-title-input',
       'trip-idea-name',
       'trip-idea-note',
+      'trip-list-add-group',
+      'trip-list-add-text',
+      'trip-list-edit-group',
+      'trip-list-edit-text',
+      'trip-list-rename-name',
+      'trip-paper-name',
       'upload-description',
       'upload-name',
     ]);

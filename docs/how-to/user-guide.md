@@ -200,7 +200,8 @@ ends: search for the place, tap it on the map, or press **Use my location** for
 the start. Your browser asks you first; the place then becomes the start of the
 trip. Nothing is saved until the trip is created.
 
-You can also start from something you have:
+If you know where to but not the days yet, [**Suggest a route**](#suggest-a-route) draws a
+first draft. You can also start from something you have:
 
 - **From saved plans**: tap the plans in the order you will ride them; each
   becomes a day. With **Select** in the list of plans, **Make a trip of these**
@@ -225,7 +226,8 @@ You can also start from something you have:
   Download it again after changes: in the same browser the new file changes the
   entries of the last one and cancels those that are gone.
 - **GPX**: all days in one file, or a file per day.
-- **Road book**: days, places, times, hotels and notes to print, or to save as a
+- **Road book**: an overview, then a page per day with places (on a suggested loop also those you
+  only ride through), kilometres, times, the way as a line, the hotel, your notes and room for more. Print it, or save it as a
   PDF in the print dialog.
 - **Trip file**: for another rider, or as a copy. Bookings are never in it, notes,
   phone numbers, links and prices only if you tick them. **Hide home** leaves out
@@ -237,6 +239,24 @@ You can also start from something you have:
 **Copy to my plans** saves it as a plan and **Download GPX** gives you its file.
 The other way round, **Use as a day of a trip** below a saved plan adds it to the
 end of a trip, or starts a new one.
+
+### Suggest a route
+
+You know where to and for how long, but not the days yet? Press **Suggest a route**
+in **New trip**.
+
+1. Choose the **Start** and the **Destination**, or tick **Round trip, back to the
+   start**. With **Add a place** you name up to 8 places you want to pass, in the
+   order you ride them. A round trip needs at least one.
+2. Under **Divide by**, choose **Hours of riding a day** or **Number of days**.
+3. **Show the draft** draws one route on the map and lists its days, each with a town
+   near its end. Tap a day to see it on the map. **Change the details** leads back,
+   with everything you filled in.
+4. **Create trip** makes an ordinary trip of it, which you can change in every way.
+   Where you sleep stays open. Until then nothing is saved.
+
+A draft holds up to 14 days and 1,500 km as the crow flies. If a town has no name, its
+coordinates stand there, and you can create the trip all the same.
 
 ## Change the days of a trip
 
@@ -263,6 +283,23 @@ for every day that has nothing of its own.
 Every change can be taken back with the arrow at the top, or **Ctrl+Z**, one after
 the other. Once a change from another device has come in, only what you do after it
 can be. Trips save by themselves, as [collections](#collections) do.
+
+## Get ideas for a day of a trip
+
+- **Suggest a loop** is in the **⋯** menu of a rest day at a hotel. Choose 2, 3 or 5 hours and
+  tap **Find loops**: you get up to three, each to another side, with its shape, length and
+  riding time. A line below says how much of it goes there and back on the same road, and how
+  much you have ridden before.
+- **Take this loop** makes it the route of that day, without motorways and by the fastest way
+  between its places. Its stops are only ridden through; move or remove them as you like.
+  **Undo** gives you the old day back.
+- Where no loop fits, BikeBuddy names a length to try next. In the mountains there is often no
+  other way back.
+- **Roads already ridden** in the **⋯** menu of the trip puts all your tours under it as pale
+  lines, until you switch it off or close the trip.
+- **Public holidays:** a trip with a date says on the opened day where many shops may be closed.
+  It knows 14 European countries, says **in parts of the region** where only some
+  places have the day off, and says nothing where it is not sure.
 
 ## See the weather of a trip
 
@@ -300,6 +337,24 @@ the evening before.
   says so. **The two forecasts do not agree** means that rain is forecast where the
   pictures have none.
 - Another day, the cross or **Esc** ends it.
+
+## Find petrol and places on the way
+
+- **How far does the tank last?** In a trip's **⋯** menu, **For all days** has the
+  **Range of a full tank (km)**. Left empty, nothing is said about fuel.
+- BikeBuddy plans with 15% less, as a reserve, and counts on over nights and rest
+  days. The opened day says where the **range ends**, on its heights and as a pump on
+  the map, or that the tank lasts. Kilometres on a ferry are counted too, and the day
+  then says so.
+- **Find a station** searches shortly before that spot. A petrol station you add there
+  counts as filled up. For any other stop, choose **Filled up here** in its **⋯** menu.
+- **Places on the way** is in the **⋯** menu of a day, and in the menu of its line on the
+  map. Choose what you are looking for (petrol station, café or restaurant, viewpoint,
+  mountain pass, motorcycle shop or camp site) and where on the day, then **Search here**.
+- You see up to twelve places, the nearest first, with their distance from the route.
+  **Add as a stop** puts one between the right stops; **Undo** takes it back.
+- The places come from OpenStreetMap, where anybody can write. BikeBuddy does not know
+  whether one is still there or open, so call before you rely on it.
 
 ## Ride a trip
 
@@ -355,10 +410,11 @@ over opens there.
 
 - On top is the first of your photos; a tap on it starts the **slide show**. Go on with a tap, a swipe or
   an arrow key.
-- The sums count what you rode, and **6 days ridden** only the days with a ride. A day without a ride is there with its plan, dotted on the map and
-  marked as planned, and counts in no sum.
-- **Day by day** has each day with its figures and up to four photos. A day round from
-  one hotel is named by up to two of its stops as well. A tap on a day selects it on the
+- The sums count what you rode, and **6 days ridden** only the days with a ride. A day without a ride is there
+  with its plan, dotted on the map and marked as planned, and counts in no sum. Where a ride has no times or
+  heights, a line below the sums says which day they leave out.
+- **Day by day** has each day with its figures and up to four photos. A day round from one hotel is named by up
+  to two of its stops as well. A tap on a day selects it on the
   map, a tap on a photo opens it, and from there the others. The pencil lets you write or change the note
   of the day right there; it is the same one as in the plan.
 - **Records** has the longest day, the highest point and more, as soon as two days or rides can be
@@ -375,7 +431,8 @@ over opens there.
     or a WebM where the browser cannot make one (Firefox); a browser that can make neither has no such
     button.
   - **Photo book**: your browser's print dialog opens with a cover and a page or two for each ridden day
-    and each day of rest you wrote about. Print it, or save it as a PDF. A day has the photos the look back shows of it, at most four.
+    and each day of rest you wrote about. Print it, or save it as a PDF. A day has the photos the look back
+    shows of it, at most four. The book of a year has no photos, as the dialog says.
   - **Page to pass on**: one file with map, texts and photos that opens in any browser, also without a
     network.
   - **All files**: the GPX file and all photos of each ride in a ZIP file, sorted by day. A very large one
@@ -531,6 +588,29 @@ found, untick what is wrong, choose **Use these details**, then **Save**.
 
 Not sure yet? **Add an alternative**, then **Compare** shows the hotels beside
 each other, and **Take this one** swaps them.
+
+## Pack, pay and keep links for a trip
+
+All three are in the menu of the trip (three dots at the top).
+
+**Packing list**: add what you want to take, one item at a time, and tick it when it is
+packed. A name under **Group** keeps things together; the pencil beside a group renames
+it, the one beside an item changes or removes it. **Start with a short list** gives an
+empty list twelve items to begin with. **Take over from another trip** copies the list of
+a trip you choose, with every tick off, and leaves out what you have already. You can tick
+without a network, too.
+
+**Costs** has a line for each hotel, one for fuel, and those you add yourself, such as a
+ferry or a toll. Each can have what is planned and what is paid.
+
+- A hotel's planned cost is the **Price for all nights** in its **Details**.
+- Fuel is worked out once you have entered use and price under **Fuel use, price and
+  people** and the trip has a route.
+- With more than one person, the sums also say what each pays.
+- Each currency has a sum of its own; nothing is converted.
+
+**Papers and links** holds a name and a web address for each booking, ticket or document.
+Only `https://` addresses are taken. BikeBuddy stores no files.
 
 ## Select and delete several at once
 

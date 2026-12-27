@@ -5,11 +5,12 @@ import { endPlace } from '../lib/tripNames.js';
 import * as i18n from './i18n.js';
 import { createIcon, createTextSpan, setVisible } from './dom.js';
 import * as dom from './tripDom.js';
+import { fuelHints } from './fuelLine.js';
 import { showItems } from './keyedList.js';
 import { localToday } from './localToday.js';
 import { closureHints } from './tripClosures.js';
 import { adviceHints } from './tripDayAdvice.js';
-import { openMoveNight } from './tripScreens.js';
+import { openMoveNight, openPlacesOnTheWay } from './tripScreens.js';
 import { selectInTrip } from './tripSelection.js';
 import { tripWords } from './tripSentences.js';
 import { trip } from './tripStore.js';
@@ -41,6 +42,7 @@ const DID = {
 const DIALOGS = {
   moveNight: openMoveNight,
   showDay: selectInTrip,
+  findFuel: ({ dayId }) => openPlacesOnTheWay({ dayId, kind: 'fuel' }),
 };
 
 function settle({ dayId, operation, dialog }) {
@@ -68,7 +70,7 @@ export function renderHints(known) {
     ...{ trip: known.trip, loads, fits },
     today: localToday(),
     features: FEATURES,
-    found: [...closureHints(known), ...adviceHints(known)],
+    found: [...closureHints(known), ...adviceHints(known), ...fuelHints(known)],
   });
   const shown = showsAll ? hints : hints.slice(0, FIRST_HINTS);
   const hadFocus = dom.tripHints.contains(document.activeElement);

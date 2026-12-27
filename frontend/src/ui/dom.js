@@ -320,12 +320,16 @@ export const statsPerYear = byId('stats-per-year');
 // textContent only: names are user-supplied or come from OpenStreetMap.
 /** @param {string} name a symbol of icons.svg */
 export function createIcon(name) {
-  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  icon.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(icon.namespaceURI, 'use');
-  use.setAttribute('href', `icons.svg#${name}`);
-  icon.append(use);
+  const icon = createDrawing('svg', { 'aria-hidden': 'true' });
+  icon.append(createDrawing('use', { href: `icons.svg#${name}` }));
   return icon;
+}
+
+/** @param {string} tag of SVG @param {Record<string, string | number>} attributes */
+export function createDrawing(tag, attributes) {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
+  return element;
 }
 
 export function createTextSpan(className, text) {

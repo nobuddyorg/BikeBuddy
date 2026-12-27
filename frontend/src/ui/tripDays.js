@@ -19,7 +19,7 @@ import { nightRow } from './tripNightRow.js';
 import { openDayMenu, openStopMenu } from './tripMenus.js';
 import { addStopTo } from './tripPlaces.js';
 import { retryRoute } from './tripRoutes.js';
-import { openMoveNight, openStay } from './tripScreens.js';
+import { openMoveNight, openPlacesOnTheWay, openStay } from './tripScreens.js';
 import { selectedInTrip, selectInTrip } from './tripSelection.js';
 import { applyWithUndo } from './tripNotice.js';
 import { applyChange } from './tripTalk.js';
@@ -86,6 +86,7 @@ const ACTIONS = {
   'plan-breaks': ({ dataset: { dayId, minutes } }) => planBreaks(dayId, Number(minutes)),
   'leave-at': leaveAt,
   'go-round': goRound,
+  'find-fuel': ({ dataset: { dayId } }) => openPlacesOnTheWay({ dayId, kind: 'fuel' }),
   'open-ride': openRide,
   'remove-ride': removeRide,
 };

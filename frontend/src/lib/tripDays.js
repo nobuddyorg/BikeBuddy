@@ -4,9 +4,9 @@ import { lineColour } from './lineColours.js';
 import { addDays } from './localDates.js';
 
 /** @typedef {{ lat: number, lon: number }} Position */
-/** @typedef {Position & { name: string }} Place */
+/** @typedef {Position & { name: string } & import('./placeArea.js').Area} Place */
 /** @typedef {{ kind: 'stay' | 'start' | 'place' | 'open', stayId?: string } & Partial<Place>} End */
-/** @typedef {Place & { id: string, visitMinutes?: number, through?: true }} Stop */
+/** @typedef {Place & { id: string, visitMinutes?: number, through?: true, filledUp?: true }} Stop */
 /** @typedef {{ motorwayKm?: number, motorwayAt?: 'start' | 'end' | 'both', curvy?: boolean, avoid?: Position[] }} RouteSettings */
 /** @typedef {RouteSettings & { stops: Stop[] }} Variant */
 /**
@@ -28,12 +28,23 @@ import { addDays } from './localDates.js';
 /**
  * @typedef {{
  *   departMinute: number, breakMinutes: number, motorwayKm: number, curvy: boolean, longDayHours: number,
- * }} TripDefaults
+ *   fuelRangeKm?: number,
+ * }} TripDefaults `fuelRangeKm`: how far a full tank lasts
  */
+/** @typedef {{ amount: number, currency: string }} Money */
+/** @typedef {{ id: string, text: string, group: string, done?: true }} ListItem `group` is '' for none */
+/**
+ * @typedef {{
+ *   id: string, name: string, stayId?: string, isFuel?: true, planned?: Money, paid?: Money,
+ * }} CostLine one about a hotel or the fuel says only what was paid; the hotel may be gone
+ */
+/** @typedef {{ people?: number, litresPer100Km?: number, pricePerLitre?: Money, lines: CostLine[] }} Costs */
+/** @typedef {{ id: string, name: string, url: string }} Paper */
 /**
  * @typedef {{
  *   kind: string, name: string, description: string, startDate?: string, start: Place,
  *   defaults: TripDefaults, days: Day[], stays: Stay[], ideas: Idea[], calendarSequence: number,
+ *   list?: ListItem[], costs?: Costs, papers?: Paper[],
  * }} Trip
  */
 /** @typedef {{ unknown: true }} Unknown */

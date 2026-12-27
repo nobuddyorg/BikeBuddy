@@ -3,6 +3,7 @@ import fc from 'fast-check';
 
 import { distanceKm } from '../src/lib/earthDistance.js';
 import { tripFromFile, tripToFile } from '../src/lib/tripFile.js';
+import { TRIP_HELPERS } from './trips.js';
 import { IDS, TRIER, countingIds, idAt, smallTrip } from './smallTrip.js';
 
 const NOTHING = { notes: false, prices: false, contacts: false };
@@ -47,7 +48,7 @@ describe('tripToFile', () => {
     expect(text).not.toContain('friends');
     expect(text).not.toContain('Mondays');
     expect(file.trip.stays.map(({ status }) => status)).toEqual(['idea', 'idea']);
-    expect(file).toMatchObject({ format: 'bikebuddy-trip', version: 1, trip: { description: '' } });
+    expect(file).toMatchObject({ format: 'bikebuddy-trip', version: 2, trip: { description: '' } });
     expect(file.trip).not.toHaveProperty('calendarSequence');
     expect(file.trip).toMatchObject({
       name: 'To the Vosges',
@@ -70,6 +71,21 @@ describe('tripToFile', () => {
       .stays[0];
     expect(contacts).toMatchObject({ phone: hotel.phone, website: hotel.website });
     expect(contacts).not.toHaveProperty('price');
+  });
+
+  it('writes the list with the notes and the costs with the prices, and never a paper', () => {
+    const trip = smallTrip(TRIP_HELPERS);
+    const written = (include) => write(trip, { include: { ...NOTHING, ...include } }).file.trip;
+    const [spray, { done, ...passport }] = TRIP_HELPERS.list;
+    const { lines, ...settings } = TRIP_HELPERS.costs;
+
+    expect(done).toBe(true);
+    for (const field of ['list', 'costs', 'papers']) expect(written({})).not.toHaveProperty(field);
+    expect(written({ notes: true }).list).toStrictEqual([spray, passport]);
+    expect(written({ notes: true })).not.toHaveProperty('costs');
+    expect(written({ prices: true }).costs).toStrictEqual({ ...settings, lines: [lines[0]] });
+    expect(written({ prices: true })).not.toHaveProperty('list');
+    expect(written(EVERYTHING)).not.toHaveProperty('papers');
   });
 
   it('writes no field the trip does not know, and no date where there is none', () => {
@@ -318,10 +334,30 @@ describe('tripFromFile', () => {
 
   it('refuses the file of a newer app, and one of no known version', () => {
     const { file } = write(smallTrip());
-    expect(read({ ...file, version: 2, more: 1 })).toEqual({ refused: 'newerVersion' });
+    expect(read({ ...file, version: 3, more: 1 })).toEqual({ refused: 'newerVersion' });
     for (const version of [0, '1', '2', null, undefined, { toString: {} }]) {
       expect(read({ ...file, version })).toEqual({ refused: 'invalid' });
     }
+  });
+
+  it('still reads the files of the app before the list and the costs', () => {
+    const { file } = write(smallTrip());
+
+    expect(read({ ...file, version: 1 })).toEqual(read(file));
+  });
+
+  it('gives everything ids of its own, also the list, costs and papers', () => {
+    const { file } = write(smallTrip());
+    const { list, costs, papers } = TRIP_HELPERS;
+    const { trip } = read({ ...file, trip: { ...file.trip, list, costs, papers } });
+    const parts = [...trip.list, ...trip.costs.lines, ...trip.papers];
+    const known = [...list, ...costs.lines, ...papers].map(({ id }) => id);
+
+    expect(parts).toHaveLength(6);
+    expect(parts.filter(({ id }) => known.includes(id))).toEqual([]);
+    expect(trip.list.map(({ text }) => text)).toEqual(['Chain spray', 'Passport']);
+    expect(trip.costs).toMatchObject({ people: 2, litresPer100Km: 5.5 });
+    expect(trip.papers[0].url).toBe(papers[0].url);
   });
 
   it('refuses what the API would refuse', () => {

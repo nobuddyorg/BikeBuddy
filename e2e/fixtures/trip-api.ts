@@ -6,8 +6,33 @@ export interface Position {
   lat: number;
   lon: number;
 }
-export type Place = Position & { name: string };
-type TripStop = Place & { id: string; visitMinutes?: number; through?: true };
+export type Place = Position & { name: string; countryCode?: string; regionCodes?: string[] };
+type TripStop = Place & {
+  id: string;
+  visitMinutes?: number;
+  through?: true;
+  filledUp?: true;
+};
+type Money = { amount: number; currency: string };
+
+/** What a rider keeps beside the days of a trip. */
+interface TripHelpers {
+  list?: { id: string; text: string; group: string; done?: true }[];
+  costs?: {
+    people?: number;
+    litresPer100Km?: number;
+    pricePerLitre?: Money;
+    lines: {
+      id: string;
+      name: string;
+      stayId?: string;
+      isFuel?: true;
+      planned?: Money;
+      paid?: Money;
+    }[];
+  };
+  papers?: { id: string; name: string; url: string }[];
+}
 
 export interface TripDay {
   id: string;
@@ -43,13 +68,13 @@ export type TripStay = Place & {
   checkOutUntilMinute?: number;
   phone?: string;
   website?: string;
-  price?: { amount: number; currency: string };
+  price?: Money;
   alternativeTo?: string;
   wakeUpAt?: Place;
 };
 
 /** What the app sends of a trip, and a new one with its `id`. */
-export interface TripBody {
+export interface TripBody extends TripHelpers {
   kind: 'trip';
   name: string;
   description: string;
@@ -61,6 +86,7 @@ export interface TripBody {
     motorwayKm: number;
     curvy: boolean;
     longDayHours: number;
+    fuelRangeKm?: number;
   };
   days: TripDay[];
   stays: TripStay[];
@@ -104,6 +130,9 @@ export type StoredTrip = TripBody & {
 
 /** A road over it is not always open. */
 export const TIMED_PASS: Place = { name: 'Stelvio pass', lat: 46.5286, lon: 10.4531 };
+
+/** The way over it takes a ferry. */
+export const FERRY_PORT: Place = { name: 'Romanshorn', lat: 47.5656, lon: 9.3787 };
 
 const POINTS_A_LEG = 60;
 const OUTLINE_STEP = 6;
@@ -241,7 +270,7 @@ function calculated(places: Position[]) {
     motorwayKm: 0,
     withinMotorwayLimit: true,
     hasToll: false,
-    hasFerry: false,
+    hasFerry: places.some(({ lat }) => lat === FERRY_PORT.lat),
     hasTimeRestrictions: places.some(({ lat }) => lat === TIMED_PASS.lat),
   };
   const stopIndexes = places.map((_, index) => index * POINTS_A_LEG);
@@ -362,6 +391,9 @@ export const tripView = (trip: StoredTrip, ownTourIds: string[]) => ({
   days: trip.days.map((day) => dayView(day, ownTourIds)),
   stays: trip.stays,
   ideas: trip.ideas,
+  list: trip.list,
+  costs: trip.costs,
+  papers: trip.papers,
   calendarSequence: trip.calendarSequence,
   revision: trip.revision,
   createdAt: trip.createdAt,

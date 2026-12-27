@@ -1,6 +1,7 @@
 // @ts-check
 
 import { detourKm, roadKm } from './detour.js';
+import { AREA_FIELDS } from './placeArea.js';
 import { MAX_NAME_LENGTH } from './tripLimits.js';
 import { cutText } from './format.js';
 import { editStay, setNight } from './tripChanges.js';
@@ -15,7 +16,7 @@ import { dayNumbers, readDays, runDayIds, stayIdOf } from './tripDays.js';
 /** @typedef {{ dayId: string, km: number, isWhole: boolean }} DayChange `isWhole`: all the way, as no night is known to compare with */
 /**
  * @typedef {Position & Partial<Pick<Stay, 'phone' | 'website' | 'checkInFromMinute' | 'checkInUntilMinute'
- *   | 'checkOutUntilMinute'>> & { name?: string, detail?: string }} FoundPlace as a search answers it, or only
+ *   | 'checkOutUntilMinute' | 'countryCode' | 'regionCodes'>> & { name?: string, detail?: string }} FoundPlace as a search answers it, or only
  *   a position on the map
  */
 
@@ -83,7 +84,7 @@ export function nightChanges({ at, before, after }, place) {
 /** What a stay takes over from a place that was found. @param {FoundPlace} place */
 function factsOf(place) {
   const { name = '', detail = '', lat, lon } = place;
-  const facts = FOUND_FACTS.filter((field) => place[field] !== undefined);
+  const facts = [...FOUND_FACTS, ...AREA_FIELDS].filter((field) => place[field] !== undefined);
   return {
     name: cutText(name, MAX_NAME_LENGTH),
     address: cutText(detail, MAX_NAME_LENGTH),

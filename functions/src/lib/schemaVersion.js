@@ -37,6 +37,10 @@
  * Collection 5: as 4, with the optional `rule` by which the app fills a collection
  * (lib/collectionRule.js), and in it `leftOut`, the rides taken out by hand. A collection without one
  * reads as a plain list, so there is no backfill.
+ * Collection 6: as 5, with what helps to plan a trip, all optional: its `list` to tick off, `costs` and
+ * `papers`, `fuelRangeKm` among its `defaults`, `filledUp` on a stop, and `countryCode` and
+ * `regionCodes` on every place that has a name. A trip without them reads as one where none of it was
+ * written down yet, so there is no backfill.
  * Collection route 1: the route of a day (lib/dayRoute.js) under the id of its trip and its
  * `fingerprint`; never changed, only created and deleted.
  * User 1: id, name, email, createdAt, and `language` once one is chosen; `role`, only where the
@@ -47,7 +51,7 @@
 const TOUR_SCHEMA_VERSION = 4;
 const TRACK_SCHEMA_VERSION = 1;
 const PLAN_SCHEMA_VERSION = 1;
-const COLLECTION_SCHEMA_VERSION = 5;
+const COLLECTION_SCHEMA_VERSION = 6;
 const COLLECTION_ROUTE_SCHEMA_VERSION = 1;
 const USER_SCHEMA_VERSION = 1;
 const LIMITS_SCHEMA_VERSION = 1;

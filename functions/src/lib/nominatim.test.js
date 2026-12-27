@@ -10,6 +10,10 @@ const {
   HOTELS_AROUND_MILTENBERG,
   NOTHING_THERE,
 } = require('../../test/fixtures/nominatimAnswers');
+const VILLAGE = require('../../test/fixtures/services/nominatim-town-village.json');
+const COUNTY = require('../../test/fixtures/services/nominatim-town-county.json');
+const WHOLE_COUNTRY = require('../../test/fixtures/services/nominatim-town-whole-country.json');
+const AT_SEA = require('../../test/fixtures/services/nominatim-town-at-sea.json');
 
 const URL_OF_SERVER = 'http://127.0.0.1:8003';
 const USER_AGENT = 'BikeBuddy (+https://bikebuddy.example.org/)';
@@ -130,6 +134,7 @@ describe('the answer from Nominatim', () => {
         name: 'Am Thorwengert, Miltenberg',
         detail: 'Miltenberg-Nord, Landkreis Miltenberg, Bayern, Deutschland',
         ...TAPPED,
+        countryCode: 'DE',
       },
     ]);
   });
@@ -327,6 +332,92 @@ describe('hotels nearby', () => {
 
   it('is empty where there are none', async () => {
     expect(await setUpHotels([]).findPlaces(STAYS)).toEqual([]);
+  });
+});
+
+describe('the town at a position', () => {
+  const near = (hit, latDegrees = 0) => ({
+    at: { lat: Number(hit.lat) + latDegrees, lon: Number(hit.lon) },
+    language: 'de',
+    town: true,
+  });
+
+  it('asks for a town, without its streets', async () => {
+    const { findPlaces, sent } = setUp({ respond: answering(VILLAGE) });
+
+    await findPlaces({ town: true, at: { lat: 47.95, lon: 7.02 }, language: 'de' });
+
+    expect(sent().endpoint).toBe('http://127.0.0.1:8003/reverse');
+    expect(sent().parameters).toMatchObject({ lat: '47.95', lon: '7.02', zoom: '10' });
+  });
+
+  it.each([
+    ['a village', VILLAGE, 'Odern', ['FR-68']],
+    ['a town that is its own district', COUNTY, 'Baden-Baden', ['DE-BW']],
+  ])('is %s where it lies itself, with its regions', async (_title, hit, name, regionCodes) => {
+    const { findPlaces } = setUp({ respond: answering(hit) });
+
+    const [town, ...others] = await findPlaces(near(hit, 0.05));
+
+    expect(others).toEqual([]);
+    expect(town).toStrictEqual({
+      name,
+      detail: expect.any(String),
+      lat: Number(hit.lat),
+      lon: Number(hit.lon),
+      countryCode: hit.address.country_code.toUpperCase(),
+      regionCodes,
+    });
+  });
+
+  it('has up to six regions, each once, by their own fields only', async () => {
+    const numbered = (count) =>
+      Object.fromEntries(
+        Array.from({ length: count }, (_, index) => [`ISO3166-2-lvl${index}`, `FR-1${index}`]),
+      );
+    const codesOf = async (fields) => {
+      const address = { village: 'Odern', country_code: 'fr', postcode: 'FR-99', ...fields };
+      const { findPlaces } = setUp({ respond: answering({ ...VILLAGE, address }) });
+      const [town] = await findPlaces(near(VILLAGE));
+      return town.regionCodes;
+    };
+
+    expect(await codesOf({ 'ISO3166-2-lvl4': 'FR-IDF', 'ISO3166-2-lvl6': 'FR-75C' })).toEqual([
+      'FR-IDF',
+      'FR-75C',
+    ]);
+    expect(await codesOf({ 'ISO3166-2-lvl4': 'FR-75', 'ISO3166-2-lvl6': 'FR-75' })).toEqual([
+      'FR-75',
+    ]);
+    expect(await codesOf({ 'ISO3166-2-lvl4': 'France' })).toBeUndefined();
+    expect(await codesOf(numbered(7))).toEqual(Object.values(numbered(6)));
+  });
+
+  it('is none further away than 10 km', async () => {
+    const { findPlaces } = setUp({ respond: answering(VILLAGE) });
+
+    expect(await findPlaces(near(VILLAGE, 0.0898))).toHaveLength(1);
+    expect(await findPlaces(near(VILLAGE, 0.09))).toEqual([]);
+  });
+
+  it.each([
+    ['a whole country', WHOLE_COUNTRY],
+    ['the coast behind the sea', AT_SEA],
+    ['no name at all', NOTHING_THERE],
+  ])('is none where the answer is %s', async (_title, answer) => {
+    const { findPlaces } = setUp({ respond: answering(answer) });
+
+    expect(await findPlaces({ town: true, at: { lat: 43, lon: 6 }, language: 'de' })).toEqual([]);
+  });
+
+  it('is no street of the same position, which is kept apart', async () => {
+    const { findPlaces, fetchPlaces } = setUp({ respond: answering(VILLAGE) });
+
+    await findPlaces(near(VILLAGE));
+    await findPlaces({ at: near(VILLAGE).at, language: 'de' });
+    await findPlaces(near(VILLAGE));
+
+    expect(fetchPlaces).toHaveBeenCalledTimes(2);
   });
 });
 

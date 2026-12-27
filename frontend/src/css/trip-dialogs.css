@@ -8,7 +8,9 @@
     #trip-plans-modal,
     #trip-gpx-modal,
     #trip-text-modal,
-    #trip-export-modal
+    #trip-export-modal,
+    #nearby-modal,
+    #loop-modal
   )
   :is(.btn, input, select) {
   min-height: 44px;
@@ -263,4 +265,36 @@
 
 .trip-export-part + .trip-export-part {
   margin-top: 24px;
+}
+
+/* What a service found on a tap: how it went, line by line, and who the service is. */
+.found-status {
+  scroll-margin-top: 16px;
+  font-size: 14px;
+  text-align: left;
+}
+
+.found-status:not(:empty) {
+  margin-top: 16px;
+}
+
+.found-list {
+  list-style: none;
+  text-align: left;
+}
+
+.found-list > li {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.service-credit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  text-align: left;
+}
+
+.modal .service-credit {
+  margin-top: 16px;
 }

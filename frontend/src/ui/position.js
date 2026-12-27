@@ -47,7 +47,8 @@ function showOnMap({ lat, lon, accuracy }) {
   }
 }
 
-const askPhone = () =>
+/** What the phone answers, once the rider lets it. @returns {Promise<GeolocationPosition>} */
+export const askPhone = () =>
   new Promise((resolve, reject) => {
     if (!navigator.geolocation) throw new Error('This browser knows no position');
     navigator.geolocation.getCurrentPosition(resolve, reject, {

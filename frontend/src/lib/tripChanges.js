@@ -23,7 +23,7 @@ export const describeTrip = proposing('describe');
 export const setStartDate = proposing('setStartDate');
 /** `{ start }` */
 export const setStart = proposing('setStart');
-/** `{ defaults }`: those that change */
+/** `{ defaults, unset }`: those that change, and those that are not known any more */
 export const setDefaults = proposing('setDefaults');
 /** `{ calendarSequence }` */
 export const setCalendarSequence = proposing('setCalendarSequence');
@@ -58,6 +58,37 @@ export const changeStop = proposing('changeStop');
 export const removeStop = proposing('removeStop');
 /** `{ stopId }` */
 export const stopToIdeas = proposing('stopToIdeas');
+
+/** `{ items }`, each `{ id, text, group }` */
+export const addListItems = proposing('addListItems');
+/** `{ itemId, changes }` */
+export const changeListItem = proposing('changeListItem');
+/** `{ itemIds }` */
+export const removeListItems = proposing('removeListItems');
+/** `{ itemId }` */
+export const tickListItem = proposing('tickListItem');
+/** `{ itemId }` */
+export const untickListItem = proposing('untickListItem');
+/** `{ group, name }` */
+export const renameListGroup = proposing('renameListGroup');
+
+/** `{ changes, unset }` of `people`, `litresPer100Km` and `pricePerLitre` */
+export const setCostSettings = proposing('setCostSettings');
+/** `{ cost }` */
+export const addCost = proposing('addCost');
+/** `{ costId, changes, unset }` */
+export const changeCost = proposing('changeCost');
+/** `{ costId }` */
+export const removeCost = proposing('removeCost');
+/** `{ line }` with `stayId` or `isFuel`, and without `paid` where nothing was paid */
+export const setPaid = proposing('setPaid');
+
+/** `{ paper }` */
+export const addPaper = proposing('addPaper');
+/** `{ paperId, changes }` */
+export const changePaper = proposing('changePaper');
+/** `{ paperId }` */
+export const removePaper = proposing('removePaper');
 
 /** The stop that will follow at this place, '' for none. @param {Trip} trip @param {{ dayId: string, index: number, movedId: string }} place */
 function followingId(trip, { dayId, index, movedId }) {
