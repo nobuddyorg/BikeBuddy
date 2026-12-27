@@ -143,8 +143,11 @@ staticTest.describe('what cannot be had', () => {
       await opened;
       await route.fallback();
     });
+    // "Searching" shows before the request leaves, and a wish given up by then is never sent.
+    const sent = page.waitForRequest(LOOKUP);
     await onTheWay.do.search(english['nearby.fuel']);
     await expect(status).toHaveText(english['nearby.searching']);
+    await sent;
     // Another wish: the answer to this one comes too late.
     await km.press('ArrowRight');
     await expect(status).toHaveText('');
