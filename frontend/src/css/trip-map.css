@@ -152,35 +152,6 @@
   }
 }
 
-/* The menu of a line lies over the enlarged map; "Another road" leaves the map in view. */
-.road-chooser {
-  top: auto;
-  bottom: 32px;
-  left: 12px;
-}
-
-.road-chooser .planner-hint {
-  padding: 4px 10px 8px;
-}
-
-.road-chooser .planner-hint:empty {
-  display: none;
-}
-
-@media (max-width: 768px) {
-  /* The map is low there: the list lies over the days below it. */
-  .road-chooser {
-    position: fixed;
-    right: 8px;
-    bottom: 8px;
-    left: 8px;
-    z-index: 1060;
-    width: auto;
-    max-width: none;
-    max-height: 50vh;
-  }
-}
-
 /* On a phone the next stop and "Navigate" are there without scrolling, also below the bar of a browser.
    The rain map needs the height. */
 @media (max-width: 768px) {

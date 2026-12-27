@@ -2,6 +2,10 @@
 
 /** @typedef {import('./routeSection.js').Point} Point */
 
+/** Discs are squares: they touch once they are this far apart to one side. */
+const gap = (/** @type {Point} */ one, /** @type {Point} */ other) =>
+  Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y));
+
 // Where along a line its disc may stand, the best place first.
 const SHARES = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
 
@@ -52,7 +56,7 @@ export function discsOn({ lines, diameter }) {
   for (const line of lines) {
     const places = placesOn(line.parts);
     const centre = places.find((place) =>
-      discs.every((disc) => distance(disc.centre, place) >= diameter),
+      discs.every((disc) => gap(disc.centre, place) >= diameter),
     );
     if (centre) discs.push({ line, centre });
     else if (places.length > 0) return [];

@@ -10,6 +10,16 @@ const sheets = new WeakSet();
 /** What is behind it stays in sight. @param {() => void} layer of router.js */
 export const isMenuSheet = (layer) => sheets.has(layer);
 
+/**
+ * For what is chosen while looking at the map, and so stands beside it without covering the rest.
+ *
+ * @param {{ close: () => void }} parts @returns {{ enter: () => void, leave: () => void }}
+ */
+export function createMapSheet({ close }) {
+  sheets.add(close);
+  return { enter: () => pushLayer(close), leave: () => releaseLayer(close) };
+}
+
 /** @param {() => void} close */
 function createHead(close) {
   const name = createTextSpan('detail-title', '');

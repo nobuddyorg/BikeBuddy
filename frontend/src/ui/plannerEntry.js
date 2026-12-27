@@ -64,6 +64,9 @@ export async function mayDropPlan() {
 /** The stored plan is going away. @param {string} planId */
 export const detachPlan = (planId) => planner?.detachPlan(planId);
 
+/** Whether the planner holds changes to it that are not saved. @param {string} planId */
+export const hasChangesTo = (planId) => planner?.hasChangesTo(planId) ?? false;
+
 export const escapePlanner = () => planner?.escapePlanner();
 
 export function setupPlannerEntry() {

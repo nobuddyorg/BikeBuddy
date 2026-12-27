@@ -43,14 +43,14 @@ staticTest.describe('saving a new plan', () => {
       'placeholder',
       'Rüdesheim – Rüdesheim am Rhein',
     );
-    await expect(locators.save.savedActions).toBeHidden();
+    await expect(locators.offered.delete).not.toBeAttached();
 
     await on(page).planner.do.save();
 
     await expect(locators.save.status).toHaveText(english['toast.planSaved']);
     await expect(locators.save.name).toHaveValue('Rüdesheim – Rüdesheim am Rhein');
     await expect(locators.title).toHaveText('Rüdesheim – Rüdesheim am Rhein');
-    await expect(locators.save.savedActions).toBeVisible();
+    await expect(locators.offered.delete).toBeAttached();
     expect(planApi.stored()).toEqual([
       {
         id: expect.any(String),
@@ -92,7 +92,7 @@ staticTest.describe('saving a new plan', () => {
       await on(page).planner.do.save();
 
       await expect(locators.save.error).toHaveText(english['errors.unexpected']);
-      await expect(locators.save.savedActions).toBeHidden();
+      await expect(locators.offered.delete).not.toBeAttached();
       await expect(locators.stops).toHaveCount(2);
       await page.unroute('**/api/v1/plans');
       await page.route('**/api/v1/plans', (route) =>
@@ -101,7 +101,7 @@ staticTest.describe('saving a new plan', () => {
 
       await on(page).planner.do.save();
 
-      await expect(locators.save.savedActions).toBeVisible();
+      await expect(locators.offered.delete).toBeAttached();
       await expect(locators.save.error).toBeHidden();
       expect(planApi.stored().map(({ name }) => name)).toEqual(['Evening ride']);
     });
@@ -129,7 +129,7 @@ staticTest.describe('a saved plan', () => {
         String(PLANNED_ROUTE.points.length),
       );
       await expect(on(page).map()).toHaveAttribute('data-tiles', colorScheme);
-      await expect(locators.save.savedActions).toBeVisible();
+      await expect(locators.offered.delete).toBeAttached();
       await on(page).a11y.check(`saved plan in ${colorScheme} mode`);
       // The stored route is shown: the shared routing server is not asked.
       expect(wishes).toEqual([]);
@@ -192,8 +192,8 @@ staticTest.describe('a saved plan', () => {
     await expect(locators.pins).toHaveCount(0);
     await expect(locators.result.root).toBeHidden();
     await expect(locators.save.form).toBeHidden();
-    await expect(locators.save.savedActions).toBeHidden();
-    await expect(locators.buttons.newPlan).toBeHidden();
+    await expect(locators.offered.delete).not.toBeAttached();
+    await expect(locators.offered.newPlan).not.toBeAttached();
     await expect(locators.hint).toBeVisible();
     await expect(on(page).map()).toHaveAttribute('data-planned-points', '0');
   });
@@ -215,16 +215,23 @@ staticTest.describe('a saved plan', () => {
     await on(page).planner.do.startNewPlan();
     await confirm.do.confirm();
     await expect(locators.stops).toHaveCount(0);
-    await expect(locators.save.savedActions).toBeHidden();
+    await expect(locators.offered.delete).not.toBeAttached();
     expect(planApi.stored()).toEqual([LAKE, ALB]);
   });
 
   staticTest('goes on half changed when it is picked again', async ({ on, page }) => {
     const { locators } = on(page).planner;
     await openAlb(page, on);
+    // Offered beside the figures only while there is something to save.
+    await expect(locators.buttons.save).toBeHidden();
     await on(page).planner.do.tapMap(VIA);
     await expect(locators.stops).toHaveCount(3);
+    await expect(locators.buttons.save).toBeInViewport({ ratio: 1 });
     await on(page).planner.do.close();
+    await expect(on(page).plans.locators.rows).toContainText([
+      `${ALB.name}86 km · 1 hr 35 mins · ${english['plans.unsaved']}`,
+      /changed \d/,
+    ]);
 
     await on(page).plans.do.open(ALB.name);
 
@@ -244,7 +251,7 @@ staticTest.describe('a saved plan', () => {
 
     await expect(locators.save.status).toHaveText(english['toast.planSaved']);
     await expect(locators.title).toHaveText('Alb without motorway');
-    await expect(locators.buttons.save).toBeFocused();
+    await expect(locators.buttons.menu).toBeFocused();
     expect(planApi.stored()).toEqual([
       LAKE,
       ALB,
@@ -302,7 +309,7 @@ staticTest.describe('a plan changed on another device', () => {
     await on(page).planner.do.save();
 
     await expect(locators.save.error).toHaveText(english['errors.planChanged']);
-    await expect(locators.save.savedActions).toBeHidden();
+    await expect(locators.offered.delete).not.toBeAttached();
     await expect(locators.title).toHaveText(english['planner.title']);
     await expect(locators.save.name).toHaveValue('Swabian Alb by day');
     await on(page).main.do.scrollToTop();
@@ -311,7 +318,7 @@ staticTest.describe('a plan changed on another device', () => {
 
     await on(page).planner.do.save();
 
-    await expect(locators.save.savedActions).toBeVisible();
+    await expect(locators.offered.delete).toBeAttached();
     await expect(locators.save.error).toBeHidden();
     expect(planApi.stored().map(({ name }) => name)).toEqual([
       'Swabian Alb by night',

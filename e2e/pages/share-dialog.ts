@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { initPanelMenu } from './panel-menu';
 
 type Format = 'story' | 'post' | 'square';
 
@@ -85,7 +86,8 @@ export function initShareDialog(page: Page): ShareDialog {
     page.locator('#share-figures').getByRole('checkbox', { name, exact: true });
 
   const interactions = {
-    openForTour: async () => locators.buttons.openForTour.click(),
+    openForTour: async () =>
+      initPanelMenu(page.locator('#btn-tour-menu')).choose(locators.buttons.openForTour),
     chooseFormat: async (value: Format) => format(value).check(),
     choosePhoto: async (index: number) => locators.photos.nth(index).check(),
     chooseRadius: async (kilometres: number) => {

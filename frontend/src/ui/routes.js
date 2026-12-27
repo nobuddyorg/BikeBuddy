@@ -1,4 +1,5 @@
 import { queueMapDataLoads } from '../lib/mapData.js';
+import { roomAroundRoute } from '../lib/mapSizes.js';
 import { dottedLine, paleLine } from '../lib/lineStyle.js';
 import { hasNoPoints, routePointSets, selectionKey, tourOfPoints } from '../lib/routes.js';
 import * as i18n from './i18n.js';
@@ -15,16 +16,17 @@ import {
 import { announce, TOURS_CHANGED } from './events.js';
 import {
   showElement,
-  hideElement,
   setVisible,
   mapEmptyOverlay,
+  mapEmptyText,
+  mapUploadButton,
   mapLoadErrorOverlay,
   mapLoadErrorReason,
   mapLoadingOverlay,
 } from './dom.js';
 import { apiFetch } from './api.js';
 import { NO_LINES, offerLines, tourEntry, unlessDoubleTap } from './linePicker.js';
-import { renderPins } from './pins.js';
+import { renderPins, showsPins } from './pins.js';
 
 const L = window.L;
 
@@ -118,6 +120,25 @@ export function redrawRoutes() {
   drawnLines.forEach((line, points) => line.setStyle(styleOf(points)));
 }
 
+/** What stays free around the lines: on a phone the same around any, so that they fill the map. */
+function roomAround(paddingPx) {
+  if (!isMobileLayout()) return { top: paddingPx, side: paddingPx };
+  const mapHeight = map.getContainer().offsetHeight;
+  return roomAroundRoute({ mapHeight, hasPins: showsPins() });
+}
+
+/** For map.fitBounds. @param {number} paddingPx beside a list or a card */
+function paddingAround(paddingPx) {
+  const { top, side } = roomAround(paddingPx);
+  return { paddingTopLeft: [side, top], paddingBottomRight: [side + coveredByCard(), side] };
+}
+
+/** For map.getBoundsZoom, which takes both sides as one. @param {number} paddingPx */
+function paddingSum(paddingPx) {
+  const { paddingTopLeft, paddingBottomRight } = paddingAround(paddingPx);
+  return L.point(paddingTopLeft).add(paddingBottomRight);
+}
+
 /** @type {{ points: [number, number][], paddingPx: number }} what the map was last moved to */
 let lastFit = { points: [], paddingPx: 0 };
 
@@ -126,9 +147,9 @@ export function keepFit() {
   const { points, paddingPx } = lastFit;
   if (points.length === 0) return () => {};
   const bounds = L.latLngBounds(points);
-  const padding = L.point(2 * paddingPx + coveredByCard(), 2 * paddingPx);
   const isShown =
-    map.getBounds().contains(bounds) && map.getZoom() === map.getBoundsZoom(bounds, false, padding);
+    map.getBounds().contains(bounds) &&
+    map.getZoom() === map.getBoundsZoom(bounds, false, paddingSum(paddingPx));
   return () => isShown && fitToPoints([points], paddingPx);
 }
 
@@ -139,11 +160,7 @@ export function fitToPoints(pointSets, paddingPx) {
   whenCameraFree((moveOptions) => {
     // The container may have resized since Leaflet last measured it (mobile sidebar, toolbar).
     map.invalidateSize();
-    map.fitBounds(L.latLngBounds(allPoints), {
-      paddingTopLeft: [paddingPx, paddingPx],
-      paddingBottomRight: [paddingPx + coveredByCard(), paddingPx],
-      ...moveOptions,
-    });
+    map.fitBounds(L.latLngBounds(allPoints), { ...paddingAround(paddingPx), ...moveOptions });
   });
 }
 
@@ -203,16 +220,24 @@ const isCardOpenedSince = (openBefore) => isCardOpen() && openCardId() !== openB
 async function loadAllPointSets(pendingMapResponse) {
   showElement(mapLoadingOverlay);
   const loaded = await loadMapData(pendingMapResponse);
-  hideElement(mapLoadingOverlay);
+  setVisible(mapLoadingOverlay, state.loadingTours);
   return { pointSets: routePointSets(state.tours), loaded };
+}
+
+/** The same words as in the lists. */
+function showEmptyMap({ isShown, isOffline }) {
+  mapEmptyText.dataset.i18n = isOffline ? 'offline.onlyTrip' : 'map.emptyTitle';
+  mapEmptyText.textContent = i18n.t(mapEmptyText.dataset.i18n);
+  setVisible(mapUploadButton, !isOffline);
+  setVisible(mapEmptyOverlay, isShown);
 }
 
 function showOverlays({ pointSets, loaded }) {
   const empty = hasNoPoints(pointSets);
   const failed = state.toursLoadFailed || !loaded;
-  // Without a network the list column says so.
-  setVisible(mapLoadErrorOverlay, empty && failed && !offline.since());
-  setVisible(mapEmptyOverlay, empty && !failed);
+  const isOffline = offline.since() !== undefined;
+  setVisible(mapLoadErrorOverlay, empty && failed && !isOffline);
+  showEmptyMap({ isShown: empty && !state.loadingTours && (!failed || isOffline), isOffline });
   renderPins();
 }
 

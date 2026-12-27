@@ -8,7 +8,7 @@ import { offline } from './offlineState.js';
 import { loadPlans } from './planData.js';
 import { removePlans } from './planRemoval.js';
 import { showPlan } from './planCardEntry.js';
-import { detachPlan } from './plannerEntry.js';
+import { detachPlan, hasChangesTo } from './plannerEntry.js';
 import { confirmDialog } from './confirm.js';
 import { clearSelection, enterSelectMode, isSelecting, togglePlanSelection } from './selectMode.js';
 import { createListRow, createNoMatchRow, showRows } from './listRow.js';
@@ -16,9 +16,11 @@ import { createListRow, createNoMatchRow, showRows } from './listRow.js';
 const t = i18n.t;
 
 // A plan saved while no route was found has no figures. Its date is named: it is not the ride's.
-function rowMeta({ distanceKm, durationSeconds, updatedAt }) {
+function rowMeta({ id, distanceKm, durationSeconds, updatedAt }) {
   const locale = i18n.intlLocale();
-  const changed = t('plans.changed', { date: formatDate(updatedAt, locale) });
+  const changed = hasChangesTo(id)
+    ? t('plans.unsaved')
+    : t('plans.changed', { date: formatDate(updatedAt, locale) });
   if (distanceKm === undefined) return changed;
   const figures = t('plans.meta', {
     distance: formatDistance(distanceKm, locale),

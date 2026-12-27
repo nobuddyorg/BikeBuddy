@@ -7,10 +7,10 @@ import { wirePopover } from './popover.js';
  *
  * @param {{
  *   trigger: HTMLElement, menu: HTMLElement, container: HTMLElement,
- *   actions: [HTMLElement, () => unknown][],
- * }} parts `container` holds both
+ *   actions?: [HTMLElement, () => unknown][],
+ * }} parts `container` holds both; `actions` are those that nobody else listens for
  */
-export function wirePanelMenu({ trigger, menu, container, actions }) {
+export function wirePanelMenu({ trigger, menu, container, actions = [] }) {
   const sheet = createMenuSheet({ menu, close: () => close() });
   const { close } = wirePopover({
     trigger,
@@ -22,10 +22,8 @@ export function wirePanelMenu({ trigger, menu, container, actions }) {
     },
     onClose: sheet.leave,
   });
-  for (const [button, action] of actions) {
-    button.addEventListener('click', () => {
-      close();
-      action();
-    });
-  }
+  menu.addEventListener('click', ({ target }) => target.closest('.sort-menu-option') && close(), {
+    capture: true,
+  });
+  for (const [button, action] of actions) button.addEventListener('click', () => action());
 }

@@ -167,5 +167,5 @@ staticTest('a planner scrolled down keeps its controls in reach', async ({ on, p
 
   await expect.poll(() => on(page).main.do.scrolledBy()).toBe(0);
   expect(await takesEveryTap(buttons.close)).toBe(true);
-  expect(await takesEveryTap(buttons.newPlan)).toBe(true);
+  expect(await takesEveryTap(buttons.menu)).toBe(true);
 });

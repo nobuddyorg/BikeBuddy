@@ -12,10 +12,11 @@ import {
   lightboxCounter,
   lightboxNavbar,
   lightboxDeleteButton,
+  closeLightboxButton,
 } from './dom.js';
 import * as memoryDom from './collectionDom.js';
 import { openModal, closeModal } from './modal.js';
-import { confirmDeletePhoto, scheduleImageRemoval } from './photoRemoval.js';
+import { scheduleImageRemoval } from './photoRemoval.js';
 import { refreshSelectedTourImages } from './tourData.js';
 import { createClickGuard } from './clickGuard.js';
 import { announce, GALLERY_CHANGED } from './events.js';
@@ -31,6 +32,7 @@ let currentIndex = 0;
 let memory;
 // Set while they are a slide show: a tap goes on to the next one, and none can be changed.
 let renewSlides;
+let hasDeleted = false;
 
 const currentPhoto = () => photos[currentIndex];
 
@@ -44,7 +46,7 @@ function renderLightbox() {
     current: currentIndex + 1,
     total: photos.length,
   });
-  setVisible(lightboxNavbar, photos.length > 1);
+  for (const part of [lightboxNavbar, lightboxCounter]) setVisible(part, photos.length > 1);
   setVisible(lightboxDeleteButton, Boolean(photo.tourId) && !memory && !renewSlides);
   setVisible(memoryDom.lightboxMemory, Boolean(memory));
   if (memory) renderMemory(photo);
@@ -90,6 +92,8 @@ function open() {
   lightboxModal.classList.toggle('slide-show', renewSlides !== undefined);
   renderLightbox();
   openModal(lightboxModal, closeLightbox);
+  // Not on the bin, which deletes at once.
+  closeLightboxButton.focus();
 }
 
 /** @param {object[]} images @param {number} index @param {Memory} [fromCollection] */
@@ -108,6 +112,9 @@ export function openSlides(slides) {
 
 export function closeLightbox() {
   closeModal(lightboxModal);
+  // Only now: until then the tiles are what gets the focus back.
+  if (hasDeleted) announce(GALLERY_CHANGED);
+  hasDeleted = false;
   lightboxImage.src = '';
   photos = [];
   memory = undefined;
@@ -132,13 +139,17 @@ export async function retryLightboxImage() {
   renderLightbox();
 }
 
-async function deleteCurrentPhoto() {
-  const photo = currentPhoto();
+/** Undone while the others are still on screen, it is shown again. */
+function deleteCurrentPhoto() {
+  const [photo, index, shown] = [currentPhoto(), currentIndex, photos];
   if (!photo) return;
-  const confirmed = await confirmDeletePhoto();
-  if (!confirmed) return;
-
-  scheduleImageRemoval(photo, photo.tourId);
+  scheduleImageRemoval(photo, photo.tourId, () => {
+    if (photos !== shown) return;
+    photos.splice(index, 0, photo);
+    currentIndex = index;
+    renderLightbox();
+  });
+  hasDeleted = true;
   leaveOutCurrentPhoto();
 }
 

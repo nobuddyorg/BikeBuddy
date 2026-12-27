@@ -204,7 +204,7 @@ staticTest.describe('a save', () => {
 
       await expect(locators.save.status).toHaveText(english['toast.planSaved']);
       await expect(locators.save.error).toBeHidden();
-      await expect(locators.save.savedActions).toBeVisible();
+      await expect(locators.offered.delete).toBeAttached();
       expect(planApi.stored().map(({ name }) => name)).toEqual(['Alb by night']);
     });
 
@@ -225,7 +225,7 @@ staticTest.describe('a save', () => {
 
       await expect(locators.save.status).toHaveText(english['toast.planSaved']);
       await expect(locators.save.error).toBeHidden();
-      await expect(locators.save.savedActions).toBeVisible();
+      await expect(locators.offered.delete).toBeAttached();
       expect(planApi.stored().map(({ id, name }) => [id, name])).toEqual([[ALB.id, 'Alb by day']]);
     });
 
@@ -408,7 +408,7 @@ staticTest.describe('unsaved stops', () => {
       await expect(on(page).main.locators.buttons.login).toBeVisible();
       await expect(on(page).planner()).toBeVisible();
       await expect(locators.stops).toHaveCount(2);
-      await expect(locators.buttons.downloadGpx).toBeEnabled();
+      await expect(locators.offered.downloadGpx).toBeAttached();
       await on(page).a11y.check('unsaved plan after the session ended');
       await on(page).planner.do.setName('Alps');
       // Closed, nothing of it shows for the next person at this browser.

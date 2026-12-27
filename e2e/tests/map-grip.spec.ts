@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, staticTest } from '../fixtures/api-mocks';
-import { account, openAlps } from '../fixtures/collection-journeys';
+import { account, openAlps, RHINE } from '../fixtures/collection-journeys';
+import { boxOf } from '../geometry';
 
 // The rider decides how much of a phone's screen the map takes above a list.
 
@@ -49,3 +50,57 @@ staticTest('the map grows and shrinks with its grip, and stays so', async ({ on,
   await expect(collection.locators.tours).toHaveCount(3);
   await expect(grip).toHaveAccessibleName('Map height: large');
 });
+
+staticTest('one height is kept for a collection and a tour', async ({ on, page }) => {
+  await openAlps(page, on);
+  const { detail, list, map, places } = on(page);
+  const { grip } = map.locators.buttons;
+  await grip.press('End');
+  const large = await heightOf(page);
+  await page.goBack();
+  await places.do.showTours();
+  await list.row(RHINE.name).do.click();
+
+  await expect(grip).toHaveAccessibleName('Map height: large');
+  expect(await heightOf(page)).toBe(large);
+
+  // The map stays below the head of the tour while its text scrolls beneath.
+  const { y } = await boxOf(map());
+  await detail.do.scrollWithWheel(300);
+  expect((await boxOf(map())).y).toBe(y);
+
+  await grip.press('Home');
+  const small = await heightOf(page);
+  expect(small).toBeLessThan(large - 100);
+  await page.goBack();
+  await openAlps(page, on);
+  expect(await heightOf(page)).toBe(small);
+});
+
+staticTest(
+  'a tour fills its map, clear of the buttons, and again enlarged',
+  async ({ on, page }) => {
+    const { list, main, map } = on(page);
+    await page.goto('/');
+    await list.row(RHINE.name).do.click();
+    const zoom = Number(await map.do.settle());
+    const drawnOn = await boxOf(map());
+    const north = await map.do.lineSpot('north');
+    const south = await map.do.lineSpot('south');
+    expect(north.y).toBeGreaterThanOrEqual(drawnOn.y + 54);
+    expect(south.y).toBeLessThanOrEqual(drawnOn.y + drawnOn.height - 18);
+
+    await main.locators.buttons.mapExpand.click();
+    await expect.poll(async () => Number(await map.do.settle())).toBeGreaterThanOrEqual(zoom);
+    const enlarged = await boxOf(map());
+    const middle = (spots: { y: number }[]) => (spots[0].y + spots[1].y) / 2;
+    expect(middle([await map.do.lineSpot('north'), await map.do.lineSpot('south')])).toBeCloseTo(
+      enlarged.y + (enlarged.height + 56 - 20) / 2,
+      -1,
+    );
+
+    await page.goBack();
+    await expect.poll(async () => Number(await map.do.settle())).toBe(zoom);
+    expect((await map.do.lineSpot('north')).y).toBeCloseTo(north.y, -1);
+  },
+);

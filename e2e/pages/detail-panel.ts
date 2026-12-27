@@ -1,5 +1,5 @@
 import { Locator, Page } from '@playwright/test';
-import { initConfirmModal } from './confirm-modal';
+import { initPanelMenu } from './panel-menu';
 
 // Locator.setInputFiles' own type: one value, or a homogeneous array — never a mixed array.
 type FileInputArg = Parameters<Locator['setInputFiles']>[0];
@@ -9,8 +9,14 @@ interface DetailPanel {
   (): Locator;
   /** High-level interactions. */
   do: {
+    openMenu(): Promise<void>;
     openEdit(): Promise<void>;
     downloadGpx(): Promise<void>;
+    /** Opens the picture to share. */
+    share(): Promise<void>;
+    /** Opens the question into which collection. */
+    collect(): Promise<void>;
+    /** Up to the question that comes first. */
     deleteTour(): Promise<void>;
     close(): Promise<void>;
     addPhotos(files: FileInputArg): Promise<void>;
@@ -36,7 +42,9 @@ interface DetailPanel {
       minElevation: Locator;
       maxElevation: Locator;
     };
+    /** What can be done with the tour, in the menu of its head. */
     buttons: {
+      menu: Locator;
       edit: Locator;
       downloadGpx: Locator;
       delete: Locator;
@@ -44,6 +52,8 @@ interface DetailPanel {
     };
     photos: {
       input: Locator;
+      /** Beside the title, for a finger. */
+      add: Locator;
       /** Where photos are dropped, and a button to choose them. */
       dropzone: Locator;
       thumbnails: Locator;
@@ -80,6 +90,7 @@ export function initDetailPanel(page: Page): DetailPanel {
       maxElevation: page.locator('#detail-max-elevation'),
     },
     buttons: {
+      menu: page.locator('#btn-tour-menu'),
       edit: page.locator('#btn-edit-tour'),
       downloadGpx: page.locator('#btn-download-gpx'),
       delete: page.locator('#btn-delete-tour'),
@@ -87,6 +98,7 @@ export function initDetailPanel(page: Page): DetailPanel {
     },
     photos: {
       input: page.locator('#image-file'),
+      add: page.locator('#btn-add-photos'),
       dropzone: page.locator('#image-dropzone'),
       thumbnails: grid.getByTestId('image-thumb'),
       openers: grid.getByTestId('image-open'),
@@ -99,17 +111,17 @@ export function initDetailPanel(page: Page): DetailPanel {
       deleteButtons: grid.getByTestId('image-delete'),
     },
   };
-  const confirm = initConfirmModal(page);
+  const menu = initPanelMenu(locators.buttons.menu);
   const interactions = {
-    openEdit: async () => locators.buttons.edit.click(),
-    downloadGpx: async () => locators.buttons.downloadGpx.click(),
-    deleteTour: async () => locators.buttons.delete.click(),
+    openMenu: menu.open,
+    openEdit: async () => menu.choose(locators.buttons.edit),
+    downloadGpx: async () => menu.choose(locators.buttons.downloadGpx),
+    share: async () => menu.choose(page.locator('#btn-share-tour')),
+    collect: async () => menu.choose(page.locator('#btn-collect-tour')),
+    deleteTour: async () => menu.choose(locators.buttons.delete),
     close: async () => locators.buttons.close.click(),
     addPhotos: async (files: FileInputArg) => locators.photos.input.setInputFiles(files),
-    deletePhoto: async (index: number) => {
-      await locators.photos.deleteButtons.nth(index).click();
-      await confirm.do.confirm();
-    },
+    deletePhoto: async (index: number) => locators.photos.deleteButtons.nth(index).click(),
     openPhoto: async (index: number) => locators.photos.thumbnails.nth(index).click(),
     retryPhoto: async () => locators.photos.retryButtons.first().click(),
     dismissPhotoError: async () => locators.photos.dismissButtons.first().click(),

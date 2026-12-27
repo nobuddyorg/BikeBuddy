@@ -56,7 +56,7 @@
   position: absolute;
   top: 12px;
   right: 12px;
-  /* The line style menu lies over Leaflet's corners (1000), whose links lead off the page. */
+  /* Over Leaflet's corners (1000). */
   z-index: 1001;
   display: flex;
   align-items: center;
@@ -103,67 +103,6 @@
   outline-offset: -2px;
 }
 
-.toggle-label-text {
-  display: none;
-}
-
-.line-style-wrap {
-  position: relative;
-}
-
-.line-style-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  width: 220px;
-  padding: 12px;
-  /* Each row takes these columns, so the sliders line up whatever the language. */
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px 8px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-float);
-  z-index: var(--z-menu);
-}
-
-.line-style-menu .btn {
-  grid-column: 1 / -1;
-  padding-inline: 8px;
-  white-space: normal;
-}
-
-.line-style-field {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  font-size: var(--text-s);
-  cursor: default;
-}
-
-.line-style-field input[type='range'] {
-  width: 100%;
-  min-width: 0;
-  cursor: pointer;
-}
-
-.line-style-field input[type='color'] {
-  width: 32px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  background: none;
-  cursor: pointer;
-}
-
-.line-style-value {
-  min-width: 34px;
-  text-align: right;
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 /* Leaflet gives every image in a marker its natural width; this outranks it. */
 .leaflet-container .leaflet-marker-pane .photo-pin img {
   display: block;
@@ -207,32 +146,30 @@
   max-width: min(360px, calc(100% - 32px));
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  padding: 32px 40px;
-  text-align: center;
+  padding: 16px;
   pointer-events: auto;
-}
-
-.map-empty-card h2 {
-  font-size: var(--text-l);
-  margin-bottom: 6px;
 }
 
 .map-empty-card p {
   color: var(--color-text-muted);
-  font-size: var(--text-s);
 }
 
 .map-empty-card .btn {
-  margin-top: 10px;
+  margin-top: 12px;
+}
+
+/* Beside the list, which says the same. */
+@media (min-width: 769px) {
+  .app-layout:not(.map-expanded) #map-empty {
+    display: none;
+  }
 }
 
 .map-loading-card {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 16px 24px;
+  gap: 8px;
   color: var(--color-text-muted);
-  font-size: var(--text-s);
 }
 
 /* The zoom of the map as the app's own controls: Leaflet's are 30px, and white in any theme. */
@@ -245,9 +182,9 @@
 
 .leaflet-touch .leaflet-control-zoom a,
 .leaflet-control-zoom a {
-  width: 44px;
-  height: 44px;
-  line-height: 44px;
+  width: var(--control);
+  height: var(--control);
+  line-height: var(--control);
 }
 
 .leaflet-bar.leaflet-bar,

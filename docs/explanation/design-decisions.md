@@ -415,8 +415,20 @@ which the number of tours per rider bounds.
   and below the head while a dialog or a menu is open. One without a button takes the place of the one before;
   an Undo and an error stay their time, and the same error is shown once.
 - **The rider sets how much is map.** One height was too small for a trip and too large for a list, so a grip
-  below the map (`ui/mapGrip.js`) has three; the browser keeps the choice. The map fits its lines again
-  only if they were all in view before.
+  below the map (`ui/mapGrip.js`) has three; the browser keeps one choice for the planner, a collection, a
+  trip and an open tour, and a window under 600 px starts with the small map. The rain map and the choice of
+  a road lie on the map and need its height: meanwhile the grip has only the two larger ones and stores nothing.
+  The map fits its lines again only if they were all in view before.
+- **A route fills a phone's map**: 20 px stay free around it, 56 at the top for the buttons, 104 with photo pins,
+  which stand on their place (`roomAroundRoute` in `lib/mapSizes.js`). Leaflet goes in whole zoom steps, so up to
+  half the width can still stay free: steps in between would scale the tiles and blur their names.
+- **What is chosen for the map does not lie on it.** Line style, the line chooser and the choice of a road
+  are sheets of the page (`createMapSheet` in `ui/menuSheet.js`), without a veil: their effect is on the map.
+  In the map's own container they were cut off by it and lay below the page's bar.
+- **What can be done with a tour or a plan is in the menu of its head** (`ui/panelMenu.js`), not at the end of its
+  page, where many photos hid it. The menu holds only what is possible just now, and what deletes comes last.
+- **One photo is deleted at once, with Undo**, also in the viewer, which shows it again then. A finger has no
+  bin on the thumbnails: it would hit it when it opens a photo.
 - **One head for whatever takes the list's place** (`.panel-head`): the way back, the name and
   what else there is to do, for a collection, a trip, a new one and the planner. It stays while the rest
   scrolls, on a phone above the map, so the way back is always in sight.
@@ -510,7 +522,7 @@ which the number of tours per rider bounds.
   a layer opened meanwhile (the longest ride, from the statistics) gets its entry
   once that is done.
 - Open dialogs form a stack: Escape, the focus trap and returning focus act on
-  the one on top (profile → delete account, lightbox → confirm). A menu that
+  the one on top (profile → delete account, a tour → question about it). A menu that
   uses Escape to close marks the key handled, so its dialog stays open. When
   the session ends, the whole stack closes the same way. With no dialog open,
   Escape closes the large map, and the focus goes back to the
@@ -674,11 +686,14 @@ downloads as GPX and can be saved as a plan.
   to fix (`400 errors.routeNotFound`); any other refusal is logged as an outage.
   A request without any answer is given up in the browser after a minute, as the
   plan can neither be saved nor be calculated anew until it ends.
-- **The figures are one sticky line**, in the place of "Looking for a route" and
-  of the error, not a block after the settings: what a change costs is the
-  reason for making it, and on a phone that block was always out of view. The
-  sentence about the motorway limit would take the line two more rows there, so
-  it stands below, and in the line the kilometres turn red.
+- **The figures and Save are one sticky line at the lower edge**, in the place of "Looking for a
+  route" and of the error, not a block after the settings: what a change costs is the
+  reason for making it, and on a phone that block was always out of view. **Save** is there only
+  while something is not saved, so the line answers that question too, and so does the plan's row in the
+  list. The sentence about the motorway limit would take the line two more rows, so
+  it stands above it, and in the line the kilometres turn red.
+- **The settings are one row that says what is chosen** and opens (`#planner-options`): most plans never change
+  them, and the stops and the name need the room.
 - **The old line stays on the map, pale, while a route is calculated**, as it is
   the guide for the next stop. It is a drawing only: nothing saves, exports or
   sorts a stop in by a route the plan no longer has.

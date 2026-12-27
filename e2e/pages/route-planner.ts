@@ -1,6 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { boxOf } from '../geometry';
 import { initConfirmModal } from './confirm-modal';
+import { initPanelMenu } from './panel-menu';
 import { initPlaces } from './places';
 import { touchGesture } from './touch-gesture';
 import { initUploadModal } from './upload-modal';
@@ -58,9 +59,13 @@ interface RoutePlanner {
     dragPin(drag: { index: number; dx: number; dy: number }): Promise<void>;
     /** Turns the mouse wheel over the panel, which scrolls a phone's page. */
     scrollWithWheel(deltaY: number): Promise<void>;
+    /** Unfolds the settings of the route. */
+    openOptions(): Promise<void>;
     limitMotorway(kilometres: number): Promise<void>;
     allowAnyRoad(): Promise<void>;
     makeRoundTrip(): Promise<void>;
+    /** What can be done with the plan, in its head. */
+    openMenu(): Promise<void>;
     retry(): Promise<void>;
     downloadGpx(): Promise<void>;
     setName(name: string): Promise<void>;
@@ -105,6 +110,8 @@ interface RoutePlanner {
     pins: Locator;
     /** Shown once the route has as many stops as it can. */
     fullNotice: Locator;
+    /** One row that says what is chosen, and opens. */
+    options: Locator;
     motorwayLimit: Locator;
     /** Where the motorway is used. */
     motorwayHint: Locator;
@@ -129,14 +136,19 @@ interface RoutePlanner {
       overLimit: Locator;
     };
     save: {
-      /** Name, save and download, offered once there is something to save. */
+      /** The plan's name, offered once there is something to save. */
       form: Locator;
       name: Locator;
       /** Says that the plan was saved. */
       status: Locator;
       error: Locator;
-      /** What only a saved plan offers. */
-      savedActions: Locator;
+    };
+    /** What the menu holds just now, whether it is open or not: for toBeAttached. */
+    offered: {
+      newPlan: Locator;
+      downloadGpx: Locator;
+      /** Only for a plan that is stored. */
+      delete: Locator;
     };
     /** Every button on screen in the panel. */
     visibleButtons: Locator;
@@ -144,6 +156,7 @@ interface RoutePlanner {
     offer: Locator;
     buttons: {
       close: Locator;
+      menu: Locator;
       addMapCentre: Locator;
       reverse: Locator;
       newPlan: Locator;
@@ -193,6 +206,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     stopButtons: stops.getByRole('button'),
     pins: map.getByTestId('planner-pin'),
     fullNotice: page.locator('#planner-full'),
+    options: page.locator('#planner-options'),
     motorwayLimit: page.locator('#planner-motorway'),
     motorwayHint: page.locator('#planner-motorway-hint'),
     motorwayLimitLabel: page.locator('#planner-motorway-value'),
@@ -216,12 +230,17 @@ export function initRoutePlanner(page: Page): RoutePlanner {
       name: page.locator('#planner-name'),
       status: page.locator('#planner-save-status'),
       error: page.locator('#planner-save-error'),
-      savedActions: page.locator('#planner-saved-actions'),
+    },
+    offered: {
+      newPlan: page.locator('#btn-planner-new:not(.hidden)'),
+      downloadGpx: page.locator('#btn-planner-download:not(.hidden)'),
+      delete: page.locator('#btn-planner-delete:not(.hidden)'),
     },
     visibleButtons: root.getByRole('button').filter({ visible: true }),
     offer: page.locator('#btn-plan-route').getByTestId('new-menu-name'),
     buttons: {
       close: page.locator('#btn-close-planner'),
+      menu: page.locator('#btn-planner-menu'),
       addMapCentre: page.locator('#btn-planner-add-centre'),
       reverse: page.locator('#btn-planner-reverse'),
       newPlan: page.locator('#btn-planner-new'),
@@ -233,6 +252,14 @@ export function initRoutePlanner(page: Page): RoutePlanner {
       markAsRidden: page.locator('#btn-planner-mark-done'),
       deletePlan: page.locator('#btn-planner-delete'),
     },
+  };
+
+  const menu = initPanelMenu(locators.buttons.menu);
+
+  const openOptions = async () => {
+    if ((await locators.options.getAttribute('open')) === null) {
+      await locators.options.locator('summary').click();
+    }
   };
 
   const positionOf = async ({ x, y }: MapSpot) => {
@@ -280,7 +307,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
       const { width, height } = await boxOf(place);
       await place.dblclick({ position: { x: width - 14, y: height / 2 } });
     },
-    startNewPlan: async () => locators.buttons.newPlan.click(),
+    startNewPlan: async () => menu.choose(locators.buttons.newPlan),
     selectStop: async (index: number) => locators.stopMains.nth(index).click(),
     endSelection: async () => locators.selection.done.click(),
     moveStopUp: async (index: number) => {
@@ -322,24 +349,35 @@ export function initRoutePlanner(page: Page): RoutePlanner {
       await locators.stops.last().hover();
       await page.mouse.wheel(0, deltaY);
     },
-    limitMotorway: async (kilometres: number) => locators.motorwayLimit.fill(String(kilometres)),
-    allowAnyRoad: async () => locators.curvy.uncheck(),
-    makeRoundTrip: async () => locators.roundTrip.check(),
+    openOptions,
+    limitMotorway: async (kilometres: number) => {
+      await openOptions();
+      await locators.motorwayLimit.fill(String(kilometres));
+    },
+    allowAnyRoad: async () => {
+      await openOptions();
+      await locators.curvy.uncheck();
+    },
+    makeRoundTrip: async () => {
+      await openOptions();
+      await locators.roundTrip.check();
+    },
+    openMenu: menu.open,
     retry: async () => locators.buttons.retry.click(),
-    downloadGpx: async () => locators.buttons.downloadGpx.click(),
+    downloadGpx: async () => menu.choose(locators.buttons.downloadGpx),
     setName: async (name: string) => locators.save.name.fill(name),
     save: async () => locators.buttons.save.click(),
-    saveAsNew: async () => locators.buttons.saveAsNew.click(),
+    saveAsNew: async () => menu.choose(locators.buttons.saveAsNew),
     uploadRide: async () => {
-      await locators.buttons.uploadRide.click();
+      await menu.choose(locators.buttons.uploadRide);
       await expect(initUploadModal(page)()).toBeVisible();
     },
-    askToMarkAsRidden: async () => locators.buttons.markAsRidden.click(),
+    askToMarkAsRidden: async () => menu.choose(locators.buttons.markAsRidden),
     markAsRidden: async () => {
-      await locators.buttons.markAsRidden.click();
+      await menu.choose(locators.buttons.markAsRidden);
       await initConfirmModal(page).do.confirm();
     },
-    deletePlan: async () => locators.buttons.deletePlan.click(),
+    deletePlan: async () => menu.choose(locators.buttons.deletePlan),
   };
   return Object.assign(() => root, { locators, do: interactions });
 }

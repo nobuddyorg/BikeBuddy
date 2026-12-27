@@ -80,7 +80,9 @@ for (const { layout, viewport } of [
       await on(page).plans.do.open(PLAN.name);
       await on(page).planner.do.searchPlace('Rüdesheim');
       await expect(locators.search.places).toHaveCount(2);
-      await expect(locators.buttons.deletePlan).toBeVisible();
+      await on(page).planner.do.openOptions();
+      await on(page).planner.do.setName('Alb by night');
+      await expect(locators.buttons.save).toBeVisible();
 
       const controls = [
         ...(await locators.visibleButtons.all()),
@@ -90,10 +92,12 @@ for (const { layout, viewport } of [
         locators.save.name,
       ];
 
-      // Close, new plan, search, 2 places, 2 on each stop, map centre, reverse, save, download,
-      // save as new, upload, ridden, collection, day of a trip and delete; 2 checkboxes; 3 fields.
-      expect(controls).toHaveLength(19 + 2 + 3);
+      // Close, menu, search, 2 places, 2 on each stop, map centre, reverse and save.
+      expect(controls).toHaveLength(12 + 2 + 3);
       expect(await tooSmall(controls)).toEqual([]);
+      const { newPlan, saveAsNew, markAsRidden, deletePlan } = locators.buttons;
+      await on(page).planner.do.openMenu();
+      expect(await tooSmall([newPlan, saveAsNew, markAsRidden, deletePlan])).toEqual([]);
     });
 
     staticTest.describe('when the plans do not load', () => {
@@ -113,13 +117,11 @@ for (const { layout, viewport } of [
       await page.goto('/');
       await on(page).plans.do.open(PLAN.name);
       await expect(locators.result.root).toBeVisible();
-      // Until scrolled to, the figures stand at the lower edge.
-      await locators.save.name.scrollIntoViewIfNeeded();
 
       const gaps = {
-        'stops to settings': await gapBetween(locators.buttons.addMapCentre, locators.roundTrip),
-        'settings to figures': await gapBetween(locators.curvy, locators.result.root),
-        'figures to saving': await gapBetween(locators.result.root, locators.save.form),
+        'stops to name': await gapBetween(locators.buttons.addMapCentre, locators.save.form),
+        'name to options': await gapBetween(locators.save.name, locators.options),
+        'options to credits': await gapBetween(locators.options, locators.reportMapError),
       };
 
       for (const [groups, gap] of Object.entries(gaps)) {
@@ -136,18 +138,19 @@ for (const { layout, viewport } of [
       const { locators } = on(page).planner;
       await page.goto('/');
       await on(page).plans.do.open(PLAN.name);
-      const distanceToSave = () => gapBetween(locators.roundTrip, locators.buttons.save);
-      const before = await distanceToSave();
+      await on(page).planner.do.setName('Alb by night');
+      const placeOfSave = async () => (await boxOf(locators.buttons.save)).y;
+      const before = await placeOfSave();
 
       await on(page).planner.do.makeRoundTrip();
       await expect(locators.busy).toBeVisible();
       await expect(locators.result.root).toBeHidden();
-      expect(await distanceToSave()).toBeCloseTo(before, 0);
+      expect(await placeOfSave()).toBeCloseTo(before, 0);
 
       answer.open();
       await expect(locators.result.root).toBeVisible();
       await expect(locators.busy).toBeHidden();
-      expect(await distanceToSave()).toBeCloseTo(before, 0);
+      expect(await placeOfSave()).toBeCloseTo(before, 0);
     });
 
     for (const locale of ['de-DE', 'fr-FR']) {
@@ -161,8 +164,8 @@ for (const { layout, viewport } of [
           await doubleText(page);
 
           const close = await boxOf(locators.buttons.close);
-          const newPlan = await boxOf(locators.buttons.newPlan);
-          expect(close.x + close.width, 'new plan and close').toBeLessThanOrEqual(newPlan.x);
+          const menu = await boxOf(locators.buttons.menu);
+          expect(close.x + close.width, 'menu and close').toBeLessThanOrEqual(menu.x);
           expect(await cutOff(await locators.visibleButtons.all(), on(page).planner())).toEqual([]);
           const title = await boxOf(locators.title);
           expect(title.height, 'the name stays in its head').toBeLessThanOrEqual(60);

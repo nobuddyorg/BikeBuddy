@@ -46,6 +46,7 @@ for (const key of ['Enter', ' ']) {
 
       await expect(on(page).modal.lightbox()).toBeVisible();
       await expect(on(page).modal.lightbox.locators.counter).toHaveText('2 of 3');
+      await expect(on(page).modal.lightbox.locators.buttons.close).toBeFocused();
 
       await page.keyboard.press('Escape');
       await expect(on(page).modal.lightbox()).toBeHidden();
@@ -59,7 +60,6 @@ staticTest('deleting photos keeps the focus among them', async ({ on, page }) =>
   const deleteByKeyboard = async (index: number) => {
     await deleteButtons.nth(index).focus();
     await page.keyboard.press('Enter');
-    await on(page).modal.confirm.locators.buttons.ok.press('Enter');
   };
 
   await deleteByKeyboard(1);
@@ -80,11 +80,30 @@ staticTest('taking a photo delete back focuses that photo', async ({ on, page })
   const { deleteButtons, openers } = on(page).detail.locators.photos;
   await deleteButtons.nth(1).focus();
   await page.keyboard.press('Enter');
-  await on(page).modal.confirm.locators.buttons.ok.press('Enter');
   await expect(openers).toHaveCount(2);
 
   await page.keyboard.press('Control+z');
 
   await expect(openers).toHaveCount(3);
+  await expect(openers.nth(1)).toBeFocused();
+});
+
+staticTest('a photo deleted in the viewer comes back there', async ({ on, page }) => {
+  const { lightbox } = on(page).modal;
+  const { openers } = on(page).detail.locators.photos;
+  await on(page).detail.do.openPhoto(1);
+  await expect(lightbox.locators.counter).toHaveText('2 of 3');
+
+  await lightbox.do.delete();
+  await expect(lightbox.locators.counter).toHaveText('2 of 2');
+  await on(page).main.do.undo();
+  await expect(lightbox.locators.counter).toHaveText('2 of 3');
+  await lightbox.do.close();
+  await expect(openers).toHaveCount(3);
+
+  await openers.nth(1).press('Enter');
+  await lightbox.do.delete();
+  await page.keyboard.press('Escape');
+  await expect(openers).toHaveCount(2);
   await expect(openers.nth(1)).toBeFocused();
 });

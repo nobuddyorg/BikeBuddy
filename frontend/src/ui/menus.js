@@ -14,6 +14,8 @@ import { saveLineStyle } from './lineStyleStorage.js';
 import { state } from './state.js';
 import { redrawRoutes } from './routes.js';
 import { loadProfile } from './profileEntry.js';
+import { createMapSheet } from './menuSheet.js';
+import { placeMenu } from './placeMenu.js';
 import { wirePopover } from './popover.js';
 import { wireSortMenu } from './sortMenu.js';
 import {
@@ -22,6 +24,7 @@ import {
   lineStyleControl,
   lineStyleButton,
   lineStyleMenu,
+  closeLineStyleButton,
   lineStyleColorInput,
   lineStyleWidthInput,
   lineStyleWidthValue,
@@ -86,7 +89,19 @@ export function setupLineStyleMenu() {
   lineStyleOpacityInput.min = String(opacityToPercent(OPACITY_MIN));
   lineStyleOpacityInput.max = String(opacityToPercent(OPACITY_MAX));
   showLineStyle();
-  wirePopover({ trigger: lineStyleButton, panel: lineStyleMenu, container: lineStyleControl });
+  const { close } = wirePopover({
+    trigger: lineStyleButton,
+    panel: lineStyleMenu,
+    container: lineStyleControl,
+    onOpen: () => {
+      placeMenu({ menu: lineStyleMenu, anchor: lineStyleButton.getBoundingClientRect() });
+      sheet.enter();
+      lineStyleColorInput.focus({ preventScroll: true });
+    },
+    onClose: () => sheet.leave(),
+  });
+  const sheet = createMapSheet({ close });
+  closeLineStyleButton.addEventListener('click', close);
 
   // Saved on 'change', not on every 'input' tick of a drag.
   const commitLineStyle = () => saveLineStyle(state.lineStyle);

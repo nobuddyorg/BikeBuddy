@@ -32,8 +32,9 @@ function choiceInput(attributes) {
   return Object.assign(document.createElement('input'), attributes);
 }
 
-function choice({ input, content }) {
+function choice({ input, content, className = '' }) {
   const label = document.createElement('label');
+  label.className = className;
   label.append(input, content);
   return label;
 }
@@ -71,6 +72,7 @@ const figureChoice = ({ value, label }) =>
   choice({
     input: choiceInput({ type: 'checkbox', name: 'share-figure', value, checked: true }),
     content: textSpan(label),
+    className: 'planner-check',
   });
 
 function renderFigures() {

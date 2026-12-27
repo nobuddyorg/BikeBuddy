@@ -114,20 +114,18 @@ staticTest('help, open while the tours are refused, opens again', async ({ on, p
   await expect(on(page).modal.help()).toBeVisible();
 });
 
-staticTest('a photo and the question about it both close', async ({ on, page }) => {
+staticTest('the photo viewer closes', async ({ on, page }) => {
   await page.route('**/api/v1/tours/*/images/*', refuse);
   await page.goto('/');
   await on(page).list.row('Alpine Loop').do.click();
   await on(page).detail.do.deletePhoto(0);
   await on(page).detail.do.openPhoto(0);
-  await on(page).modal.lightbox.do.askToDelete();
-  await expect(on(page).modal.confirm()).toBeVisible();
+  await expect(on(page).modal.lightbox()).toBeVisible();
 
   // Sends the first photo's delete, which waits for Undo until then.
   await on(page).main.do.hidePage();
 
   await expectSignedOut(page, on);
-  await expect(on(page).modal.confirm()).toBeHidden();
   await expect(on(page).modal.lightbox()).toBeHidden();
 });
 

@@ -1,4 +1,5 @@
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+import { gate, messagesIn } from '../fixtures/planner-journeys';
 
 // The phone layout opens on the list, its map hidden: the map data waits for the map (#580).
 
@@ -37,4 +38,28 @@ staticTest('loads the map data only once the phone map is opened', async ({ on, 
   // Its own address, where the map is the place from the start.
   await page.reload();
   await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
+});
+
+staticTest.describe('without a tour', () => {
+  staticTest.use({ mockAccount: { tours: [] } });
+
+  staticTest('says so only once the tours have been answered', async ({ on, page }) => {
+    const answer = gate();
+    await page.route('**/api/v1/tours', async (route) => {
+      await answer.opened;
+      return route.fallback();
+    });
+    const { empty, emptyText, loading } = on(page).map.locators;
+    await page.goto('/');
+    await on(page).places.do.showMap();
+
+    await expect(loading).toBeVisible();
+    await expect(empty).toBeHidden();
+
+    answer.open();
+
+    await expect(loading).toBeHidden();
+    await expect(emptyText).toHaveText(messagesIn('en')['map.emptyTitle']);
+    await on(page).a11y.check('a map without tours');
+  });
 });

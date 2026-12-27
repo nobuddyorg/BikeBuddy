@@ -31,7 +31,7 @@
   gap: 8px;
   /* As high for a ride without a picture. */
   min-height: 76px;
-  margin-block: 6px;
+  margin-block: 8px;
 }
 
 .replay-pictures img {

@@ -2,7 +2,6 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin-bottom: 10px;
 }
 
 .image-tile {
@@ -74,33 +73,32 @@
   }
 }
 
-.image-delete {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 22px;
-  height: 22px;
-  border: none;
-  background: rgba(0, 0, 0, 0.6);
+/* On a photo or in its place: 44px to press, half of them to see. */
+:is(.image-delete, .image-tile-retry, .image-tile-dismiss) {
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: 8px solid transparent;
+  background: rgba(0, 0, 0, 0.6) padding-box;
   color: #fff;
-  font-size: var(--text-xs);
+  font-size: var(--text-m);
   line-height: 1;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s;
+
+  svg {
+    width: var(--icon-s);
+    height: var(--icon-s);
+  }
 }
 
-/* A 44x44 tap target (WCAG 2.5.5) around the 22x22 circle. */
-.image-delete::before,
-.image-tile-retry::before,
-.image-tile-dismiss::before {
-  content: '';
+.image-delete {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
+  top: 0;
+  right: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
 }
 
 .image-tile:hover .image-delete,
@@ -108,19 +106,20 @@
   opacity: 1;
 }
 
-.image-delete:hover {
-  background: var(--color-danger);
+:is(.image-delete, .image-tile-dismiss):hover {
+  background-color: var(--color-danger);
 }
 
-/* Touch devices can't hover, so the button always shows there. */
+/* A finger that opens a photo would hit it: there it is deleted in the viewer. */
 @media (hover: none) {
   .image-delete {
-    opacity: 1;
+    display: none;
   }
 }
 
 .dropzone-sm {
-  padding: 14px 12px;
+  margin-top: 8px;
+  padding: 12px;
 }
 
 .image-tile-pending,
@@ -131,8 +130,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 6px;
+  gap: 4px;
+  padding: 4px;
   text-align: center;
 }
 
@@ -141,8 +140,8 @@
 }
 
 .image-progress-ring {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: conic-gradient(
     var(--color-primary) calc(var(--progress, 0) * 1%),
@@ -166,40 +165,56 @@
 
 .image-tile-actions {
   display: flex;
-  gap: 6px;
-}
-
-.image-tile-retry,
-.image-tile-dismiss {
-  position: relative;
-  width: 22px;
-  height: 22px;
-  border: none;
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  font-size: var(--text-xs);
-  line-height: 1;
-  cursor: pointer;
-}
-
-.image-tile-dismiss:hover {
-  background: var(--color-danger);
 }
 
 /* The page's own surface, so the photo's colours are the only strong ones on screen. */
 .lightbox {
   position: fixed;
   inset: 0;
-  /* Above .main-nav (1100) and the mobile .detail-panel (700). */
   z-index: var(--z-photo);
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  padding-bottom: env(safe-area-inset-bottom);
   background: color-mix(in srgb, var(--color-bg) 95%, transparent);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
 }
 
-/* Room at the top, so the buttons never sit on a tall photo's edge. */
+.lightbox > .panel-head {
+  /* Clear of the camera of a phone, as the picture reaches all edges. */
+  box-sizing: content-box;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: none;
+  background: none;
+}
+
+.lightbox-counter {
+  flex: 1;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* At the edge also without a number, as for a single photo. */
+#btn-lightbox-delete {
+  margin-left: auto;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+@media (min-width: 769px) {
+  .lightbox > .panel-head {
+    justify-content: flex-end;
+  }
+
+  #btn-close-lightbox {
+    order: 1;
+  }
+}
+
 .lightbox-stage {
   flex: 1;
   min-height: 0;
@@ -207,7 +222,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 72px 16px 16px;
+  padding: 0 16px;
   cursor: zoom-out;
   /* The lightbox handles horizontal swipes itself (ui/lightbox.js). */
   touch-action: none;
@@ -217,8 +232,19 @@
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
   cursor: zoom-out;
+}
+
+/* From edge to edge. */
+@media (max-width: 768px) {
+  .lightbox-stage {
+    padding: 0;
+  }
+
+  .lightbox-stage img {
+    width: 100%;
+    height: 100%;
+  }
 }
 
 .lightbox-error {
@@ -231,11 +257,10 @@
   cursor: default;
 }
 
-/* Solid, theme-matched circles stay legible on any photo in either theme. */
 .lightbox-icon-btn,
 .lightbox-nav-btn {
-  width: 44px;
-  height: 44px;
+  width: var(--control);
+  height: var(--control);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -243,7 +268,6 @@
   border: none;
   background: var(--color-surface);
   color: var(--color-text);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   cursor: pointer;
 }
 
@@ -254,40 +278,23 @@
 
 .lightbox-icon-btn svg,
 .lightbox-nav-btn svg {
-  width: 20px;
-  height: 20px;
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
-.lightbox-icon-btn {
-  position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  z-index: 1;
-}
-
-.lightbox-delete {
-  left: max(12px, env(safe-area-inset-left));
-  color: var(--color-danger);
-}
-
-.lightbox-close {
-  right: max(12px, env(safe-area-inset-right));
-}
-
-/* A bar below the photo: swiping alone isn't discoverable, and nothing covers the photo. */
+/* Below the photo, so that nothing covers it. */
 .lightbox-navbar {
-  flex-shrink: 0;
   display: flex;
-  align-items: center;
+  flex: none;
   justify-content: center;
   gap: 24px;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  padding: 12px 16px;
 }
 
-.lightbox-counter {
-  min-width: 56px;
-  text-align: center;
-  font-size: var(--text-s);
-  font-weight: 600;
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
+/* A finger swipes. A screen reader or a switch still finds them. */
+@media (hover: none) {
+  .lightbox-navbar:not(:focus-within) {
+    position: absolute;
+    clip-path: inset(50%);
+  }
 }

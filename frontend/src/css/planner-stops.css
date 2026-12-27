@@ -12,7 +12,7 @@
 .planner-stop {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--control);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -21,9 +21,9 @@
   flex: 1;
   align-items: center;
   align-self: stretch;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--control);
   padding: 0;
   border: none;
   background: none;
@@ -44,8 +44,8 @@
   align-items: center;
   align-self: stretch;
   justify-content: center;
-  width: 44px;
-  margin: 0 -10px 0 -12px;
+  width: var(--control);
+  margin: 0 -8px 0 -12px;
   color: var(--color-text-muted);
   cursor: grab;
   /* A finger here moves the stop, not the page. */
@@ -55,8 +55,8 @@
 }
 
 .planner-stop-grip svg {
-  width: 24px;
-  height: 24px;
+  width: var(--icon-l);
+  height: var(--icon-l);
 }
 
 /* The same mark as the stop's pin on the map. */
@@ -65,8 +65,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   background: var(--color-primary-strong);
   color: #fff;
   font-size: var(--text-xs);
@@ -76,7 +76,7 @@
 .planner-stop-text {
   flex: 1;
   min-width: 0;
-  padding: 6px 4px 6px 0;
+  padding: 4px 4px 4px 0;
   line-height: 1.35;
 }
 
@@ -96,10 +96,9 @@
   overflow-wrap: anywhere;
 }
 
-.planner-stop-remove {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
+/* A tap there would remove a stop while its place is asked for. */
+.planner-find.selecting ~ .planner-stops .planner-stop-remove {
+  display: none;
 }
 
 /* The bar at the edge is what tells it apart without colours. */
@@ -148,6 +147,10 @@
   margin-bottom: 8px;
 }
 
+.planner-selected .btn {
+  flex: none;
+}
+
 .planner-selected-text {
   flex: 1;
   min-width: 0;
@@ -156,8 +159,8 @@
 }
 
 .planner-selected-button {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--control);
+  min-height: var(--control);
   padding: 0;
 }
 

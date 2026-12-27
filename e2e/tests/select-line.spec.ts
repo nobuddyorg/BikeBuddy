@@ -100,6 +100,15 @@ staticTest.describe('all tours, with a finger', () => {
     expect(height).toBeGreaterThanOrEqual(MIN_TARGET_PX);
     await a11y.check('line chooser on a phone');
 
+    // At the lower edge of the page, and Back takes it alone.
+    const { height: ofPage } = page.viewportSize()!;
+    const sheet = await boxOf(lineChooser());
+    expect(sheet.y + sheet.height).toBeCloseTo(ofPage, 0);
+    await page.goBack();
+    await expect(lineChooser()).toBeHidden();
+    await expect(on(page).map()).toBeVisible();
+    await on(page).map.do.touchCentre({ below: 20 });
+
     await lineChooser.do.choose(BACK);
 
     await expect(detail.locators.name).toHaveText(BACK);
@@ -347,8 +356,11 @@ staticTest.describe('the lines of a collection', () => {
 
     await page.goBack();
 
-    await expect(collection()).toBeHidden();
     await expect(lineChooser()).toBeHidden();
+    await expect(collection()).toBeVisible();
+
+    await page.goBack();
+    await expect(collection()).toBeHidden();
   });
 
   staticTest('Back at once after a second tap opens no menu', async ({ on, page }) => {

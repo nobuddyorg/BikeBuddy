@@ -1,13 +1,15 @@
 // The grip below a phone's map: a drag, a tap or the arrow keys give the map more of the screen, or the list.
 import {
-  asMapSize,
   MAP_SIZES,
   mapSizeAfterKey,
   nearestMapSize,
   nextMapSize,
+  startMapSize,
+  TALL_SIZES,
 } from '../lib/mapSizes.js';
 import * as i18n from './i18n.js';
 import { mapContainer, mapGrip } from './dom.js';
+import { whenLayoutChanges } from './map.js';
 import { keepFit } from './routes.js';
 
 const STORAGE_KEY = 'bikebuddy-map-size';
@@ -23,7 +25,11 @@ const setHeight = (height) => style.setProperty('--chosen-map-height', height);
 let drag;
 let hasJustDragged = false;
 
-const currentSize = () => asMapSize(dataset.mapSize);
+/** The rider's own size, while the map has to be tall. @type {string | undefined} */
+let ownSize;
+
+const sizes = () => (ownSize ? TALL_SIZES : MAP_SIZES);
+const choice = () => ({ size: dataset.mapSize, sizes: sizes() });
 
 function apply(size) {
   style.removeProperty('--chosen-map-height');
@@ -35,6 +41,7 @@ function apply(size) {
 function choose(size, refit = keepFit()) {
   apply(size);
   refit();
+  if (ownSize) return;
   try {
     localStorage.setItem(STORAGE_KEY, size);
   } catch {
@@ -44,12 +51,10 @@ function choose(size, refit = keepFit()) {
 
 /** Each as it is in this window, with what is on the map now. */
 function heightsOfSizes() {
-  return Object.fromEntries(
-    MAP_SIZES.map((size) => {
-      apply(size);
-      return [size, mapContainer.offsetHeight];
-    }),
-  );
+  return sizes().map((size) => {
+    apply(size);
+    return [size, mapContainer.offsetHeight];
+  });
 }
 
 function begin({ clientY, pointerId, isPrimary, button }) {
@@ -83,12 +88,12 @@ function end() {
 
 function press() {
   // The browser sends a click after a drag as well.
-  if (!hasJustDragged) choose(nextMapSize(currentSize()));
+  if (!hasJustDragged) choose(nextMapSize(choice()));
   hasJustDragged = false;
 }
 
 function pressKey(event) {
-  const size = mapSizeAfterKey(currentSize(), event.key);
+  const size = mapSizeAfterKey(choice(), event.key);
   if (!size) return;
   event.preventDefault();
   choose(size);
@@ -102,8 +107,31 @@ function keptSize() {
   }
 }
 
+/** For what lies on the map and needs its height. The size chosen meanwhile is not kept. */
+export function keepMapTall() {
+  if (ownSize) return;
+  ownSize = dataset.mapSize;
+  if (!TALL_SIZES.includes(ownSize)) apply('normal');
+}
+
+/** Back to the rider's own size. */
+export function freeMapHeight() {
+  if (!ownSize) return;
+  const refit = keepFit();
+  apply(ownSize);
+  ownSize = undefined;
+  refit();
+}
+
+const applyStartSize = () =>
+  apply(startMapSize({ stored: keptSize(), windowHeight: window.innerHeight }));
+
 export function setupMapGrip() {
-  apply(asMapSize(keptSize()));
+  applyStartSize();
+  // What was right for a phone held sideways leaves the map low on an upright one.
+  whenLayoutChanges(() => {
+    if (!ownSize) applyStartSize();
+  });
   mapGrip.addEventListener('pointerdown', begin);
   mapGrip.addEventListener('pointermove', move);
   mapGrip.addEventListener('pointerup', end);

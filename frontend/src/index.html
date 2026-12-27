@@ -619,12 +619,88 @@
             <svg aria-hidden="true"><use href="icons.svg#back" /></svg>
           </button>
           <h2 id="planner-title" class="detail-title" tabindex="-1" data-i18n="planner.title"></h2>
-          <button
-            id="btn-planner-new"
-            type="button"
-            class="btn btn-ghost hidden"
-            data-i18n="planner.new"
-          ></button>
+          <div id="planner-menu" class="collection-menu">
+            <button
+              id="btn-planner-menu"
+              type="button"
+              class="btn btn-ghost icon-btn"
+              aria-expanded="false"
+              data-i18n-aria-label="planner.menuAria"
+              data-i18n-title="planner.menuAria"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#more" /></svg>
+            </button>
+            <ul
+              id="planner-menu-list"
+              class="sort-menu-list hidden"
+              data-i18n-aria-label="planner.menuAria"
+            >
+              <li>
+                <button
+                  id="btn-planner-new"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="planner.new"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-planner-save-as-new"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="planner.saveAsNew"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-planner-download"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="detail.downloadGpx"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-planner-upload-ride"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="planner.uploadRide"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-planner-mark-done"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="planner.markDone"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-collect-plan"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="collection.addTours"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-plan-as-day"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="trip.planAsDay"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-planner-delete"
+                  type="button"
+                  class="sort-menu-option is-danger"
+                  data-i18n="planner.delete"
+                ></button>
+              </li>
+            </ul>
+          </div>
         </div>
         <!-- A session that ends leaves the planned route on screen. -->
         <p id="planner-signed-out" class="planner-signed-out hidden">
@@ -660,10 +736,11 @@
               <button
                 id="btn-planner-selected-done"
                 type="button"
-                class="btn btn-ghost planner-selected-button"
+                class="btn btn-ghost icon-btn planner-selected-done"
                 data-i18n-aria-label="planner.keepStop"
+                data-i18n-title="planner.keepStop"
               >
-                ✕
+                <svg aria-hidden="true"><use href="icons.svg#check" /></svg>
               </button>
             </div>
             <form id="planner-search" class="planner-search" role="search">
@@ -680,9 +757,12 @@
               <button
                 id="btn-planner-search"
                 type="submit"
-                class="btn btn-secondary"
-                data-i18n="planner.search"
-              ></button>
+                class="btn btn-secondary icon-btn"
+                data-i18n-aria-label="planner.search"
+                data-i18n-title="planner.search"
+              >
+                <svg aria-hidden="true"><use href="icons.svg#search" /></svg>
+              </button>
             </form>
             <p id="planner-search-status" class="planner-search-status" role="status"></p>
             <ul
@@ -714,7 +794,17 @@
             ></button>
           </div>
         </div>
-        <div class="planner-group">
+        <form id="planner-save" class="planner-group hidden">
+          <label class="field">
+            <span data-i18n="planner.name"></span>
+            <input id="planner-name" type="text" maxlength="200" autocomplete="off" />
+          </label>
+        </form>
+        <details id="planner-options" class="planner-options">
+          <summary>
+            <span id="planner-options-now"></span>
+            <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+          </summary>
           <label class="planner-check">
             <input id="planner-round-trip" type="checkbox" />
             <span data-i18n="planner.roundTrip"></span>
@@ -748,108 +838,12 @@
               data-i18n="planner.curvyHint"
             ></p>
           </div>
-        </div>
-        <div id="planner-outcome" class="planner-outcome">
-          <!-- A live region stays in place while it is empty. -->
-          <div class="planner-live" role="status">
-            <div id="planner-result" class="hidden">
-              <dl class="planner-figures">
-                <div>
-                  <dt class="visually-hidden" data-i18n="detail.distance"></dt>
-                  <dd id="planner-distance"></dd>
-                </div>
-                <div>
-                  <dt class="visually-hidden" data-i18n="planner.ridingTime"></dt>
-                  <dd id="planner-duration"></dd>
-                </div>
-                <div id="planner-motorway-figure" class="planner-figure-aside">
-                  <dt data-i18n="planner.onMotorway"></dt>
-                  <dd id="planner-motorway-used"></dd>
-                </div>
-              </dl>
-            </div>
-          </div>
-          <div class="planner-live" role="status">
-            <p id="planner-busy" class="planner-busy hidden">
-              <span class="spinner" aria-hidden="true"></span>
-              <span data-i18n="planner.busy"></span>
-            </p>
-          </div>
-          <p id="planner-error" class="upload-error hidden" role="alert"></p>
-          <button
-            id="btn-planner-retry"
-            type="button"
-            class="btn btn-secondary hidden"
-            data-i18n="sidebar.retry"
-          ></button>
-        </div>
+        </details>
         <div role="status">
           <p id="planner-over-limit" class="planner-hint hidden" data-i18n="planner.overLimit"></p>
         </div>
-        <div class="planner-group">
-          <form id="planner-save" class="planner-save hidden">
-            <label class="field">
-              <span data-i18n="planner.name"></span>
-              <input id="planner-name" type="text" maxlength="200" autocomplete="off" />
-            </label>
-            <div class="planner-actions">
-              <button
-                id="btn-planner-save"
-                type="submit"
-                class="btn btn-primary"
-                data-i18n="planner.save"
-              ></button>
-              <button
-                id="btn-planner-download"
-                type="button"
-                class="btn btn-secondary"
-                data-i18n="detail.downloadGpx"
-              ></button>
-              <button
-                id="btn-planner-save-as-new"
-                type="button"
-                class="btn btn-secondary btn-full hidden"
-                data-i18n="planner.saveAsNew"
-              ></button>
-            </div>
-            <p id="planner-save-status" class="planner-hint planner-save-status" role="status"></p>
-          </form>
-          <p id="planner-save-error" class="upload-error hidden" role="alert"></p>
-          <div id="planner-saved-actions" class="planner-actions hidden">
-            <button
-              id="btn-planner-upload-ride"
-              type="button"
-              class="btn btn-secondary"
-              data-i18n="planner.uploadRide"
-            ></button>
-            <button
-              id="btn-planner-mark-done"
-              type="button"
-              class="btn btn-secondary"
-              data-i18n="planner.markDone"
-            ></button>
-            <button
-              id="btn-collect-plan"
-              type="button"
-              class="btn btn-secondary"
-              data-i18n="collection.addTours"
-            ></button>
-            <button
-              id="btn-plan-as-day"
-              type="button"
-              class="btn btn-secondary"
-              data-i18n="trip.planAsDay"
-            ></button>
-            <button
-              id="btn-planner-delete"
-              type="button"
-              class="btn btn-danger-quiet"
-              data-i18n="planner.delete"
-            ></button>
-          </div>
-        </div>
-        <div class="planner-group planner-hint">
-          <p data-i18n="planner.credit"></p>
+        <p class="planner-credit">
+          <span data-i18n="planner.credit"></span>
           <a
             id="planner-report-map-error"
             href="https://www.openstreetmap.org/fixthemap"
@@ -857,6 +851,54 @@
             rel="noopener noreferrer"
             data-i18n="planner.reportMapError"
           ></a>
+        </p>
+        <!-- What comes of the stops, and what to do with it: in sight however many there are. -->
+        <div id="planner-outcome" class="planner-outcome">
+          <div class="planner-line">
+            <p id="planner-error" class="upload-error hidden" role="alert"></p>
+            <button
+              id="btn-planner-retry"
+              type="button"
+              class="btn btn-secondary hidden"
+              data-i18n="sidebar.retry"
+            ></button>
+          </div>
+          <p id="planner-save-error" class="upload-error hidden" role="alert"></p>
+          <div class="planner-line">
+            <div class="planner-answer">
+              <!-- A live region stays in place while it is empty. -->
+              <div class="planner-live" role="status">
+                <dl id="planner-result" class="planner-figures hidden">
+                  <div>
+                    <dt class="visually-hidden" data-i18n="detail.distance"></dt>
+                    <dd id="planner-distance"></dd>
+                  </div>
+                  <div>
+                    <dt class="visually-hidden" data-i18n="planner.ridingTime"></dt>
+                    <dd id="planner-duration"></dd>
+                  </div>
+                  <div id="planner-motorway-figure" class="planner-figure-aside">
+                    <dt data-i18n="planner.onMotorway"></dt>
+                    <dd id="planner-motorway-used"></dd>
+                  </div>
+                </dl>
+              </div>
+              <div class="planner-live" role="status">
+                <p id="planner-busy" class="planner-busy hidden">
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span data-i18n="planner.busy"></span>
+                </p>
+              </div>
+            </div>
+            <p id="planner-save-status" class="planner-save-status" role="status"></p>
+            <button
+              id="btn-planner-save"
+              type="submit"
+              form="planner-save"
+              class="btn btn-primary hidden"
+              data-i18n="planner.save"
+            ></button>
+          </div>
         </div>
       </section>
 
@@ -2088,33 +2130,6 @@
           data-i18n="map.linesAtCentre"
         ></button>
         <div id="map" role="region" data-i18n-aria-label="map.aria"></div>
-        <div
-          id="line-chooser"
-          class="line-chooser hidden"
-          role="dialog"
-          aria-labelledby="line-chooser-title"
-        >
-          <p id="line-chooser-title" class="line-chooser-title"></p>
-          <ul id="line-chooser-list" class="line-chooser-list"></ul>
-          <button id="btn-line-chooser-all" type="button" class="btn btn-ghost btn-full"></button>
-        </div>
-        <!-- Other roads for a part of a day, to choose while they are on the map. -->
-        <div
-          id="road-chooser"
-          class="line-chooser road-chooser hidden"
-          role="dialog"
-          aria-labelledby="road-chooser-title"
-        >
-          <p id="road-chooser-title" class="line-chooser-title" data-i18n="trip.otherRoad"></p>
-          <p id="road-chooser-status" class="planner-hint" role="status"></p>
-          <ul id="road-chooser-list" class="line-chooser-list"></ul>
-          <button
-            id="btn-close-roads"
-            type="button"
-            class="btn btn-ghost btn-full"
-            data-i18n="common.cancel"
-          ></button>
-        </div>
         <!-- What it shows is said in words below its slider; the pictures are Leaflet layers. -->
         <section id="rain-map" class="rain-map hidden" data-i18n-aria-label="rain.map">
           <div class="rain-map-row">
@@ -2202,7 +2217,6 @@
             <span aria-hidden="true">
               <svg><use href="icons.svg#sky-rain" /></svg>
             </span>
-            <span class="toggle-label-text" data-i18n="rain.map"></span>
           </button>
           <label
             id="filter-in-view-toggle"
@@ -2211,12 +2225,9 @@
             data-i18n-title="sidebar.filterInView"
           >
             <input type="checkbox" id="filter-in-view-input" />
-            <span
-              ><span aria-hidden="true">
-                <svg><use href="icons.svg#in-view" /></svg>
-              </span>
-              <span class="toggle-label-text" data-i18n="sidebar.filterInView"></span
-            ></span>
+            <span aria-hidden="true">
+              <svg><use href="icons.svg#in-view" /></svg>
+            </span>
           </label>
           <label
             id="pin-toggle"
@@ -2225,12 +2236,9 @@
             data-i18n-title="map.photoPins"
           >
             <input type="checkbox" id="pin-toggle-input" />
-            <span
-              ><span aria-hidden="true">
-                <svg><use href="icons.svg#camera" /></svg>
-              </span>
-              <span class="toggle-label-text" data-i18n="map.photoPins"></span
-            ></span>
+            <span aria-hidden="true">
+              <svg><use href="icons.svg#camera" /></svg>
+            </span>
           </label>
           <div id="line-style-wrap" class="line-style-wrap hidden">
             <button
@@ -2245,39 +2253,11 @@
               <span aria-hidden="true">
                 <svg><use href="icons.svg#line-style" /></svg>
               </span>
-              <span class="toggle-label-text" data-i18n="map.lineStyle"></span>
             </button>
-            <div
-              id="line-style-menu"
-              class="line-style-menu hidden"
-              role="dialog"
-              data-i18n-aria-label="map.lineStyle"
-            >
-              <label class="line-style-field">
-                <span data-i18n="map.lineStyleColor"></span>
-                <input id="line-style-color" type="color" />
-              </label>
-              <label class="line-style-field">
-                <span data-i18n="map.lineStyleWidth"></span>
-                <input id="line-style-width" type="range" step="1" />
-                <span id="line-style-width-value" class="line-style-value"></span>
-              </label>
-              <label class="line-style-field">
-                <span data-i18n="map.lineStyleOpacity"></span>
-                <input id="line-style-opacity" type="range" step="5" />
-                <span id="line-style-opacity-value" class="line-style-value"></span>
-              </label>
-              <button
-                id="btn-line-style-reset"
-                type="button"
-                class="btn btn-secondary btn-full"
-                data-i18n="map.lineStyleReset"
-              ></button>
-            </div>
           </div>
           <button
             id="btn-map-expand"
-            class="map-expand-btn"
+            class="pin-toggle"
             data-i18n-aria-label="map.expandAria"
             data-i18n-title="map.expandTitle"
           >
@@ -2289,8 +2269,13 @@
         <button id="map-grip" type="button" class="map-grip"></button>
         <div id="map-empty" class="map-empty-overlay hidden">
           <div class="map-empty-card">
-            <h2 data-i18n="map.emptyTitle"></h2>
-            <p data-i18n="map.emptyBody"></p>
+            <p id="map-empty-text" data-i18n="map.emptyTitle"></p>
+            <button
+              id="btn-upload-map"
+              type="button"
+              class="btn btn-primary btn-full"
+              data-i18n="nav.upload"
+            ></button>
           </div>
         </div>
         <div id="map-load-error" class="map-empty-overlay hidden">
@@ -2315,57 +2300,123 @@
             type="button"
             class="head-close"
             data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
           >
             <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
             <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="detail-name" class="detail-title" tabindex="-1"></h2>
+          <div id="tour-menu" class="collection-menu">
+            <button
+              id="btn-tour-menu"
+              type="button"
+              class="btn btn-ghost icon-btn"
+              aria-expanded="false"
+              data-i18n-aria-label="detail.menuAria"
+              data-i18n-title="detail.menuAria"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#more" /></svg>
+            </button>
+            <ul
+              id="tour-menu-list"
+              class="sort-menu-list hidden"
+              data-i18n-aria-label="detail.menuAria"
+            >
+              <li>
+                <button
+                  id="btn-edit-tour"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="detail.edit"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-share-tour"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="share.picture"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-collect-tour"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="collection.addTours"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-download-gpx"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="detail.downloadGpx"
+                ></button>
+              </li>
+              <li>
+                <button
+                  id="btn-delete-tour"
+                  type="button"
+                  class="sort-menu-option is-danger"
+                  data-i18n="detail.deleteTour"
+                ></button>
+              </li>
+            </ul>
+          </div>
         </div>
-        <p class="detail-date">
-          <span id="detail-date">—</span>
-          <span aria-hidden="true">·</span>
-          <span id="detail-distance">—</span>
-        </p>
+        <p id="detail-date" class="detail-date"></p>
+        <ul class="tour-figures">
+          <li id="detail-distance"></li>
+          <li id="detail-moving-time"></li>
+          <li id="detail-elevation-gain"></li>
+        </ul>
         <dl class="detail-meta">
           <div>
-            <dt data-i18n="detail.duration"></dt>
-            <dd id="detail-duration">—</dd>
-          </div>
-          <div>
-            <dt data-i18n="detail.elevationGain"></dt>
-            <dd id="detail-elevation-gain">—</dd>
-          </div>
-          <div>
             <dt data-i18n="detail.avgSpeed"></dt>
-            <dd id="detail-avg-speed">—</dd>
+            <dd id="detail-avg-speed"></dd>
           </div>
-          <div class="hidden">
-            <dt data-i18n="detail.movingTime"></dt>
-            <dd id="detail-moving-time">—</dd>
+          <div>
+            <dt data-i18n="detail.duration"></dt>
+            <dd id="detail-duration"></dd>
           </div>
-          <div class="hidden">
+          <div>
             <dt data-i18n="detail.elevationLoss"></dt>
-            <dd id="detail-elevation-loss">—</dd>
+            <dd id="detail-elevation-loss"></dd>
           </div>
-          <div class="hidden">
+          <div>
             <dt data-i18n="detail.minElevation"></dt>
-            <dd id="detail-min-elevation">—</dd>
+            <dd id="detail-min-elevation"></dd>
           </div>
-          <div class="hidden">
+          <div>
             <dt data-i18n="detail.maxElevation"></dt>
-            <dd id="detail-max-elevation">—</dd>
+            <dd id="detail-max-elevation"></dd>
           </div>
         </dl>
         <p id="detail-description" class="detail-description"></p>
         <p id="detail-collections" class="detail-collections hidden"></p>
 
         <section class="tour-images">
-          <h3 class="section-title" data-i18n="detail.photos"></h3>
+          <div class="section-head">
+            <h3 class="section-title" data-i18n="detail.photos"></h3>
+            <button
+              id="btn-add-photos"
+              type="button"
+              class="text-btn pointer-coarse-only"
+              data-i18n-aria-label="detail.dropPhotos"
+            >
+              + <span data-i18n="list.add"></span>
+            </button>
+          </div>
           <div id="tour-image-grid" class="image-grid"></div>
-          <div id="image-dropzone" class="dropzone dropzone-sm" tabindex="0" role="button">
+          <div
+            id="image-dropzone"
+            class="dropzone dropzone-sm pointer-fine-only"
+            tabindex="0"
+            role="button"
+          >
             <input id="image-file" type="file" accept="image/jpeg,image/png" multiple hidden />
-            <p class="dropzone-text pointer-fine-only" data-i18n="detail.dropPhotos"></p>
-            <p class="dropzone-text pointer-coarse-only" data-i18n="detail.dropPhotosTouch"></p>
+            <p class="dropzone-text" data-i18n="detail.dropPhotos"></p>
           </div>
           <p id="image-error" class="upload-error hidden" role="alert"></p>
           <a
@@ -2377,36 +2428,6 @@
             data-i18n="hosting.link"
           ></a>
         </section>
-
-        <div class="detail-actions">
-          <button
-            id="btn-edit-tour"
-            class="btn btn-secondary btn-full"
-            data-i18n="detail.edit"
-          ></button>
-          <button
-            id="btn-download-gpx"
-            class="btn btn-secondary btn-full"
-            data-i18n="detail.downloadGpx"
-          ></button>
-          <button
-            id="btn-collect-tour"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="collection.addTours"
-          ></button>
-          <button
-            id="btn-share-tour"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="share.picture"
-          ></button>
-          <button
-            id="btn-delete-tour"
-            class="btn btn-danger-quiet btn-full"
-            data-i18n="detail.deleteTour"
-          ></button>
-        </div>
       </section>
 
       <!-- A saved plan beside its list; what changes it is in the planner. -->
@@ -2417,9 +2438,12 @@
             type="button"
             class="head-close"
             data-i18n-aria-label="common.close"
+            data-i18n-title="common.close"
           >
-            <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
+          <h2 id="plan-card-name" class="detail-title" tabindex="-1"></h2>
           <div id="plan-card-menu" class="collection-menu">
             <button
               id="btn-plan-card-menu"
@@ -2438,6 +2462,14 @@
             >
               <li>
                 <button
+                  id="btn-download-plan"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="detail.downloadGpx"
+                ></button>
+              </li>
+              <li>
+                <button
                   id="btn-plan-card-upload-ride"
                   type="button"
                   class="sort-menu-option"
@@ -2454,15 +2486,30 @@
               </li>
               <li>
                 <button
+                  id="btn-collect-shown-plan"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="collection.addTours"
+                ></button>
+              </li>
+              <li>
+                <button
                   id="btn-plan-card-as-day"
                   type="button"
                   class="sort-menu-option"
                   data-i18n="trip.planAsDay"
                 ></button>
               </li>
+              <li>
+                <button
+                  id="btn-plan-card-delete"
+                  type="button"
+                  class="sort-menu-option is-danger"
+                  data-i18n="planner.delete"
+                ></button>
+              </li>
             </ul>
           </div>
-          <h2 id="plan-card-name" class="detail-title" tabindex="-1"></h2>
         </div>
         <p id="plan-card-state" class="detail-date"></p>
         <dl id="plan-card-figures" class="detail-meta">
@@ -2476,28 +2523,98 @@
           </div>
         </dl>
         <p id="plan-card-places" class="detail-description"></p>
-        <div class="detail-actions">
-          <button
-            id="btn-edit-plan"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="detail.edit"
-          ></button>
-          <button
-            id="btn-download-plan"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="detail.downloadGpx"
-          ></button>
-          <button
-            id="btn-collect-shown-plan"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="collection.addTours"
-          ></button>
-        </div>
+        <button
+          id="btn-edit-plan"
+          type="button"
+          class="btn btn-secondary btn-full"
+          data-i18n="detail.edit"
+        ></button>
       </section>
     </main>
+
+    <!-- What is chosen for the map: beside it, on a phone at the lower edge, and the map stays free. -->
+    <div
+      id="line-style-menu"
+      class="map-sheet line-style-menu hidden"
+      role="dialog"
+      aria-labelledby="line-style-title"
+    >
+      <div class="panel-head sheet-head phone-only">
+        <button
+          id="btn-close-line-style"
+          type="button"
+          class="head-close"
+          data-i18n-aria-label="common.close"
+          data-i18n-title="common.close"
+        >
+          <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+        </button>
+        <h2 id="line-style-title" class="detail-title" data-i18n="map.lineStyle"></h2>
+      </div>
+      <label class="line-style-field">
+        <span data-i18n="map.lineStyleColor"></span>
+        <input id="line-style-color" type="color" />
+      </label>
+      <label class="line-style-field">
+        <span data-i18n="map.lineStyleWidth"></span>
+        <input id="line-style-width" type="range" step="1" />
+        <span id="line-style-width-value" class="line-style-value"></span>
+      </label>
+      <label class="line-style-field">
+        <span data-i18n="map.lineStyleOpacity"></span>
+        <input id="line-style-opacity" type="range" step="5" />
+        <span id="line-style-opacity-value" class="line-style-value"></span>
+      </label>
+      <button
+        id="btn-line-style-reset"
+        type="button"
+        class="btn btn-secondary"
+        data-i18n="map.lineStyleReset"
+      ></button>
+    </div>
+    <div
+      id="line-chooser"
+      class="map-sheet line-chooser hidden"
+      role="dialog"
+      aria-labelledby="line-chooser-title"
+    >
+      <div class="panel-head sheet-head">
+        <button
+          id="btn-close-line-chooser"
+          type="button"
+          class="head-close phone-only"
+          data-i18n-aria-label="common.close"
+          data-i18n-title="common.close"
+        >
+          <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+        </button>
+        <h2 id="line-chooser-title" class="detail-title"></h2>
+      </div>
+      <ul id="line-chooser-list" class="line-chooser-list"></ul>
+      <button id="btn-line-chooser-all" type="button" class="text-btn"></button>
+    </div>
+    <!-- Other roads for a part of a day, to choose while they are on the map. -->
+    <div
+      id="road-chooser"
+      class="map-sheet line-chooser road-chooser hidden"
+      role="dialog"
+      aria-labelledby="road-chooser-title"
+    >
+      <div class="panel-head sheet-head">
+        <button
+          id="btn-close-roads"
+          type="button"
+          class="head-close"
+          data-i18n-aria-label="common.close"
+          data-i18n-title="common.close"
+        >
+          <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+        </button>
+        <h2 id="road-chooser-title" class="detail-title" data-i18n="trip.otherRoad"></h2>
+      </div>
+      <p id="road-chooser-status" class="planner-hint" role="status"></p>
+      <ul id="road-chooser-list" class="line-chooser-list"></ul>
+    </div>
 
     <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
 
@@ -2951,23 +3068,28 @@
       aria-modal="true"
       data-i18n-aria-label="lightbox.aria"
     >
-      <button
-        id="btn-lightbox-delete"
-        type="button"
-        class="lightbox-icon-btn lightbox-delete hidden"
-        data-i18n-aria-label="lightbox.deleteAria"
-        data-i18n-title="lightbox.deleteAria"
-      >
-        <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#trash" /></svg>
-      </button>
-      <button
-        id="btn-close-lightbox"
-        type="button"
-        class="lightbox-icon-btn lightbox-close"
-        data-i18n-aria-label="common.close"
-      >
-        <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
-      </button>
+      <div class="panel-head">
+        <button
+          id="btn-close-lightbox"
+          type="button"
+          class="head-close"
+          data-i18n-aria-label="common.close"
+          data-i18n-title="common.close"
+        >
+          <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+          <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
+        </button>
+        <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
+        <button
+          id="btn-lightbox-delete"
+          type="button"
+          class="head-close hidden"
+          data-i18n-aria-label="lightbox.deleteAria"
+          data-i18n-title="lightbox.deleteAria"
+        >
+          <svg aria-hidden="true"><use href="icons.svg#trash" /></svg>
+        </button>
+      </div>
       <div id="lightbox-stage" class="lightbox-stage">
         <img id="lightbox-img" data-i18n-alt="lightbox.imgAlt" alt="Tour photo" />
         <div id="lightbox-error" class="lightbox-error hidden">
@@ -3015,7 +3137,6 @@
         >
           <svg aria-hidden="true"><use href="icons.svg#chevron-left" /></svg>
         </button>
-        <span id="lightbox-counter" class="lightbox-counter" aria-live="polite"></span>
         <button
           id="btn-lightbox-next"
           type="button"

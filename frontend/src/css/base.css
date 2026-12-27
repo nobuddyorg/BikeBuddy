@@ -109,8 +109,8 @@
     --map-grip-height: 24px;
   }
 
-  /* As the rider chose it (ui/mapGrip.js). What lies on the map needs the height. */
-  :root[data-map-size='small']:not(:has(:is(.rain-map, .line-chooser):not(.hidden))) {
+  /* As the rider chose it (ui/mapGrip.js). */
+  :root[data-map-size='small'] {
     --chosen-map-height: max(20vh, 140px);
   }
 

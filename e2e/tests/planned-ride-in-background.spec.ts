@@ -109,7 +109,7 @@ staticTest('a plan changed while its ride uploads stays as new', async ({ on, pa
   stored.open();
 
   await expect(on(page).main.locators.toasts).toHaveText(english['toast.planDone']);
-  await expect(locators.save.savedActions).toBeHidden();
+  await expect(locators.offered.delete).not.toBeAttached();
   await expect(locators.stops).toHaveCount(3);
   expect(planApi.stored()).toEqual([LAKE]);
   await on(page).planner.do.save();
@@ -164,7 +164,7 @@ staticTest.describe('a plan saved again while its ride uploads', () => {
 
     await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
     await expect(on(page).list.locators.count).toHaveText('1');
-    await expect(on(page).planner.locators.save.savedActions).toBeVisible();
+    await expect(on(page).planner.locators.offered.delete).toBeAttached();
     expect(planApi.stored().map(({ name }) => name)).toEqual(['Alb next year', LAKE.name]);
   });
 });

@@ -370,7 +370,7 @@ staticTest('changes to a saved plan are back as changes to it', async ({ on, pag
   await on(page).main.locators.buttons.login.click();
 
   await expect(on(page).planner.locators.save.name).toHaveValue('Alb by night');
-  await expect(on(page).planner.locators.save.savedActions).toBeVisible();
+  await expect(on(page).planner.locators.offered.delete).toBeAttached();
   await on(page).planner.do.save();
   await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
   expect(planApi.stored().map(({ id, name }) => [id, name])).toEqual([[ALB.id, 'Alb by night']]);
@@ -496,12 +496,12 @@ staticTest('a plan stored while its session ended is there once', async ({ on, p
   sessionEnded = false;
   answer.open();
   await expect.poll(() => planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Trip']);
-  await expect(on(page).planner.locators.save.savedActions).toBeVisible();
+  await expect(on(page).planner.locators.offered.delete).toBeAttached();
 
   await on(page).main.locators.buttons.login.click();
 
   // Back as a change to the stored plan, no longer as a new one.
-  await expect(on(page).planner.locators.save.savedActions).toBeVisible();
+  await expect(on(page).planner.locators.offered.delete).toBeAttached();
   await on(page).planner.do.save();
   await expect(on(page).planner.locators.save.status).toHaveText(english['toast.planSaved']);
   expect(planApi.stored().map(({ name }) => name)).toEqual([ALB.name, 'Trip']);

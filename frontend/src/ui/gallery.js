@@ -1,9 +1,17 @@
 import { imagesOfTour, indexOfImage } from '../lib/images.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { hideElement, imageGrid, imageError, imageDropzone, photosHostingLink } from './dom.js';
+import {
+  addPhotosButton,
+  createIcon,
+  hideElement,
+  imageGrid,
+  imageError,
+  imageDropzone,
+  photosHostingLink,
+} from './dom.js';
 import { openLightbox } from './lightbox.js';
-import { deleteGalleryPhoto } from './photoRemoval.js';
+import { scheduleImageRemoval } from './photoRemoval.js';
 import { refreshSelectedTourImages } from './tourData.js';
 
 const t = i18n.t;
@@ -21,7 +29,7 @@ function createIconButton({ className, testId, label, glyph, onClick }) {
   button.className = className;
   if (testId) button.dataset.testid = testId;
   button.setAttribute('aria-label', label);
-  button.textContent = glyph;
+  button.append(glyph);
   button.addEventListener('click', onClick);
   return button;
 }
@@ -76,14 +84,16 @@ function createOpener(image) {
 // The photo at that place, else the last one, else where new ones are added.
 function focusPhotoAt(index) {
   const openers = photoOpeners();
-  (openers[index] ?? openers.at(-1) ?? imageDropzone).focus();
+  const adder = [addPhotosButton, imageDropzone].find(({ offsetParent }) => offsetParent !== null);
+  (openers[index] ?? openers.at(-1) ?? adder)?.focus();
 }
 
-async function deleteTile({ image, tile, opener }) {
+function deleteTile({ image, tile, opener }) {
   const index = photoOpeners().indexOf(opener);
-  await deleteGalleryPhoto(image, tile);
+  tile.remove();
+  scheduleImageRemoval(image, state.selectedTourId);
   labelThumbnails();
-  if (!tile.isConnected) focusPhotoAt(index);
+  focusPhotoAt(index);
 }
 
 export function createImageTile(image) {
@@ -105,10 +115,10 @@ export function createImageTile(image) {
     className: 'image-delete',
     testId: 'image-delete',
     label: t('detail.deletePhotoAria'),
-    glyph: '✕',
-    onClick: async (event) => {
+    glyph: createIcon('close'),
+    onClick: (event) => {
       event.stopPropagation();
-      await deleteTile({ image, tile, opener });
+      deleteTile({ image, tile, opener });
     },
   });
 
@@ -132,7 +142,7 @@ export function renderErrorTile({ tile, message }) {
       className: 'image-tile-dismiss',
       testId: 'image-tile-dismiss',
       label: t('detail.dismissPhotoAria'),
-      glyph: '✕',
+      glyph: createIcon('close'),
       onClick: () => tile.remove(),
     }),
   );

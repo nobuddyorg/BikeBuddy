@@ -10,6 +10,7 @@ import { buildTourPatch, toDateInputValue } from '../lib/tours.js';
 import { parseErrorMessage } from '../lib/upload.js';
 import { state } from './state.js';
 import { apiRequest } from './api.js';
+import { figureParts } from './figureList.js';
 import { toast } from './toast.js';
 import { redrawSelectedToursInPlace, renderSelectedToursRoutes, showCardOnMap } from './routes.js';
 import { renderPins } from './pins.js';
@@ -223,31 +224,42 @@ async function saveEdit(tour) {
   if (state.selectedTourId === tour.id) renderDetailMeta(tour);
 }
 
-// A tour from before these stats has none: its row hides rather than showing "—".
-function renderOptionalStat({ element, value, format, locale }) {
-  setVisible(element.parentElement, typeof value === 'number');
-  element.textContent = format(value, locale);
+const isKnown = (value) => typeof value === 'number';
+
+/** What a tour is asked for first, in one line. */
+function renderFigures(tour, locale) {
+  const figures = [
+    [detailDistance, 'detail.distance', tour.distance, formatDistance],
+    [detailMovingTime, 'detail.movingTime', tour.movingSeconds, formatDuration],
+    [detailElevationGain, 'detail.elevationGain', tour.elevationGain, formatElevation],
+  ];
+  for (const [element, key, value, format] of figures) {
+    setVisible(element, isKnown(value));
+    element.replaceChildren(...figureParts({ text: format(value, locale), name: t(key) }));
+  }
 }
 
-function renderOptionalStats(tour, locale) {
+/** The others, each below its name; a tour from before they were read out of the GPX has none. */
+function renderStats(tour, locale) {
   const stats = [
-    { element: detailMovingTime, value: tour.movingSeconds, format: formatDuration },
-    { element: detailElevationLoss, value: tour.elevationLoss, format: formatElevation },
-    { element: detailMinElevation, value: tour.minElevation, format: formatElevation },
-    { element: detailMaxElevation, value: tour.maxElevation, format: formatElevation },
+    [detailAverageSpeed, tour.avgSpeed, formatSpeed],
+    [detailDuration, tour.durationSeconds, formatDuration],
+    [detailElevationLoss, tour.elevationLoss, formatElevation],
+    [detailMinElevation, tour.minElevation, formatElevation],
+    [detailMaxElevation, tour.maxElevation, formatElevation],
   ];
-  for (const stat of stats) renderOptionalStat({ ...stat, locale });
+  for (const [element, value, format] of stats) {
+    setVisible(element.parentElement, isKnown(value));
+    element.textContent = format(value, locale);
+  }
 }
 
 function renderDetailMeta(tour) {
   const locale = i18n.intlLocale();
   detailName.textContent = tour.name;
   detailDate.textContent = formatDate(tour.createdAt, locale);
-  detailDistance.textContent = formatDistance(tour.distance, locale);
-  detailElevationGain.textContent = formatElevation(tour.elevationGain, locale);
-  detailDuration.textContent = formatDuration(tour.durationSeconds, locale);
-  detailAverageSpeed.textContent = formatSpeed(tour.avgSpeed, locale);
-  renderOptionalStats(tour, locale);
+  renderFigures(tour, locale);
+  renderStats(tour, locale);
   detailDescription.textContent = tour.description || '';
 }
 
