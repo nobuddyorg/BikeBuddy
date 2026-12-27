@@ -160,12 +160,13 @@ export async function signOut() {
   if (AUTH_CONFIG.useDevAuth || offline.since()) return endLocalSession();
   // A plan begun meanwhile goes too.
   dropUnsavedWork();
-  await whenHistorySettled();
   // Before the page is left: whoever opens it next without a network must not find a trip.
   await forgetDevice();
   // Back brings this page as it was left, with a sign-out under way that lets nobody sign in.
   dropSearch();
   clearSignedInState();
+  // The dialogs and the selection that have just closed take their steps back, which would cancel the way out.
+  await whenHistorySettled();
   window.addEventListener('pageshow', ({ persisted }) => persisted && location.reload());
   try {
     await signOutAtProvider();

@@ -19,8 +19,10 @@ const MOST = 1_000_000;
 /** @param {number} amount */
 const toCents = (amount) => Math.round(amount * CENTS);
 
+/** "1 234", as French writes it. */
+const SPACED = /^\d{1,3}(?:\s\d{3})+(?=$|[.,])/;
 /** "1.234,56" or "1,234.56": thousands apart and another sign before the decimals. */
-const GROUPED = /^\d{1,3}([.,\s])\d{3}(?:\1\d{3})*(?!\1)[.,]\d+$/;
+const GROUPED = /^\d{1,3}([.,])\d{3}(?:\1\d{3})*(?!\1)[.,]\d+$/;
 
 /**
  * A number as typed, with a comma or a point; undefined for what is none. With more decimals than there
@@ -29,7 +31,7 @@ const GROUPED = /^\d{1,3}([.,\s])\d{3}(?:\1\d{3})*(?!\1)[.,]\d+$/;
  * @param {string} text @param {number} mostDecimals
  */
 export function decimalOf(text, mostDecimals) {
-  const typed = text.trim();
+  const typed = text.trim().replace(SPACED, (whole) => whole.replaceAll(/\s/g, ''));
   const grouped = GROUPED.exec(typed);
   const digits = grouped ? typed.replaceAll(grouped[1], '') : typed;
   const match = /^(\d+)(?:[.,](\d+))?$/.exec(digits);

@@ -131,6 +131,31 @@ staticTest.describe('a rider who has gone on when the ride is stored', () => {
     await expect(on(page).detail.locators.name).toHaveText(RIDE.name);
   });
 
+  staticTest('keeps the tour opened while the list loads anew', async ({ on, page }) => {
+    await acceptRide(page, { ride: RIDE, tours: [READ] });
+    const listed = gate();
+    let isStored = false;
+    await page.route('**/api/v1/tours', async (route) => {
+      if (route.request().method() === 'POST') isStored = true;
+      else if (isStored) await listed.opened;
+      return route.fallback();
+    });
+    const { upload } = on(page).modal;
+    await page.goto('/');
+    await expect(on(page).list.row(READ.name)()).toBeVisible();
+    await on(page).main.do.openUpload();
+    await upload.do.pickFile(RECORDING);
+    await upload.do.submit();
+    await expect(upload()).toBeHidden();
+    await on(page).list.row(READ.name).do.click();
+
+    listed.open();
+
+    await expect(on(page).list.locators.rows).toHaveCount(2);
+    await expect(on(page).main.locators.toasts).toHaveCount(0);
+    await expect(on(page).detail.locators.name).toHaveText(READ.name);
+  });
+
   for (const { kind, start, said } of [
     { kind: 'an upload', start: leaveUpload, said: 'toast.tourUploaded' },
     { kind: 'a plan marked as ridden', start: markCardAsRidden, said: 'toast.planDone' },

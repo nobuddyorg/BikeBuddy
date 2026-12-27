@@ -3,6 +3,7 @@ import * as i18n from './i18n.js';
 import { toursPage } from './dom.js';
 import { currentOpenModal } from './modal.js';
 import { openLayers } from './router.js';
+import { followRider } from './screens.js';
 import { loadTours, refreshTours } from './sidebar.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
@@ -17,14 +18,19 @@ export async function listNewRides() {
   }
 }
 
-/** Unless the rider has gone on to the planner or a dialog. @param {string} tourId */
+// Beside the rail a search is no layer.
+const isSearching = () => toursPage.classList.contains('searching');
+
+/** Unless the rider has gone on, also while the list loads. @param {string} tourId */
 export async function openNewRide(tourId) {
+  const [hasLeft, wasSearching] = [followRider(), isSearching()];
   await loadTours();
-  if (!state.planning && !currentOpenModal()) await selectTour(tourId);
+  const isStillThere = !hasLeft() && (wasSearching || !isSearching());
+  if (isStillThere && !state.planning && !currentOpenModal()) await selectTour(tourId);
 }
 
-// Another place, ride or collection, a selection; beside the rail a search is no layer.
-const hasGoneOn = () => openLayers().length > 0 || toursPage.classList.contains('searching');
+// Another place, ride or collection, a selection.
+const hasGoneOn = () => openLayers().length > 0 || isSearching();
 
 /** Of a planned route, whose planner or card has closed by now. @param {string} tourId */
 export async function openRiddenPlan(tourId) {

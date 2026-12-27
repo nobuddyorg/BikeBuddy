@@ -154,6 +154,22 @@ test('signing out ends the session at Entra and stays signed out', async ({ on, 
   expect(entra.authorizeVisits).toHaveLength(1);
 });
 
+// What closes by itself takes a step back in the history, which must not cancel the way to Entra.
+test('signing out ends the session at Entra while tours are selected', async ({
+  on,
+  page,
+  entra,
+}) => {
+  await signIn(page, on);
+  await on(page).list.do.enterSelectMode();
+  await on(page).list.row('Alpine Loop').do.click();
+
+  await on(page).main.do.logout();
+
+  await expect.poll(() => entra.logoutVisits).toBe(1);
+  await expect(on(page).main.locators.buttons.login).toBeVisible();
+});
+
 test.describe('two riders at one browser', () => {
   const SECOND_RIDER = '44444444-4444-4444-8444-444444444444';
 
