@@ -149,7 +149,7 @@ for (const { theme, colorScheme } of [
 
     staticTest('every part is named and readable', async ({ on, page }) => {
       await openTrip(page, { on, trip: TWELVE_DAYS });
-      const { a11y, trip } = on(page);
+      const { a11y } = on(page);
       const day = on(page).tripDay(10);
       await day.do.toggle();
       await day.do.openRoads();
@@ -157,6 +157,12 @@ for (const { theme, colorScheme } of [
       await day.do.openMenu();
       await a11y.check('the menu of a day');
       await page.keyboard.press('Escape');
+      await expect(day.locators.menuButton).toBeFocused();
+    });
+
+    staticTest('so are a hotel, a question and a notice', async ({ on, page }) => {
+      await openTrip(page, { on, trip: TWELVE_DAYS });
+      const { a11y, trip } = on(page);
       await on(page).tripNight(2).locators.hotel.click();
       await a11y.check('a hotel');
       await on(page).tripDay(4).do.choose('later');
