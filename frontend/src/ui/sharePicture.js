@@ -1,4 +1,5 @@
 // The picture itself: drawn on a canvas, then handed to the device.
+import { PLANNED_TINT } from '../lib/lineColours.js';
 import { shareLayout } from '../lib/shareLayout.js';
 import { discsOn } from '../lib/shareDiscs.js';
 import { brightColour, GROUND } from '../lib/shareColours.js';
@@ -86,9 +87,14 @@ export function drawLine({ context, width, line }) {
   context.lineWidth = width + 2 * CASING;
   context.strokeStyle = GROUND;
   context.stroke(path);
-  context.setLineDash(dashOf(line));
   context.lineWidth = width;
   context.strokeStyle = brightColour(colour);
+  if (line.isPlanned) {
+    context.globalAlpha = PLANNED_TINT;
+    context.stroke(path);
+    context.globalAlpha = 1;
+  }
+  context.setLineDash(dashOf(line));
   context.stroke(path);
 }
 

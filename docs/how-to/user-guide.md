@@ -93,7 +93,7 @@ them work on both lists, and each tab shows how many entries it has. A list show
 
 ## Read the map
 
-- On a phone, pull the bar below the map to give the map or the list more of the screen, in a tour, the
+- On a phone, pull the button with the two arrows below the map, or tap it, to give the map or the list more of the screen, in a tour, the
   planner, a collection and a trip. A tap on it goes on to the next of three heights, and so do the arrow keys.
   Your device keeps the height, one for all of them.
 - Each tour draws as a line showing where you rode.
@@ -553,7 +553,7 @@ change. The sort button also offers the name and the last change alone.
 - **Order:** by date, with the plans after the tours, until you drag one by its grip or
   use **Move up** and **Move down**. **Sort by date** in the collection's menu goes
   back.
-- **Plans** are drawn as dotted lines and count in no sum of what you rode. After an upload that
+- **Plans** are drawn as dotted lines on a lighter band of their colour and count in no sum of what you rode. After an upload that
   fits one of them, BikeBuddy asks once whether this was it; for several rides there is one question,
   where you untick what is wrong. **Yes, replace** puts the ride in the plan's place in every collection, which
   **Undo** takes back; the plan stays under **Planned**. If BikeBuddy did not ask, or you said **No**,

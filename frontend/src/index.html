@@ -2273,7 +2273,15 @@
             </span>
           </button>
         </div>
-        <button id="map-grip" type="button" class="map-grip"></button>
+        <button
+          id="map-grip"
+          type="button"
+          class="map-grip"
+          data-i18n-aria-label="map.sizeNormal"
+          data-i18n-title="map.sizeNormal"
+        >
+          <svg aria-hidden="true"><use href="icons.svg#resize" /></svg>
+        </button>
         <div id="map-empty" class="map-empty-overlay hidden">
           <div class="map-empty-card">
             <p id="map-empty-text" data-i18n="map.emptyTitle"></p>

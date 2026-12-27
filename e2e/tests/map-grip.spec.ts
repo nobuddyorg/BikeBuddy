@@ -22,6 +22,7 @@ staticTest('the map grows and shrinks with its grip, and stays so', async ({ on,
 
   await grip.tap();
   await expect(grip).toHaveAccessibleName('Map height: large');
+  await expect(grip).toHaveAttribute('title', 'Map height: large');
   expect(await heightOf(map())).toBeGreaterThan(normal + 100);
   // All lines are shown in the room there is now.
   await expect

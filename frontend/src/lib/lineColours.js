@@ -37,5 +37,8 @@ export function lineAmong(ids, id) {
   return { number: index + 1, ...lineColour(index) };
 }
 
+/** How strong the band below the dots of what is only planned is, so that its colour is seen from afar. */
+export const PLANNED_TINT = 0.5;
+
 /** Of what was ridden on a day without a line of its own; white on it is readable. */
 export const REST_COLOUR = '#64748b';

@@ -34,8 +34,8 @@ const choice = () => ({ size: dataset.mapSize, sizes: sizes() });
 function apply(size) {
   mapContainer.style.height = '';
   dataset.mapSize = size;
-  mapGrip.dataset.i18nAriaLabel = LABEL_KEYS[size];
-  mapGrip.setAttribute('aria-label', i18n.t(LABEL_KEYS[size]));
+  mapGrip.dataset.i18nAriaLabel = mapGrip.dataset.i18nTitle = LABEL_KEYS[size];
+  mapGrip.ariaLabel = mapGrip.title = i18n.t(LABEL_KEYS[size]);
 }
 
 function choose(size, refit = keepFit()) {

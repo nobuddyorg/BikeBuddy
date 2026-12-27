@@ -34,22 +34,20 @@
   touch-action: none;
 }
 
-.map-grip::before {
-  content: '';
-  width: 48px;
-  height: 5px;
-  background: var(--color-text-muted);
+/* A tile like those on the map: a plain bar is not taken for something to pull. */
+.map-grip svg {
+  box-sizing: border-box;
+  width: 64px;
+  height: 26px;
+  padding: 2px 0;
+  border: 1px solid var(--color-text-muted);
+  background: var(--color-surface-2);
+  color: var(--color-text);
 }
 
 .map-grip:focus-visible {
   outline: 3px solid var(--color-primary);
   outline-offset: -3px;
-}
-
-@media (forced-colors: active) {
-  .map-grip::before {
-    background: ButtonText;
-  }
 }
 
 .map-top-controls {

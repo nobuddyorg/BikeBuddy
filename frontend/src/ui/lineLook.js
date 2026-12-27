@@ -1,4 +1,6 @@
 // What a line on the map looks like: whether it was ridden or is planned, selected or not.
+import { PLANNED_TINT } from '../lib/lineColours.js';
+
 const L = window.L;
 
 export const LINE_WEIGHT = 5;
@@ -26,12 +28,15 @@ export function strokeOf({ dashed, isPlanned, draft }) {
 /** Nothing became of it yet. */
 export const isOnlyPlanned = ({ isPlanned = false, ridden }) => isPlanned && !ridden;
 
+const isTinted = ({ isPlanned, draft }) => isPlanned && draft !== 'straight';
+
 /** The white edge sets a line apart from the map, and from a line it crosses. */
 export function drawStrokes(line) {
   const { parts, colour, ridden = [] } = line;
   const casing = L.polyline(allParts(line), { color: '#fff', interactive: false });
+  const tint = L.polyline(isTinted(line) ? parts : [], { color: colour, interactive: false });
   const stroke = L.polyline(parts, { color: colour, ...strokeOf(line) });
-  return { casing, stroke, ride: L.polyline(ridden, { color: colour }) };
+  return { casing, tint, stroke, ride: L.polyline(ridden, { color: colour }) };
 }
 
 /**
@@ -40,13 +45,17 @@ export function drawStrokes(line) {
  * @param {ReturnType<typeof drawStrokes> & { line: MapLine, discs: any[] }} drawn
  * @param {{ selected: boolean, pointed: boolean, dimmed: boolean }} state
  */
-export function styleLine({ line, casing, stroke, ride, discs }, { selected, pointed, dimmed }) {
+export function styleLine(
+  { line, casing, tint, stroke, ride, discs },
+  { selected, pointed, dimmed },
+) {
   const isLifted = selected || pointed;
   const weight = isLifted ? SELECTED_WEIGHT : LINE_WEIGHT;
   const opacity = dimmed || line.draft === 'old' ? DIMMED_OPACITY : 1;
   // Dots on a white band would look like a road.
   const casingOpacity = line.draft === 'straight' ? 0 : opacity;
   casing.setStyle({ weight: weight + 2 * CASING_PX, opacity: casingOpacity });
+  tint.setStyle({ weight, opacity: PLANNED_TINT * opacity });
   stroke.setStyle({ weight, opacity });
   ride.setStyle({ weight, opacity });
   for (const disc of discs) {
@@ -58,6 +67,7 @@ export function styleLine({ line, casing, stroke, ride, discs }, { selected, poi
   }
   if (!isLifted) return;
   casing.bringToFront();
+  tint.bringToFront();
   stroke.bringToFront();
   ride.bringToFront();
 }

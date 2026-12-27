@@ -76,10 +76,24 @@ describe('the lines of a look back as an SVG', () => {
 
   it('say in their strokes what is planned and which colour comes again', () => {
     const dashesOf = (more) =>
-      named(lineSvg([part([NORTH], more)], PLACE), 'path')[1]['stroke-dasharray'];
+      named(lineSvg([part([NORTH], more)], PLACE), 'path').at(-1)['stroke-dasharray'];
     expect(dashesOf({ dashed: true })).toBe('17 14');
     expect(dashesOf({ kind: 'planned' })).toBe('1 12');
     expect(dashesOf({ kind: 'planned', dashed: true })).toBe('1 12 1 24');
+  });
+
+  it('lie on a band of their colour where they are planned, and nowhere else', () => {
+    const strokesOf = (more) =>
+      named(lineSvg([part([NORTH], more)], PLACE), 'path').map((path) => [
+        path.stroke,
+        path['stroke-opacity'],
+      ]);
+    expect(strokesOf({ kind: 'planned' })).toEqual([
+      ['#ffffff', undefined],
+      ['#1d4ed8', '0.5'],
+      ['#1d4ed8', undefined],
+    ]);
+    expect(strokesOf({})).toHaveLength(2);
   });
 
   it('have numbers if there are several, filled where ridden and a ring where planned', () => {

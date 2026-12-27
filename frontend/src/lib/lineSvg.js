@@ -1,5 +1,6 @@
 // @ts-check
 
+import { PLANNED_TINT } from './lineColours.js';
 import { escapeMarkup } from './markup.js';
 import { discsOn } from './shareDiscs.js';
 import { scaledLines } from './shareLayout.js';
@@ -43,8 +44,10 @@ function dashOf({ dashed, isPlanned }) {
 /** @param {{ parts: Point[][], colour: string, dashed: boolean, isPlanned: boolean }} line */
 function lineMarkup({ parts, ...line }) {
   const path = parts.map(pathOf).join('');
+  const tint = `<path d="${path}" stroke="${line.colour}" stroke-width="${LINE_WIDTH}" stroke-opacity="${PLANNED_TINT}"/>`;
   return [
     `<path d="${path}" stroke="${GROUND}" stroke-width="${LINE_WIDTH + 2 * CASING}"/>`,
+    ...(line.isPlanned ? [tint] : []),
     `<path d="${path}" stroke="${line.colour}" stroke-width="${LINE_WIDTH}" stroke-dasharray="${dashOf(line)}"/>`,
   ].join('');
 }

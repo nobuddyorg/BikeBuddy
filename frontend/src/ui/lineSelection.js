@@ -266,7 +266,10 @@ function updateDrawn(lines) {
         ];
       }),
   );
-  const layersOf = ({ casing, stroke, ride, discs }) => [casing, stroke, ride, ...discs];
+  const layersOf = ({ casing, tint, stroke, ride, discs }) => [
+    ...[casing, tint, stroke, ride],
+    ...discs,
+  ];
   const shown = new Set([...drawn.values()].flatMap(layersOf));
   for (const old of [...before.values()].flatMap(layersOf)) {
     if (!shown.has(old)) layer.removeLayer(old);
