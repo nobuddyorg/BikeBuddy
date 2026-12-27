@@ -125,17 +125,10 @@ export const mockTour = (tour: Pick<MockTour, 'id' | 'name'> & Partial<MockTour>
   ...tour,
 });
 
-/** A landscape of its own for each id, so that the pictures look like some. */
-const pictureOf = (id: string) => {
-  const hue = [...id].reduce((sum, sign) => (sum * 31 + sign.charCodeAt(0)) % 360, 7);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1066" viewBox="0 0 160 107"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="hsl(${hue},55%,62%)"/><stop offset="1" stop-color="hsl(${(hue + 40) % 360},65%,85%)"/></linearGradient></defs><rect width="160" height="107" fill="url(#g)"/><path d="M0 70 40 28 66 58 100 18 160 74V107H0Z" fill="hsl(${(hue + 200) % 360},25%,38%)"/><path d="M0 88Q60 66 160 92V107H0Z" fill="hsl(${(hue + 90) % 360},30%,26%)"/><path d="M70 107Q90 90 84 80" stroke="#ddd" stroke-width="3" fill="none"/></svg>`;
-  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
-};
-
 export const mockPhoto = ({ id, lat, lon }: { id: string; lat?: number; lon?: number }) => ({
   id,
-  url: pictureOf(id),
-  thumbUrl: pictureOf(id),
+  url: PIXEL_PNG,
+  thumbUrl: PIXEL_PNG,
   ...(lat !== undefined && lon !== undefined && { lat, lon }),
 });
 
