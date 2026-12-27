@@ -15,7 +15,7 @@ import {
 } from './dom.js';
 import * as memoryDom from './collectionDom.js';
 import { openModal, closeModal } from './modal.js';
-import { confirmDeletePhoto, scheduleImageRemoval } from './photoRemoval.js';
+import { scheduleImageRemoval } from './photoRemoval.js';
 import { refreshSelectedTourImages } from './tourData.js';
 import { createClickGuard } from './clickGuard.js';
 import { announce, GALLERY_CHANGED } from './events.js';
@@ -44,7 +44,7 @@ function renderLightbox() {
     current: currentIndex + 1,
     total: photos.length,
   });
-  setVisible(lightboxNavbar, photos.length > 1);
+  for (const part of [lightboxNavbar, lightboxCounter]) setVisible(part, photos.length > 1);
   setVisible(lightboxDeleteButton, Boolean(photo.tourId) && !memory && !renewSlides);
   setVisible(memoryDom.lightboxMemory, Boolean(memory));
   if (memory) renderMemory(photo);
@@ -132,13 +132,16 @@ export async function retryLightboxImage() {
   renderLightbox();
 }
 
-async function deleteCurrentPhoto() {
-  const photo = currentPhoto();
+/** Undone while the others are still on screen, it is shown again. */
+function deleteCurrentPhoto() {
+  const [photo, index, shown] = [currentPhoto(), currentIndex, photos];
   if (!photo) return;
-  const confirmed = await confirmDeletePhoto();
-  if (!confirmed) return;
-
-  scheduleImageRemoval(photo, photo.tourId);
+  scheduleImageRemoval(photo, photo.tourId, () => {
+    if (photos !== shown) return;
+    photos.splice(index, 0, photo);
+    currentIndex = index;
+    renderLightbox();
+  });
   leaveOutCurrentPhoto();
 }
 

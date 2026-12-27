@@ -105,6 +105,9 @@ function pinPositions(photos) {
   });
 }
 
+/** Whether the lines share the map with them. */
+export const showsPins = () => state.showPins && !state.planning && shownPhotos().length > 0;
+
 /** Without a word, a switch that shows nothing looks broken. */
 export function explainHiddenPins() {
   if (state.showPins && map.getZoom() < PIN_MIN_ZOOM) toast(t('toast.pinsZoomIn'));

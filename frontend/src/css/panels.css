@@ -9,7 +9,7 @@
 }
 
 .detail-panel > .panel-head {
-  margin: 0 calc(-1 * var(--side)) 12px;
+  margin: 0 calc(-1 * var(--side)) 8px;
 }
 
 .detail-panel > .panel-head:has(+ .map-container) {
@@ -27,67 +27,66 @@
 }
 
 .detail-date {
-  margin-bottom: 16px;
   color: var(--color-text-muted);
-  font-size: var(--text-m);
+}
+
+/* What is asked first, in one line: "244 km · 5 hrs 9 mins · 3,120 m". */
+.tour-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  list-style: none;
+
+  strong {
+    color: var(--color-text);
+    font-size: var(--text-l);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :not(.hidden) ~ li::before {
+    content: '·' / '';
+    margin-right: 8px;
+  }
 }
 
 .detail-meta {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
-  gap: 14px 8px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 8px;
+  margin-top: 16px;
 }
 
-/* A label may take two lines; the figures of a row stay level, each close to its own. */
-.detail-meta > div {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-width: 0;
+/* None of them is known. */
+.detail-meta:not(:has(> :not(.hidden))) {
+  display: none;
 }
 
 .detail-meta dt {
   color: var(--color-text-muted);
   font-size: var(--text-s);
-  line-height: 1.3;
-  overflow-wrap: anywhere;
 }
 
 .detail-meta dd {
-  font-size: var(--text-l);
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-panel > :is(.detail-description, .detail-collections, .btn) {
+  margin-top: 16px;
+}
+
+.detail-panel > :empty {
+  display: none;
 }
 
 .detail-description {
   white-space: pre-line;
   font-size: var(--text-m);
   color: var(--color-text-muted);
-  line-height: 1.6;
   overflow-wrap: anywhere;
-}
-
-.detail-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 20px;
-}
-
-/* Half the panel is too narrow for some labels on one line (e.g. "Télécharger le GPX"). */
-.detail-actions .btn {
-  padding-inline: 8px;
-  font-size: var(--text-m);
-  white-space: normal;
-}
-
-/* Alone in its row. */
-.detail-actions .btn:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-
-.detail-actions .btn-danger-quiet {
-  grid-column: 1 / -1;
 }
 
 #tour-pager-prev svg,

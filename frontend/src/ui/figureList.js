@@ -2,6 +2,21 @@ import { figureRuns } from '../lib/collectionView.js';
 import { createTextSpan } from './dom.js';
 
 /**
+ * Its numbers in bold, after its name for a screen reader.
+ *
+ * @param {{ text: string, name?: string }} figure
+ */
+export function figureParts({ text, name }) {
+  const runs = figureRuns(text).map((run) => {
+    if (!run.isNumber) return run.text;
+    const number = document.createElement('strong');
+    number.textContent = run.text;
+    return number;
+  });
+  return name ? [createTextSpan('visually-hidden', `${name}: `), ...runs] : runs;
+}
+
+/**
  * A figure in the head of a panel, its numbers in bold. One whose text does not say what it is has a
  * name for a screen reader.
  *
@@ -14,15 +29,6 @@ export function createFigure({ text, name, isNote }) {
     figure.textContent = text;
     return figure;
   }
-  if (name) figure.append(createTextSpan('visually-hidden', `${name}: `));
-  for (const run of figureRuns(text)) {
-    if (!run.isNumber) {
-      figure.append(run.text);
-      continue;
-    }
-    const number = document.createElement('strong');
-    number.textContent = run.text;
-    figure.append(number);
-  }
+  figure.append(...figureParts({ text, name }));
   return figure;
 }

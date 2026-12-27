@@ -19,6 +19,8 @@ import { pendingKeys } from './undoableAction.js';
 import { tourKey, withKnownTours } from '../lib/tours.js';
 import {
   focusRowAt,
+  hideElement,
+  mapLoadingOverlay,
   setVisible,
   tourList,
   noToursState,
@@ -107,12 +109,14 @@ async function openDeepLink() {
 }
 
 export async function loadTours() {
+  setVisible(mapLoadingOverlay, isMapShown());
   // The phone layout shows the list first and the map only as a place of its own, which loads /map (#580).
   if (isMobileLayout()) {
     await showFetchedTours();
     announce(TOURS_LOADED);
     // The place already, from the address or a quick tap: nothing else would draw the routes.
     if (isMapShown()) renderAllRoutes();
+    else hideElement(mapLoadingOverlay);
     await openDeepLink();
     return;
   }

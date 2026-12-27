@@ -3,6 +3,14 @@
   .app-layout:has(.detail-panel:not(.hidden)) .sidebar {
     display: none;
   }
+
+  /* There the way back stands at the left, too, and the map keeps its place. */
+  .app-layout > .detail-panel {
+    order: -1;
+    width: var(--sidebar-width);
+    border-right: 1px solid var(--color-border);
+    border-left: none;
+  }
 }
 
 @media (max-width: 768px) {
@@ -79,9 +87,12 @@
 
   .map-container.in-detail {
     display: block;
-    /* Lower on a small phone, where a tour without photos fits the screen too. */
-    height: clamp(170px, 100vh - 560px, 320px);
-    margin: 0 -16px 12px;
+    height: var(--panel-map-height);
+    margin: 0 -16px calc(var(--map-grip-height) + 8px);
+
+    .map-grip {
+      display: grid;
+    }
   }
 
   .detail-panel {
@@ -93,6 +104,21 @@
     border-left: none;
     /* Above Leaflet's controls (1000; #map has no stacking context), below .main-nav (1100). */
     z-index: var(--z-page);
+  }
+
+  /* The figures scroll below the head and the map. */
+  @media (min-height: 480px) {
+    .map-container.in-detail {
+      position: sticky;
+      top: var(--panel-head-height);
+      z-index: 3;
+    }
+
+    .detail-panel {
+      scroll-padding-top: calc(
+        var(--panel-map-height) + var(--map-grip-height) + var(--panel-head-height)
+      );
+    }
   }
 
   /* Mobile never keeps the map on one tour, so there is nothing to reset. */

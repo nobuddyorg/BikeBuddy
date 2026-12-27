@@ -2,8 +2,16 @@
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { wirePanelMenu } from './panelMenu.js';
-import { askWhetherRidden, isSavedSince, replacePlan, uploadPlannedRoute } from './planAsRide.js';
+import {
+  askWhetherRidden,
+  isSavedSince,
+  planGpx,
+  replacePlan,
+  uploadPlannedRoute,
+} from './planAsRide.js';
+import { removePlans } from './planRemoval.js';
 import { detachPlan } from './plannerEntry.js';
+import { saveFile } from './saveFile.js';
 import { lazily } from './screens.js';
 import { loadTours } from './sidebar.js';
 import { showTab } from './sidebarTabs.js';
@@ -55,6 +63,21 @@ async function markDone(plan) {
   }
 }
 
+/** At once, as in the list; Undo brings it back as it was stored. */
+function deleteCardPlan({ id }) {
+  const plans = state.plans.filter((plan) => plan.id === id);
+  const index = dom.rowIndex(dom.planList, [id]);
+  detachPlan(id);
+  removePlans(plans);
+  dom.focusRowAt(dom.planList, Math.max(index, 0));
+}
+
+/** What needs a route is hidden without one. @param {{ hasRoute: boolean }} shown */
+export function renderPlanCardMenu({ hasRoute }) {
+  for (const button of [dom.planCardDownloadButton, dom.planCardMarkDoneButton])
+    dom.setVisible(button, hasRoute);
+}
+
 /** @param {{ plan: () => import('./planAsRide.js').Plan, close: () => void }} card `plan` as stored, while it is shown */
 export function setupPlanCardMenu({ plan, close }) {
   const useAsDay = async (shown) => {
@@ -66,9 +89,11 @@ export function setupPlanCardMenu({ plan, close }) {
     menu: dom.planCardMenuList,
     container: dom.planCardMenu,
     actions: [
+      [dom.planCardDownloadButton, () => saveFile(planGpx(plan()))],
       [dom.planCardUploadRideButton, () => uploadRide(plan())],
       [dom.planCardMarkDoneButton, () => markDone(plan())],
       [dom.planCardAsDayButton, () => useAsDay(plan())],
+      [dom.planCardDeleteButton, () => deleteCardPlan(plan())],
     ],
   });
 }

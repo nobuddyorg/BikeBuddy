@@ -7,7 +7,7 @@ import { ALL_TOURS_PADDING_PX, fitToPoints } from './routes.js';
 const t = i18n.t;
 const L = window.L;
 
-const STOP_SIZE_PX = 28;
+const STOP_SIZE_PX = 26;
 // A town with the roads around it.
 const SINGLE_STOP_ZOOM = 12;
 // A finger's worth around the line.

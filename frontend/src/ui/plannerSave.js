@@ -8,6 +8,7 @@ import { saveFile } from './saveFile.js';
 import { toast } from './toast.js';
 import { loadPlans, showPlans } from './planData.js';
 import { announce, NEW_PLAN_SAVING } from './events.js';
+import { wirePanelMenu } from './panelMenu.js';
 import { removePlans } from './planRemoval.js';
 import { addPlan, changePlan, CONFLICT } from './planStoring.js';
 import { adoptName, currentName, followStops, renderSuggestion, showName } from './plannerName.js';
@@ -76,6 +77,29 @@ function renderTitle() {
   dom.plannerTitle.title = saved?.name ?? '';
 }
 
+/** Only while there is something to save. */
+function showSaveButton(isNeeded) {
+  const hadFocus = document.activeElement === dom.plannerSaveButton;
+  dom.setVisible(dom.plannerSaveButton, isNeeded);
+  if (hadFocus && !isNeeded) dom.plannerTitle.focus({ preventScroll: true });
+}
+
+/** Only what can be done with the plan as it is now. */
+function renderMenu({ hasRoute, hasPlan }) {
+  const entries = [
+    [dom.newPlanButton, hasPlan],
+    [dom.plannerSaveAsNewButton, isSaved() && !planner.isCalculating()],
+    [dom.plannerDownloadButton, hasRoute],
+    [dom.plannerUploadRideButton, isSaved()],
+    [dom.plannerMarkDoneButton, isSaved() && hasRoute],
+    [collectPlanButton, isSaved()],
+    [dom.planAsDayButton, isSaved()],
+    [dom.deletePlanButton, isSaved()],
+  ];
+  for (const [button, isUsable] of entries) dom.setVisible(button, isUsable);
+  dom.setVisible(dom.plannerMenu, hasPlan);
+}
+
 export function renderSaveControls() {
   const draft = planner.draft();
   const { stops, route } = draft;
@@ -85,14 +109,10 @@ export function renderSaveControls() {
   dom.setVisible(dom.plannerSaveForm, stops.length >= 2);
   renderSuggestion(draft);
   dom.plannerSaveButton.disabled = planner.isCalculating();
-  dom.plannerSaveAsNewButton.disabled = planner.isCalculating();
-  dom.setVisible(dom.plannerSaveAsNewButton, isSaved());
-  dom.plannerDownloadButton.disabled = route === null;
-  dom.setVisible(dom.newPlanButton, stops.length > 0 || isSaved());
-  dom.setVisible(dom.plannerSavedActions, isSaved());
+  showSaveButton(sending || isUnsaved());
+  renderMenu({ hasRoute: route !== null, hasPlan: stops.length > 0 || isSaved() });
   // Heard by collectionList.js, which this module cannot import.
   collectPlanButton.dataset.planId = saved?.id ?? '';
-  dom.plannerMarkDoneButton.disabled = route === null;
   // `disabled` would take the focus off the button just pressed; whenIdle ignores it instead.
   for (const button of [
     dom.plannerSaveButton,
@@ -218,8 +238,6 @@ function startSaving() {
 // The stored plan stays in the list as it is.
 function saveAsNew() {
   detach();
-  // This button is gone until the new plan is stored.
-  dom.plannerSaveButton.focus();
   startSaving();
 }
 
@@ -233,13 +251,8 @@ export function detachPlan(planId) {
 
 // Undo brings back the plan as stored, not the changes on screen.
 async function removeShownPlan() {
-  const confirmed = await confirmDialog({
-    title: t('confirm.deletePlanTitle'),
-    message: t('confirm.deletePlanMessage', { name: saved.name }),
-    confirmLabel: t('common.delete'),
-  });
   // As in askToMarkDone.
-  if (!confirmed || !isSaved()) return;
+  if (!(await mayDropPlan()) || !isSaved()) return;
   const summary = planSummary(saved);
   planner.leavePlan();
   removePlans([summary]);
@@ -313,6 +326,11 @@ const downloadGpx = () => saveFile(planGpx(currentPlan()));
  */
 export function setupPlannerSave(plannerSide) {
   planner = plannerSide;
+  wirePanelMenu({
+    trigger: dom.plannerMenuButton,
+    menu: dom.plannerMenuList,
+    container: dom.plannerMenu,
+  });
   dom.plannerSaveForm.addEventListener('submit', whenIdle(startSaving));
   dom.plannerSaveAsNewButton.addEventListener('click', whenIdle(saveAsNew));
   dom.plannerNameInput.addEventListener('input', renderSaveControls);

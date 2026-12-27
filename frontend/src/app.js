@@ -37,7 +37,12 @@ import {
   PHOTO_LOCATIONS_CHANGED,
   GALLERY_CHANGED,
 } from './ui/events.js';
-import { renderAllRoutes, renderSelectedToursRoutes, whenRouteTapped } from './ui/routes.js';
+import {
+  keepFit,
+  renderAllRoutes,
+  renderSelectedToursRoutes,
+  whenRouteTapped,
+} from './ui/routes.js';
 import { explainHiddenPins, renderPins } from './ui/pins.js';
 import { renderPlans, setupPlanList } from './ui/planList.js';
 import { setupListControls } from './ui/listControls.js';
@@ -45,6 +50,7 @@ import { setupSidebarTabs } from './ui/sidebarTabs.js';
 import { setupCollections } from './ui/collectionList.js';
 import { shareTourButton } from './ui/collectionDom.js';
 import { leavePlace, setupPlaces } from './ui/places.js';
+import { wirePanelMenu } from './ui/panelMenu.js';
 import { loadPlanCard, showPlan } from './ui/planCardEntry.js';
 import { escapePlanner, loadPlanner, setupPlannerEntry } from './ui/plannerEntry.js';
 import { loadProfile } from './ui/profileEntry.js';
@@ -161,6 +167,11 @@ async function takeDroppedFiles(files) {
 
 function wireTourActions() {
   dom.closeDetailButton.addEventListener('click', closeDetailPanel);
+  wirePanelMenu({
+    trigger: dom.tourMenuButton,
+    menu: dom.tourMenuList,
+    container: dom.tourMenu,
+  });
   dom.deleteTourButton.addEventListener('click', deleteSelectedTour);
   dom.editTourButton.addEventListener('click', openEdit);
   dom.downloadGpxButton.addEventListener('click', downloadSelectedGpx);
@@ -170,6 +181,7 @@ function wireTourActions() {
   });
   dom.uploadButton.addEventListener('click', openUpload);
   dom.sidebarUploadButton.addEventListener('click', openUpload);
+  dom.mapUploadButton.addEventListener('click', openUpload);
   wirePageDrop({ takesFiles: () => Boolean(state.user), onFiles: takeDroppedFiles });
   dom.editForm.addEventListener('submit', submitEdit);
   dom.showAllButton.addEventListener('click', async () => {
@@ -183,7 +195,9 @@ function wireTourActions() {
     if (isMobileLayout() && isMapShown()) await renderSelectedToursRoutes();
   });
   dom.pinToggleCheckbox.addEventListener('change', () => {
+    const refit = keepFit();
     state.showPins = dom.pinToggleCheckbox.checked;
+    refit();
     renderPins();
     explainHiddenPins();
   });
@@ -209,6 +223,7 @@ function wireModals() {
     onClose: closeLightbox,
   });
   wireDropzone({ zone: dom.imageDropzone, input: dom.imageFileInput, onFiles: uploadImages });
+  dom.addPhotosButton.addEventListener('click', () => dom.imageFileInput.click());
   dom.lightboxPreviousButton.addEventListener('click', showPreviousPhoto);
   dom.lightboxNextButton.addEventListener('click', showNextPhoto);
   dom.lightboxRetryButton.addEventListener('click', retryLightboxImage);

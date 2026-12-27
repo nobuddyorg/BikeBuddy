@@ -399,6 +399,7 @@ const PRECACHE_URLS = [
   'ui/plannerEntry.js',
   'ui/plannerMap.js',
   'ui/plannerName.js',
+  'ui/plannerOrderHint.js',
   'ui/plannerRequests.js',
   'ui/plannerResult.js',
   'ui/plannerSave.js',

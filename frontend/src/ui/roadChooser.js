@@ -5,10 +5,11 @@ import { otherRoads } from '../lib/otherRoads.js';
 import { insertStop } from '../lib/tripChanges.js';
 import * as i18n from './i18n.js';
 import * as dom from './tripDom.js';
-import { createTextSpan, hideElement, isHidden, showElement } from './dom.js';
+import { createTextSpan, hideElement, isHidden, mapContainer, showElement } from './dom.js';
 import { createLineDisc } from './lineDisc.js';
 import { selectLine } from './lineSelection.js';
 import { map, whenCameraFree } from './map.js';
+import { createMapSheet } from './menuSheet.js';
 import { ALL_TOURS_PADDING_PX } from './routes.js';
 import { requestRoads } from './tripRequests.js';
 import { routes, trip } from './tripStore.js';
@@ -41,6 +42,7 @@ export function closeRoadChooser() {
   drawn.clearLayers();
   drawn.remove();
   hideElement(dom.roadChooser);
+  sheet.leave();
   if (!hadFocus) return;
   const head = dom.tripDays.querySelector(`[data-action="select-day"][data-day-id="${dayId}"]`);
   (head ?? dom.tripTitle).focus({ preventScroll: true });
@@ -59,6 +61,8 @@ function goBack() {
   closeRoadChooser();
   selectLine(dayId);
 }
+
+const sheet = createMapSheet({ close: goBack });
 
 function choose({ via, dayId, leg }) {
   const operation = insertStop(trip(), {
@@ -133,6 +137,13 @@ function createChoice({ road, index, mark, onTap }) {
   return item;
 }
 
+/** In the lower left corner of the map, but on a phone, where it stands at the lower edge. */
+function placeList() {
+  const { left, bottom } = mapContainer.getBoundingClientRect();
+  dom.roadChooser.style.left = `${left + 12}px`;
+  dom.roadChooser.style.bottom = `${window.innerHeight - bottom + 32}px`;
+}
+
 /** Moves the map so that the list covers none of these points. */
 function showBeside(points) {
   const mapBox = map.getContainer().getBoundingClientRect();
@@ -183,6 +194,8 @@ export async function openRoadChooser({ dayId, place, leg }) {
   dom.roadChooserList.replaceChildren();
   dom.roadChooserStatus.textContent = t('trip.roadsSearching');
   showElement(dom.roadChooser);
+  placeList();
+  sheet.enter();
   dom.closeRoadsButton.focus({ preventScroll: true });
 
   const { transfer } = trip().days.find(({ id }) => id === dayId);

@@ -32,6 +32,8 @@ export function holdingStop({ index, change }) {
 
 export function bringStopIntoView(index) {
   const row = rowAt(index);
-  row.style.scrollMarginTop = `${dom.plannerFind.offsetHeight}px`;
+  // With the stop before it, which says where on the way this one is.
+  const before = rowAt(index - 1)?.offsetHeight ?? 0;
+  row.style.scrollMarginTop = `${dom.plannerFind.offsetHeight + before}px`;
   row.scrollIntoView({ block: 'nearest' });
 }

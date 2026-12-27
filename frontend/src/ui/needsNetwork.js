@@ -9,7 +9,13 @@ const t = i18n.t;
 
 const REASON_ID = 'needs-network';
 const NEEDS_NETWORK = [
-  ...['#btn-upload', '#btn-upload-sidebar', '#btn-submit-upload', '#btn-plan-route'],
+  ...[
+    '#btn-upload',
+    '#btn-upload-sidebar',
+    '#btn-upload-map',
+    '#btn-submit-upload',
+    '#btn-plan-route',
+  ],
   ...['#btn-new-trip', '#btn-trip-from-selected', '#btn-new-collection', '#btn-delete-collection'],
   ...['#btn-day-choose-ride', '#btn-day-mark', '[data-testid="waiting-add"]'],
   ...['#btn-copy-trip', '#btn-delete-trip', '#btn-day-to-plans', '#btn-line-other-road'],
