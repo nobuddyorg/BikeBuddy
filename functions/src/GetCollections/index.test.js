@@ -6,6 +6,7 @@ const { createRateLimiter } = require('../lib/rateLimit');
 const {
   fakeCollectionsContainer,
   fakeCollectionRoutesContainer,
+  fakeToursContainer,
 } = require('../../test/fakes/cosmosContainer');
 const { fakeImagesContainer } = require('../../test/fakes/blobContainer');
 const {
@@ -18,6 +19,7 @@ const {
   TOUR_ID,
   OTHER_TOUR_ID,
   IMAGE_ID,
+  OTHER_IMAGE_ID,
   PLAN_ID,
   collectionDocument,
 } = require('../../test/fixtures/collections');
@@ -56,7 +58,9 @@ function setUp({
   documents = [WITHOUT_COVER, NEWER, TRIP, JOURNAL, FOREIGN],
   capacity = 10,
   dayRoutes = routesOf(),
+  tours = [],
 } = {}) {
+  const rides = fakeToursContainer(tours);
   const routes = fakeCollectionRoutesContainer(dayRoutes);
   const collections = fakeCollectionsContainer(documents);
   const images = fakeImagesContainer();
@@ -68,12 +72,13 @@ function setUp({
         authenticate,
         collectionsContainer: () => collections,
         collectionRoutesContainer: () => routes,
+        toursContainer: () => rides,
         imagesContainer: async () => images,
         rateLimiter,
         now: fixedClock,
       },
     );
-  return { collections, routes, images, run };
+  return { collections, routes, rides, images, run };
 }
 
 describe('GET /api/collections', () => {
@@ -184,7 +189,56 @@ describe('GET /api/collections', () => {
     });
   });
 
-  it("asks only the token user's partition, and never for the texts and highlights", async () => {
+  describe('without a chosen cover', () => {
+    const rideWith = (id, userId, ...imageIds) => ({
+      ...{ id, userId },
+      images: imageIds.map((imageId) => ({ id: imageId })),
+    });
+    const pathOf = ({ jsonBody }) => {
+      const [{ coverUrl }] = jsonBody.collections;
+      return coverUrl && signedUrlParts(coverUrl).path;
+    };
+
+    it.each([
+      ['a favourite', [{ tourId: TOUR_ID, imageId: OTHER_IMAGE_ID }], OTHER_IMAGE_ID],
+      ['else the one it suggests', [], IMAGE_ID],
+    ])('shows %s, as the open collection does', async (_title, highlights, imageId) => {
+      const { run } = setUp({
+        documents: [{ ...WITHOUT_COVER, highlights, dismissedImages: [] }],
+        tours: [rideWith(TOUR_ID, 'u1', IMAGE_ID, OTHER_IMAGE_ID)],
+      });
+
+      expect(pathOf(await run())).toBe(`/tour-images/u1/${TOUR_ID}/${imageId}_thumb.jpg`);
+    });
+
+    it("never shows another rider's, though the collection names their ride", async () => {
+      const { rides, run } = setUp({
+        documents: [WITHOUT_COVER],
+        tours: [rideWith(TOUR_ID, 'u2', IMAGE_ID)],
+      });
+
+      expect(pathOf(await run())).toBeUndefined();
+      expect(rides.calls.map(({ options }) => options.partitionKey)).toEqual(['u1']);
+    });
+
+    it('reads the rides of all such collections at once, and none for the others', async () => {
+      const { rides, run } = setUp({
+        documents: [WITHOUT_COVER, { ...WITHOUT_COVER, id: 'c5' }, NEWER, TRIP],
+      });
+      await run();
+
+      expect(rides.calls).toHaveLength(1);
+      const [{ spec }] = rides.calls;
+      expect(spec.query).not.toContain('*');
+      expect(spec.parameters).toContainEqual({ name: '@tourIds', value: [TOUR_ID, OTHER_TOUR_ID] });
+
+      const withCovers = setUp({ documents: [NEWER, TRIP] });
+      await withCovers.run();
+      expect(withCovers.rides.calls).toEqual([]);
+    });
+  });
+
+  it("asks only the token user's partition, and never for the texts", async () => {
     const { collections, run } = setUp();
 
     await run();
@@ -192,7 +246,7 @@ describe('GET /api/collections', () => {
     expect(collections.calls).toHaveLength(1);
     const [{ spec, options }] = collections.calls;
     expect(options).toEqual({ partitionKey: 'u1', maxItemCount: MAX_ITEMS_PER_REQUEST });
-    expect(spec.query).not.toMatch(/texts|highlights|description|ideas|\*/);
+    expect(spec.query).not.toMatch(/texts|description|ideas|\*/);
   });
 
   it('answers an empty list for a rider without collections, touching no photo', async () => {

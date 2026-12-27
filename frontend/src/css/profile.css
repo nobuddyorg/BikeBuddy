@@ -23,7 +23,7 @@
 
 .stat-tile {
   background: var(--color-surface-2);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 8px 10px;
 }
 
@@ -47,7 +47,7 @@
   margin-top: 10px;
   background: var(--color-surface-2);
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius);
   min-height: 44px;
   padding: 8px 10px;
   color: var(--color-text);
@@ -145,7 +145,7 @@
 .field textarea {
   background: var(--color-surface-2);
   border: 1px solid var(--color-control);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 8px 12px;
   color: var(--color-text);
   font: inherit;
@@ -176,7 +176,7 @@
   max-height: 240px;
   overflow-y: auto;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   font-size: 13px;
 }
 
@@ -214,7 +214,7 @@
 
 .dropzone {
   border: 2px dashed var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 24px 16px;
   text-align: center;
   cursor: pointer;
@@ -251,7 +251,7 @@
 .progress {
   height: 6px;
   background: var(--color-surface-2);
-  border-radius: 3px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 

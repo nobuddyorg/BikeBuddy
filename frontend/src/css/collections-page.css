@@ -24,7 +24,7 @@
   overflow: hidden;
   isolation: isolate;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background-color: #475569;
   color: #fff;
   font: inherit;
@@ -92,7 +92,7 @@
   height: 4px;
   margin: 8px 0 4px;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: var(--radius);
   background: rgb(255 255 255 / 0.35);
 }
 

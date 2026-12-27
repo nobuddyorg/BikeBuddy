@@ -33,7 +33,7 @@
   width: 28px;
   height: 28px;
   border: 2px solid #fff;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: #111827;
   color: #fff;
 }
@@ -47,7 +47,7 @@
 .trip-pin-hotel.small {
   width: 14px;
   height: 14px;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .trip-pin-hotel.small > * {
@@ -63,7 +63,7 @@
   padding: 0 4px;
   box-sizing: border-box;
   border: 1px solid #111827;
-  border-radius: 9px;
+  border-radius: var(--radius);
   background: #fff;
   color: #111827;
   font-size: 11px;
@@ -127,7 +127,7 @@
   max-width: 200px;
   overflow: hidden;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: #111827;
   color: #fff;
   font-size: 13px;
@@ -189,6 +189,6 @@
    The rain map needs the height. */
 @media (max-width: 768px) {
   html:has(.shows-today:not(.hidden)):not(:has(.rain-map:not(.hidden))) {
-    --panel-map-height: 26vh;
+    --panel-map-height: var(--chosen-map-height, 26vh);
   }
 }

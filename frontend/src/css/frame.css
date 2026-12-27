@@ -49,7 +49,7 @@
   height: 52px;
   margin-bottom: 10px;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--color-primary-strong);
   color: #fff;
   cursor: pointer;
@@ -169,7 +169,7 @@
   min-width: 0;
   max-width: max-content;
   border: 1px solid var(--color-border);
-  border-radius: 23px;
+  border-radius: var(--radius);
   background: var(--color-surface);
 }
 
@@ -183,7 +183,7 @@
   min-height: 44px;
   padding: 4px 12px;
   border: none;
-  border-radius: 22px;
+  border-radius: var(--radius);
   background: none;
   color: var(--color-text-muted);
   font: inherit;
@@ -247,7 +247,7 @@
     z-index: 1002; /* above the map's toolbar */
     max-height: calc(100% - 24px);
     border: 1px solid var(--color-border);
-    border-radius: 16px;
+    border-radius: var(--radius);
     background: var(--color-surface);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   }

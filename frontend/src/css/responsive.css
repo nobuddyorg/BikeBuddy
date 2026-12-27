@@ -189,8 +189,80 @@
     padding: 7px 10px;
   }
 
-  .modal {
+  .confirm-modal {
     padding: 28px 20px;
+  }
+}
+
+/* On a phone, upright or sideways, a dialog is a page of its own. Only a short question stays small. */
+@media (max-width: 768px), (max-height: 500px) {
+  .modal:not(.confirm-modal, .stay-dialog, .new-menu-sheet) {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    padding: 20px max(16px, 50% - 240px) calc(20px + env(safe-area-inset-bottom));
+    border: none;
+    border-radius: 0;
+    background: var(--color-ground);
+  }
+
+  .modal:not(.confirm-modal) > .modal-close {
+    position: fixed;
+    z-index: 2;
+    border-radius: 50%;
+    background: var(--color-ground);
+  }
+}
+
+/* A menu is a sheet at the thumb, under its name, as what the + offers (ui/menuSheet.js). */
+@media (max-width: 768px) {
+  .sort-menu-list {
+    /* Over the place beside its button, which is set by script. */
+    inset: auto 0 0 !important;
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    padding: 0 12px calc(16px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--radius);
+    box-shadow: none;
+    overscroll-behavior: contain;
+  }
+
+  .sort-menu-list::before {
+    content: attr(aria-label);
+    display: block;
+    padding: 18px 48px 10px 10px;
+    font-size: 17px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .sort-menu-list .sort-menu-option {
+    min-height: 52px;
+    font-size: 16px;
+  }
+
+  .menu-sheet-close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+  }
+
+  .menu-sheet-close svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .menu-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1199;
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  body.menu-sheet-open {
+    overflow: hidden;
   }
 }
 

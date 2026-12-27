@@ -14,6 +14,7 @@ import {
   toursPage,
 } from './dom.js';
 import { announce, PLACE_CHANGED } from './events.js';
+import { isMenuSheet } from './menuSheet.js';
 import { isMobileLayout, refreshMapSize, whenLayoutChanges } from './map.js';
 import { openModalCount } from './modal.js';
 import { closeLayers, openLayers, pushLayer, syncUrl, whenLayersChange } from './router.js';
@@ -45,7 +46,8 @@ function renderPlaces() {
 
 function renderCovered() {
   const ofPlace = openLayers().includes(leavePlace) ? 1 : 0;
-  const isCovered = openLayers().length - ofPlace - openModalCount() > 0;
+  const layers = openLayers().filter((layer) => !isMenuSheet(layer));
+  const isCovered = layers.length - ofPlace - openModalCount() > 0;
   document.body.classList.toggle('is-covered', isCovered);
 }
 

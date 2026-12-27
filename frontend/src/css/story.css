@@ -128,7 +128,7 @@
 
 .story-picture {
   aspect-ratio: 1 / 1;
-  border-radius: 8px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 
@@ -170,7 +170,7 @@
   min-height: 64px;
   padding: 8px 10px 8px 12px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--color-surface-2);
   color: var(--color-text);
   font: inherit;

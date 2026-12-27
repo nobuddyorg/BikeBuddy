@@ -140,10 +140,13 @@ describe('the open trip', () => {
       kind: 'collection',
       name: 'Summer',
       tourIds: [],
+      planIds: [],
+      highlights: [],
+      dismissedImages: [],
       revision: 1,
     };
     const highlights = { chosen: [], suggested: [] };
-    api.request = async () => answerOf({ collection, tours: [], highlights });
+    api.request = async () => answerOf({ collection, tours: [], plans: [], highlights });
     await holdCollection(collection.id);
     state.openCollectionId = collection.id;
 

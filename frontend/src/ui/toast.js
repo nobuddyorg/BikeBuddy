@@ -1,6 +1,6 @@
 import * as i18n from './i18n.js';
 import { createPausableTimer } from '../lib/pausableTimer.js';
-import { createTextSpan, toastContainer } from './dom.js';
+import { createIcon, createTextSpan, toastContainer } from './dom.js';
 
 const t = i18n.t;
 
@@ -18,33 +18,18 @@ const noop = () => {};
 // How to remove each error that is on screen, by its message.
 const shownErrors = new Map();
 
-function createButton({ className, testId, label, onClick }) {
+// With an icon, its label is the name alone, so the toast's text stays its message.
+function createButton({ className, icon, label, onClick }) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = className;
-  button.dataset.testid = testId;
-  button.textContent = label;
+  button.dataset.testid = className;
+  if (icon) {
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.append(createIcon(icon));
+  } else button.textContent = label;
   button.addEventListener('click', onClick);
-  return button;
-}
-
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-
-// An icon, not a ✕ glyph, so the toast's text stays its message alone.
-function createCloseButton(onClick) {
-  const button = createButton({
-    className: 'toast-close',
-    testId: 'toast-close',
-    label: '',
-    onClick,
-  });
-  button.setAttribute('aria-label', t('toast.dismissAria'));
-  const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
-  icon.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(SVG_NAMESPACE, 'use');
-  use.setAttribute('href', 'icons.svg#close');
-  icon.appendChild(use);
-  button.appendChild(icon);
   return button;
 }
 
@@ -85,7 +70,7 @@ function holdWhileAttended({ toastElement, timer, onHold, onRelease }) {
 
 /**
  * Only its own buttons dismiss a toast: a near miss on Undo must not take Undo away with it.
- * An action's shortcut ({ keys, hint }) is only announced here; the caller listens for the keys.
+ * An action has a label, and may have an icon that is shown in its place. Its shortcut ({ keys, hint }) is only announced here; the caller listens for the keys.
  * Returns how to take it away early.
  * onHold/onRelease run as attention to the toast starts and ends, e.g. to hold a pending delete.
  */
@@ -116,7 +101,7 @@ export function toast(
   if (action) {
     const actionButton = createButton({
       className: 'toast-action',
-      testId: 'toast-action',
+      icon: action.icon,
       label: action.label,
       onClick: () => {
         action.onClick();
@@ -129,7 +114,12 @@ export function toast(
     }
     toastElement.appendChild(actionButton);
   }
-  toastElement.appendChild(createCloseButton(remove));
+  toastElement.appendChild(
+    createButton({
+      ...{ className: 'toast-close', icon: 'close', label: t('toast.dismissAria') },
+      onClick: remove,
+    }),
+  );
 
   releaseHolds = holdWhileAttended({ toastElement, timer, onHold, onRelease });
   toastContainer.appendChild(toastElement);

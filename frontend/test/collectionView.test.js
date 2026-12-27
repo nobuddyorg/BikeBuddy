@@ -115,19 +115,24 @@ describe('highlightsOf', () => {
     });
 
   it('are the answered ones as long as nothing has changed', () => {
-    expect(shown()).toEqual(answered);
+    const best = { ...answered, chosen: [one, four], cover: four };
+
+    expect(shown({ highlights: [one, four].map(reference) }, { answered: best })).toEqual(best);
   });
 
   it('follow the stars: a new one is no suggestion any more, one taken away is the first', () => {
     expect(shown({ highlights: [reference(two), reference(four)] })).toEqual({
       chosen: [two, four],
       suggested: [one, three],
-      cover: three,
+      cover: two,
     });
   });
 
   it('have the rider’s cover, else the API’s, else the first one shown', () => {
     expect(shown({ cover: reference(four) }).cover).toEqual(four);
+    expect(shown({ highlights: [] }).cover).toEqual(three);
+    // The API answered it before the first star was set.
+    expect(shown().cover).toEqual(one);
     const without = { answered: { chosen: [one], suggested: [two] } };
     expect(shown({}, without).cover).toEqual(one);
     expect(shown({ highlights: [], dismissedImages: ['1'] }, without).cover).toEqual(two);

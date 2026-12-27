@@ -70,7 +70,7 @@
 
 label.ridden-choice {
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 

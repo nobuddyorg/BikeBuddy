@@ -85,6 +85,7 @@ export const lineStyleOpacityInput = byId('line-style-opacity');
 export const lineStyleOpacityValue = byId('line-style-opacity-value');
 export const lineStyleResetButton = byId('btn-line-style-reset');
 export const mapExpandButton = byId('btn-map-expand');
+export const mapGrip = byId('map-grip');
 export const mapExpandIcon = byId('map-expand-icon');
 export const mapEmptyOverlay = byId('map-empty');
 export const mapLoadErrorOverlay = byId('map-load-error');

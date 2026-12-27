@@ -848,7 +848,10 @@ downloads as GPX and can be saved as a plan.
   best, at least 2 km and 20 minutes from those before. Photos whose
   look differs in fewer than 10 of 64 bits count as the same one. A photo from
   before these facts were stored is judged by what is known of it and comes last.
-  The cover is the chosen one, else the sharpest wide highlight, else the first.
+  The cover is the chosen one, else the best of the starred photos, else the best of the suggested
+  ones: the sharpest wide one, else the first. The list finds it by the same rule, so the card shows
+  the picture of the open collection, with one more query for the photos of the rides in all collections
+  without a chosen cover.
 - **Links for the highlights and the cover only**, not for every photo of up to
   200 tours; the rest come with `GET /tours/{tourId}` when a ride is opened.
 

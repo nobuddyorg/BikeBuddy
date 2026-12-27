@@ -105,24 +105,28 @@ function suggestHighlights({ tours, chosen, dismissed, most = SUGGESTED_HIGHLIGH
   return state.taken.slice(chosenPictures.length).map(referenceOf);
 }
 
+/** The sharpest wide one, else the first. @param {Picture[]} pictures @returns {Picture | undefined} */
+function bestAsCover(pictures) {
+  const wide = pictures.filter(
+    ({ width = 0, height = 0 }) => width >= MIN_COVER_WIDTH && width > height,
+  );
+  return sharpestFirst(wide)[0] ?? pictures[0];
+}
+
 /**
  * The picture that stands for the whole collection: none only where it has no highlight either.
  *
  * @param {{ tours: TourWithImages[], cover?: Partial<PictureReference>,
- *   highlights: PictureReference[] }} collection `cover` as the rider chose it, if they did, and
- *   `highlights` the chosen and the suggested ones
+ *   chosen: PictureReference[], suggested: PictureReference[] }} collection `cover` as the rider
+ *   chose it, if they did; a suggested highlight only where none is chosen
  * @returns {PictureReference | undefined}
  */
-function coverOf({ tours, cover = {}, highlights }) {
+function coverOf({ tours, cover = {}, chosen, suggested }) {
   const pictures = picturesOf(tours);
-  const highlighted = referencedPictures(pictures, highlights);
-  const wide = highlighted.filter(
-    ({ width = 0, height = 0 }) => width >= MIN_COVER_WIDTH && width > height,
-  );
   const best =
     pictures.find(({ tourId, imageId }) => tourId === cover.tourId && imageId === cover.imageId) ??
-    sharpestFirst(wide)[0] ??
-    highlighted[0];
+    bestAsCover(referencedPictures(pictures, chosen)) ??
+    bestAsCover(referencedPictures(pictures, suggested));
   return best && referenceOf(best);
 }
 

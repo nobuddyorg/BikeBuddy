@@ -220,6 +220,13 @@
     flex: none;
     order: -1;
     height: var(--panel-map-height);
+    margin-bottom: var(--map-grip-height);
+  }
+
+  .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded, .planning)
+    > .map-container:not(.in-detail)
+    > .map-grip {
+    display: grid;
   }
 
   /* Nothing is on it. */
@@ -237,7 +244,9 @@
 /* The map stays put while the rides scroll below it. */
 @media (max-width: 768px) and (min-height: 480px) {
   html:has(.app-layout:not(.planning) .collection-panel:not(.hidden)) {
-    scroll-padding-top: calc(var(--panel-map-height) + var(--panel-head-height));
+    scroll-padding-top: calc(
+      var(--panel-map-height) + var(--map-grip-height) + var(--panel-head-height)
+    );
   }
 
   .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded, .planning)

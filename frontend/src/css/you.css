@@ -195,11 +195,6 @@
     padding-block: 10px;
     background: inherit;
   }
-
-  /* Far from the everyday entries. */
-  .profile-delete {
-    margin-top: auto;
-  }
 }
 
 @media (max-width: 768px) {

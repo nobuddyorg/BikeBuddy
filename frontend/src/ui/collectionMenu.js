@@ -13,8 +13,15 @@ import { lazily, openOnTap } from './screens.js';
 const t = i18n.t;
 
 const loadRuleDialog = lazily(() => import('./ruleDialog.js'));
+const loadHighlightPicker = lazily(() => import('./highlightPicker.js'));
 
-export function renderCollectionMenu({ order, tourIds, planIds, rule }) {
+/** @param {ReturnType<typeof import('./collectionSaving.js').viewOf>} view */
+export function renderCollectionMenu({ collection, tours }) {
+  const { order, tourIds, planIds, rule } = collection;
+  setVisible(
+    dom.chooseCoverButton,
+    tours.some(({ images }) => images.length > 0),
+  );
   dom.collectionRuleButton.textContent = t(hasConditions(rule) ? 'rule.change' : 'rule.open');
   setVisible(dom.sortCollectionButton, order === 'own' && tourIds.length + planIds.length > 1);
 }
@@ -36,6 +43,15 @@ export function setupCollectionMenu({ view, change, close }) {
             name: 'collectionRule',
             load: loadRuleDialog,
             open: ({ openRuleDialog }) => openRuleDialog({ view, change }),
+          }),
+      ],
+      [
+        dom.chooseCoverButton,
+        () =>
+          openOnTap({
+            name: 'coverPicker',
+            load: loadHighlightPicker,
+            open: ({ openCoverPicker }) => openCoverPicker({ collectionId: view().collection.id }),
           }),
       ],
       [dom.sortCollectionButton, () => change({ kind: 'sortByDate' })],

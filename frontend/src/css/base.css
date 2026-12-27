@@ -43,6 +43,8 @@
   --color-danger-strong-hover: #991b1b;
   /* Orange text on a surface (wordmark, search highlight): --color-primary is ~3:1 there. */
   --color-primary-text: #964f1c;
+  /* Every corner but those of what is a circle: pins, numbers, the avatar. */
+  --radius: 0;
   --detail-width: 352px;
   /* Narrower, the German selection bar wraps onto two rows. */
   --sidebar-width: 372px;
@@ -72,7 +74,17 @@
 @media (max-width: 768px) {
   :root {
     /* On a short phone tall enough for a route above the rain map's controls. */
-    --panel-map-height: clamp(38vh, 310px, 45vh);
+    --panel-map-height: var(--chosen-map-height, clamp(38vh, 310px, 45vh));
+    --map-grip-height: 28px;
+  }
+
+  /* As the rider chose it (ui/mapGrip.js). What lies on the map needs the height. */
+  :root[data-map-size='small']:not(:has(:is(.rain-map, .line-chooser):not(.hidden))) {
+    --chosen-map-height: max(20vh, 140px);
+  }
+
+  :root[data-map-size='large'] {
+    --chosen-map-height: 66vh;
   }
 }
 
@@ -139,7 +151,7 @@ body.modal-open {
 .badge {
   background: var(--color-surface-2);
   color: var(--color-text-muted);
-  border-radius: 99px;
+  border-radius: var(--radius);
   padding: 1px 8px;
   font-size: 12px;
   font-weight: 600;
@@ -197,7 +209,7 @@ body.modal-open {
 .auth-language select {
   background: var(--color-surface-2);
   border: 1px solid var(--color-control);
-  border-radius: 8px;
+  border-radius: var(--radius);
   min-height: 44px;
   padding: 6px 10px;
   color: var(--color-text);
@@ -207,7 +219,7 @@ body.modal-open {
 .tour-search {
   background: var(--color-surface-2);
   border: 1px solid var(--color-control);
-  border-radius: 22px;
+  border-radius: var(--radius);
   padding: 7px 16px;
   color: var(--color-text);
   font: inherit;
@@ -250,7 +262,7 @@ body.modal-open {
   width: 100%;
   padding-right: 40px;
   padding-left: 40px;
-  border-radius: 20px;
+  border-radius: var(--radius);
   text-overflow: ellipsis;
 }
 
@@ -280,7 +292,7 @@ body.modal-open {
   min-height: 32px;
   padding: 2px 12px;
   border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: var(--color-surface-2);
   font-size: 13px;
   font-weight: 600;
@@ -323,7 +335,7 @@ body.modal-open {
   }
 
   .tour-search-wrap .tour-search {
-    border-radius: 22px;
+    border-radius: var(--radius);
   }
 
   .tour-search-icon {
@@ -333,7 +345,7 @@ body.modal-open {
   .search-filter {
     min-height: 44px;
     padding-inline: 14px;
-    border-radius: 22px;
+    border-radius: var(--radius);
   }
 }
 
@@ -389,11 +401,15 @@ body.modal-open {
   padding: 6px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   z-index: 1200;
   list-style: none;
   margin: 0;
+}
+
+.menu-sheet-close {
+  display: none;
 }
 
 .sort-menu-option {
@@ -403,7 +419,7 @@ body.modal-open {
   padding: 8px 10px;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: var(--color-text);
   font-family: inherit;
   font-size: 0.9rem;

@@ -13,23 +13,24 @@
   cursor: default;
 }
 
-/* Placed by script, as the panel scrolls (placeMenu.js). */
-.trip-menu,
-#trip-menu-list {
-  position: fixed;
-  inset: auto;
-  width: max-content;
-  min-width: 200px;
-  max-width: min(300px, calc(100vw - 16px));
-  /* Below the bar, which it never covers. */
-  max-height: calc(100vh - 16px);
-  max-height: calc(100dvh - 16px);
-  overflow-y: auto;
-}
+/* Placed by script, as the panel scrolls (placeMenu.js). On a phone it is a sheet (responsive.css). */
+@media (min-width: 769px) {
+  .trip-menu,
+  #trip-menu-list {
+    position: fixed;
+    inset: auto;
+    width: max-content;
+    min-width: 200px;
+    max-width: min(300px, calc(100vw - 16px));
+    /* Below the bar, which it never covers. */
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
 
-/* Above the enlarged map (responsive.css). */
-.trip-menu {
-  z-index: 1060;
+  .trip-menu {
+    z-index: 1060;
+  }
 }
 
 .trip-menu .sort-menu-option {
@@ -91,7 +92,7 @@
   grid-template-columns: auto 1fr;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--color-surface-2);
   font-size: 13px;
   line-height: 1.4;

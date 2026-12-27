@@ -1,11 +1,13 @@
 import { showElement, hideElement, isHidden } from './dom.js';
 
 // onOpen runs once the panel shows, so it can measure and position it.
-export function wirePopover({ trigger, panel, container, onOpen = () => {} }) {
+export function wirePopover({ trigger, panel, container, onOpen = () => {}, onClose = () => {} }) {
   const close = () => {
+    if (isHidden(panel)) return;
     if (panel.contains(document.activeElement)) trigger.focus();
     hideElement(panel);
     trigger.setAttribute('aria-expanded', 'false');
+    onClose();
   };
   const open = () => {
     showElement(panel);

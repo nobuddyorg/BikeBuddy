@@ -18,7 +18,7 @@ import { canMakeVideo } from './videoSupport.js';
  * @typedef {{
  *   lookBack: LookBack, panel: HTMLElement, onSelect: (partId: string) => void, onShare?: () => void,
  * }} Shown `onSelect` marks a part in the panel and on the map, '' lets go; `onShare` opens "Picture to
- *   share", without it there is nothing to share
+ *   share", without it there is nothing for a picture
  */
 
 /** @type {Shown | undefined} */
@@ -64,11 +64,11 @@ export function showLookBack(next) {
   showElement(dom.lookBackMore);
   renderCover(lookBack);
   const hasLine = parts.some(({ lines }) => lines.length > 0);
+  setVisible(dom.takePicture, onShare !== undefined);
   setVisible(dom.takeVideo, hasLine && canMakeVideo());
   const offers = [
     { button: dom.replayButton, isOffered: hasLine },
-    { button: dom.shareLookBackButton, isOffered: onShare !== undefined },
-    { button: dom.takeAlongButton, isOffered: parts.length > 0 },
+    { button: dom.takeAlongButton, isOffered: parts.length > 0 || onShare !== undefined },
   ];
   for (const { button, isOffered } of offers) setVisible(button, isOffered);
   setVisible(
@@ -118,7 +118,6 @@ dom.takeAlongButton.addEventListener('click', () =>
     open: openWithShown(({ openTakeAlong }) => openTakeAlong),
   }),
 );
-dom.shareLookBackButton.addEventListener('click', () => shown?.onShare?.());
 
 /** The panel closes or has nothing to show yet, or a trip goes back to its plan. @param {HTMLElement} panel */
 export function leaveLookBack(panel) {

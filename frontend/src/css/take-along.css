@@ -7,13 +7,14 @@
 }
 
 .take-along-choice {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  min-height: 60px;
+  min-height: 48px;
   padding: 10px 14px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
@@ -22,10 +23,11 @@
   cursor: pointer;
 }
 
-.take-along-hint {
+.take-along-choice svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
   color: var(--color-text-muted);
-  font-size: 13px;
-  font-weight: 400;
 }
 
 /* What an entry makes: what is in it, its choices from the dialog of the picture to share, and how far it is. */
@@ -50,7 +52,7 @@
   max-height: 46vh;
   margin: 16px auto 0;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .make-progress:not(.hidden) {

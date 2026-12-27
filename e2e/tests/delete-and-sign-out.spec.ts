@@ -36,7 +36,7 @@ async function deleteAlps({ on, page }: { on: On; page: Page }) {
 }
 
 async function pressUndo({ on, page }: { on: On; page: Page }) {
-  const undo = on(page).main.locators.toastActions.filter({ hasText: 'Undo' });
+  const undo = on(page).main.locators.toastActions.and(page.getByRole('button', { name: 'Undo' }));
   await undo.click();
   await expect(undo).toHaveCount(0);
 }

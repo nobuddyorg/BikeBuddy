@@ -30,7 +30,7 @@
   min-height: 64px;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
@@ -65,7 +65,7 @@
   flex: none;
   margin: 4px 16px 12px;
   padding: 12px 12px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--color-surface-2);
 }
 
@@ -183,7 +183,7 @@
 .year-bar-before {
   display: block;
   height: 8px;
-  border-radius: 0 4px 4px 0;
+  border-radius: var(--radius);
   background: var(--color-primary);
 }
 

@@ -198,20 +198,8 @@
           </p>
           <p class="auth-privacy">
             <span data-i18n="privacy.signInNote"></span>
-            <a
-              id="link-privacy-signin"
-              href="privacy.html"
-              target="_blank"
-              rel="noopener"
-              data-i18n="privacy.title"
-            ></a>
-            <a
-              id="link-legal-signin"
-              href="https://nobuddy.org/about"
-              target="_blank"
-              rel="noopener"
-              data-i18n="legal.title"
-            ></a>
+            <a id="link-privacy-signin" href="privacy.html" data-i18n="privacy.title"></a>
+            <a id="link-legal-signin" href="https://nobuddy.org/about" data-i18n="legal.title"></a>
           </p>
           <!-- Signed out there is no profile, whose menu otherwise holds the language. -->
           <label class="auth-language">
@@ -934,6 +922,14 @@
               </li>
               <li>
                 <button
+                  id="btn-choose-cover"
+                  type="button"
+                  class="sort-menu-option"
+                  data-i18n="memory.chooseCover"
+                ></button>
+              </li>
+              <li>
+                <button
                   id="btn-sort-collection"
                   type="button"
                   class="sort-menu-option"
@@ -1092,16 +1088,10 @@
             ><span data-i18n="replay.open"></span>
           </button>
           <button
-            id="btn-share-look-back"
-            type="button"
-            class="btn btn-secondary hidden"
-            data-i18n="share.picture"
-          ></button>
-          <button
             id="btn-take-along"
             type="button"
             class="btn btn-secondary hidden"
-            data-i18n="takeAlong.open"
+            data-i18n="share.share"
           ></button>
         </div>
         <div id="look-back-more">
@@ -2299,6 +2289,7 @@
             </span>
           </button>
         </div>
+        <button id="map-grip" type="button" class="map-grip"></button>
         <div id="map-empty" class="map-empty-overlay hidden">
           <div class="map-empty-card">
             <div class="map-empty-icon">🗺️</div>
@@ -2515,7 +2506,7 @@
 
     <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
 
-    <!-- What the + offers: on a phone a sheet from below, beside the rail a small menu. -->
+    <!-- What the + offers: on a phone a page, beside the rail a small menu. -->
     <div
       id="new-menu"
       class="modal-overlay new-menu hidden"
@@ -2639,20 +2630,8 @@
           <h3 class="help-mobile" data-i18n="help.q8"></h3>
           <p class="help-mobile" data-i18n="help.a8"></p>
           <p class="help-privacy">
-            <a
-              id="link-privacy-help"
-              href="privacy.html"
-              target="_blank"
-              rel="noopener"
-              data-i18n="privacy.title"
-            ></a>
-            <a
-              id="link-legal-help"
-              href="https://nobuddy.org/about"
-              target="_blank"
-              rel="noopener"
-              data-i18n="legal.title"
-            ></a>
+            <a id="link-privacy-help" href="privacy.html" data-i18n="privacy.title"></a>
+            <a id="link-legal-help" href="https://nobuddy.org/about" data-i18n="legal.title"></a>
           </p>
         </div>
       </div>
@@ -2756,25 +2735,13 @@
             </button>
           </li>
           <li>
-            <a
-              id="link-privacy-profile"
-              class="profile-row"
-              href="privacy.html"
-              target="_blank"
-              rel="noopener"
-            >
+            <a id="link-privacy-profile" class="profile-row" href="privacy.html">
               <svg aria-hidden="true"><use href="icons.svg#lock" /></svg>
               <span data-i18n="privacy.title"></span>
             </a>
           </li>
           <li>
-            <a
-              id="link-legal-profile"
-              class="profile-row"
-              href="https://nobuddy.org/about"
-              target="_blank"
-              rel="noopener"
-            >
+            <a id="link-legal-profile" class="profile-row" href="https://nobuddy.org/about">
               <svg aria-hidden="true"><use href="icons.svg#info" /></svg>
               <span data-i18n="legal.title"></span>
             </a>
@@ -2792,6 +2759,12 @@
               <span data-i18n="nav.signOut"></span>
             </button>
           </li>
+          <li>
+            <button id="btn-delete-account" type="button" class="profile-row profile-delete">
+              <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#trash" /></svg>
+              <span data-i18n="profile.deleteAccount"></span>
+            </button>
+          </li>
         </ul>
         <button
           id="btn-reload-profile"
@@ -2805,10 +2778,6 @@
             ><span class="wordmark-ruled">Bike</span
             ><span class="wordmark-accent">Buddy</span></span
           >
-        </button>
-        <button id="btn-delete-account" type="button" class="profile-row profile-delete">
-          <svg fill="currentColor" aria-hidden="true"><use href="icons.svg#trash" /></svg>
-          <span data-i18n="profile.deleteAccount"></span>
         </button>
       </div>
     </div>
@@ -3261,32 +3230,39 @@
         <button id="btn-close-take-along" class="modal-close" data-i18n-aria-label="common.close">
           ✕
         </button>
-        <h2 id="take-along-title" class="profile-name" data-i18n="takeAlong.open"></h2>
+        <h2 id="take-along-title" class="profile-name" data-i18n="share.share"></h2>
         <p id="take-along-text" class="planner-hint" data-i18n="takeAlong.text"></p>
         <ul class="take-along-choices">
+          <!-- Not of a year. -->
+          <li id="take-picture" class="hidden">
+            <button id="btn-take-picture" type="button" class="take-along-choice">
+              <svg aria-hidden="true"><use href="icons.svg#camera" /></svg
+              ><span data-i18n="takeAlong.picture"></span>
+            </button>
+          </li>
           <!-- Not in every browser (ui/lookBack.js). -->
           <li id="take-video" class="hidden">
             <button id="btn-take-video" type="button" class="take-along-choice">
-              <span data-i18n="takeAlong.video"></span>
-              <span class="take-along-hint" data-i18n="takeAlong.videoHint"></span>
+              <svg aria-hidden="true"><use href="icons.svg#play" /></svg
+              ><span data-i18n="takeAlong.video"></span>
             </button>
           </li>
           <li>
             <button id="btn-take-book" type="button" class="take-along-choice">
-              <span data-i18n="takeAlong.book"></span>
-              <span class="take-along-hint" data-i18n="takeAlong.bookHint"></span>
+              <svg aria-hidden="true"><use href="icons.svg#book" /></svg
+              ><span data-i18n="takeAlong.book"></span>
             </button>
           </li>
           <li>
             <button id="btn-take-page" type="button" class="take-along-choice">
-              <span data-i18n="takeAlong.page"></span>
-              <span class="take-along-hint" data-i18n="takeAlong.pageHint"></span>
+              <svg aria-hidden="true"><use href="icons.svg#page" /></svg
+              ><span data-i18n="takeAlong.page"></span>
             </button>
           </li>
           <li>
             <button id="btn-take-zip" type="button" class="take-along-choice">
-              <span data-i18n="takeAlong.zip"></span>
-              <span class="take-along-hint" data-i18n="takeAlong.zipHint"></span>
+              <svg aria-hidden="true"><use href="icons.svg#download" /></svg
+              ><span data-i18n="takeAlong.zip"></span>
             </button>
           </li>
         </ul>
@@ -3377,7 +3353,7 @@
         <button id="btn-close-highlights" class="modal-close" data-i18n-aria-label="common.close">
           ✕
         </button>
-        <h2 id="highlight-title" class="profile-name" data-i18n="memory.highlights"></h2>
+        <h2 id="highlight-title" class="profile-name"></h2>
         <p id="highlight-hint" class="collection-picker-count" data-i18n="memory.hint"></p>
         <p id="highlight-none" class="hidden" data-i18n="memory.none"></p>
         <p id="highlight-status" class="collection-save-status" role="status"></p>

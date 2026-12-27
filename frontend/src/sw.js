@@ -2,7 +2,7 @@
 
 // The network comes first, so a deploy needs no bump; a new name only drops the old cache.
 const CACHE_PREFIX = 'bikebuddy-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v24`;
+const CACHE_NAME = `${CACHE_PREFIX}v25`;
 
 const PRECACHE_URLS = [
   './',
@@ -152,6 +152,7 @@ const PRECACHE_URLS = [
   'lib/loopRoads.js',
   'lib/loopSuggestion.js',
   'lib/mapData.js',
+  'lib/mapSizes.js',
   'lib/markup.js',
   'lib/navigationLinks.js',
   'lib/nearbyPlaces.js',
@@ -350,9 +351,11 @@ const PRECACHE_URLS = [
   'ui/makeDialog.js',
   'ui/map.js',
   'ui/mapExpand.js',
+  'ui/mapGrip.js',
   'ui/mapServices.js',
   'ui/markAsRidden.js',
   'ui/matchTours.js',
+  'ui/menuSheet.js',
   'ui/menus.js',
   'ui/modal.js',
   'ui/moneyField.js',

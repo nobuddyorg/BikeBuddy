@@ -1,5 +1,6 @@
 import { menuPlace } from '../lib/layout.js';
 import { t } from './i18n.js';
+import { createMenuSheet } from './menuSheet.js';
 import { wirePopover } from './popover.js';
 
 const MENU_EDGE_MARGIN_PX = 16;
@@ -30,7 +31,17 @@ export function wireSortMenu({ container, trigger, menu, options, chosen, onChoo
     menu.style.top = `${top}px`;
     menu.style.left = `${left}px`;
   };
-  const { close } = wirePopover({ trigger, panel: menu, container, onOpen: place });
+  const sheet = createMenuSheet({ menu, close: () => close() });
+  const { close } = wirePopover({
+    trigger,
+    panel: menu,
+    container,
+    onOpen: () => {
+      place();
+      sheet.enter();
+    },
+    onClose: sheet.leave,
+  });
   menu.append(
     ...options.map(({ key, labelKey }) => {
       const option = document.createElement('button');

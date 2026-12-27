@@ -72,7 +72,7 @@
   justify-content: center;
   min-width: 24px;
   height: 24px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--color-primary-strong);
   color: #fff;
   font-size: 12px;
@@ -192,7 +192,7 @@
 /* Below the map, which stays put from this height on (planner-view.css). */
 @media (max-width: 768px) and (min-height: 480px) {
   .planner-find.selecting {
-    top: calc(var(--panel-map-height) + var(--panel-head-height));
+    top: calc(var(--panel-map-height) + var(--map-grip-height) + var(--panel-head-height));
   }
 }
 

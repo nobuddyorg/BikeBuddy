@@ -260,26 +260,21 @@ export function createCollectionApi({
   const thumbnailOf = (cover: PhotoReference) =>
     tours.flatMap(photosOf).find(samePhoto(cover))?.thumbUrl ?? 'about:blank';
 
-  const summary = ({
-    id,
-    kind,
-    name,
-    tourIds,
-    planIds,
-    updatedAt,
-    cover,
-    rule,
-  }: MockCollection) => ({
-    id,
-    kind,
-    name,
-    tourCount: tourIds.length,
-    tourIds,
-    planIds: planIds ?? [],
-    updatedAt,
-    ...(cover && { coverUrl: thumbnailOf(cover) }),
-    ...(rule && { rule }),
-  });
+  const summary = (stored: MockCollection) => {
+    const { id, kind, name, tourIds, planIds, updatedAt, rule } = stored;
+    const cover = stored.cover ?? collectionDetail(stored, { tours, plans: [] }).highlights.cover;
+    return {
+      id,
+      kind,
+      name,
+      tourCount: tourIds.length,
+      tourIds,
+      planIds: planIds ?? [],
+      updatedAt,
+      ...(cover && { coverUrl: thumbnailOf(cover) }),
+      ...(rule && { rule }),
+    };
+  };
 
   return {
     /** The collections as stored now, for a spec to check. */

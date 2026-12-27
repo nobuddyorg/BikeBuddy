@@ -118,9 +118,24 @@ export function redrawRoutes() {
   drawnLines.forEach((line, points) => line.setStyle(styleOf(points)));
 }
 
+/** @type {{ points: [number, number][], paddingPx: number }} what the map was last moved to */
+let lastFit = { points: [], paddingPx: 0 };
+
+/** Before the map gets another height. @returns {() => void} shows the same again, unless the rider has looked elsewhere */
+export function keepFit() {
+  const { points, paddingPx } = lastFit;
+  if (points.length === 0) return () => {};
+  const bounds = L.latLngBounds(points);
+  const padding = L.point(2 * paddingPx + coveredByCard(), 2 * paddingPx);
+  const isShown =
+    map.getBounds().contains(bounds) && map.getZoom() === map.getBoundsZoom(bounds, false, padding);
+  return () => isShown && fitToPoints([points], paddingPx);
+}
+
 export function fitToPoints(pointSets, paddingPx) {
   const allPoints = pointSets.flat();
   if (allPoints.length === 0) return;
+  lastFit = { points: allPoints, paddingPx };
   whenCameraFree((moveOptions) => {
     // The container may have resized since Leaflet last measured it (mobile sidebar, toolbar).
     map.invalidateSize();

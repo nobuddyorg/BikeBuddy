@@ -1,4 +1,5 @@
-// "Take along": what can be made of a look back. Each entry has a module of its own, which loads with the tap.
+// "Share": what can be made of a look back. Each entry has a module of its own, which loads with the tap.
+import { riddenParts } from '../lib/lookBack.js';
 import * as dom from './lookBackDom.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
 import { lazily, openOnTap } from './screens.js';
@@ -14,15 +15,19 @@ const ENTRIES = [
   { button: dom.takeZipButton, load: () => import('./takeAlongZip.js') },
 ];
 
-/** @type {LookBack | undefined} */
-let taken;
+/** @typedef {{ lookBack: LookBack, onShare?: () => void }} Shown `onShare` makes the picture */
+
+/** @type {Shown} */
+let shown;
 
 const close = () => closeModal(dom.takeAlongModal);
 
-/** @param {{ lookBack: LookBack }} shown */
-export function openTakeAlong({ lookBack }) {
-  taken = lookBack;
-  openModal(dom.takeAlongModal);
+/** @param {Shown} next */
+export function openTakeAlong(next) {
+  shown = next;
+  // Of what is only planned there is nothing else to choose.
+  if (riddenParts(next.lookBack).length === 0) next.onShare();
+  else openModal(dom.takeAlongModal);
 }
 
 export function setup() {
@@ -31,12 +36,16 @@ export function setup() {
     closeButton: dom.closeTakeAlongButton,
     onClose: close,
   });
+  dom.takePictureButton.addEventListener('click', () => {
+    close();
+    shown.onShare();
+  });
   for (const { button, load } of ENTRIES) {
     const loadOnce = lazily(load);
     button.addEventListener('click', () => {
       // First, as nothing opens over a dialog.
       close();
-      openOnTap({ name: 'taker', load: loadOnce, open: ({ take }) => take(taken) });
+      openOnTap({ name: 'taker', load: loadOnce, open: ({ take }) => take(shown.lookBack) });
     });
   }
 }

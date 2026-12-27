@@ -41,7 +41,7 @@
 @media (max-width: 768px) {
   /* Lower than beside a collection, as the stops need the room. */
   html:has(.app-layout.planning) {
-    --panel-map-height: calc(45vh - var(--panel-head-height));
+    --panel-map-height: var(--chosen-map-height, calc(45vh - var(--panel-head-height)));
   }
 
   .app-layout.planning {
@@ -53,6 +53,11 @@
     flex: none;
     order: -1;
     height: var(--panel-map-height);
+    margin-bottom: var(--map-grip-height);
+  }
+
+  .app-layout.planning .map-grip {
+    display: grid;
   }
 
   .planner-panel {
@@ -70,7 +75,9 @@
 /* The map stays put while the stops scroll below it, with room for them above the line. */
 @media (max-width: 768px) and (min-height: 480px) {
   html:has(.app-layout.planning) {
-    scroll-padding-top: calc(var(--panel-map-height) + var(--panel-head-height));
+    scroll-padding-top: calc(
+      var(--panel-map-height) + var(--map-grip-height) + var(--panel-head-height)
+    );
   }
 
   .app-layout.planning .map-container {

@@ -44,7 +44,7 @@
   padding: 14px 16px;
   border: 1px solid var(--color-border);
   border-left: 8px solid var(--line-colour, var(--color-border));
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--color-surface);
 }
 

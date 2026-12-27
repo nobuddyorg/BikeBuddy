@@ -6,7 +6,7 @@
   width: 44px;
   height: 44px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .collection-choice .collection-picture > :is(svg, img) {
@@ -109,7 +109,7 @@
   flex: 1;
   height: 6px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: var(--color-border);
 }
 
@@ -160,14 +160,16 @@
 #collection-tour-menu {
   position: fixed;
   inset: auto;
-  width: max-content;
-  min-width: 200px;
-  max-width: min(300px, calc(100vw - 16px));
 }
 
-/* Above the enlarged map (responsive.css) and the panel of a tour. */
-#collection-tour-menu {
-  z-index: 1060;
+/* On a phone it is a sheet (responsive.css). */
+@media (min-width: 769px) {
+  #collection-menu-list,
+  #collection-tour-menu {
+    width: max-content;
+    min-width: 200px;
+    max-width: 300px;
+  }
 }
 
 .collection-menu .sort-menu-option,

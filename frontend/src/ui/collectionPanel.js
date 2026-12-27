@@ -218,7 +218,7 @@ function render() {
   const { collection, items } = shown;
   if (selectedId && !items.some(({ id }) => id === selectedId)) selectedId = '';
   renderHead(shown);
-  renderCollectionMenu(collection);
+  renderCollectionMenu(shown);
   setVisible(dom.collectionEmpty, items.length === 0);
   showElement(dom.collectionContent);
   renderLookBack({ view: shown, onSelect: selectFromBelow });

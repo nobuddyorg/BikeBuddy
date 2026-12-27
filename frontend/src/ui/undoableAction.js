@@ -68,6 +68,7 @@ export function scheduleUndoable({ message, commit, revert, keys = [] }) {
     onHold: action.pause,
     onRelease: action.resume,
     action: {
+      icon: 'undo',
       label: t('toast.undo'),
       shortcut: { keys: UNDO_KEYS, hint: t('toast.undoHint') },
       onClick: () => {

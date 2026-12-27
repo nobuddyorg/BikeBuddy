@@ -77,7 +77,7 @@ a.line-text .line-name {
 a.line-text:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 1px;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 /* While it is changed, the form says all that the line did. */
@@ -183,7 +183,7 @@ a.line-text:focus-visible {
 .cost-total {
   margin-block: 16px 12px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--color-surface-2);
 }
 
