@@ -12,8 +12,10 @@ interface HelpModal {
     /** Opens the privacy notice in a new tab. */
     privacyLink: Locator;
     legalLink: Locator;
-    /** The question headings, in the order they are laid out. */
+    /** The questions on offer, each of which opens its answer. */
     questions: Locator;
+    /** The open one. */
+    answer: Locator;
     buttons: {
       close: Locator;
     };
@@ -25,7 +27,8 @@ export function initHelpModal(page: Page): HelpModal {
   const locators = {
     privacyLink: page.locator('#link-privacy-help'),
     legalLink: page.locator('#link-legal-help'),
-    questions: root.locator('.help-content h3').filter({ visible: true }),
+    questions: root.locator('summary').filter({ visible: true }),
+    answer: root.locator('details[open]'),
     buttons: {
       close: page.locator('#btn-close-help'),
     },

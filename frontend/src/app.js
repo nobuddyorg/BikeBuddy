@@ -53,6 +53,7 @@ import { debounce } from './lib/debounce.js';
 import { setupLanguageSwitcher, setupSignedOutLanguage, setupLineStyleMenu } from './ui/menus.js';
 import {
   openModal,
+  closeAllModals,
   closeModal,
   closeTopModal,
   trapFocus,
@@ -216,7 +217,12 @@ function wireModals() {
 
 function wireNewMenu() {
   const close = () => closeModal(dom.newMenu);
-  dom.newButton.addEventListener('click', () => openModal(dom.newMenu));
+  dom.newButton.addEventListener('click', () => {
+    // What it opens needs the page "You" gone.
+    closeAllModals();
+    dom.newButton.focus();
+    openModal(dom.newMenu);
+  });
   wireModalClose({ modal: dom.newMenu, closeButton: dom.closeNewMenuButton, onClose: close });
   // Before the item's own listener, which opens a screen only where no dialog is open.
   dom.newMenu.addEventListener(

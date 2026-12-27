@@ -1,62 +1,63 @@
 import * as i18n from './i18n.js';
-import { formatCount, formatDistance } from '../lib/format.js';
+import { formatDistance } from '../lib/format.js';
 import { computeTourStats } from '../lib/stats.js';
+import { openCollection } from './collectionList.js';
 import { state } from './state.js';
 import { openModal, closeModal, wireModalClose } from './modal.js';
 import { selectTour } from './tourPanel.js';
 import {
+  createIcon,
+  createTextSpan,
   setVisible,
   closeStatsButton,
   statsModal,
-  statsTotalDistance,
-  statsTotalCount,
-  statsThisYear,
-  statsLastYear,
-  statsAverage,
+  statsFigures,
+  statsLongest,
   statsLongestButton,
   statsLongestDetail,
-  statsEmpty,
-  statsPerYear,
+  statsYearsTitle,
+  statsYears,
 } from './dom.js';
 
 const t = i18n.t;
 
-function renderTotals({ stats, locale }) {
-  statsTotalDistance.textContent = formatDistance(stats.totalDistance, locale);
-  statsTotalCount.textContent = formatCount(stats.totalCount, locale);
-  statsThisYear.textContent = formatDistance(stats.distanceThisYear, locale);
-  statsLastYear.textContent = formatDistance(stats.distanceLastYear, locale);
-  statsAverage.textContent = formatDistance(stats.averageDistance, locale);
-}
+const inWords = (distance) => formatDistance(distance, i18n.intlLocale());
 
-function renderLongestTour({ longestTour, locale }) {
-  setVisible(statsLongestButton, Boolean(longestTour));
-  if (!longestTour) return;
-  statsLongestButton.dataset.tourId = longestTour.id;
-  statsLongestDetail.textContent = t('stats.longestDetail', {
-    name: longestTour.name || '',
-    distance: formatDistance(longestTour.distance, locale),
-  }).trim();
-}
+/** "2,720 km · 14 rides" */
+const figuresOf = ({ distance, count }) =>
+  t('stats.perYearRow', { distance: inWords(distance), count });
 
-function createYearRow({ year, distance, count, locale }) {
+function createYearRow({ year, ...figures }) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'stats-row';
+  button.dataset.testid = 'stats-year';
+  button.dataset.year = String(year);
+  button.append(
+    createTextSpan('stats-row-name', String(year)),
+    ' ',
+    createTextSpan('stats-row-figures', figuresOf(figures)),
+    createIcon('chevron-right'),
+  );
   const row = document.createElement('li');
-  const yearLabel = document.createElement('span');
-  yearLabel.className = 'stats-year';
-  yearLabel.textContent = String(year);
-  const detail = document.createElement('span');
-  detail.textContent = t('stats.perYearRow', { distance: formatDistance(distance, locale), count });
-  row.append(yearLabel, detail);
+  row.append(button);
   return row;
 }
 
 function renderStats() {
-  const locale = i18n.intlLocale();
-  const stats = computeTourStats(state.tours, new Date());
-  renderTotals({ stats, locale });
-  renderLongestTour({ longestTour: stats.longestTour, locale });
-  setVisible(statsEmpty, stats.totalCount === 0);
-  statsPerYear.replaceChildren(...stats.perYear.map((year) => createYearRow({ ...year, locale })));
+  const { distance, count, average, longestTour, perYear } = computeTourStats(state.tours);
+  const hasRides = count > 0;
+  statsFigures.textContent = hasRides
+    ? `${figuresOf({ distance, count })} · ${t('stats.average', { distance: inWords(average) })}`
+    : t('stats.noRides');
+  setVisible(statsLongest, hasRides);
+  statsLongestButton.dataset.tourId = longestTour?.id;
+  statsLongestDetail.textContent = t('stats.longestDetail', {
+    name: longestTour?.name ?? '',
+    distance: inWords(longestTour?.distance),
+  });
+  setVisible(statsYearsTitle, perYear.length > 0);
+  statsYears.replaceChildren(...perYear.map(createYearRow));
 }
 
 export function openStatsModal() {
@@ -65,16 +66,18 @@ export function openStatsModal() {
   openModal(statsModal);
 }
 
-function closeStatsModal() {
-  closeModal(statsModal);
-}
+const closeStatsModal = () => closeModal(statsModal);
 
 export function setup() {
   wireModalClose({ modal: statsModal, closeButton: closeStatsButton, onClose: closeStatsModal });
   statsLongestButton.addEventListener('click', () => {
-    const { tourId } = statsLongestButton.dataset;
-    if (!tourId) return;
     closeStatsModal();
-    selectTour(tourId);
+    selectTour(statsLongestButton.dataset.tourId);
+  });
+  statsYears.addEventListener('click', ({ target }) => {
+    const { year } = target.closest('button')?.dataset ?? {};
+    if (!year) return;
+    closeStatsModal();
+    openCollection(year);
   });
 }

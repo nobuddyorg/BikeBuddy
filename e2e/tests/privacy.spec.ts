@@ -17,6 +17,8 @@ staticTest('help and the profile link the privacy notice', async ({ on, page }) 
   await on(page).main.do.openProfile();
   await on(page).modal.profile.locators.privacyLink.click();
   await expect(on(page).privacy.locators.title).toHaveText('Privacy notice');
+  await on(page).privacy.locators.back.click();
+  await expect(on(page).modal.profile()).toBeVisible();
 });
 
 staticTest('the sign-in prompt links the notice before anyone signs in', async ({ on, page }) => {

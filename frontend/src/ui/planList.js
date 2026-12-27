@@ -36,33 +36,26 @@ async function openFromRow(row, planId) {
   }
 }
 
-async function confirmRemoval({ plans, ...question }) {
-  const confirmed = await confirmDialog({ ...question, confirmLabel: t('common.delete') });
-  if (!confirmed) return;
+function deletePlans(plans) {
   const ids = plans.map(({ id }) => id);
   const index = dom.rowIndex(dom.planList, ids);
-  clearSelection();
+  if (isSelecting('planned')) clearSelection();
   ids.forEach(detachPlan);
   removePlans(plans);
   dom.focusRowAt(dom.planList, Math.max(index, 0));
 }
 
-const confirmPlanRemoval = (plan) =>
-  confirmRemoval({
-    title: t('confirm.deletePlanTitle'),
-    message: t('confirm.deletePlanMessage', { name: plan.name }),
-    plans: [plan],
-  });
-
+/** One goes at once, as its row does; several are named first. */
 export async function deleteSelectedPlans() {
   const plans = state.plans.filter(({ id }) => state.selectedPlanIds.has(id));
-  if (plans.length === 0) return;
-  await confirmRemoval({
-    title: t('confirm.deletePlansTitle'),
-    message: t('confirm.deletePlansMessage', { count: plans.length }),
-    names: plans.map(({ name }) => name),
-    plans,
-  });
+  const isMeant =
+    plans.length === 1 ||
+    (await confirmDialog({
+      title: t('confirm.deletePlansCount', { count: plans.length }),
+      names: plans.map(({ name }) => name),
+      confirmLabel: t('common.delete'),
+    }));
+  if (isMeant) deletePlans(plans);
 }
 
 function planRow(plan) {
@@ -81,7 +74,7 @@ function planRow(plan) {
         enterSelectMode();
         togglePlanSelection(id);
       },
-      onDelete: () => confirmPlanRemoval(plan),
+      onDelete: () => deletePlans([plan]),
     },
   });
 }

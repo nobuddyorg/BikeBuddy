@@ -32,7 +32,6 @@ import {
 import { drawLastSearches, rememberSearch } from './lastSearches.js';
 import { drawOutcome, outcomeText } from './searchOutcome.js';
 import { hitRows, rowOfHit } from './searchResults.js';
-import { enterSelectMode } from './selectMode.js';
 import { closeDetailPanel, selectTour } from './tourPanel.js';
 
 // The lists, the address and the ears of a screen reader wait for typing to pause.
@@ -101,7 +100,6 @@ function render() {
 
 function changeQuery(change) {
   change();
-  state.page = 1;
   render();
   redrawLists();
 }
@@ -222,21 +220,11 @@ function offer(isWanted) {
   render();
 }
 
-// A tab shows all of its list. While rows are selected it is the way to those of the other list that the
-// search leaves.
+// A tab shows all of its list.
 function followTabs() {
-  let wasSelecting = false;
-  const noteSelecting = () => {
-    wasSelecting = state.selectMode;
-  };
   const leaveResults = () => {
-    if (state.leftOut.size === 0 && !toursPage.classList.contains('searching')) return;
-    if (wasSelecting) enterSelectMode();
-    else changeQuery(clearQuery);
+    if (toursPage.classList.contains('searching')) changeQuery(clearQuery);
   };
-  for (const type of ['click', 'keydown']) {
-    sidebarTabs.addEventListener(type, noteSelecting, { capture: true });
-  }
   sidebarTabs.addEventListener('click', ({ target }) => {
     if (target.closest('[role="tab"]')) leaveResults();
   });

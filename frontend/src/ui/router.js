@@ -7,6 +7,7 @@ const layerListeners = [];
 const NO_DEEP_LINK = { tourId: '', collectionId: '', dayId: '', view: '' };
 let deepLink = NO_DEEP_LINK;
 let adminPageAsked = false;
+let accountLeft = false;
 // A step back of our own lands only later: its popstate must close nothing, and an entry
 // pushed before that would be skipped.
 let ownBackPending = false;
@@ -50,6 +51,7 @@ function matchEntriesToLayers() {
 // What the URL links to opens only once the tours have loaded (consumeDeepLink).
 export function readInitialUrl() {
   // A reload keeps the entry's depth but not the layers, so the depth starts over.
+  accountLeft = Boolean(history.state?.accountLeft);
   if (entryDepth()) history.replaceState({ depth: 0 }, '');
   const parsed = parseAppUrl(location.search, location.hash);
   if (parsed.sort) state.sort = parsed.sort;
@@ -73,6 +75,18 @@ export function consumeAdminLink() {
   const asked = adminPageAsked;
   adminPageAsked = false;
   return asked;
+}
+
+/** A link leads out of the account, where Back is to come back to it. */
+export function leaveAccount() {
+  history.replaceState({ ...history.state, accountLeft: true }, '');
+}
+
+/** Whether Back has come from there; asked once. */
+export function consumeAccountLeft() {
+  const wasLeft = accountLeft;
+  accountLeft = false;
+  return wasLeft;
 }
 
 // Filter and selection changes replace the entry; only opening a layer adds one.

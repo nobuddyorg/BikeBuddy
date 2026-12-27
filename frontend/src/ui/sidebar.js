@@ -14,7 +14,6 @@ import { renderSidebarTabs } from './sidebarTabs.js';
 import { consumeDeepLink, syncUrl } from './router.js';
 import { offline } from './offlineState.js';
 import { lazily } from './screens.js';
-import { toast } from './toast.js';
 import { pendingKeys } from './undoableAction.js';
 import { tourKey, withKnownTours } from '../lib/tours.js';
 import {
@@ -55,9 +54,8 @@ async function fetchTours() {
     state.tours = await readTours();
   } catch {
     state.tours = [];
+    // Said in the place of the list, and on the map.
     state.toursLoadFailed = true;
-    // Without a network there is a trip to look at, and a line that says why the rides are missing.
-    if (!offline.since()) toast(t('toast.toursLoadError'), { type: 'error' });
   } finally {
     state.loadingTours = false;
   }
@@ -146,8 +144,7 @@ export function renderListControls() {
   const hasCollections = state.collections.length + state.trips.length > 0;
   setVisible(searchScreen, loading || hasPlans || hasTours || hasCollections);
   selectModeButton.disabled = !hasRows;
-  selectModeButton.setAttribute('aria-pressed', String(state.selectMode));
-  setVisible(selectionBar, hasRows && state.selectMode);
+  setVisible(selectionBar, state.selectMode);
   selectionCount.textContent = t('sidebar.selectedCount', { count: size });
   if (state.selectMode) listStatus.textContent = selectionCount.textContent;
   deleteSelectedButton.disabled = size === 0;

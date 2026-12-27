@@ -302,9 +302,12 @@ for (const { layout, viewport } of [
           await page.goto('/');
           await on(page).tabs.do.showPlanned();
 
-          await expect(on(page).plans.locators.empty).toContainText(english['plans.emptyHint']);
+          const { empty, buttons } = on(page).plans.locators;
+          await expect(empty).toContainText(english['plans.empty']);
           await expect(on(page).tabs.locators.planCount).toHaveText('0');
           await on(page).a11y.check(state('planned tab, empty'));
+          await buttons.first.click();
+          await expect(on(page).planner()).toBeVisible();
         });
       });
 

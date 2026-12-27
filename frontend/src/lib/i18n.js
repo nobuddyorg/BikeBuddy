@@ -1,13 +1,13 @@
 // @ts-check
 
 export const SUPPORTED_LOCALES = [
-  { code: 'en', label: 'English', flag: '🇬🇧', short: 'EN', intlLocale: 'en-GB' },
-  { code: 'de', label: 'Deutsch', flag: '🇩🇪', short: 'DE', intlLocale: 'de-DE' },
-  { code: 'es', label: 'Español', flag: '🇪🇸', short: 'ES', intlLocale: 'es-ES' },
-  { code: 'fr', label: 'Français', flag: '🇫🇷', short: 'FR', intlLocale: 'fr-FR' },
-  { code: 'it', label: 'Italiano', flag: '🇮🇹', short: 'IT', intlLocale: 'it-IT' },
-  { code: 'nl', label: 'Nederlands', flag: '🇳🇱', short: 'NL', intlLocale: 'nl-NL' },
-  { code: 'pt', label: 'Português', flag: '🇵🇹', short: 'PT', intlLocale: 'pt-PT' },
+  { code: 'en', label: 'English', flag: '🇬🇧', intlLocale: 'en-GB' },
+  { code: 'de', label: 'Deutsch', flag: '🇩🇪', intlLocale: 'de-DE' },
+  { code: 'es', label: 'Español', flag: '🇪🇸', intlLocale: 'es-ES' },
+  { code: 'fr', label: 'Français', flag: '🇫🇷', intlLocale: 'fr-FR' },
+  { code: 'it', label: 'Italiano', flag: '🇮🇹', intlLocale: 'it-IT' },
+  { code: 'nl', label: 'Nederlands', flag: '🇳🇱', intlLocale: 'nl-NL' },
+  { code: 'pt', label: 'Português', flag: '🇵🇹', intlLocale: 'pt-PT' },
 ];
 
 export const DEFAULT_LOCALE = 'en';
@@ -61,11 +61,4 @@ export function translate({ messages, fallbackMessages = {}, key, params = {}, l
   const keys = candidateKeys({ key, params, locale });
   const template = lookUp({ tables: [messages, fallbackMessages], keys }) ?? key;
   return interpolate({ template, params, locale });
-}
-
-export function filterLocales(query) {
-  const needle = query.trim().toLowerCase();
-  return SUPPORTED_LOCALES.filter((locale) =>
-    `${locale.label} ${locale.code} ${locale.short}`.toLowerCase().includes(needle),
-  );
 }

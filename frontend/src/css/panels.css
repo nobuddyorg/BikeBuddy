@@ -90,48 +90,56 @@
   grid-column: 1 / -1;
 }
 
-#tour-pager-prev svg,
-#tour-pager-next svg {
-  width: 18px;
-  height: 18px;
+.help-row {
+  border-bottom: 1px solid var(--color-border);
+
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--row);
+    padding-block: 8px;
+    font-size: var(--text-m);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  > summary > svg {
+    flex: none;
+    width: var(--icon-m);
+    height: var(--icon-m);
+    margin-left: auto;
+    color: var(--color-text-muted);
+  }
+
+  &[open] > summary {
+    font-weight: 600;
+  }
+
+  &[open] > summary > svg {
+    rotate: 90deg;
+  }
+
+  > p {
+    padding-bottom: 12px;
+    color: var(--color-text-muted);
+    font-size: var(--text-m);
+  }
+
+  code {
+    padding: 0 4px;
+    background: var(--color-surface-2);
+    color: var(--color-text);
+  }
 }
 
-/* Disabled pager arrows fade further than .btn's 0.4, beside an enabled one that is muted too. */
-#tour-pager-prev:disabled,
-#tour-pager-next:disabled {
-  opacity: 0.25;
-}
-
-/* Icon-only buttons whose glyph is smaller than the 44x44 hit-area floor (WCAG 2.5.5). */
-#tour-pager-prev,
-#tour-pager-next {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.help-modal {
-  width: min(480px, calc(100vw - 32px));
-}
-
-.help-content h3 {
-  font-size: var(--text-m);
-  margin: 14px 0 4px;
-}
-
-.help-content p {
-  font-size: var(--text-s);
-  color: var(--color-text-muted);
-}
-
-.help-content code {
-  /* Full-strength text: the paragraph's muted colour is below 4.5:1 on the chip. */
-  color: var(--color-text);
-  background: var(--color-surface-2);
-  padding: 1px 5px;
-  font-size: var(--text-xs);
+/* Whoever is there knows it. */
+.main-nav:not(.hidden) ~ #help-modal .help-signed-out {
+  display: none;
 }
 
 /* One line per name of what is about to be deleted. */

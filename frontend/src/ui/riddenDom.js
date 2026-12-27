@@ -6,6 +6,7 @@ import { createTextSpan } from './dom.js';
 const byId = (id) => document.getElementById(id);
 
 export const riddenModal = byId('ridden-modal');
+export const riddenBox = byId('ridden-box');
 export const closeRiddenButton = byId('btn-close-ridden');
 export const riddenTitle = byId('ridden-title');
 export const riddenList = byId('ridden-list');

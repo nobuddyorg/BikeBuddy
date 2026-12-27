@@ -6,7 +6,7 @@ import {
   renderAllRoutes,
   renderSelectedToursRoutes,
 } from './routes.js';
-import { listStatus } from './dom.js';
+import { listStatus, selectionBar, selectModeButton } from './dom.js';
 import { pushLayer, releaseLayer } from './router.js';
 import { announce, PLANS_CHANGED, TOURS_CHANGED } from './events.js';
 
@@ -52,8 +52,11 @@ export function clearSelection() {
 }
 
 export async function exitSelectMode() {
+  const hadFocus = selectionBar.contains(document.activeElement);
   clearSelection();
   announceShownList();
+  // The bar is gone; the page stays where the rider scrolled it.
+  if (hadFocus) selectModeButton.focus({ preventScroll: true });
   // Only checked tours are drawn alone; plans are not on the map.
   if (state.sidebarTab === 'done') await showEveryTour();
 }

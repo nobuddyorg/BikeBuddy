@@ -174,11 +174,9 @@
             >
           </p>
           <h2 class="auth-pitch-title" data-i18n="signedOut.title"></h2>
-          <p class="auth-pitch-lead" data-i18n="help.a1"></p>
           <ul class="auth-pitch-points">
             <li data-i18n="signedOut.pointRoutes"></li>
             <li data-i18n="signedOut.pointTrips"></li>
-            <li data-i18n="signedOut.pointPhotos"></li>
             <li data-i18n="signedOut.pointData"></li>
           </ul>
           <p data-i18n="signedOut.signInNote"></p>
@@ -198,22 +196,16 @@
               data-i18n="hosting.link"
             ></a>
           </p>
-          <p class="auth-privacy">
-            <span data-i18n="privacy.signInNote"></span>
+          <p class="legal-links">
             <a id="link-privacy-signin" href="privacy.html" data-i18n="privacy.title"></a>
             <a id="link-legal-signin" href="https://nobuddy.org/about" data-i18n="legal.title"></a>
+            <button id="btn-help-signin" type="button" data-i18n="nav.help"></button>
           </p>
           <!-- Signed out there is no profile, whose menu otherwise holds the language. -->
           <label class="auth-language">
             <span data-i18n="signedOut.language"></span>
             <select id="signed-out-language"></select>
           </label>
-          <button
-            id="btn-help-signin"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="nav.helpTitle"
-          ></button>
         </div>
 
         <section id="tours-page" class="place-page hidden" aria-labelledby="sidebar-title">
@@ -449,7 +441,7 @@
               <span data-i18n="plans.loading"></span>
             </div>
             <div id="plans-load-error" class="empty-state hidden">
-              <p data-i18n="plans.loadError"></p>
+              <p role="alert" data-i18n="plans.loadError"></p>
               <button
                 id="btn-retry-plans"
                 type="button"
@@ -459,7 +451,12 @@
             </div>
             <div id="no-plans" class="empty-state hidden">
               <p data-i18n="plans.empty"></p>
-              <p data-i18n="plans.emptyHint"></p>
+              <button
+                id="btn-plan-first"
+                type="button"
+                class="btn btn-primary btn-full"
+                data-i18n="planner.open"
+              ></button>
             </div>
             <ul id="plan-list" class="tour-list"></ul>
           </div>
@@ -491,24 +488,6 @@
             </div>
             <ul id="tour-list" class="tour-list hidden"></ul>
 
-            <div id="tour-pager" class="tour-pager hidden">
-              <button
-                id="tour-pager-prev"
-                class="btn btn-ghost"
-                data-i18n-aria-label="sidebar.pagerPrevAria"
-              >
-                <svg aria-hidden="true"><use href="icons.svg#chevron-left" /></svg>
-              </button>
-              <span id="tour-pager-label" class="tour-pager-label"></span>
-              <button
-                id="tour-pager-next"
-                class="btn btn-ghost"
-                data-i18n-aria-label="sidebar.pagerNextAria"
-              >
-                <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
-              </button>
-            </div>
-
             <button id="btn-show-all" class="show-all-btn hidden" data-i18n="tours.fitAll"></button>
 
             <div id="no-tours" class="empty-state hidden">
@@ -516,12 +495,12 @@
               <button
                 class="btn btn-primary btn-full"
                 id="btn-upload-sidebar"
-                data-i18n="sidebar.uploadFirst"
+                data-i18n="nav.upload"
               ></button>
             </div>
 
             <div id="tour-load-error" class="empty-state hidden">
-              <p data-i18n="sidebar.loadError"></p>
+              <p role="alert" data-i18n="sidebar.loadError"></p>
               <button
                 class="btn btn-primary btn-full"
                 id="btn-retry-tours"
@@ -579,7 +558,7 @@
             <span data-i18n="collections.loading"></span>
           </div>
           <div id="collections-load-error" class="empty-state hidden">
-            <p data-i18n="collections.loadError"></p>
+            <p role="alert" data-i18n="collections.loadError"></p>
             <button
               id="btn-retry-collections"
               type="button"
@@ -589,7 +568,12 @@
           </div>
           <div id="no-collections" class="empty-state hidden">
             <p data-i18n="collections.empty"></p>
-            <p data-i18n="collections.emptyHint"></p>
+            <button
+              id="btn-collection-first"
+              type="button"
+              class="btn btn-primary btn-full"
+              data-i18n="collection.new"
+            ></button>
           </div>
           <!-- Rides that may have been a trip (ui/suggestionBox.js), and the years (ui/yearCards.js). -->
           <div id="trip-suggestion" class="trip-suggestion hidden">
@@ -2598,7 +2582,7 @@
       aria-modal="true"
       aria-labelledby="help-modal-title"
     >
-      <div class="modal help-modal">
+      <div class="modal">
         <div class="panel-head">
           <button
             id="btn-close-help"
@@ -2613,56 +2597,116 @@
           <h2 id="help-modal-title" class="detail-title" data-i18n="help.title"></h2>
         </div>
         <div class="modal-body">
-          <!-- Focusable so keyboard users can scroll it; it holds no controls. -->
-          <div class="help-content" tabindex="0" role="region" aria-labelledby="help-modal-title">
-            <h3 data-i18n="help.q1"></h3>
+          <details name="help" class="help-row help-signed-out">
+            <summary>
+              <span data-i18n="help.q1"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
             <p data-i18n="help.a1"></p>
-            <h3 data-i18n="help.q2"></h3>
+          </details>
+          <details name="help" class="help-row help-signed-out">
+            <summary>
+              <span data-i18n="help.q2"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
             <p data-i18n-html="help.a2"></p>
-            <h3 data-i18n="help.q3"></h3>
+          </details>
+          <details name="help" class="help-row phone-only">
+            <summary>
+              <span data-i18n="help.q8"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
+            <p data-i18n="help.a8"></p>
+          </details>
+          <details name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q3"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
             <p data-i18n-html="help.a3"></p>
-            <h3 data-i18n="help.q4"></h3>
+          </details>
+          <details name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q4"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
             <p data-i18n-html="help.a4"></p>
-            <h3 data-i18n="help.q5"></h3>
+          </details>
+          <details name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q5"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
             <p data-i18n-html="help.a5"></p>
-            <h3 data-i18n="help.q6"></h3>
-            <p data-i18n-html="help.a6"></p>
-            <h3 data-i18n="help.q9"></h3>
+          </details>
+          <details name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q6"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
+            <p data-i18n="help.a6"></p>
+          </details>
+          <details name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q9"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
             <p data-i18n-html="help.a9"></p>
-            <div id="help-trips">
-              <h3 data-i18n="help.q11"></h3>
-              <p data-i18n-html="help.a11"></p>
-            </div>
-            <div id="help-planning">
-              <h3 data-i18n="help.q15"></h3>
-              <p data-i18n-html="help.a15"></p>
-              <p class="planner-hint" data-i18n="help.holidays"></p>
-            </div>
-            <div id="help-weather">
-              <h3 data-i18n="help.q12"></h3>
-              <p data-i18n-html="help.a12"></p>
-            </div>
-            <div id="help-road">
-              <h3 data-i18n="help.q13"></h3>
-              <p data-i18n-html="help.a13"></p>
-            </div>
-            <h3 data-i18n="help.q7"></h3>
+          </details>
+          <details id="help-trips" name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q11"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
+            <p data-i18n-html="help.a11"></p>
+          </details>
+          <details id="help-planning" name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q15"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
+            <p data-i18n-html="help.a15"></p>
+            <p data-i18n="help.holidays"></p>
+          </details>
+          <details id="help-weather" name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q12"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
+            <p data-i18n-html="help.a12"></p>
+          </details>
+          <details id="help-road" name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q13"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
+            <p data-i18n-html="help.a13"></p>
+          </details>
+          <details name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q7"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
             <p data-i18n-html="help.a7"></p>
-            <div id="help-collections">
-              <h3 data-i18n="help.q10"></h3>
-              <p data-i18n-html="help.a10"></p>
-            </div>
-            <div id="help-look-back">
-              <h3 data-i18n="help.q14"></h3>
-              <p data-i18n-html="help.a14"></p>
-            </div>
-            <h3 class="help-mobile" data-i18n="help.q8"></h3>
-            <p class="help-mobile" data-i18n="help.a8"></p>
-            <p class="help-privacy">
-              <a id="link-privacy-help" href="privacy.html" data-i18n="privacy.title"></a>
-              <a id="link-legal-help" href="https://nobuddy.org/about" data-i18n="legal.title"></a>
-            </p>
-          </div>
+          </details>
+          <details id="help-collections" name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q10"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
+            <p data-i18n-html="help.a10"></p>
+          </details>
+          <details id="help-look-back" name="help" class="help-row">
+            <summary>
+              <span data-i18n="help.q14"></span>
+              <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+            </summary>
+            <p data-i18n-html="help.a14"></p>
+          </details>
+          <p class="legal-links">
+            <a id="link-privacy-help" href="privacy.html" data-i18n="privacy.title"></a>
+            <a id="link-legal-help" href="https://nobuddy.org/about" data-i18n="legal.title"></a>
+          </p>
         </div>
       </div>
     </div>
@@ -2707,29 +2751,18 @@
             <div>
               <dt data-i18n="profile.language"></dt>
               <dd>
-                <div id="lang-switcher" class="lang-switcher">
+                <div id="lang-switcher">
                   <button
                     id="btn-lang"
-                    class="btn btn-ghost lang-btn"
-                    aria-haspopup="listbox"
+                    type="button"
+                    class="lang-btn"
                     aria-expanded="false"
                   ></button>
-                  <div
+                  <ul
                     id="lang-menu"
-                    class="lang-menu hidden"
-                    role="dialog"
+                    class="sort-menu-list hidden"
                     data-i18n-aria-label="profile.language"
-                  >
-                    <input
-                      id="lang-search"
-                      class="lang-search"
-                      type="search"
-                      autocomplete="off"
-                      data-i18n-placeholder="lang.searchPlaceholder"
-                      data-i18n-aria-label="lang.searchAria"
-                    />
-                    <ul id="lang-list" class="lang-list" role="listbox"></ul>
-                  </div>
+                  ></ul>
                 </div>
               </dd>
             </div>
@@ -5401,37 +5434,20 @@
           <h2 id="stats-modal-title" class="detail-title" data-i18n="stats.title"></h2>
         </div>
         <div class="modal-body">
-          <dl class="stats-grid">
-            <div class="stat-tile" data-testid="stat-tile">
-              <dt data-i18n="stats.totalDistance"></dt>
-              <dd id="stats-total-distance">—</dd>
-            </div>
-            <div class="stat-tile" data-testid="stat-tile">
-              <dt data-i18n="stats.totalRides"></dt>
-              <dd id="stats-total-count">—</dd>
-            </div>
-            <div class="stat-tile" data-testid="stat-tile">
-              <dt data-i18n="stats.thisYear"></dt>
-              <dd id="stats-this-year">—</dd>
-            </div>
-            <div class="stat-tile" data-testid="stat-tile">
-              <dt data-i18n="stats.lastYear"></dt>
-              <dd id="stats-last-year">—</dd>
-            </div>
-            <div class="stat-tile" data-testid="stat-tile">
-              <dt data-i18n="stats.average"></dt>
-              <dd id="stats-average">—</dd>
-            </div>
-          </dl>
-          <button id="btn-stats-longest" type="button" class="stats-longest hidden">
-            <span class="stats-longest-label" data-i18n="stats.longest"></span>
-            <span id="stats-longest-detail" class="stats-longest-detail"></span>
-            <svg class="stats-longest-chevron" aria-hidden="true">
-              <use href="icons.svg#chevron-right" />
-            </svg>
-          </button>
-          <p id="stats-empty" class="stats-empty hidden" data-i18n="stats.noRides"></p>
-          <ul id="stats-per-year" class="stats-per-year"></ul>
+          <p id="stats-figures" class="stats-figures"></p>
+          <ul id="stats-longest" class="stats-rows">
+            <li>
+              <button id="btn-stats-longest" type="button" class="stats-row">
+                <span class="stats-row-text">
+                  <span class="stats-longest-label" data-i18n="stats.longest"></span>
+                  <span id="stats-longest-detail" class="stats-row-name"></span>
+                </span>
+                <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
+              </button>
+            </li>
+          </ul>
+          <h3 id="stats-years-title" class="section-title" data-i18n="year.heading"></h3>
+          <ul id="stats-years" class="stats-rows" aria-labelledby="stats-years-title"></ul>
         </div>
       </div>
     </div>
@@ -5572,7 +5588,7 @@
       aria-labelledby="ridden-title"
       aria-describedby="ridden-text ridden-collections"
     >
-      <div class="modal sheet ridden-dialog">
+      <div id="ridden-box" class="modal ridden-dialog">
         <div class="panel-head">
           <button
             id="btn-close-ridden"
@@ -5581,7 +5597,8 @@
             data-i18n-aria-label="common.close"
             data-i18n-title="common.close"
           >
-            <svg aria-hidden="true"><use href="icons.svg#close" /></svg>
+            <svg class="phone-only" aria-hidden="true"><use href="icons.svg#back" /></svg>
+            <svg class="desktop-only" aria-hidden="true"><use href="icons.svg#close" /></svg>
           </button>
           <h2 id="ridden-title" class="detail-title"></h2>
         </div>
@@ -5589,20 +5606,20 @@
           <ul id="ridden-list" class="ridden-list"></ul>
           <p id="ridden-text"></p>
           <ul id="ridden-collections" class="ridden-collections"></ul>
-          <div class="dialog-pair">
-            <button
-              id="btn-ridden-no"
-              type="button"
-              class="btn btn-secondary"
-              data-i18n="common.no"
-            ></button>
-            <button
-              id="btn-ridden-yes"
-              type="button"
-              class="btn btn-primary"
-              data-i18n="common.yes"
-            ></button>
-          </div>
+        </div>
+        <div class="dialog-foot">
+          <button
+            id="btn-ridden-no"
+            type="button"
+            class="btn btn-secondary"
+            data-i18n="common.no"
+          ></button>
+          <button
+            id="btn-ridden-yes"
+            type="button"
+            class="btn btn-primary"
+            data-i18n="ridden.yesReplace"
+          ></button>
         </div>
       </div>
     </div>
@@ -5642,11 +5659,11 @@
           />
           <p id="choose-ride-none" class="hidden" role="status"></p>
           <section id="choose-ride-fitting" aria-labelledby="choose-ride-fitting-title">
-            <h3 id="choose-ride-fitting-title" data-i18n="rides.offers"></h3>
+            <h3 id="choose-ride-fitting-title" class="section-title" data-i18n="rides.offers"></h3>
             <ul id="choose-ride-fitting-list" class="ridden-list"></ul>
           </section>
           <section id="choose-ride-others" aria-labelledby="choose-ride-others-title">
-            <h3 id="choose-ride-others-title" data-i18n="ridden.others"></h3>
+            <h3 id="choose-ride-others-title" class="section-title" data-i18n="ridden.others"></h3>
             <ul id="choose-ride-others-list" class="ridden-list"></ul>
           </section>
         </div>

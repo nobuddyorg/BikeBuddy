@@ -47,10 +47,10 @@ function createChoice({ tourId, planName, tour }) {
   return label;
 }
 
-/** Names the ride too: several may have been uploaded. */
+/** A question about one ride. */
 function showOne({ planName, tour, collectionNames }) {
   dom.riddenTitle.textContent = t('ridden.question', { name: planName });
-  dom.riddenText.textContent = t('ridden.explanation');
+  dom.riddenText.textContent = t('ridden.takesPlace');
   dom.fillList(dom.riddenList, [dom.createRowText(tour)]);
   dom.fillList(dom.riddenCollections, collectionNames);
 }
@@ -69,7 +69,9 @@ function showSeveral(questions) {
 export async function askWhichWereRidden(questions) {
   await loadStyles('ridden');
   asked = questions;
-  if (questions.length === 1) showOne(questions[0]);
+  const isOne = questions.length === 1;
+  dom.riddenBox.classList.toggle('sheet', isOne);
+  if (isOne) showOne(questions[0]);
   else showSeveral(questions);
   return new Promise((resolve) => {
     settle = resolve;

@@ -28,7 +28,8 @@ export const yearCards = byId('year-cards');
 export const retryCollectionsButton = byId('btn-retry-collections');
 export const noCollections = byId('no-collections');
 export const collectionCards = byId('collection-cards');
-export const newCollectionButton = byId('btn-new-collection');
+/** In the menu, and on the page without a collection. */
+export const newCollectionButtons = ['btn-new-collection', 'btn-collection-first'].map(byId);
 export const newTripButton = byId('btn-new-trip');
 export const tripFromSelectedButton = byId('btn-trip-from-selected');
 

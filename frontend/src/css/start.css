@@ -27,11 +27,6 @@
   font-weight: 700;
 }
 
-.auth-pitch-lead {
-  color: var(--color-text);
-  font-size: var(--text-m);
-}
-
 .auth-pitch-points {
   display: flex;
   flex-direction: column;
@@ -208,20 +203,27 @@
 }
 
 /* Its links in the app, and the planner's to OpenStreetMap. */
-.auth-privacy a,
-.planner-hint a,
-.help-privacy a {
+.legal-links > *,
+.planner-hint a {
   color: var(--color-primary-text);
 }
 
-.help-privacy {
+.legal-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-}
+  gap: 0 16px;
 
-.auth-privacy a + a {
-  margin-left: 8px;
+  > * {
+    display: flex;
+    align-items: center;
+    min-height: var(--control);
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
 }
 
 /* The privacy notice (privacy.html, #542): a plain, scrolling document on the app's tokens. */
@@ -233,35 +235,31 @@ body.privacy-page.i18n-loading .privacy {
   visibility: hidden;
 }
 
-.privacy {
+.privacy-text {
   max-width: 720px;
   margin: 0 auto;
-  padding: 24px 16px 64px;
-  line-height: 1.6;
-}
+  padding: 16px 16px 48px;
+  overflow-wrap: anywhere;
 
-.privacy h1 {
-  margin: 16px 0 12px;
-  font-size: var(--text-2xl);
-}
+  h2 {
+    margin: 24px 0 8px;
+    font-size: var(--text-xl);
+  }
 
-.privacy h2 {
-  margin: 24px 0 8px;
-  font-size: var(--text-xl);
-}
+  ul {
+    padding-left: 16px;
+  }
 
-.privacy ul {
-  padding-left: 16px;
-}
+  li + li,
+  p + p {
+    margin-top: 8px;
+  }
 
-.privacy li + li {
-  margin-top: 8px;
-}
+  address {
+    font-style: normal;
+  }
 
-.privacy address {
-  font-style: normal;
-}
-
-.privacy a {
-  color: var(--color-primary-text);
+  a {
+    color: var(--color-primary-text);
+  }
 }

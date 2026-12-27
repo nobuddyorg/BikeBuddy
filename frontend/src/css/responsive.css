@@ -50,16 +50,6 @@
     overflow-y: visible;
   }
 
-  /* The phone has no In view or Fit all tours: its own gestures come first in help. */
-  .help-content {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .help-content .help-mobile {
-    order: -1;
-  }
-
   /* A screen of its own (ui/searchScreen.js). */
   .sidebar:not(.search-open) .search {
     display: none;

@@ -368,7 +368,7 @@ staticTest.describe('unsaved stops', () => {
 
     loaded = page.waitForEvent('load');
     await on(page).main.do.openProfile();
-    await on(page).modal.profile.do.switchLanguage({ search: 'Deu', code: 'de' });
+    await on(page).modal.profile.do.switchLanguage('de');
     await loaded;
     await expect(locators.title).toHaveText(messagesIn('de')['planner.title']);
     await expect(locators.stops).toHaveCount(2);

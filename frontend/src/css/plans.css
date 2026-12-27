@@ -1,4 +1,4 @@
-/* The two lists of the tours, planned and done, and the planned one. */
+/* The two lists of the tours, planned and done, and what every row of a ride looks like. */
 
 .sidebar-panel {
   display: flex;
@@ -6,4 +6,148 @@
   flex-direction: column;
   /* Lets the list in it shrink and scroll. */
   min-height: 0;
+}
+
+.tour-list {
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+  /* Lets the list shrink and scroll inside a capped flex column. */
+  min-height: 0;
+}
+
+.tour-item {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-border);
+  /* Hundreds of them are drawn only once they come into view. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 65px;
+}
+
+/* Revealed by swiping the row right; .tour-item's overflow clips it to the row. */
+.tour-item-delete-bg {
+  position: absolute;
+  inset: 1px 50% 1px 0;
+  display: flex;
+  align-items: center;
+  padding-left: 16px;
+  background: var(--color-danger-strong);
+  color: #fff;
+}
+
+.tour-item-delete-icon {
+  width: var(--icon-m);
+  height: var(--icon-m);
+  flex: none;
+}
+
+/* Opaque, so it hides the delete background at rest; pan-y leaves vertical scroll to the browser. */
+.tour-item-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 16px;
+  background: var(--color-ground);
+  cursor: pointer;
+  transition: background 0.15s;
+  touch-action: pan-y;
+}
+
+.tour-item-checkbox {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  /* Visual only: the row's click handler toggles selection, so nothing double-toggles. */
+  pointer-events: none;
+}
+
+.tour-item-details {
+  min-width: 0;
+  flex: 1;
+}
+
+@media (hover: hover) {
+  .tour-item-content:hover {
+    background: var(--color-surface);
+  }
+}
+
+.tour-item-content[aria-busy='true'] {
+  cursor: progress;
+}
+
+.tour-item-content[aria-busy='true'] .tour-item-details {
+  opacity: 0.6;
+}
+
+.tour-item.active .tour-item-content,
+.tour-item .tour-item-content[aria-checked='true'] {
+  background: var(--color-chosen-row);
+}
+
+/* The usual line is the colour of their ground. */
+.tour-item:has([aria-checked='true']) {
+  border-bottom-color: var(--color-control);
+}
+
+@media (forced-colors: active) {
+  /* Its fill is gone there. */
+  .tour-item.active .tour-item-content {
+    border-left: 3px solid Highlight;
+  }
+}
+
+/* A row anywhere: a name of two lines at most, and below it what tells it from others. */
+:is(.tour-item-name, .search-row-name, .item-choice-name, .ridden-row-name, .stats-row-name) {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--text-m);
+  font-weight: 600;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+:is(.tour-item-meta, .search-row-meta, .search-row-excerpt, .item-choice-meta, .ridden-row-meta) {
+  color: var(--color-text-muted);
+  font-size: var(--text-s);
+}
+
+.show-all-btn {
+  width: 100%;
+  min-height: var(--row);
+  padding: 8px 16px;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-primary-text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-align: center;
+  transition: background 0.15s;
+}
+
+.show-all-btn:hover {
+  background: var(--color-surface);
+}
+
+/* What is selected and what to do with it, in the place of the list's own head. */
+.selection-bar:not(.hidden) ~ :is(.top-row, .sidebar-panel > .year-ago) {
+  display: none;
+}
+
+.empty-state {
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--color-text-muted);
+  font-size: var(--text-m);
 }

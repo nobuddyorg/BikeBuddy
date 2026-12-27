@@ -29,6 +29,8 @@ interface PlanList {
     loadError: Locator;
     buttons: {
       retry: Locator;
+      /** Plans a route where there is none yet. */
+      first: Locator;
     };
   };
 }
@@ -44,6 +46,7 @@ export function initPlanList(page: Page): PlanList {
     loadError: page.locator('#plans-load-error'),
     buttons: {
       retry: page.locator('#btn-retry-plans'),
+      first: page.locator('#btn-plan-first'),
     },
   };
   const gestures = (name: string) => initTourRow(page, { list, name });

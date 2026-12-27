@@ -1,8 +1,19 @@
 /* A ride in the place of a planned route: the question after an upload, and the choice by hand. */
-.ridden-dialog h3 {
-  margin: 20px 0 8px;
-  color: var(--color-text-muted);
-  font-size: var(--text-s);
+
+/* A sheet about one ride, a page about several: the way out has the picture of its form. */
+.ridden-dialog.sheet {
+  .head-close > .phone-only {
+    display: none;
+  }
+
+  .head-close > .desktop-only {
+    display: block;
+  }
+
+  .dialog-foot {
+    padding-top: 0;
+    border-top: none;
+  }
 }
 
 #choose-ride-search {
@@ -11,19 +22,20 @@
 }
 
 .ridden-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   list-style: none;
 }
 
-#ridden-list {
+#ridden-list:not(:has(.ridden-choice)) {
   margin-bottom: 16px;
+}
+
+.ridden-list > li:has(> .ridden-choice) {
+  border-bottom: 1px solid var(--color-border);
 }
 
 .ridden-collections:not(:empty) {
   margin-top: 4px;
-  padding-left: 20px;
+  padding-left: 16px;
   font-weight: 600;
 }
 
@@ -31,49 +43,35 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.ridden-row-name {
-  font-weight: 600;
 }
 
 .ridden-row-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
-  color: var(--color-text-muted);
-  font-size: var(--text-s);
-  font-weight: 400;
 }
 
 .ridden-choice {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
   gap: 12px;
   width: 100%;
-  min-height: 56px;
-  padding: 8px 12px;
-  white-space: normal;
-}
-
-label.ridden-choice {
-  border: 1px solid var(--color-border);
+  min-height: 64px;
+  padding: 8px 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
-.ridden-choice input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-}
-
-label.ridden-choice:has(:focus-visible) {
+.ridden-choice:has(:focus-visible) {
   outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
 }
 
-.ridden-choice:hover .ridden-row-meta {
-  color: inherit;
+@media (hover: hover) {
+  .ridden-choice:hover {
+    background: var(--color-surface-2);
+  }
 }

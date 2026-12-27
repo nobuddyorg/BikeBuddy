@@ -34,10 +34,13 @@ staticTest.describe('an account without a collection', () => {
 
   staticTest('says how to make one', async ({ on, page }) => {
     await on(page).places.do.showCollections();
-    await expect(on(page).collections.locators.empty).toContainText(
-      english['collections.emptyHint'],
-    );
-    await expect(on(page).collections.locators.loadError).toBeHidden();
+    const { empty, loadError, buttons } = on(page).collections.locators;
+    await expect(empty).toContainText(english['collections.empty']);
+    await expect(loadError).toBeHidden();
+
+    await buttons.first.click();
+
+    await expect(on(page).modal.collections.picker()).toBeVisible();
   });
 
   staticTest('waits for none of their stylesheets', async ({ on, page }) => {

@@ -10,9 +10,10 @@ interface StatsModal {
   };
   /** Raw locators. */
   locators: {
-    totalDistance: Locator;
-    totalCount: Locator;
-    tiles: Locator;
+    /** The distance, the number of rides and the average in one line. */
+    figures: Locator;
+    /** One row each, which opens the page of that year. */
+    years: Locator;
     longest: {
       /** The row that opens the longest tour. */
       button: Locator;
@@ -28,9 +29,8 @@ interface StatsModal {
 export function initStatsModal(page: Page): StatsModal {
   const root = page.locator('#stats-modal');
   const locators = {
-    totalDistance: page.locator('#stats-total-distance'),
-    totalCount: page.locator('#stats-total-count'),
-    tiles: root.getByTestId('stat-tile'),
+    figures: page.locator('#stats-figures'),
+    years: root.getByTestId('stats-year'),
     longest: {
       button: page.locator('#btn-stats-longest'),
       label: page.locator('#btn-stats-longest .stats-longest-label'),

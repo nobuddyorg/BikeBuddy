@@ -56,7 +56,8 @@ export const openModalCount = () => openModals.length;
 export const currentOpenModal = () => openModals.at(-1)?.modal ?? null;
 
 export function trapFocus(event, modal) {
-  if (event.key !== 'Tab') return;
+  // Beside a dialog that is a place of the phone's bar, the bar is there too.
+  if (event.key !== 'Tab' || modal.ariaModal === 'false') return;
   const focusables = [...modal.querySelectorAll(FOCUSABLE)].filter(isShown);
   if (focusables.length === 0) return;
   const first = focusables[0];

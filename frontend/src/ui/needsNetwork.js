@@ -11,6 +11,7 @@ const REASON_ID = 'needs-network';
 const NEEDS_NETWORK = [
   ...['#btn-upload', '#btn-upload-sidebar', '#btn-submit-upload', '#btn-plan-route'],
   ...['#btn-new-trip', '#btn-trip-from-selected', '#btn-new-collection', '#btn-delete-collection'],
+  ...['#btn-plan-first', '#btn-collection-first'],
   ...['#btn-day-choose-ride', '#btn-day-mark', '[data-testid="waiting-add"]'],
   ...['#btn-copy-trip', '#btn-delete-trip', '#btn-day-to-plans', '#btn-line-other-road'],
   ...['#btn-new-trip-draft', '#btn-day-nearby', '#btn-line-nearby', '#btn-day-suggest-loop'],

@@ -11,13 +11,15 @@ import {
   newButton,
   placeButtons,
   plannerSignedOut,
+  profileButton,
+  profileModal,
   setVisible,
   toursPage,
 } from './dom.js';
 import { announce, PLACE_CHANGED } from './events.js';
 import { isMenuSheet } from './menuSheet.js';
 import { isMobileLayout, refreshMapSize, whenLayoutChanges } from './map.js';
-import { openModalCount } from './modal.js';
+import { currentOpenModal, openModalCount } from './modal.js';
 import { closeLayers, openLayers, pushLayer, syncUrl, whenLayersChange } from './router.js';
 
 /** Beside the rail the map needs no place of its own: there it is the tours' (a turned phone has both). */
@@ -39,10 +41,18 @@ function renderPlaces() {
   setVisible(toursPage, signedIn && place !== 'collections');
   setVisible(collectionsPage, signedIn && place === 'collections');
   appLayout.dataset.place = place;
-  for (const button of placeButtons) {
-    if (button.dataset.place === place) button.setAttribute('aria-current', 'page');
+  markPlace();
+}
+
+/** On a phone "You" is a place of the bar as well, which stays in use below it. */
+function markPlace() {
+  const isYou = currentOpenModal() === profileModal && isMobileLayout();
+  const current = isYou ? profileButton : buttonOf(shownPlace());
+  for (const button of [...placeButtons, profileButton]) {
+    if (button === current) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
+  profileModal.setAttribute('aria-modal', String(!isYou));
 }
 
 function renderCovered() {
@@ -51,6 +61,7 @@ function renderCovered() {
   const layers = openLayers().filter((layer) => layer !== exitSelectMode && !isMenuSheet(layer));
   const isCovered = layers.length - ofPlace - openModalCount() > 0;
   document.body.classList.toggle('is-covered', isCovered);
+  markPlace();
 }
 
 function show(place) {

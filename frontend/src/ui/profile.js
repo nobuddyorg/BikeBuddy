@@ -9,6 +9,7 @@ import { saveFile } from './saveFile.js';
 import { openModal, closeModal, wireModalClose } from './modal.js';
 import { openAdminPage } from './adminEntry.js';
 import { renderNav } from './places.js';
+import { leaveAccount } from './router.js';
 import { showSpace } from './spaceBar.js';
 import {
   showElement,
@@ -65,7 +66,7 @@ function renderProfile() {
 // Saving is offered only for a name that differs from the saved one and is not blank.
 function updateSaveNameState() {
   const name = profileNameInput.value.trim();
-  saveProfileNameButton.disabled = name === '' || name === (state.user.name || '');
+  setVisible(saveProfileNameButton, name !== '' && name !== (state.user.name || ''));
 }
 
 export async function openProfile() {
@@ -204,6 +205,7 @@ async function deleteMyAccount() {
 }
 
 export function setup() {
+  profileModal.addEventListener('click', ({ target }) => target.closest('a') && leaveAccount());
   wireModalClose({ modal: profileModal, closeButton: closeProfileButton, onClose: closeProfile });
   wireModalClose({
     modal: deleteAccountModal,

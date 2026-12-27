@@ -28,15 +28,14 @@ const NAMES_SHOWN = 3;
 
 // Names what goes, since a search or another page can hide it.
 function namedMessage(message, names) {
-  if (names.length === 0) return message;
   const lines = names.slice(0, NAMES_SHOWN).map((name) => `• ${name}`);
   if (names.length > NAMES_SHOWN) lines.push(`+ ${names.length - NAMES_SHOWN}`);
-  return [message, '', ...lines].join('\n');
+  return [message, ...lines].filter(Boolean).join('\n');
 }
 
 export function confirmDialog({
   title,
-  message,
+  message = '',
   names = [],
   confirmLabel,
   cancelLabel = t('common.cancel'),

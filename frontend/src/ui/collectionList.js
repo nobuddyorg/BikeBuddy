@@ -217,7 +217,7 @@ export function setupCollections(planner) {
   dom.yearCards.addEventListener('click', openPressed);
   dom.tourCollections.addEventListener('click', openPressed);
   dom.retryCollectionButton.addEventListener('click', reopen);
-  dom.newCollectionButton.addEventListener('click', startCollection);
+  for (const button of dom.newCollectionButtons) button.addEventListener('click', startCollection);
   dom.newTripButton.addEventListener('click', startTrip);
   dom.tripFromSelectedButton.addEventListener('click', tripFromSelected);
   dom.collectSelectedButton.addEventListener('click', collectSelected);

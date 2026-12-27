@@ -1,6 +1,6 @@
 // The way into the planner from outside, which loads it if it has to (screens.js).
 import * as i18n from './i18n.js';
-import { planRouteButton } from './dom.js';
+import { planRouteButtons } from './dom.js';
 import { hasKeptDraft, keepDraft } from './keptDraft.js';
 import { followRider, lazily, openOnTap } from './screens.js';
 import { state } from './state.js';
@@ -67,5 +67,7 @@ export const detachPlan = (planId) => planner?.detachPlan(planId);
 export const escapePlanner = () => planner?.escapePlanner();
 
 export function setupPlannerEntry() {
-  planRouteButton.addEventListener('click', () => enterPlanner(() => planner.openPlanner()));
+  for (const button of planRouteButtons) {
+    button.addEventListener('click', () => enterPlanner(() => planner.openPlanner()));
+  }
 }

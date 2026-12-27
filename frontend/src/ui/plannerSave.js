@@ -232,14 +232,8 @@ export function detachPlan(planId) {
 }
 
 // Undo brings back the plan as stored, not the changes on screen.
-async function removeShownPlan() {
-  const confirmed = await confirmDialog({
-    title: t('confirm.deletePlanTitle'),
-    message: t('confirm.deletePlanMessage', { name: saved.name }),
-    confirmLabel: t('common.delete'),
-  });
-  // As in askToMarkDone.
-  if (!confirmed || !isSaved()) return;
+function removeShownPlan() {
+  if (!isSaved()) return;
   const summary = planSummary(saved);
   planner.leavePlan();
   removePlans([summary]);

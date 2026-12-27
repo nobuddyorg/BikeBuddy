@@ -14,48 +14,25 @@ function renderLists() {
 }
 
 function applyListFilter(patch) {
-  Object.assign(state, patch, { page: 1 });
+  Object.assign(state, patch);
   renderLists();
   syncUrl();
 }
 
-function turnPage(step) {
-  state.page += step;
-  renderSidebar();
-  dom.listStatus.textContent = dom.tourPagerLabel.textContent;
-  dom.tourList.firstElementChild.scrollIntoView({ block: 'nearest' });
-}
-
-function setupPager() {
-  dom.tourPagerPreviousButton.addEventListener('click', () => {
-    turnPage(-1);
-    if (dom.tourPagerPreviousButton.disabled)
-      dom.tourPagerNextButton.focus({ preventScroll: true });
-  });
-  dom.tourPagerNextButton.addEventListener('click', () => {
-    turnPage(1);
-    if (dom.tourPagerNextButton.disabled)
-      dom.tourPagerPreviousButton.focus({ preventScroll: true });
-  });
-}
-
 function setupSelection() {
-  dom.selectModeButton.addEventListener('click', () =>
-    state.selectMode ? exitSelectMode() : enterSelectMode(),
-  );
-  dom.cancelSelectButton.addEventListener('click', () => {
-    exitSelectMode();
-    // The bar with this button is gone; the page stays where the rider scrolled it.
-    dom.selectModeButton.focus({ preventScroll: true });
+  dom.selectModeButton.addEventListener('click', () => {
+    enterSelectMode();
+    // The head with this button makes way for the bar.
+    dom.cancelSelectButton.focus({ preventScroll: true });
   });
+  dom.cancelSelectButton.addEventListener('click', exitSelectMode);
   dom.deleteSelectedButton.addEventListener('click', () =>
     state.sidebarTab === 'planned' ? deleteSelectedPlans() : deleteSelectedTours(),
   );
 }
 
-/** Sort, selection and pages: what both lists share. */
+/** Sort and selection: what both lists share. */
 export function setupListControls() {
-  setupPager();
   setupSelection();
   wireSortMenu({
     container: dom.sortMenu,

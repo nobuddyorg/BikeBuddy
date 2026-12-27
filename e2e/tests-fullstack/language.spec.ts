@@ -10,7 +10,7 @@ fullstackTest.describe('language preference', () => {
 
       await on(page).main.do.openProfile();
       await expect(on(page).modal.profile()).toBeVisible();
-      await on(page).modal.profile.do.switchLanguage({ search: 'deu', code: 'de' });
+      await on(page).modal.profile.do.switchLanguage('de');
 
       // Selecting PATCHes /api/v1/me and reloads; the UI comes back in German.
       await expect(on(page).places.locators.newItems.upload).toContainText('GPX hochladen');
@@ -26,7 +26,7 @@ fullstackTest.describe('language preference', () => {
     async ({ on, page }) => {
       await page.goto('/');
       await on(page).main.do.openProfile();
-      await on(page).modal.profile.do.switchLanguage({ search: 'deu', code: 'de' });
+      await on(page).modal.profile.do.switchLanguage('de');
       await expect(on(page).places.locators.newItems.upload).toContainText('GPX hochladen');
 
       // A second device: no local choice, only the account's.

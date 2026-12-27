@@ -22,6 +22,8 @@ interface CollectionList {
     loadError: Locator;
     buttons: {
       retry: Locator;
+      /** Makes a collection where there is none yet. */
+      first: Locator;
       /** "Add to collection" in the bar of select mode. */
       collectSelected: Locator;
       /** "Add to collection" in the panel of a tour. */
@@ -50,6 +52,7 @@ export function initCollectionList(page: Page): CollectionList {
     loadError: page.locator('#collections-load-error'),
     buttons: {
       retry: page.locator('#btn-retry-collections'),
+      first: page.locator('#btn-collection-first'),
       collectSelected: page.locator('#btn-collect-selected'),
       collectTour: page.locator('#btn-collect-tour'),
       collectPlan: page.locator('#btn-collect-plan'),

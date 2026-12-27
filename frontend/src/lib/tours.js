@@ -1,7 +1,5 @@
 // @ts-check
 
-export const PAGE_SIZE = 10;
-
 // In the order the sort controls list them; labelKey is the i18n key.
 export const SORT_OPTIONS = [
   { key: 'date-desc', labelKey: 'sort.dateDesc' },
@@ -86,25 +84,12 @@ export function toursInView(tours, bounds) {
   });
 }
 
-// A stale page number from a larger result set lands on the last page, not an empty one.
-export function paginate({ items, page, pageSize }) {
-  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
-  const clamped = Math.min(Math.max(1, page), totalPages);
-  const start = (clamped - 1) * pageSize;
-  return {
-    items: items.slice(start, start + pageSize),
-    page: clamped,
-    totalPages,
-  };
-}
-
-/** A page of the tours in view, or of all; a search leaves some of them out. */
-export function tourListView({ tours, leftOut, sort, locale, page, inViewBounds }) {
+/** The tours in view, or all of them; a search leaves some out. */
+export function tourListView({ tours, leftOut, sort, locale, inViewBounds }) {
   const scoped = inViewBounds ? toursInView(tours, inViewBounds) : tours;
   const visible = scoped.filter(({ id }) => !leftOut.has(id));
   return {
-    ...paginate({ items: inOrder(visible, { sort, locale }), page, pageSize: PAGE_SIZE }),
-    visibleCount: visible.length,
+    items: inOrder(visible, { sort, locale }),
     totalCount: tours.length,
     filtered: Boolean(inViewBounds) || leftOut.size > 0,
   };

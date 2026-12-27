@@ -11,7 +11,7 @@ const MENU_OFFSET_PX = 6;
  *
  * @param {{
  *   container: HTMLElement, trigger: HTMLElement, menu: HTMLElement,
- *   options: { key: string, labelKey: string }[], chosen: () => string, onChoose: (key: string) => void,
+ *   options: { key: string, labelKey?: string, name?: string }[], chosen: () => string, onChoose: (key: string) => void,
  * }} parts
  */
 export function wireSortMenu({ container, trigger, menu, options, chosen, onChoose }) {
@@ -43,13 +43,14 @@ export function wireSortMenu({ container, trigger, menu, options, chosen, onChoo
     onClose: sheet.leave,
   });
   menu.append(
-    ...options.map(({ key, labelKey }) => {
+    ...options.map(({ key, labelKey, name }) => {
       const option = document.createElement('button');
       option.type = 'button';
       option.className = 'sort-menu-option';
       option.dataset.value = key;
-      option.dataset.i18n = labelKey;
-      option.textContent = t(labelKey);
+      if (labelKey) option.dataset.i18n = labelKey;
+      // A language is called the same in all of them.
+      option.textContent = name ?? t(labelKey);
       option.addEventListener('click', () => {
         onChoose(key);
         close();

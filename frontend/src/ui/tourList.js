@@ -8,17 +8,7 @@ import { selectTour, closeDetailPanel } from './tourPanel.js';
 import { deleteTourById } from './tourRemoval.js';
 import { enterSelectMode, isSelecting, toggleTourSelection } from './selectMode.js';
 import { createListRow, createNoMatchRow, showRows } from './listRow.js';
-import {
-  hideElement,
-  setVisible,
-  tourList,
-  tourCountBadge,
-  toursFailedMark,
-  tourPager,
-  tourPagerLabel,
-  tourPagerPreviousButton,
-  tourPagerNextButton,
-} from './dom.js';
+import { setVisible, tourList, tourCountBadge, toursFailedMark } from './dom.js';
 
 const t = i18n.t;
 
@@ -65,33 +55,18 @@ export function renderTourList({ signedIn, loading, failed, hasTours }) {
       signedIn && !loading ? state.tours.length : 0,
       i18n.intlLocale(),
     );
-    hideElement(tourPager);
     return;
   }
 
-  const view = tourListView({
+  const { items, totalCount, filtered } = tourListView({
     tours: state.tours,
     sort: state.sort,
     leftOut: state.leftOut,
     locale: i18n.intlLocale(),
-    page: state.page,
     inViewBounds: listFollowsMap() ? mapBoundsPlain() : undefined,
   });
-  tourCountBadge.textContent = view.filtered
-    ? t('sidebar.filteredCount', { count: view.visibleCount, total: view.totalCount })
-    : formatCount(view.totalCount, i18n.intlLocale());
-  if (view.visibleCount === 0) {
-    showRows(tourList, [createNoMatchRow()]);
-    hideElement(tourPager);
-    return;
-  }
-
-  const { items, page, totalPages } = view;
-  state.page = page;
-  showRows(tourList, items.map(tourRow));
-
-  setVisible(tourPager, totalPages > 1);
-  tourPagerLabel.textContent = t('sidebar.pagerLabel', { page, totalPages });
-  tourPagerPreviousButton.disabled = page <= 1;
-  tourPagerNextButton.disabled = page >= totalPages;
+  tourCountBadge.textContent = filtered
+    ? t('sidebar.filteredCount', { count: items.length, total: totalCount })
+    : formatCount(totalCount, i18n.intlLocale());
+  showRows(tourList, items.length === 0 ? [createNoMatchRow()] : items.map(tourRow));
 }

@@ -22,8 +22,11 @@ export const helpButtons = ['btn-help', 'btn-help-profile', 'btn-help-signin'].m
 export const newMenu = byId('new-menu');
 export const closeNewMenuButton = byId('btn-close-new-menu');
 export const uploadButton = byId('btn-upload');
-export const planRouteButton = byId('btn-plan-route');
+const planRouteButton = byId('btn-plan-route');
 export const planRouteLabel = planRouteButton.querySelector('.new-menu-name');
+const firstPlanButton = byId('btn-plan-first');
+/** In the menu, and in a list without a plan. */
+export const planRouteButtons = [planRouteButton, firstPlanButton];
 
 // The list column and the places in it (places.js)
 export const toursPage = byId('tours-page');
@@ -58,10 +61,6 @@ export const yearAgo = byId('year-ago');
 export const yearAgoButton = byId('btn-year-ago');
 export const hideYearAgoButton = byId('btn-hide-year-ago');
 export const tourList = byId('tour-list');
-export const tourPager = byId('tour-pager');
-export const tourPagerPreviousButton = byId('tour-pager-prev');
-export const tourPagerLabel = byId('tour-pager-label');
-export const tourPagerNextButton = byId('tour-pager-next');
 export const showAllButton = byId('btn-show-all');
 export const noToursState = byId('no-tours');
 export const sidebarUploadButton = byId('btn-upload-sidebar');
@@ -152,8 +151,6 @@ export const profileSpaceBar = byId('profile-space-bar');
 export const languageSwitcher = byId('lang-switcher');
 export const languageButton = byId('btn-lang');
 export const languageMenu = byId('lang-menu');
-export const languageSearchInput = byId('lang-search');
-export const languageList = byId('lang-list');
 export const profileNameForm = byId('profile-name-form');
 export const profileNameInput = byId('profile-name-input');
 export const saveProfileNameButton = byId('btn-save-profile-name');
@@ -307,15 +304,12 @@ export const adminRiders = byId('admin-riders');
 // Stats modal
 export const statsModal = byId('stats-modal');
 export const closeStatsButton = byId('btn-close-stats');
-export const statsTotalDistance = byId('stats-total-distance');
-export const statsTotalCount = byId('stats-total-count');
-export const statsThisYear = byId('stats-this-year');
-export const statsLastYear = byId('stats-last-year');
-export const statsAverage = byId('stats-average');
+export const statsFigures = byId('stats-figures');
+export const statsLongest = byId('stats-longest');
 export const statsLongestButton = byId('btn-stats-longest');
 export const statsLongestDetail = byId('stats-longest-detail');
-export const statsEmpty = byId('stats-empty');
-export const statsPerYear = byId('stats-per-year');
+export const statsYearsTitle = byId('stats-years-title');
+export const statsYears = byId('stats-years');
 
 // textContent only: names are user-supplied or come from OpenStreetMap.
 /** @param {string} name a symbol of icons.svg */
@@ -366,10 +360,13 @@ export function rowIndex(list, ids) {
   );
 }
 
-// The row that took that place, else the last row, else the empty list's upload, else the tab in
+// The row that took that place, else the last row, else what the empty list offers, else the tab in
 // front of them. Not the search: a delete would leave Ctrl+Z to its text.
 export function focusRowAt(list, index) {
   const rows = rowContents(list);
-  const candidates = [rows[index], rows.at(-1), sidebarUploadButton, elsewhere()];
+  const candidates = [
+    ...[rows[index], rows.at(-1)],
+    ...[sidebarUploadButton, firstPlanButton, elsewhere()],
+  ];
   candidates.find((candidate) => candidate && isRendered(candidate))?.focus();
 }

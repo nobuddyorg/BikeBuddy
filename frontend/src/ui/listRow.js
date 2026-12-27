@@ -15,7 +15,7 @@ function createTextDiv(className, text) {
 function createNameElement(name) {
   const nameElement = createTextDiv('tour-item-name', name);
   nameElement.dataset.testid = 'tour-item-name';
-  nameElement.title = name; // the full name, for the ellipsis-truncated row
+  nameElement.title = name; // the full name, for one longer than its two lines
   return nameElement;
 }
 
@@ -24,7 +24,7 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 function createTrashIcon() {
   const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
   icon.setAttribute('class', 'tour-item-delete-icon');
-  icon.setAttribute('fill', '#000');
+  icon.setAttribute('fill', 'currentColor');
   icon.setAttribute('aria-hidden', 'true');
   const use = document.createElementNS(SVG_NAMESPACE, 'use');
   use.setAttribute('href', 'icons.svg#trash');
