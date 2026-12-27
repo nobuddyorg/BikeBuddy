@@ -303,6 +303,7 @@
 
 .emergency-edit {
   min-height: 56px;
+  padding-inline: 0;
   white-space: normal;
   color: var(--color-text);
 }

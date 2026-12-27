@@ -18,7 +18,6 @@ body:has(:is(#make-modal, #share-modal):not(.hidden)) #take-along-modal {
 .make-content {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 4px 16px;
   margin-top: 12px;
   font-weight: 600;
