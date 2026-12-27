@@ -73,13 +73,7 @@ for (const viewport of [
           await page.goto('/');
           const { detail, list, modal } = on(page);
           await list.row('Alpine Loop').do.tap();
-          const {
-            close,
-            edit,
-            downloadGpx,
-            delete: deleteTour,
-            menu,
-          } = detail.locators.buttons;
+          const { close, edit, downloadGpx, delete: deleteTour, menu } = detail.locators.buttons;
           await expect(menu).toBeVisible();
           expect(await tooSmall([close, menu, detail.locators.photos.add])).toEqual([]);
           await detail.do.openMenu();
