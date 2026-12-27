@@ -31,37 +31,37 @@ staticTest.describe('selecting tours drives the map', () => {
     await expect(on(page).list.locators.count).toHaveText('2');
 
     // Nothing selected yet: the data tour's points count.
-    await expect.poll(on(page).map.do.paintedPixels).toBeGreaterThan(0);
+    await expect.poll(() => on(page).map.do.paintedPixels()).toBeGreaterThan(0);
 
     await on(page).list.do.enterSelectMode();
     await expect(on(page).list.locators.selection.count).toHaveText('0 selected');
 
     await on(page).list.row('MapSelect Tour No Data').do.click();
     await expect(on(page).list.locators.selection.count).toHaveText('1 selected');
-    await expect.poll(on(page).map.do.paintedPixels).toBe(0);
+    await expect.poll(() => on(page).map.do.paintedPixels()).toBe(0);
 
     await on(page).list.row('MapSelect Tour With Data').do.click();
     await expect(on(page).list.locators.selection.count).toHaveText('2 selected');
-    await expect.poll(on(page).map.do.paintedPixels).toBeGreaterThan(0);
+    await expect.poll(() => on(page).map.do.paintedPixels()).toBeGreaterThan(0);
 
     // Empty again, so the map is updating on every toggle, not just the first.
     await on(page).list.row('MapSelect Tour With Data').do.click();
     await expect(on(page).list.locators.selection.count).toHaveText('1 selected');
-    await expect.poll(on(page).map.do.paintedPixels).toBe(0);
+    await expect.poll(() => on(page).map.do.paintedPixels()).toBe(0);
 
     // Nothing checked in select mode: the map falls back to all tours.
     await on(page).list.row('MapSelect Tour No Data').do.click();
     await expect(on(page).list.locators.selection.count).toHaveText('0 selected');
     await expect(on(page).list.locators.selection.bar).toBeVisible();
-    await expect.poll(on(page).map.do.paintedPixels).toBeGreaterThan(0);
+    await expect.poll(() => on(page).map.do.paintedPixels()).toBeGreaterThan(0);
 
     // Re-checked, so the cancel below tests the exit path, not the fallback again.
     await on(page).list.row('MapSelect Tour No Data').do.click();
-    await expect.poll(on(page).map.do.paintedPixels).toBe(0);
+    await expect.poll(() => on(page).map.do.paintedPixels()).toBe(0);
 
     await on(page).list.do.cancelSelect();
     await expect(on(page).list.locators.selection.bar).toBeHidden();
-    await expect.poll(on(page).map.do.paintedPixels).toBeGreaterThan(0);
+    await expect.poll(() => on(page).map.do.paintedPixels()).toBeGreaterThan(0);
   });
 
   staticTest('a selection made while the map loads waits for that load', async ({ on, page }) => {
