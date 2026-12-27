@@ -137,7 +137,8 @@
 }
 
 .planner-stop-actions .btn {
-  flex: 1 1 auto;
+  flex: 1 1 calc(50% - 4px);
+  min-width: fit-content;
 }
 
 .planner-selected {

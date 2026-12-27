@@ -30,8 +30,8 @@
   color: var(--color-text-muted);
 }
 
-/* What is asked first, in one line: "244 km · 5 hrs 9 mins · 3,120 m". */
-.tour-figures {
+/* What is asked first, in one line: "244 km · 5 hrs 9 mins · 3,120 m". A dot ends a line, never starts one. */
+.figures {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -46,9 +46,9 @@
     font-variant-numeric: tabular-nums;
   }
 
-  :not(.hidden) ~ li::before {
+  li:has(~ li:not(.hidden, .figures-note))::after {
     content: '·' / '';
-    margin-right: 8px;
+    margin-left: 8px;
   }
 }
 

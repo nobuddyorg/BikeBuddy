@@ -11,8 +11,12 @@
 
     width: min(380px, calc(100vw - 32px));
     margin: min(72px, 10vh) 0 0 calc(var(--rail-width) + 4px);
-    padding-bottom: 8px;
     box-shadow: var(--shadow-float);
+  }
+
+  /* The rows bring space of their own. */
+  .new-menu .modal-body {
+    padding-block: 8px;
   }
 }
 

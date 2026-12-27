@@ -485,18 +485,20 @@ weatherTest.describe('on a map lower than its controls', () => {
   });
 });
 
-// The credit takes a second line where there is no room for it.
-for (const { width, height, tallest } of [
-  { width: 390, height: 844, tallest: 88 },
-  { width: 320, height: 700, tallest: 104 },
+// The credit takes a second line where there is no room for it, and a low map grows until the line is seen.
+for (const { width, height, tallest, grows } of [
+  { width: 390, height: 844, tallest: 88, grows: 0 },
+  { width: 320, height: 700, tallest: 104, grows: 34 },
 ]) {
   weatherTest.describe(`on a phone, ${width} pixels wide`, () => {
     weatherTest.use({ viewport: { width, height }, hasTouch: true, locale: 'fr-FR' });
 
-    weatherTest('fits below the line, and into the page', async ({ on, page }) => {
+    weatherTest('fits below the line, and into the page', async ({ on, page, weatherApi }) => {
       await openTrip(page, { on, trip: WEEKEND });
       const { a11y, map, rainMap, trip, tripMap } = on(page);
       await trip.dayHead(FIRST_DAY).tap();
+      // A map that is only moved, not zoomed, waits for the clock.
+      await weatherApi.setClock('2090-06-01T08:00:01+02:00');
       await map.do.settle();
       await rainMap.locators.button.scrollIntoViewIfNeeded();
       const scrolled = await page.evaluate(() => window.scrollY);
@@ -518,7 +520,7 @@ for (const { width, height, tallest } of [
       expect(hotel.y + hotel.height).toBeLessThanOrEqual(controls.y);
       expect((await boxOf(rider)).y).toBeGreaterThan((await boxOf(map())).y);
       expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(tall);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(tall + grows);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await a11y.check('the rain map on a phone');
     });

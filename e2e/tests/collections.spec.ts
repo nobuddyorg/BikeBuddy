@@ -133,7 +133,7 @@ staticTest.describe('an account with a collection', () => {
 
       await expect(collection.locators.title).toHaveText('Later');
       await expect(collection.locators.empty).toHaveText(english['collection.empty']);
-      await expect(collection.locators.figures).toHaveText('0 tours');
+      await expect(collection.locators.figures).toHaveText('');
       await collection.locators.buttons.add.click();
       await modal.collection.items.choice(FOREST.name).check();
       await page.keyboard.press('Escape');

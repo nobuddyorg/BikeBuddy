@@ -72,7 +72,7 @@ export function setupSignedOutLanguage() {
 function showLineStyle() {
   lineStyleColorInput.value = state.lineStyle.color;
   lineStyleWidthInput.value = String(state.lineStyle.weight);
-  lineStyleWidthValue.textContent = `${state.lineStyle.weight}px`;
+  lineStyleWidthValue.textContent = `${state.lineStyle.weight} px`;
   lineStyleOpacityInput.value = String(opacityToPercent(state.lineStyle.opacity));
   lineStyleOpacityValue.textContent = formatPercent(state.lineStyle.opacity, i18n.intlLocale());
 }

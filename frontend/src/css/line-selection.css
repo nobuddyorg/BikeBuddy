@@ -157,7 +157,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  height: var(--row);
+  min-height: var(--row);
   padding: 4px var(--side);
   background: transparent;
   border: 0;
@@ -179,10 +179,12 @@
 }
 
 .line-choice-name {
+  display: -webkit-box;
   overflow: hidden;
+  overflow-wrap: anywhere;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .line-choice-meta {

@@ -102,7 +102,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  min-height: 32px;
+  min-height: 36px;
   padding: 4px 12px;
   border: 1px solid var(--color-border);
   background: var(--color-surface-2);
@@ -111,11 +111,12 @@
   cursor: pointer;
 }
 
-/* The whole of it is the box to tick. */
+/* The whole of it is the box to tick, and a little more for a finger. */
 .search-filter input {
   position: absolute;
-  inset: 0;
-  margin: 0;
+  inset: -5px -1px;
+  width: calc(100% + 2px);
+  height: var(--control);
   opacity: 0;
   cursor: pointer;
 }
@@ -148,11 +149,6 @@
 
   .tour-search-icon {
     top: 13px;
-  }
-
-  .search-filter {
-    min-height: 44px;
-    padding-inline: 12px;
   }
 }
 
@@ -202,9 +198,8 @@
   text-align: center;
 }
 
-/* Its links in the app, and the planner's to OpenStreetMap. */
-.legal-links > *,
-.planner-hint a {
+/* Its links in the app. */
+.legal-links > * {
   color: var(--color-primary-text);
 }
 
@@ -257,9 +252,5 @@ body.privacy-page.i18n-loading .privacy {
 
   address {
     font-style: normal;
-  }
-
-  a {
-    color: var(--color-primary-text);
   }
 }

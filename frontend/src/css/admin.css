@@ -1,9 +1,5 @@
 /* The admin's page (ui/admin.js), and what it shares with the profile and the refusal. */
 
-.hosting-link {
-  color: var(--color-primary-text);
-}
-
 .upload-form .hosting-link,
 .tour-images .hosting-link {
   font-size: var(--text-s);

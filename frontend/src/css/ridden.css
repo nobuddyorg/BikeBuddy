@@ -48,7 +48,11 @@
 .ridden-row-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 12px;
+  gap: 0 4px;
+}
+
+.ridden-row-ride::after {
+  content: ' ·' / '';
 }
 
 .ridden-choice {

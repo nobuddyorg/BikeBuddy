@@ -140,6 +140,11 @@ body {
   outline-offset: -4px;
 }
 
+/* A link in a text; the browser's own blue and purple are no colours of the app. */
+:where(a) {
+  color: var(--color-primary-text);
+}
+
 /* Panes scroll, the page doesn't. */
 body {
   overflow: hidden;

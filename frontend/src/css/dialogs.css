@@ -113,8 +113,9 @@
   overscroll-behavior: contain;
 }
 
-/* The space under the head is the body's own. */
-.modal-body > :is(:first-child, :is(.visually-hidden, .hidden, :empty):first-child + *),
+/* The space under the head is the body's own: what is seen first there adds none. */
+.modal-body
+  > :not(.visually-hidden, .hidden, :empty):not(:not(.visually-hidden, .hidden, :empty) ~ *),
 .modal-body > :first-child > .section-title:first-child {
   margin-top: 0;
 }
@@ -167,7 +168,6 @@
 
 :is(.dialog-pair, .dialog-foot) > .btn {
   flex: 1 1 0;
-  font-size: var(--text-m);
   white-space: normal;
 }
 

@@ -39,7 +39,6 @@ body:has(#new-trip-panel:not(.hidden) > #first-draft:not(.hidden)) {
 
 .first-draft .planner-check {
   margin-block: -8px;
-  font-size: var(--text-m);
 }
 
 .first-draft .draft-division .planner-check {

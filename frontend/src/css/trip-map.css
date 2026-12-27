@@ -153,9 +153,15 @@
 }
 
 /* On a phone the next stop and "Navigate" are there without scrolling, also below the bar of a browser,
-   and the plan and what was ridden keep that height. The rain map needs more. */
+   and the plan and what was ridden keep that height. */
 @media (max-width: 768px) {
-  html:has(#trip-panel:not(.hidden)):not(:has(.rain-map:not(.hidden))) {
-    --panel-map-height: var(--chosen-map-height, 34vh);
+  html:has(#trip-panel:not(.hidden)) {
+    --trip-map-height: clamp(150px, 100vh - 470px, 34vh);
+    --panel-map-height: var(--chosen-map-height, var(--trip-map-height));
+  }
+
+  /* On a low phone the line has no room above the rain map's controls. */
+  html:has(#trip-panel:not(.hidden)):has(.rain-map:not(.hidden)) {
+    --panel-map-height: var(--chosen-map-height, max(var(--trip-map-height), 264px));
   }
 }

@@ -974,7 +974,7 @@
         </div>
         <div data-look-back="cover"></div>
         <p id="collection-dates" class="collection-dates"></p>
-        <ul id="collection-figures" class="collection-figures"></ul>
+        <ul id="collection-figures" class="figures collection-figures"></ul>
         <p id="collection-progress" class="panel-progress hidden"></p>
         <p id="collection-description" class="detail-description collection-description"></p>
         <!-- What fills it by itself (ui/ruleBox.js). -->
@@ -1059,7 +1059,7 @@
           <h2 id="year-title" class="detail-title" tabindex="-1"></h2>
         </div>
         <div data-look-back="cover"></div>
-        <ul id="year-figures" class="collection-figures"></ul>
+        <ul id="year-figures" class="figures collection-figures"></ul>
         <p id="year-compared" class="year-compared"></p>
         <p id="year-none" class="empty-state hidden" data-i18n="year.none"></p>
         <div data-look-back="actions"></div>
@@ -1389,7 +1389,7 @@
             <svg aria-hidden="true"><use href="icons.svg#chevron-right" /></svg>
           </button>
         </div>
-        <ul id="trip-figures" class="collection-figures"></ul>
+        <ul id="trip-figures" class="figures collection-figures"></ul>
         <p id="trip-progress" class="panel-progress hidden"></p>
         <p id="trip-description" class="detail-description collection-description"></p>
         <!-- What is selected, and what a change did. -->
@@ -1412,7 +1412,7 @@
         <section id="trip-look-back" class="look-back hidden" aria-labelledby="btn-trip-look-back">
           <div data-look-back="cover"></div>
           <p id="trip-look-back-dates" class="collection-dates"></p>
-          <ul id="trip-look-back-figures" class="collection-figures"></ul>
+          <ul id="trip-look-back-figures" class="figures collection-figures"></ul>
           <p id="trip-look-back-description" class="detail-description collection-description"></p>
           <div data-look-back="actions"></div>
           <!-- That the rides are being read, or that some could not be. -->
@@ -2369,7 +2369,7 @@
           </div>
         </div>
         <p id="detail-date" class="detail-date"></p>
-        <ul class="tour-figures">
+        <ul class="figures">
           <li id="detail-distance"></li>
           <li id="detail-moving-time"></li>
           <li id="detail-elevation-gain"></li>
@@ -5357,7 +5357,7 @@
           <button
             id="btn-edit-emergency-numbers"
             type="button"
-            class="btn btn-ghost emergency-edit"
+            class="text-btn emergency-edit"
           ></button>
           <form id="emergency-form" class="upload-form hidden">
             <label class="field"
@@ -5370,11 +5370,7 @@
             /></label>
             <p class="planner-hint" data-i18n="emergency.numbersHint"></p>
             <p id="emergency-error" class="upload-error hidden" role="alert"></p>
-            <button
-              type="submit"
-              class="btn btn-primary btn-full"
-              data-i18n="emergency.save"
-            ></button>
+            <button type="submit" class="btn btn-primary btn-full" data-i18n="edit.save"></button>
           </form>
           <h3 class="section-title" data-i18n="emergency.position"></h3>
           <p id="emergency-position" class="emergency-position" role="status"></p>
@@ -5461,7 +5457,7 @@
               ><span data-i18n="note.label"></span
               ><textarea id="note-text" rows="4" maxlength="2000" required></textarea>
             </label>
-            <button type="submit" class="btn btn-primary btn-full" data-i18n="note.save"></button>
+            <button type="submit" class="btn btn-primary btn-full" data-i18n="edit.save"></button>
           </form>
         </div>
       </div>

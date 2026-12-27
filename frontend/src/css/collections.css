@@ -85,15 +85,8 @@
 }
 
 .collection-figures {
-  display: flex;
   flex: none;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  align-items: baseline;
-  padding: 4px 16px 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-s);
-  list-style: none;
+  padding-inline: 16px;
 }
 
 .panel-progress {
@@ -127,12 +120,7 @@
 
 .collection-figures .figures-note {
   flex: 1 0 100%;
-}
-
-.collection-figures strong {
-  color: var(--color-text);
-  font-size: var(--text-l);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-s);
 }
 
 #collection-empty {
@@ -149,7 +137,8 @@
 }
 
 .panel-actions > .btn {
-  flex: 1 1 130px;
+  flex: 1 1 calc(50% - 4px);
+  min-width: fit-content;
 }
 
 .collection-description {

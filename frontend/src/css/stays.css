@@ -24,7 +24,8 @@ body:has(:is(#stay-compare-modal, #move-night-modal, #paste-booking-modal):not(.
 }
 
 .stay-ways .btn {
-  flex: 1 1 auto;
+  flex: 1 1 calc(50% - 4px);
+  min-width: fit-content;
 }
 
 .stay-search + .stay-ways {
@@ -42,7 +43,7 @@ body:has(:is(#stay-compare-modal, #move-night-modal, #paste-booking-modal):not(.
   color: var(--color-primary-text);
 }
 
-.stay-dialog .modal-body .planner-hint:not(:empty) {
+.stay-dialog .modal-body > * .planner-hint:not(:empty) {
   margin-top: 12px;
 }
 

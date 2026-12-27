@@ -24,16 +24,18 @@
   align-items: center;
   gap: 12px;
   min-height: 64px;
-  padding: 8px 4px;
+  padding: 8px 0;
   cursor: pointer;
 }
 
 .collection-choice-name {
+  display: -webkit-box;
   min-width: 0;
   overflow: hidden;
+  overflow-wrap: anywhere;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* As high whatever is in the list, so that nothing moves with the tab or the search. */
@@ -80,6 +82,12 @@
 /* Only a new one is made: the foot is all there is. */
 #collection-picker-modal .modal-body:has(.collection-picker-list.hidden) {
   display: none;
+
+  & + .dialog-foot {
+    gap: 16px;
+    padding-top: 16px;
+    border-top: none;
+  }
 }
 
 /* It stays for a screen reader, without a line of its own. */

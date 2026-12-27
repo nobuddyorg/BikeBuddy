@@ -219,20 +219,23 @@
   align-items: center;
   gap: 8px;
   min-height: var(--control);
-  font-size: var(--text-s);
+  font-size: var(--text-m);
   cursor: pointer;
 }
 
-.planner-check input {
-  flex: none;
-  width: var(--icon-m);
-  height: var(--icon-m);
+/* Its line is higher than it looks. */
+.upload-form > .planner-check {
+  margin-block: -8px;
 }
 
 .planner-credit {
   margin-block: 24px 16px;
   color: var(--color-text-muted);
   font-size: var(--text-xs);
+
+  a {
+    color: inherit;
+  }
 }
 
 /*

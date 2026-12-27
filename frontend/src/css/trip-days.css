@@ -160,10 +160,6 @@
   margin-right: calc(var(--side) - 10px);
 }
 
-.trip-btn {
-  font-size: var(--text-s);
-}
-
 .trip-warning-sign svg {
   display: inline-block;
   width: var(--icon-s);
@@ -273,7 +269,7 @@
 .trip-bed-nights {
   position: absolute;
   top: -6px;
-  right: -6px;
+  left: -6px;
   min-width: 16px;
   padding: 0 4px;
   background: var(--color-text);

@@ -443,12 +443,13 @@ roadTest.describe('on the narrowest phone', () => {
   });
 });
 
-for (const { phone, height } of [
-  { phone: 'with a bar in its browser', height: 664 },
-  { phone: 'without one', height: 844 },
+for (const { phone, width, height } of [
+  { phone: 'that is small', width: 360, height: 640 },
+  { phone: 'with a bar in its browser', width: 390, height: 664 },
+  { phone: 'without one', width: 390, height: 844 },
 ]) {
   roadTest.describe(`on a phone ${phone}`, () => {
-    roadTest.use({ viewport: { width: 390, height }, hasTouch: true, isMobile: true });
+    roadTest.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
 
     roadTest('the way on is there at once, and the day on the map', async ({ on, page }) => {
       await openTrip(page, { on, trip: WEEKEND });

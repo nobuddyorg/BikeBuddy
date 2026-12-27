@@ -1,4 +1,5 @@
 // The search field of the trips, wherever they ask for a place.
+import { createIcon } from './dom.js';
 import * as i18n from './i18n.js';
 import { createPlaceSearch } from './placeSearch.js';
 
@@ -43,9 +44,11 @@ export function createPlaceField({ container, label, ...answers }) {
   const input = createInput(label);
   const button = document.createElement('button');
   button.type = 'submit';
-  button.className = 'btn btn-secondary';
+  button.className = 'btn btn-secondary icon-btn';
   button.dataset.testid = 'place-search';
-  button.textContent = t('planner.search');
+  button.title = t('planner.search');
+  button.setAttribute('aria-label', t('planner.search'));
+  button.append(createIcon('search'));
 
   const form = document.createElement('form');
   form.className = 'planner-search';
