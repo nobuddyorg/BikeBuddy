@@ -35,6 +35,11 @@
   .planner-head {
     margin-inline: 0;
   }
+
+  /* The strip of the map's grip is room enough. */
+  .planner-panel > .planner-signed-out + .planner-group {
+    margin-top: 0;
+  }
 }
 
 .planner-head .btn {
@@ -72,8 +77,8 @@
   gap: 18px;
 }
 
-/* The heading's row is taller than its text. */
-.planner-head + .planner-group {
+/* The first one, below the head. */
+.planner-signed-out + .planner-group {
   margin-top: 12px;
 }
 
@@ -181,10 +186,6 @@
 
 .planner-actions :is(.btn-full, .btn-danger-quiet) {
   flex-basis: 100%;
-}
-
-.planner-actions .btn-danger-quiet {
-  border-color: transparent;
 }
 
 /* What follows the ride stands apart from saving. */
@@ -317,7 +318,6 @@
   width: 28px;
   height: 28px;
   border: 2px solid #fff;
-  border-radius: 50%;
   background: var(--color-primary-strong);
   color: #fff;
   font-size: var(--text-s);

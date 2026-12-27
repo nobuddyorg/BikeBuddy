@@ -1,11 +1,30 @@
+/* Below what is open over the page, and on a phone above what stands at its lower edge: it covers no button. */
 .toasts {
   position: fixed;
-  bottom: 16px;
   right: 16px;
+  bottom: 16px;
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+body.modal-open .toasts {
+  /* The head of a dialog that is as high as the window. */
+  top: calc(var(--panel-head-height) + 32px);
+  bottom: auto;
+}
+
+@media (max-width: 768px) {
+  .toasts {
+    left: 16px;
+    bottom: calc(max(var(--bar-height), var(--foot-height, 0px)) + 16px);
+  }
+
+  body:is(.modal-open, .menu-sheet-open) .toasts {
+    top: calc(var(--panel-head-height) + 8px);
+    bottom: auto;
+  }
 }
 
 .toast {
@@ -15,15 +34,20 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-left: 3px solid var(--color-primary);
-  padding: 10px 14px;
+  padding: 8px 12px;
   font-size: var(--text-s);
   color: var(--color-text);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-  max-width: 360px;
+  box-shadow: var(--shadow-float);
 }
 
 .toast-message {
   flex: 1;
+}
+
+@media (min-width: 769px) {
+  .toast {
+    max-width: 360px;
+  }
 }
 
 .toast-error {
@@ -39,10 +63,10 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--control);
+  min-height: var(--control);
   max-width: 50%;
-  padding: 0 14px;
+  padding: 0 12px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-control);
   color: var(--color-primary-text);
@@ -56,8 +80,8 @@
 }
 
 .toast-action svg {
-  width: 20px;
-  height: 20px;
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 .toast-action:hover {
@@ -66,9 +90,9 @@
 
 .toast-close {
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  margin: -10px -14px -10px -8px;
+  width: var(--control);
+  height: var(--control);
+  margin: -8px -12px -8px -8px;
   background: none;
   border: none;
   color: var(--color-text-muted);
@@ -78,8 +102,8 @@
 
 .toast-close svg {
   display: block;
-  width: 14px;
-  height: 14px;
+  width: var(--icon-s);
+  height: var(--icon-s);
   margin: auto;
 }
 
@@ -91,12 +115,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: var(--control);
+  height: var(--control);
   border: 1px solid var(--color-control);
   background: var(--color-surface-2);
   color: var(--color-text);
   cursor: pointer;
+}
+
+.map-expand-btn svg {
+  display: block;
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 .app-layout.map-expanded .sidebar,
@@ -107,8 +137,8 @@
 .tour-loading {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 20px 16px;
+  gap: 8px;
+  padding: 16px;
   color: var(--color-text-muted);
   font-size: var(--text-s);
 }
@@ -179,10 +209,10 @@ body:not(.i18n-loading) .app-skeleton {
   width: var(--sidebar-width);
   flex-shrink: 0;
   border-right: 1px solid var(--color-border);
-  padding: 10px 16px;
+  padding: 8px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   background: var(--color-ground);
 }
 

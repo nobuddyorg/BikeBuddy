@@ -15,8 +15,11 @@ const clock = {
 
 const noop = () => {};
 
-// How to remove each error that is on screen, by its message.
-const shownErrors = new Map();
+/**
+ * How to take away the one on screen that has no action, and whether it is an error.
+ * @type {{ remove: () => void, isError: boolean } | undefined}
+ */
+let shownNotice;
 
 // With an icon, its label is the name alone, so the toast's text stays its message.
 function createButton({ className, icon, label, onClick }) {
@@ -78,11 +81,12 @@ export function toast(
   message,
   { type = 'info', durationMs = DURATION_MS[type], action, onHold = noop, onRelease = noop } = {},
 ) {
-  // A repeated failure replaces its message: a pile of them covers the button to try again.
-  if (type === 'error') shownErrors.get(message)?.();
+  const isError = type === 'error';
+  // A pile of them covers the page; but only another error takes the place of an error, or it is never read.
+  if (!action && (isError || !shownNotice?.isError)) shownNotice?.remove();
   const toastElement = document.createElement('div');
   toastElement.className = `toast toast-${type}`;
-  toastElement.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  toastElement.setAttribute('role', isError ? 'alert' : 'status');
 
   let releaseHolds = noop;
   const timer = createPausableTimer({ callback: () => remove(), delayMs: durationMs, clock });
@@ -90,9 +94,9 @@ export function toast(
     timer.cancel();
     releaseHolds();
     toastElement.remove();
-    if (shownErrors.get(message) === remove) shownErrors.delete(message);
+    if (shownNotice?.remove === remove) shownNotice = undefined;
   }
-  if (type === 'error') shownErrors.set(message, remove);
+  if (!action) shownNotice = { remove, isError };
 
   const text = document.createElement('span');
   text.className = 'toast-message';

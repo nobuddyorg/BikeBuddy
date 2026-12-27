@@ -205,6 +205,12 @@
     flex: 1;
   }
 
+  /* The strip of the grip is room enough above what comes first. */
+  .collection-panel :is(.look-back-cover, .trip-view, .new-trip) {
+    margin-top: 0;
+    padding-top: 0;
+  }
+
   .app-layout:has(.collection-panel:not(.hidden)):not(.map-expanded, .planning) {
     padding-top: var(--panel-head-height);
   }

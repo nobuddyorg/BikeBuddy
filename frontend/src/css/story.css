@@ -100,14 +100,8 @@
   line-height: 1.55;
 }
 
-.story-field-buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.story-field-buttons .btn {
-  min-width: 96px;
+.story-field .dialog-pair {
+  margin-top: 0;
 }
 
 /* As many beside each other as there are, so that no row has a hole. */

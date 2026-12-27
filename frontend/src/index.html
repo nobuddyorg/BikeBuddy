@@ -37,6 +37,8 @@
     <!-- Linked in this order, which is the cascade order; no @import, so they load in parallel.
          A disabled one is loaded by ui/styles.js, with the screen it is for. -->
     <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/controls.css" />
+    <link rel="stylesheet" href="css/start.css" />
     <link rel="stylesheet" href="css/frame.css" />
     <link rel="stylesheet" href="css/dialogs.css" />
     <link rel="stylesheet" href="css/new-menu.css" />
@@ -77,7 +79,6 @@
     <link rel="stylesheet" href="css/take-along.css" data-screen="takeAlong" disabled />
     <link rel="stylesheet" href="css/photo-book.css" data-screen="takeAlong" disabled />
     <link rel="stylesheet" href="css/year.css" data-screen="year" disabled />
-    <link rel="stylesheet" href="css/choice-tiles.css" data-screen="share loops" disabled />
     <link rel="stylesheet" href="css/share.css" data-screen="share" disabled />
     <link rel="stylesheet" href="css/profile.css" />
     <link rel="stylesheet" href="css/you.css" />
@@ -610,7 +611,7 @@
           </div>
           <ul id="collection-cards" class="collection-cards"></ul>
           <section id="years" class="years hidden" aria-labelledby="years-title">
-            <h3 id="years-title" class="images-title" data-i18n="year.heading"></h3>
+            <h3 id="years-title" class="section-title" data-i18n="year.heading"></h3>
             <ul id="year-cards" class="collection-cards"></ul>
           </section>
         </section>
@@ -977,16 +978,16 @@
           class="collection-section hidden"
           aria-labelledby="collection-highlights-title"
         >
-          <div class="collection-section-head">
+          <div class="section-head">
             <h3
               id="collection-highlights-title"
-              class="images-title"
+              class="section-title"
               data-i18n="memory.highlights"
             ></h3>
             <button
               id="btn-choose-highlights"
               type="button"
-              class="btn btn-ghost"
+              class="text-btn"
               data-i18n="memory.choose"
             ></button>
           </div>
@@ -997,12 +998,12 @@
           class="collection-section hidden"
           aria-labelledby="collection-tours-title"
         >
-          <div class="collection-section-head">
-            <h3 id="collection-tours-title" class="images-title" data-i18n="collection.tours"></h3>
+          <div class="section-head">
+            <h3 id="collection-tours-title" class="section-title" data-i18n="collection.tours"></h3>
             <button
               id="btn-add-items"
               type="button"
-              class="btn btn-ghost"
+              class="text-btn"
               data-i18n="collection.addItems"
             ></button>
           </div>
@@ -1037,7 +1038,7 @@
           aria-labelledby="year-months-title"
         >
           <div class="year-months-head">
-            <h3 id="year-months-title" class="images-title" data-i18n="year.months"></h3>
+            <h3 id="year-months-title" class="section-title" data-i18n="year.months"></h3>
             <ul id="year-legend" class="year-legend hidden"></ul>
           </div>
           <ol id="year-month-list" class="year-months"></ol>
@@ -1085,11 +1086,11 @@
         </div>
         <div id="look-back-more">
           <section id="records" class="collection-section hidden" aria-labelledby="records-title">
-            <h3 id="records-title" class="images-title" data-i18n="records.title"></h3>
+            <h3 id="records-title" class="section-title" data-i18n="records.title"></h3>
             <ul id="record-list" class="record-list"></ul>
           </section>
           <section id="heights" class="collection-section hidden" aria-labelledby="heights-title">
-            <h3 id="heights-title" class="images-title" data-i18n="profile.title"></h3>
+            <h3 id="heights-title" class="section-title" data-i18n="profile.title"></h3>
             <div id="heights-chart" class="heights-chart"></div>
             <p id="heights-text" class="heights-text"></p>
             <p id="heights-status" class="heights-status" role="status"></p>
@@ -1386,7 +1387,7 @@
           <!-- That the rides are being read, or that some could not be. -->
           <p id="trip-look-back-status" class="look-back-status" role="status"></p>
           <section class="collection-section" aria-labelledby="trip-story-title">
-            <h3 id="trip-story-title" class="images-title" data-i18n="lookBack.days"></h3>
+            <h3 id="trip-story-title" class="section-title" data-i18n="lookBack.days"></h3>
             <ol id="trip-story" class="story"></ol>
           </section>
           <div data-look-back="more"></div>
@@ -1498,7 +1499,7 @@
         </section>
         <!-- Rides that may belong to a day; ui/matchTours.js fills the list. -->
         <section id="ride-offers" class="trip-more hidden" aria-labelledby="ride-offers-title">
-          <h3 id="ride-offers-title" class="images-title" data-i18n="rides.offers"></h3>
+          <h3 id="ride-offers-title" class="section-title" data-i18n="rides.offers"></h3>
           <ul id="ride-offer-list" class="ride-offer-list"></ul>
           <button id="btn-add-all-rides" type="button" class="btn btn-secondary hidden"></button>
         </section>
@@ -1515,7 +1516,7 @@
           <!-- Why routes are missing, once for all days. -->
           <p id="trip-route-status" class="trip-route-status" role="status"></p>
           <section id="trip-hints" class="trip-hints hidden" aria-labelledby="trip-hints-title">
-            <h3 id="trip-hints-title" class="images-title" data-i18n="trip.hints"></h3>
+            <h3 id="trip-hints-title" class="section-title" data-i18n="trip.hints"></h3>
             <ul id="trip-hint-list" class="trip-hint-list"></ul>
             <button id="btn-all-trip-hints" type="button" class="btn btn-ghost hidden"></button>
           </section>
@@ -1553,8 +1554,8 @@
             data-i18n="trip.addDay"
           ></button>
           <section id="trip-ideas" class="trip-more hidden" aria-labelledby="trip-ideas-title">
-            <div class="collection-section-head">
-              <h3 id="trip-ideas-title" class="images-title" data-i18n="trip.ideas"></h3>
+            <div class="section-head">
+              <h3 id="trip-ideas-title" class="section-title" data-i18n="trip.ideas"></h3>
               <button
                 id="btn-add-trip-idea"
                 type="button"
@@ -1573,7 +1574,7 @@
             class="trip-more hidden"
             aria-labelledby="trip-to-cancel-title"
           >
-            <h3 id="trip-to-cancel-title" class="images-title" data-i18n="stay.toCancel"></h3>
+            <h3 id="trip-to-cancel-title" class="section-title" data-i18n="stay.toCancel"></h3>
             <ul id="trip-to-cancel-list" class="trip-to-cancel-list"></ul>
           </section>
         </div>
@@ -2032,12 +2033,6 @@
                 ></select>
               </div>
             </fieldset>
-            <button
-              id="btn-show-draft"
-              type="button"
-              class="btn btn-primary"
-              data-i18n="draft.calculate"
-            ></button>
             <p id="first-draft-status" class="planner-hint" role="status"></p>
             <p id="first-draft-problem" class="upload-error hidden" role="alert"></p>
             <button
@@ -2046,6 +2041,14 @@
               class="btn btn-secondary hidden"
               data-i18n="draft.change"
             ></button>
+            <div class="dialog-foot">
+              <button
+                id="btn-show-draft"
+                type="button"
+                class="btn btn-primary btn-full"
+                data-i18n="draft.calculate"
+              ></button>
+            </div>
           </div>
           <div id="first-draft-result" class="first-draft-part hidden">
             <p id="first-draft-summary" class="first-draft-summary" tabindex="-1"></p>
@@ -2054,18 +2057,6 @@
             <p id="first-draft-towns" class="planner-hint" role="status"></p>
             <p id="first-draft-nights" class="planner-hint" data-i18n="draft.nightsOpen"></p>
             <p id="first-draft-error" class="upload-error hidden" role="alert"></p>
-            <button
-              id="btn-create-draft"
-              type="button"
-              class="btn btn-primary"
-              data-i18n="trip.create"
-            ></button>
-            <button
-              id="btn-change-draft"
-              type="button"
-              class="btn btn-secondary"
-              data-i18n="draft.change"
-            ></button>
             <div class="planner-hint service-credit">
               <p data-i18n="planner.credit"></p>
               <a
@@ -2080,6 +2071,20 @@
                 rel="noopener noreferrer"
                 data-i18n="planner.reportMapError"
               ></a>
+            </div>
+            <div class="dialog-foot">
+              <button
+                id="btn-change-draft"
+                type="button"
+                class="btn btn-secondary"
+                data-i18n="draft.change"
+              ></button>
+              <button
+                id="btn-create-draft"
+                type="button"
+                class="btn btn-primary"
+                data-i18n="trip.create"
+              ></button>
             </div>
           </div>
         </div>
@@ -2204,7 +2209,7 @@
             data-i18n-aria-label="rain.map"
             data-i18n-title="rain.map"
           >
-            <span class="btn-icon" aria-hidden="true">
+            <span aria-hidden="true">
               <svg><use href="icons.svg#sky-rain" /></svg>
             </span>
             <span class="toggle-label-text" data-i18n="rain.map"></span>
@@ -2217,7 +2222,7 @@
           >
             <input type="checkbox" id="filter-in-view-input" />
             <span
-              ><span class="btn-icon" aria-hidden="true">
+              ><span aria-hidden="true">
                 <svg><use href="icons.svg#in-view" /></svg>
               </span>
               <span class="toggle-label-text" data-i18n="sidebar.filterInView"></span
@@ -2231,7 +2236,7 @@
           >
             <input type="checkbox" id="pin-toggle-input" />
             <span
-              ><span class="btn-icon" aria-hidden="true">
+              ><span aria-hidden="true">
                 <svg><use href="icons.svg#camera" /></svg>
               </span>
               <span class="toggle-label-text" data-i18n="map.photoPins"></span
@@ -2247,7 +2252,7 @@
               data-i18n-aria-label="map.lineStyle"
               data-i18n-title="map.lineStyle"
             >
-              <span class="btn-icon" aria-hidden="true">
+              <span aria-hidden="true">
                 <svg><use href="icons.svg#line-style" /></svg>
               </span>
               <span class="toggle-label-text" data-i18n="map.lineStyle"></span>
@@ -2286,7 +2291,7 @@
             data-i18n-aria-label="map.expandAria"
             data-i18n-title="map.expandTitle"
           >
-            <span class="btn-icon" aria-hidden="true">
+            <span aria-hidden="true">
               <svg><use id="map-expand-icon" href="icons.svg#expand" /></svg>
             </span>
           </button>
@@ -2294,14 +2299,12 @@
         <button id="map-grip" type="button" class="map-grip"></button>
         <div id="map-empty" class="map-empty-overlay hidden">
           <div class="map-empty-card">
-            <div class="map-empty-icon">🗺️</div>
             <h2 data-i18n="map.emptyTitle"></h2>
             <p data-i18n="map.emptyBody"></p>
           </div>
         </div>
         <div id="map-load-error" class="map-empty-overlay hidden">
           <div class="map-empty-card">
-            <div class="map-empty-icon">⚠️</div>
             <h3 data-i18n="map.loadErrorTitle"></h3>
             <p id="map-load-error-reason"></p>
             <button class="btn btn-primary" id="btn-retry-map" data-i18n="sidebar.retry"></button>
@@ -2367,7 +2370,7 @@
         <p id="detail-collections" class="detail-collections hidden"></p>
 
         <section class="tour-images">
-          <h3 class="images-title" data-i18n="detail.photos"></h3>
+          <h3 class="section-title" data-i18n="detail.photos"></h3>
           <div id="tour-image-grid" class="image-grid"></div>
           <div id="image-dropzone" class="dropzone dropzone-sm" tabindex="0" role="button">
             <input id="image-file" type="file" accept="image/jpeg,image/png" multiple hidden />
@@ -2888,14 +2891,17 @@
               rel="noopener"
               data-i18n="hosting.link"
             ></a>
-            <button
-              id="btn-submit-upload"
-              type="submit"
-              class="btn btn-primary btn-full"
-              disabled
-              data-i18n="upload.submit"
-            ></button>
           </form>
+        </div>
+        <div class="dialog-foot">
+          <button
+            id="btn-submit-upload"
+            type="submit"
+            form="upload-form"
+            class="btn btn-primary btn-full"
+            disabled
+            data-i18n="upload.submit"
+          ></button>
         </div>
       </div>
     </div>
@@ -3281,7 +3287,7 @@
             </label>
             <fieldset class="field rule-months">
               <legend data-i18n="rule.months"></legend>
-              <div id="rule-months" class="rule-month-grid"></div>
+              <div id="rule-months" class="choice-tiles rule-month-grid"></div>
             </fieldset>
             <label class="field">
               <span data-i18n="rule.region"></span>
@@ -3310,7 +3316,7 @@
             <button
               id="btn-end-rule"
               type="button"
-              class="btn btn-ghost btn-full hidden"
+              class="btn btn-danger-quiet btn-full hidden"
               data-i18n="rule.end"
             ></button>
           </form>
@@ -3814,7 +3820,7 @@
         <div class="modal-body">
           <div id="trip-idea-search" class="trip-search"></div>
           <p id="trip-idea-found" class="trip-idea-found" role="status"></p>
-          <form id="trip-idea-form" class="upload-form">
+          <form id="trip-idea-form" class="upload-form has-foot">
             <label class="field"
               ><span data-i18n="edit.name"></span
               ><input id="trip-idea-name" type="text" maxlength="200" autocomplete="off" required
@@ -3824,18 +3830,21 @@
               ><textarea id="trip-idea-note" rows="3" maxlength="2000"></textarea>
             </label>
             <button
-              id="btn-save-trip-idea"
-              type="submit"
-              class="btn btn-primary btn-full"
-              data-i18n="edit.save"
-            ></button>
-            <button
               id="btn-remove-trip-idea"
               type="button"
-              class="btn btn-secondary btn-full"
+              class="btn btn-danger-quiet btn-full"
               data-i18n="trip.removeIdea"
             ></button>
           </form>
+        </div>
+        <div class="dialog-foot">
+          <button
+            id="btn-save-trip-idea"
+            type="submit"
+            form="trip-idea-form"
+            class="btn btn-primary btn-full"
+            data-i18n="edit.save"
+          ></button>
         </div>
       </div>
     </div>
@@ -4039,7 +4048,7 @@
           >
             <h3
               id="stay-alternatives-title"
-              class="images-title"
+              class="section-title"
               data-i18n="stay.alternatives"
             ></h3>
             <p id="stay-alternative-names"></p>
@@ -4165,23 +4174,26 @@
           <p id="paste-booking-status" class="stay-note" role="status"></p>
           <form
             id="booking-found"
-            class="booking-found hidden"
+            class="booking-found has-foot hidden"
             aria-labelledby="booking-found-title"
           >
             <h3
               id="booking-found-title"
               tabindex="-1"
-              class="images-title"
+              class="section-title"
               data-i18n="stay.pasteFound"
             ></h3>
             <ul id="booking-found-list" class="booking-found-list"></ul>
-            <button
-              id="btn-take-booking"
-              type="submit"
-              class="btn btn-primary btn-full"
-              data-i18n="stay.pasteTake"
-            ></button>
           </form>
+        </div>
+        <div class="dialog-foot">
+          <button
+            id="btn-take-booking"
+            type="submit"
+            form="booking-found"
+            class="btn btn-primary btn-full"
+            data-i18n="stay.pasteTake"
+          ></button>
         </div>
       </div>
     </div>
@@ -4239,6 +4251,8 @@
           <p id="trip-plans-hint" class="planner-hint" data-i18n="trip.fromPlansHint"></p>
           <p id="trip-plans-empty" class="hidden"></p>
           <ul id="trip-plan-list" class="trip-plan-list"></ul>
+        </div>
+        <div class="dialog-foot">
           <p id="trip-plans-status" class="planner-hint" role="status"></p>
           <p id="trip-plans-error" class="upload-error hidden" role="alert"></p>
           <button
@@ -4279,7 +4293,7 @@
               <p class="dropzone-text" data-i18n="trip.gpxChoose"></p>
             </div>
             <ol id="trip-gpx-list" class="trip-plan-list"></ol>
-            <div id="trip-gpx-options" class="trip-gpx-options hidden">
+            <div id="trip-gpx-options" class="trip-gpx-options has-foot hidden">
               <fieldset id="trip-gpx-way" class="trip-ways">
                 <legend class="visually-hidden" data-i18n="trip.settings"></legend>
                 <label class="trip-way"
@@ -4313,16 +4327,19 @@
                 /></label>
               </div>
               <ul id="trip-gpx-notices" class="trip-notices" role="status"></ul>
-              <button
-                id="btn-create-trip-from-gpx"
-                type="submit"
-                class="btn btn-primary btn-full"
-                data-i18n="trip.create"
-              ></button>
             </div>
             <p id="trip-gpx-status" class="planner-hint" role="status"></p>
             <p id="trip-gpx-error" class="upload-error hidden" role="alert"></p>
           </form>
+        </div>
+        <div class="dialog-foot">
+          <button
+            id="btn-create-trip-from-gpx"
+            type="submit"
+            form="trip-gpx-form"
+            class="btn btn-primary btn-full"
+            data-i18n="trip.create"
+          ></button>
         </div>
       </div>
     </div>
@@ -4348,123 +4365,136 @@
           </button>
           <h2 id="trip-text-title" class="detail-title" data-i18n="trip.textTitle"></h2>
         </header>
-        <div id="trip-text-ask">
-          <h3 class="trip-text-step" data-i18n="trip.textStep1"></h3>
-          <form id="trip-question-form" class="upload-form">
-            <label class="field"
-              ><span data-i18n="trip.whereStart"></span
-              ><input id="trip-question-start" type="text" maxlength="200" autocomplete="off"
-            /></label>
-            <label class="field"
-              ><span data-i18n="trip.textDestination"></span
-              ><input id="trip-question-destination" type="text" maxlength="200" autocomplete="off"
-            /></label>
-            <div class="stay-pair">
+        <div id="trip-text-ask" class="modal-step">
+          <div class="modal-body">
+            <h3 class="trip-text-step" data-i18n="trip.textStep1"></h3>
+            <form id="trip-question-form" class="upload-form">
               <label class="field"
-                ><span data-i18n="trip.textDays"></span
-                ><input
-                  id="trip-question-days"
-                  type="number"
-                  inputmode="numeric"
-                  placeholder="5"
-                  min="1"
-                  max="42"
-                  step="1"
+                ><span data-i18n="trip.whereStart"></span
+                ><input id="trip-question-start" type="text" maxlength="200" autocomplete="off"
               /></label>
               <label class="field"
-                ><span data-i18n="trip.textKmPerDay"></span
+                ><span data-i18n="trip.textDestination"></span
                 ><input
-                  id="trip-question-km"
-                  type="number"
-                  inputmode="numeric"
-                  placeholder="250"
-                  min="50"
-                  max="1000"
-                  step="1"
+                  id="trip-question-destination"
+                  type="text"
+                  maxlength="200"
+                  autocomplete="off"
               /></label>
-            </div>
-            <label class="field"
-              ><span data-i18n="planner.motorway"></span
-              ><select id="trip-question-motorway"></select
-            ></label>
-            <label class="field"
-              ><span data-i18n="trip.textWishes"></span
-              ><textarea
-                id="trip-question-wishes"
-                rows="2"
-                maxlength="500"
-                data-i18n-placeholder="trip.textWishesHint"
-              ></textarea>
-            </label>
-            <label class="field"
-              ><span data-i18n="trip.textQuestion"></span
-              ><textarea id="trip-question" rows="6" readonly></textarea>
-            </label>
-            <button
-              id="btn-copy-question"
-              type="submit"
-              class="btn btn-secondary"
-              data-i18n="trip.textCopy"
-            ></button>
-            <p id="trip-question-status" class="planner-hint" role="status"></p>
-          </form>
-          <form id="trip-answer-form" class="upload-form">
-            <h3 class="trip-text-step">
-              <label for="trip-answer" data-i18n="trip.textStep2"></label>
-            </h3>
-            <div class="field">
-              <textarea
-                id="trip-answer"
-                rows="6"
-                aria-describedby="trip-answer-hint"
-                required
-              ></textarea>
-            </div>
-            <p id="trip-answer-hint" class="planner-hint" data-i18n="trip.textPrivacy"></p>
-            <p id="trip-answer-error" class="upload-error hidden" role="alert"></p>
+              <div class="stay-pair">
+                <label class="field"
+                  ><span data-i18n="trip.textDays"></span
+                  ><input
+                    id="trip-question-days"
+                    type="number"
+                    inputmode="numeric"
+                    placeholder="5"
+                    min="1"
+                    max="42"
+                    step="1"
+                /></label>
+                <label class="field"
+                  ><span data-i18n="trip.textKmPerDay"></span
+                  ><input
+                    id="trip-question-km"
+                    type="number"
+                    inputmode="numeric"
+                    placeholder="250"
+                    min="50"
+                    max="1000"
+                    step="1"
+                /></label>
+              </div>
+              <label class="field"
+                ><span data-i18n="planner.motorway"></span
+                ><select id="trip-question-motorway"></select
+              ></label>
+              <label class="field"
+                ><span data-i18n="trip.textWishes"></span
+                ><textarea
+                  id="trip-question-wishes"
+                  rows="2"
+                  maxlength="500"
+                  data-i18n-placeholder="trip.textWishesHint"
+                ></textarea>
+              </label>
+              <label class="field"
+                ><span data-i18n="trip.textQuestion"></span
+                ><textarea id="trip-question" rows="6" readonly></textarea>
+              </label>
+              <button
+                id="btn-copy-question"
+                type="submit"
+                class="btn btn-secondary"
+                data-i18n="trip.textCopy"
+              ></button>
+              <p id="trip-question-status" class="planner-hint" role="status"></p>
+            </form>
+            <form id="trip-answer-form" class="upload-form">
+              <h3 class="trip-text-step">
+                <label for="trip-answer" data-i18n="trip.textStep2"></label>
+              </h3>
+              <div class="field">
+                <textarea
+                  id="trip-answer"
+                  rows="6"
+                  aria-describedby="trip-answer-hint"
+                  required
+                ></textarea>
+              </div>
+              <p id="trip-answer-hint" class="planner-hint" data-i18n="trip.textPrivacy"></p>
+              <p id="trip-answer-error" class="upload-error hidden" role="alert"></p>
+            </form>
+          </div>
+          <div class="dialog-foot">
             <button
               id="btn-read-answer"
               type="submit"
+              form="trip-answer-form"
               class="btn btn-primary btn-full"
               data-i18n="trip.textRead"
             ></button>
-          </form>
+          </div>
         </div>
-        <div id="trip-text-check" class="hidden">
-          <h3
-            id="trip-check-title"
-            class="trip-text-step"
-            tabindex="-1"
-            data-i18n="trip.checkTitle"
-          ></h3>
-          <p id="trip-check-status" class="planner-hint" role="status"></p>
-          <p id="trip-check-shortened" class="planner-hint"></p>
-          <ol id="trip-check-list" class="trip-check-list"></ol>
-          <ul id="trip-check-notices" class="trip-notices"></ul>
-          <details id="trip-check-unread" class="hidden">
-            <summary id="trip-check-unread-count"></summary>
-            <ul id="trip-check-unread-list"></ul>
-          </details>
-          <p class="planner-hint" data-i18n="trip.checkHint"></p>
-          <p id="trip-check-error" class="upload-error hidden" role="alert"></p>
-          <button
-            id="btn-retry-check"
-            type="button"
-            class="btn btn-secondary btn-full hidden"
-            data-i18n="sidebar.retry"
-          ></button>
-          <button
-            id="btn-create-trip-from-text"
-            type="button"
-            class="btn btn-primary btn-full"
-            data-i18n="trip.create"
-          ></button>
-          <button
-            id="btn-back-to-text"
-            type="button"
-            class="btn btn-secondary btn-full"
-            data-i18n="trip.checkBack"
-          ></button>
+        <div id="trip-text-check" class="modal-step hidden">
+          <div class="modal-body">
+            <h3
+              id="trip-check-title"
+              class="trip-text-step"
+              tabindex="-1"
+              data-i18n="trip.checkTitle"
+            ></h3>
+            <p id="trip-check-status" class="planner-hint" role="status"></p>
+            <p id="trip-check-shortened" class="planner-hint"></p>
+            <ol id="trip-check-list" class="trip-check-list"></ol>
+            <ul id="trip-check-notices" class="trip-notices"></ul>
+            <details id="trip-check-unread" class="hidden">
+              <summary id="trip-check-unread-count"></summary>
+              <ul id="trip-check-unread-list"></ul>
+            </details>
+            <p class="planner-hint" data-i18n="trip.checkHint"></p>
+            <p id="trip-check-error" class="upload-error hidden" role="alert"></p>
+            <button
+              id="btn-retry-check"
+              type="button"
+              class="btn btn-secondary btn-full hidden"
+              data-i18n="sidebar.retry"
+            ></button>
+            <button
+              id="btn-back-to-text"
+              type="button"
+              class="btn btn-secondary btn-full"
+              data-i18n="trip.checkBack"
+            ></button>
+          </div>
+          <div class="dialog-foot">
+            <button
+              id="btn-create-trip-from-text"
+              type="button"
+              class="btn btn-primary btn-full"
+              data-i18n="trip.create"
+            ></button>
+          </div>
         </div>
       </div>
     </div>
@@ -4490,7 +4520,7 @@
           </button>
           <h2 id="nearby-title" class="detail-title" data-i18n="trip.nearby"></h2>
         </header>
-        <div id="trip-text-body" class="modal-body">
+        <div class="modal-body">
           <form id="nearby-form" class="upload-form">
             <label class="field"
               ><span data-i18n="nearby.kind"></span
@@ -4619,20 +4649,20 @@
                   autocomplete="off"
                   list="trip-list-group-names"
               /></label>
-              <div class="line-form-ends">
-                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+              <div class="dialog-pair">
                 <button
                   id="btn-cancel-list-item"
                   type="button"
                   class="btn btn-secondary"
                   data-i18n="common.cancel"
                 ></button>
-                <button
-                  id="btn-remove-list-item"
-                  type="button"
-                  class="btn btn-danger-quiet"
-                ></button>
+                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
               </div>
+              <button
+                id="btn-remove-list-item"
+                type="button"
+                class="btn btn-danger-quiet btn-full"
+              ></button>
             </form>
             <form id="trip-list-rename" class="line-form">
               <label class="field"
@@ -4644,14 +4674,14 @@
                   required
                   autocomplete="off"
               /></label>
-              <div class="line-form-ends">
-                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+              <div class="dialog-pair">
                 <button
                   id="btn-cancel-list-group"
                   type="button"
                   class="btn btn-secondary"
                   data-i18n="common.cancel"
                 ></button>
+                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
               </div>
             </form>
           </div>
@@ -4686,7 +4716,7 @@
             class="cost-total"
             aria-labelledby="trip-costs-total-title"
           >
-            <h3 id="trip-costs-total-title" class="images-title" data-i18n="costs.sum"></h3>
+            <h3 id="trip-costs-total-title" class="section-title" data-i18n="costs.sum"></h3>
             <ul id="trip-costs-sums" class="cost-sums"></ul>
             <p id="trip-costs-currencies" class="planner-hint" data-i18n="costs.currencies"></p>
           </section>
@@ -4784,16 +4814,20 @@
                   data-i18n-aria-label="stay.currency"
                 />
               </fieldset>
-              <div class="line-form-ends">
-                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+              <div class="dialog-pair">
                 <button
                   id="btn-cancel-cost"
                   type="button"
                   class="btn btn-secondary"
                   data-i18n="common.cancel"
                 ></button>
-                <button id="btn-remove-cost" type="button" class="btn btn-danger-quiet"></button>
+                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
               </div>
+              <button
+                id="btn-remove-cost"
+                type="button"
+                class="btn btn-danger-quiet btn-full"
+              ></button>
             </form>
           </div>
         </div>
@@ -4857,16 +4891,20 @@
                   spellcheck="false"
                   placeholder="https://"
               /></label>
-              <div class="line-form-ends">
-                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
+              <div class="dialog-pair">
                 <button
                   id="btn-cancel-paper"
                   type="button"
                   class="btn btn-secondary"
                   data-i18n="common.cancel"
                 ></button>
-                <button id="btn-remove-paper" type="button" class="btn btn-danger-quiet"></button>
+                <button type="submit" class="btn btn-primary" data-i18n="edit.save"></button>
               </div>
+              <button
+                id="btn-remove-paper"
+                type="button"
+                class="btn btn-danger-quiet btn-full"
+              ></button>
             </form>
           </div>
         </div>
@@ -4951,7 +4989,7 @@
         </header>
         <div class="modal-body">
           <section class="trip-export-part" aria-labelledby="trip-export-calendar">
-            <h3 id="trip-export-calendar" class="images-title" data-i18n="trip.calendar"></h3>
+            <h3 id="trip-export-calendar" class="section-title" data-i18n="trip.calendar"></h3>
             <p class="planner-hint" data-i18n="trip.calendarHint"></p>
             <button
               id="btn-export-calendar"
@@ -4961,9 +4999,9 @@
             ></button>
           </section>
           <section class="trip-export-part" aria-labelledby="trip-export-gpx">
-            <h3 id="trip-export-gpx" class="images-title">GPX</h3>
+            <h3 id="trip-export-gpx" class="section-title">GPX</h3>
             <p class="planner-hint" data-i18n="trip.gpxHint"></p>
-            <div class="move-night-actions">
+            <div class="dialog-pair">
               <button
                 id="btn-export-gpx"
                 type="button"
@@ -4979,7 +5017,7 @@
             </div>
           </section>
           <section class="trip-export-part" aria-labelledby="trip-export-print">
-            <h3 id="trip-export-print" class="images-title" data-i18n="trip.print"></h3>
+            <h3 id="trip-export-print" class="section-title" data-i18n="trip.print"></h3>
             <p class="planner-hint" data-i18n="trip.printHint"></p>
             <button
               id="btn-print-trip"
@@ -4989,7 +5027,7 @@
             ></button>
           </section>
           <section class="trip-export-part" aria-labelledby="trip-export-file">
-            <h3 id="trip-export-file" class="images-title" data-i18n="trip.file"></h3>
+            <h3 id="trip-export-file" class="section-title" data-i18n="trip.file"></h3>
             <p class="planner-hint" data-i18n="trip.fileHint"></p>
             <label class="planner-check"
               ><input id="trip-file-hide-home" type="checkbox" checked /><span
@@ -5150,11 +5188,11 @@
             <p id="emergency-error" class="upload-error hidden" role="alert"></p>
             <button
               type="submit"
-              class="btn btn-primary btn-full today-btn"
+              class="btn btn-primary btn-full"
               data-i18n="emergency.save"
             ></button>
           </form>
-          <h3 class="images-title" data-i18n="emergency.position"></h3>
+          <h3 class="section-title" data-i18n="emergency.position"></h3>
           <p id="emergency-position" class="emergency-position" role="status"></p>
           <button
             id="btn-emergency-position"
@@ -5239,11 +5277,7 @@
               ><span data-i18n="note.label"></span
               ><textarea id="note-text" rows="4" maxlength="2000" required></textarea>
             </label>
-            <button
-              type="submit"
-              class="btn btn-primary btn-full today-btn"
-              data-i18n="note.save"
-            ></button>
+            <button type="submit" class="btn btn-primary btn-full" data-i18n="note.save"></button>
           </form>
         </div>
       </div>

@@ -7,6 +7,8 @@ import { state } from './state.js';
 export function showProblem(element, problem) {
   element.textContent = problem;
   setVisible(element, problem !== '');
+  // The button that asked for it may stand below what scrolls.
+  if (problem) element.scrollIntoView({ block: 'nearest' });
 }
 
 /**

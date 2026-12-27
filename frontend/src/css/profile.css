@@ -102,39 +102,6 @@
   font-weight: 600;
 }
 
-.upload-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 8px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: var(--text-s);
-  color: var(--color-text-muted);
-}
-
-.field input,
-.field select,
-.field textarea {
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-control);
-  padding: 8px 12px;
-  color: var(--color-text);
-  font: inherit;
-  resize: vertical;
-}
-
-.field input:focus,
-.field select:focus,
-.field textarea:focus {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -1px;
-}
-
 /* As far apart as the fields of .upload-form, which the button must not touch. */
 #delete-account-modal .field {
   margin-block: 14px;
@@ -185,52 +152,4 @@
 .upload-batch-row[data-status='invalid'] .upload-batch-status,
 .upload-batch-row[data-status='failed'] .upload-batch-status {
   color: var(--color-danger-text);
-}
-
-.dropzone {
-  border: 2px dashed var(--color-border);
-  padding: 24px 16px;
-  text-align: center;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-
-.dropzone:hover,
-.dropzone:focus-visible,
-.dropzone.dragover {
-  border-color: var(--color-primary);
-  background: var(--color-surface-2);
-}
-
-/* An outline, as high contrast replaces border and background colours. */
-.dropzone-text {
-  color: var(--color-text-muted);
-  font-size: var(--text-s);
-}
-
-.dropzone-filename {
-  margin-top: 8px;
-  color: var(--color-text);
-  font-size: var(--text-s);
-  font-weight: 600;
-}
-
-.progress {
-  height: 6px;
-  background: var(--color-surface-2);
-  overflow: hidden;
-}
-
-.progress-bar {
-  height: 100%;
-  width: 0;
-  background: var(--color-primary);
-  transition: width 0.15s ease;
-}
-
-.upload-error {
-  color: var(--color-danger-text);
-  font-size: var(--text-s);
 }

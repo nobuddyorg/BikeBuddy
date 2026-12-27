@@ -50,22 +50,6 @@
     overflow-y: visible;
   }
 
-  /* Full width, above what stands at the lower edge. */
-  .toasts {
-    left: 16px;
-    bottom: calc(max(var(--bar-height), var(--foot-height, 0px)) + 16px);
-  }
-
-  /* A dialog or a menu has its buttons there. */
-  body:is(.modal-open, .menu-sheet-open) .toasts {
-    top: calc(var(--panel-head-height) + 8px);
-    bottom: auto;
-  }
-
-  .toast {
-    max-width: none;
-  }
-
   /* The phone has no In view or Fit all tours: its own gestures come first in help. */
   .help-content {
     display: flex;
@@ -97,7 +81,7 @@
     display: block;
     /* Lower on a small phone, where a tour without photos fits the screen too. */
     height: clamp(170px, 100vh - 560px, 320px);
-    margin: 0 -16px 14px;
+    margin: 0 -16px 12px;
   }
 
   .detail-panel {
@@ -119,18 +103,6 @@
   /* No map beside the list on mobile, so the in-view filter is off there. */
   #filter-in-view-toggle {
     display: none;
-  }
-
-  /* iOS Safari zooms into a focused field under 16px and never zooms back; :root outranks .field input. */
-  :root :is(input, textarea, select) {
-    font-size: var(--text-l);
-  }
-}
-
-/* Thumb-sized (WCAG 2.5.5), also on a phone held sideways, which has the desktop layout. */
-@media (max-width: 768px), (pointer: coarse) {
-  .confirm-modal-actions .btn,
-  .map-empty-card .btn {
   }
 }
 

@@ -18,6 +18,11 @@
   }
 }
 
+/* What a toast stands above on a phone. */
+body:has(.app-layout.planning :is(#planner-result, #planner-error):not(.hidden)) {
+  --foot-height: 48px;
+}
+
 @media (min-height: 280px) {
   /* Its place is below the settings. Until scrolled to it stands at the lower edge. */
   .planner-outcome {

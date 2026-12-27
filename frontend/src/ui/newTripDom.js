@@ -45,7 +45,6 @@ export const createTripFromGpxButton = byId('btn-create-trip-from-gpx');
 export const tripGpxStatus = byId('trip-gpx-status');
 export const tripGpxError = byId('trip-gpx-error');
 export const tripTextModal = byId('trip-text-modal');
-export const tripTextBody = byId('trip-text-body');
 export const closeTripTextButton = byId('btn-close-trip-text');
 export const tripTextAsk = byId('trip-text-ask');
 export const tripQuestionForm = byId('trip-question-form');

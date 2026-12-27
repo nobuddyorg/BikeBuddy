@@ -1,11 +1,6 @@
 /* Loops from the hotel. */
-#loop-title {
-  /* Clears the 44px-wide .modal-close, and stays in the middle. */
-  margin: 0 24px;
-}
-
 .loop-question {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   color: var(--color-text-muted);
   font-size: var(--text-s);
 }

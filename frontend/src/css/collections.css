@@ -160,23 +160,5 @@
 
 .collection-section {
   flex: none;
-  padding: 16px 16px 0;
-}
-
-.collection-section .images-title {
-  margin: 0;
-}
-
-.collection-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: -12px;
-}
-
-.collection-section-head .btn {
-  margin-right: -8px;
-  padding-inline: 8px;
-  color: var(--color-primary-text);
+  padding: 0 16px;
 }

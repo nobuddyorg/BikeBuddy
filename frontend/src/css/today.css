@@ -14,7 +14,7 @@
 }
 
 /* Takes no gap without a text, but stays: a screen reader hears only of what was there. */
-:is(.today, .today-dialog) > [role='status']:empty {
+.today > [role='status']:empty {
   margin-top: -12px;
 }
 
@@ -278,20 +278,6 @@
 }
 
 /* The dialogs */
-
-.today-dialog {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.today-dialog > h3 {
-  margin: 0;
-}
-
-.today-dialog .planner-hint {
-  margin: 0;
-}
 
 .today-choices {
   display: flex;

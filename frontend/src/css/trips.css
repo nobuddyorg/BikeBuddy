@@ -41,11 +41,7 @@
 
 .trip-hints,
 .trip-more {
-  padding: 16px 16px 0;
-}
-
-.trip-panel .images-title {
-  margin: 0;
+  padding: 0 16px;
 }
 
 .trip-hint-list,
@@ -98,18 +94,10 @@
   font-weight: 600;
 }
 
-#trip-idea-form {
-  margin-top: 14px;
-}
-
 /* How it is now. */
 .trip-choice[aria-current='true'] {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
-}
-
-.trip-panel .collection-section-head {
-  margin-top: 0;
 }
 
 /* A new trip */

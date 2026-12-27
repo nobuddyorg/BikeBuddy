@@ -1,14 +1,3 @@
-.tour-images {
-  margin-top: 20px;
-}
-
-.images-title {
-  font-size: var(--text-m);
-  font-weight: 600;
-  color: var(--color-text-muted);
-  margin-bottom: 8px;
-}
-
 .image-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

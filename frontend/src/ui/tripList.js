@@ -130,7 +130,7 @@ function createGroup(name) {
   const head = document.createElement('div');
   head.className = 'list-group-head';
   const title = document.createElement('h3');
-  title.className = 'images-title';
+  title.className = 'section-title';
   title.textContent = groupTitle(name);
   const shown = document.createElement('div');
   shown.className = 'line-shown';

@@ -114,17 +114,48 @@
 }
 
 /* The space under the head is the body's own. */
-.modal-body > :is(:first-child, .visually-hidden:first-child + *) {
+.modal-body > :is(:first-child, .visually-hidden:first-child + *),
+.modal-body > :first-child > .section-title:first-child {
   margin-top: 0;
 }
 
-/* What ends a form, in sight however long that is. */
+/* A hint, a form, a list: each apart from what is there above it. */
+.modal-body
+  > :where(:not(:empty, .hidden))
+  ~ :where(form, ul, ol, .btn, .planner-hint:not(:empty)) {
+  margin-top: 16px;
+}
+
+/* A dialog that asks one thing after the other: each has a body and a foot of its own. */
+.modal-step {
+  display: contents;
+}
+
+/* What ends a form, in sight however long that is; what comes of it is said above it. */
 .dialog-foot {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 12px var(--side);
   border-top: 1px solid var(--color-border);
+  background: var(--page);
+}
+
+.dialog-foot > :not(.btn) {
+  flex: 1 0 100%;
+}
+
+/* Its form is not asked for yet. */
+.modal:has(.has-foot.hidden) > .dialog-foot {
+  display: none;
+}
+
+/* In a panel, which scrolls as a whole; there it has to set `--foot-height` for the toasts. */
+:is(.collection-panel, .planner-panel) .dialog-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
 }
 
 /* The way back at the left, what is meant at the right. */
@@ -136,7 +167,7 @@
 
 :is(.dialog-pair, .dialog-foot) > .btn {
   flex: 1 1 0;
-  min-height: var(--control);
+  font-size: var(--text-m);
   white-space: normal;
 }
 

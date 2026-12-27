@@ -360,11 +360,6 @@
   pointer-events: auto;
 }
 
-.map-empty-icon {
-  font-size: 40px;
-  margin-bottom: 12px;
-}
-
 .map-empty-card h2 {
   font-size: var(--text-l);
   margin-bottom: 6px;

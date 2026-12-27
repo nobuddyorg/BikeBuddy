@@ -30,7 +30,7 @@
 
 .main-nav-logo {
   flex: none;
-  padding: 14px 0;
+  padding: 12px 0;
   border: none;
   background: none;
   cursor: pointer;
@@ -47,7 +47,7 @@
   justify-content: center;
   width: 52px;
   height: 52px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   border: none;
   background: var(--color-primary-strong);
   color: #fff;
@@ -61,8 +61,8 @@
 .main-nav-new svg,
 .main-nav-item svg {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: var(--icon-l);
+  height: var(--icon-l);
 }
 
 .main-nav-item {
@@ -75,7 +75,7 @@
   gap: 4px;
   width: 100%;
   min-height: 68px;
-  padding: 4px 2px;
+  padding: 4px;
   border: none;
   background: none;
   color: var(--color-text-muted);
@@ -147,7 +147,7 @@
   justify-content: space-between;
   gap: 4px;
   min-height: var(--panel-head-height);
-  padding: 5px 6px 5px var(--side);
+  padding: 4px 8px 4px var(--side);
   border-bottom: 1px solid var(--color-border);
   background: var(--page);
 }
@@ -176,9 +176,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0 6px;
+  gap: 0 4px;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--control);
   padding: 4px 12px;
   border: none;
   background: none;
@@ -223,7 +223,7 @@
 }
 
 .sidebar-tab .load-failed {
-  padding: 0 7px;
+  padding: 0 8px;
   background: var(--color-danger-strong);
   color: #fff;
 }
@@ -364,7 +364,6 @@
   }
 
   .sidebar-tab {
-    column-gap: 4px;
     padding-inline: 8px;
   }
 

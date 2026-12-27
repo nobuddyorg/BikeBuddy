@@ -61,7 +61,8 @@ function refuse(event) {
   const target = /** @type {Element} */ (event.target);
   const isRefused =
     event.type === 'submit'
-      ? target.querySelector('[type="submit"].needs-network')
+      ? // Its button may stand in the foot of a dialog.
+        [...target.elements].some((control) => control.matches('[type="submit"].needs-network'))
       : target.closest('.needs-network');
   if (!isRefused) return;
   event.preventDefault();

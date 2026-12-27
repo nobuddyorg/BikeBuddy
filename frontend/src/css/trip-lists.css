@@ -87,19 +87,8 @@ a.line-text .line-name {
   margin-top: 8px;
 }
 
-.line-form-ends {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.line-form-ends .btn {
-  flex: 1 1 auto;
-  white-space: normal;
-}
-
-.line-form-ends .btn-danger-quiet {
-  flex-basis: 100%;
+.line-form .dialog-pair {
+  margin-top: 0;
 }
 
 /* The list */
@@ -112,11 +101,10 @@ a.line-text .line-name {
   min-height: 44px;
 }
 
-.list-group-head .images-title {
+.list-group-head .section-title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .list-tick {
@@ -175,7 +163,7 @@ a.line-text .line-name {
   background: var(--color-surface-2);
 }
 
-.cost-total .images-title {
+.cost-total .section-title {
   margin: 0;
 }
 
@@ -222,7 +210,6 @@ a.line-text .line-name {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 84px;
   gap: 4px 8px;
-  border: none;
 }
 
 .money-field input {

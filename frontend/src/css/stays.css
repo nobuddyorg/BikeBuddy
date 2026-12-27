@@ -71,10 +71,6 @@
 
 /* The hotel */
 
-.stay-dialog .upload-form {
-  margin-top: 20px;
-}
-
 .stay-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
@@ -127,10 +123,6 @@
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--color-border);
-}
-
-.stay-section .images-title {
-  margin-bottom: 4px;
 }
 
 #stay-alternative-names {
@@ -186,10 +178,6 @@
 
 .booking-found-list li + li {
   border-top: 1px solid var(--color-border);
-}
-
-.booking-found-list fieldset {
-  border: none;
 }
 
 .booking-found-list legend {

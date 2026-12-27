@@ -66,15 +66,9 @@
 .trip-check-places,
 .trip-notices {
   list-style: none;
-  text-align: left;
 }
 
 :is(#trip-plans-modal, #trip-gpx-modal, #trip-text-modal, #trip-export-modal) {
-  & .modal > .planner-hint,
-  & .trip-export-part {
-    text-align: left;
-  }
-
   & [role='status']:empty,
   & .planner-hint:empty,
   & .trip-notices:empty,
@@ -95,12 +89,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-#trip-plans-modal .modal {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
 }
 
 .trip-plan {
@@ -130,7 +118,6 @@
   width: 28px;
   height: 28px;
   border: 2px solid var(--color-border);
-  border-radius: 50%;
   font-size: var(--text-s);
   font-weight: 700;
 }
@@ -204,13 +191,8 @@
   font-size: var(--text-s);
 }
 
-.trip-export-part :is(.btn, .move-night-actions) {
+.trip-export-part > :is(.btn, .dialog-pair) {
   margin-top: 8px;
-}
-
-.trip-export-part .move-night-actions .btn {
-  flex: 1;
-  margin-top: 0;
 }
 
 .trip-export-part .planner-hint + .planner-check {
@@ -225,7 +207,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border: none;
 }
 
 .trip-way {
@@ -246,15 +227,10 @@
   display: block;
 }
 
-.trip-export-part + .trip-export-part {
-  margin-top: 24px;
-}
-
 /* What a service found on a tap: how it went, line by line, and who the service is. */
 .found-status {
   scroll-margin-top: 16px;
   font-size: var(--text-m);
-  text-align: left;
 }
 
 .found-status:not(:empty) {
@@ -263,7 +239,6 @@
 
 .found-list {
   list-style: none;
-  text-align: left;
 }
 
 .found-list > li {
@@ -275,7 +250,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
-  text-align: left;
 }
 
 .modal .service-credit {

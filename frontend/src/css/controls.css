@@ -1,0 +1,350 @@
+/* What is tapped, ticked, dragged or written in, alike on every screen: here and nowhere else. */
+
+/* The browser's own controls, with edges as everything else. */
+:where(button, input:not([type='radio']), select, textarea) {
+  border-radius: 0;
+}
+
+:where(
+  select,
+  textarea,
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'])
+) {
+  min-height: var(--control);
+  padding: 8px 12px;
+  border: 1px solid var(--color-control);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-l);
+}
+
+:where(fieldset) {
+  min-width: 0;
+  border: none;
+}
+
+:where(textarea) {
+  resize: vertical;
+}
+
+:where(::placeholder) {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+:where(input[type='checkbox']) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--color-text-muted);
+  background: var(--color-surface-2);
+  appearance: none;
+  cursor: pointer;
+}
+
+:where(input[type='checkbox']:checked) {
+  border-color: var(--color-primary-strong);
+  background: var(--color-primary-strong);
+}
+
+:where(input[type='checkbox']:not(.switch):checked)::before {
+  content: '';
+  width: 6px;
+  height: 11px;
+  margin-bottom: 3px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+:where(input[type='radio']) {
+  accent-color: var(--color-primary-strong);
+}
+
+:where(input[type='range']) {
+  width: 100%;
+  min-width: 0;
+  height: var(--control);
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--color-control);
+}
+
+::-moz-range-track {
+  height: 4px;
+  background: var(--color-control);
+}
+
+::-webkit-slider-thumb {
+  width: 12px;
+  height: 24px;
+  margin-top: -10px;
+  background: var(--color-primary);
+  appearance: none;
+}
+
+::-moz-range-thumb {
+  width: 12px;
+  height: 24px;
+  border: none;
+  background: var(--color-primary);
+}
+
+/* A forced palette would leave nothing of them. */
+@media (forced-colors: active) {
+  :is(input[type='checkbox']:not(.switch), input[type='range']) {
+    appearance: auto;
+  }
+}
+
+.btn {
+  min-height: var(--control);
+  padding: 8px 12px;
+  border: none;
+  font: inherit;
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    opacity 0.15s;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-full {
+  width: 100%;
+  font-size: var(--text-m);
+}
+
+.btn-primary {
+  background: var(--color-primary-strong);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-strong-hover);
+}
+
+.btn-secondary {
+  border: 1px solid var(--color-control);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-border);
+}
+
+.btn-danger {
+  background: var(--color-danger-strong);
+  color: #fff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--color-danger-strong-hover);
+}
+
+/* The way to delete something: far from loud, and the last of its page. */
+.btn-danger-quiet {
+  background: none;
+  color: var(--color-danger-text);
+}
+
+.btn-danger-quiet:hover:not(:disabled) {
+  background: var(--color-surface-2);
+}
+
+.btn-ghost {
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+/* What a row or a section offers, in a word at its right. */
+.text-btn {
+  min-height: var(--control);
+  padding: 0 0 0 8px;
+  border: none;
+  background: none;
+  color: var(--color-primary-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: right;
+  cursor: pointer;
+}
+
+/* A picture instead of a word; with `aria-label` and `title`. */
+.icon-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+}
+
+.icon-btn svg {
+  display: block;
+  width: var(--icon-m);
+  height: var(--icon-m);
+}
+
+.icon-btn[aria-pressed='true'] {
+  color: var(--color-primary-text);
+}
+
+/* The name of a part of a page, and at its right what can be done there. */
+.section-title {
+  margin-block: 24px 8px;
+  color: var(--color-text-muted);
+  font-size: var(--text-m);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--control);
+  margin-top: 12px;
+}
+
+/* Its picture ends where the text below it does. */
+.section-head > .icon-btn {
+  margin-right: -12px;
+}
+
+.section-head > .section-title {
+  min-width: 0;
+  margin: 0;
+}
+
+/* One or several of a few, each a tile: `label > input + span`. */
+.choice-tiles {
+  display: flex;
+  gap: 8px;
+}
+
+.choice-tiles label {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control);
+  padding: 0 4px;
+  border: 1px solid var(--color-control);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-size: var(--text-m);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Over its whole tile, border and all: found by a tap, a reader and the focus, but not seen. */
+.choice-tiles input {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice-tiles label:has(:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-chosen);
+}
+
+.choice-tiles label:has(:focus-visible) {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+@media (forced-colors: active) {
+  .choice-tiles label:has(:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+}
+
+/* The gaps of a form are its own, so nothing in it has one. */
+.upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--color-text-muted);
+  font-size: var(--text-s);
+}
+
+.dropzone {
+  padding: 24px 16px;
+  border: 1px dashed var(--color-text-muted);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.dropzone:is(:hover, .dragover) {
+  border-color: var(--color-primary);
+  background: var(--color-surface-2);
+}
+
+.dropzone-text {
+  color: var(--color-text-muted);
+  font-size: var(--text-s);
+}
+
+.dropzone-filename {
+  margin-top: 8px;
+  color: var(--color-text);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.progress {
+  height: 8px;
+  overflow: hidden;
+  background: var(--color-surface-2);
+}
+
+.progress-bar {
+  width: 0;
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 0.15s ease;
+}
+
+.upload-error {
+  color: var(--color-danger-text);
+  font-size: var(--text-s);
+}

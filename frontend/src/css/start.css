@@ -1,0 +1,270 @@
+/* What is there from the start: the page before a sign-in, the search above the lists, and the privacy page. */
+
+.auth-prompt {
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  color: var(--color-text-muted);
+  font-size: var(--text-m);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-brand .wordmark {
+  font-size: var(--text-2xl);
+}
+
+.auth-pitch-title {
+  color: var(--color-text);
+  font-size: var(--text-xl);
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.auth-pitch-lead {
+  color: var(--color-text);
+  font-size: var(--text-m);
+}
+
+.auth-pitch-points {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 20px;
+}
+
+.auth-pitch-points li::marker {
+  color: var(--color-primary);
+}
+
+.auth-language {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-language select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The search above the lists: here, as it is there from the start; what it finds is in search.css. */
+.search {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.search-form {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 4px;
+  padding: 12px var(--side);
+}
+
+.tour-search-wrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  height: 40px;
+}
+
+.tour-search-wrap .tour-search {
+  width: 100%;
+  padding-right: 40px;
+  padding-left: 40px;
+  text-overflow: ellipsis;
+}
+
+.tour-search-icon {
+  position: absolute;
+  top: 11px;
+  left: 13px;
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+/* Two rows of them at most. */
+.search-filters {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-filter {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 32px;
+  padding: 2px 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  font-size: var(--text-s);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The whole of it is the box to tick. */
+.search-filter input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.search-filter:has(:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-chosen);
+}
+
+/* Not marked by colour alone; it takes its place from the padding, so that nothing moves. */
+.search-filter:has(:checked)::before {
+  content: '✓';
+  width: 14px;
+  margin-left: -7px;
+}
+
+.search-filter:has(:checked) span {
+  margin-right: -7px;
+}
+
+.search-filter:has(:focus-visible) {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .tour-search-wrap {
+    height: 44px;
+  }
+
+  .tour-search-wrap .tour-search {
+  }
+
+  .tour-search-icon {
+    top: 13px;
+  }
+
+  .search-filter {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+}
+
+/* Hide the native WebKit clear ✕ so it doesn't sit next to ours. */
+.tour-search-wrap .tour-search::-webkit-search-cancel-button {
+  display: none;
+}
+
+.tour-search-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+/* Nothing to clear. */
+.tour-search:placeholder-shown + .tour-search-clear {
+  display: none;
+}
+
+.tour-search-clear:hover {
+  color: var(--color-text);
+}
+
+.tour-search-clear svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sort-menu {
+  position: relative;
+}
+
+.tour-empty {
+  padding: 16px;
+  color: var(--color-text-muted);
+  font-size: var(--text-s);
+  text-align: center;
+}
+
+/* Its links in the app, and the planner's to OpenStreetMap. */
+.auth-privacy a,
+.planner-hint a,
+.help-privacy a {
+  color: var(--color-primary-text);
+}
+
+.help-privacy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.auth-privacy a + a {
+  margin-left: 8px;
+}
+
+/* The privacy notice (privacy.html, #542): a plain, scrolling document on the app's tokens. */
+body.privacy-page {
+  overflow: auto;
+}
+
+body.privacy-page.i18n-loading .privacy {
+  visibility: hidden;
+}
+
+.privacy {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+  line-height: 1.6;
+}
+
+.privacy h1 {
+  margin: 16px 0 12px;
+  font-size: var(--text-2xl);
+}
+
+.privacy h2 {
+  margin: 28px 0 8px;
+  font-size: var(--text-xl);
+}
+
+.privacy ul {
+  padding-left: 20px;
+}
+
+.privacy li + li {
+  margin-top: 8px;
+}
+
+.privacy address {
+  font-style: normal;
+}
+
+.privacy a {
+  color: var(--color-primary-text);
+}

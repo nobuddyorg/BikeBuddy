@@ -22,6 +22,15 @@
   gap: 8px;
 }
 
+/* Up to the edges and the end of the panel. */
+.first-draft-part > .dialog-foot {
+  margin: 0 -16px -16px;
+}
+
+body:has(#new-trip-panel:not(.hidden) > #first-draft:not(.hidden)) {
+  --foot-height: 69px;
+}
+
 .first-draft-label {
   font-size: var(--text-m);
   font-weight: 600;
@@ -63,7 +72,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border: none;
 }
 
 .draft-division {
@@ -76,11 +84,6 @@
 .draft-division select {
   flex: none;
   min-width: 72px;
-  padding: 8px 12px;
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-control);
-  color: var(--color-text);
-  font: inherit;
 }
 
 .first-draft-summary {

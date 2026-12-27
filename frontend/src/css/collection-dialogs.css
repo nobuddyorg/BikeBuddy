@@ -164,12 +164,6 @@
   padding: 12px 16px;
 }
 
-/* Below the close button: over these ones, a notice would stop the rider at each photo let go. */
-body:has(.lightbox:not(.hidden) > .lightbox-memory:not(.hidden)) .toasts {
-  top: 72px;
-  bottom: auto;
-}
-
 .lightbox-memory:has(+ .lightbox-navbar.hidden) {
   padding-bottom: calc(12px + env(safe-area-inset-bottom));
 }
@@ -244,9 +238,4 @@ body:has(.lightbox:not(.hidden) > .lightbox-memory:not(.hidden)) .toasts {
   height: 30px;
   padding: 6px;
   background: rgb(15 17 23 / 55%);
-}
-
-.highlight-star:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
 }

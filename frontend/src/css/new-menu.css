@@ -23,7 +23,7 @@
 .new-menu-item {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   min-height: 64px;
   padding: 8px 0;
@@ -42,8 +42,8 @@
 .new-menu-item > svg {
   flex: none;
   box-sizing: border-box;
-  width: 42px;
-  height: 42px;
+  width: var(--control);
+  height: var(--control);
   padding: 10px;
   background: var(--color-chosen-row);
   color: var(--color-primary-text);
