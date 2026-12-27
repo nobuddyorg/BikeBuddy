@@ -119,7 +119,7 @@ staticTest('a file can be taken out before the upload', async ({ on, page }) => 
   await expect(name).toHaveValue('Lake');
   await removeFile.click();
 
-  await expect(batchRows).toHaveCount(0);
+  await expect(batchRows).toBeHidden();
   await expect(dropzone).toBeVisible();
   await expect(name).toHaveValue('');
 });

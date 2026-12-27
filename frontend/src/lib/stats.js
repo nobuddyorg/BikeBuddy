@@ -15,7 +15,7 @@ export function computeTourStats(tours) {
     total += distance;
     if (distance > (longestTour.distance || 0)) longestTour = tour;
 
-    const year = new Date(tour.createdAt ?? '').getFullYear();
+    const year = new Date(String(tour.createdAt)).getFullYear();
     if (Number.isNaN(year)) continue; // no date to attribute this ride to a year
 
     const entry = byYear.get(year) ?? { year, distance: 0, count: 0 };

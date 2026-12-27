@@ -385,11 +385,6 @@
 }
 
 @media (max-width: 360px) {
-  /* Name and number stay on one line. */
-  .sidebar-tab {
-    padding-inline: 4px;
-  }
-
   .main-nav-item {
     font-size: var(--text-xs);
   }

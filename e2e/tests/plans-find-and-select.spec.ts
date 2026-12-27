@@ -40,11 +40,11 @@ staticTest('selecting goes on in both lists with what a search has found', async
   await expect(on(page).plans.locators.names).toHaveText(['Taunus']);
   await expect(planCount).toHaveText('1 / 3');
   await expect(on(page).list.locators.count).toHaveText('1 / 2');
-  // Its cross brings the tabs back, with the word searched for.
+  // Its cross brings the tabs back, with what was found.
   await on(page).list.do.cancelSelect();
-  await on(page).tabs.do.showDone();
-  await expect(on(page).list.locators.names).toHaveText(['Taunus by night']);
+  await expect(on(page).tabs()).toBeVisible();
   await expect(on(page).search.locators.field).toHaveValue('taunus');
+  await expect(names).toHaveText(['Taunus by night', 'Taunus']);
 
   await on(page).list.do.search('coastal');
   await on(page).list.do.enterSelectMode();

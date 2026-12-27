@@ -54,14 +54,14 @@ staticTest('Save name is offered only for a changed, non-blank name', async ({ o
   await page.goto('/');
   await on(page).main.do.openProfile();
   const save = on(page).modal.profile.locators.buttons.saveName;
-  await expect(save).toBeDisabled();
+  await expect(save).toBeHidden();
 
   await on(page).modal.profile.do.setName('New Name');
-  await expect(save).toBeEnabled();
+  await expect(save).toBeVisible();
   await on(page).modal.profile.do.setName('   ');
-  await expect(save).toBeDisabled();
+  await expect(save).toBeHidden();
   await on(page).modal.profile.do.setName('Local Dev');
-  await expect(save).toBeDisabled();
+  await expect(save).toBeHidden();
 });
 
 staticTest('the line style can be reset to its default', async ({ on, page }) => {

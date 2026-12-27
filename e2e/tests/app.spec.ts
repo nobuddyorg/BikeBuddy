@@ -161,7 +161,7 @@ staticTest.describe('BikeBuddy static UI', () => {
 
       await expect(on(page).main.locators.authPitchTitle).toHaveText('Your rides, on one map');
       await expect(on(page).main.locators.authPrompt).toContainText(
-        'Photos pinned where you took them',
+        'Rides, photos and routes on one map',
       );
       await expect(on(page).main.locators.authPrompt).toContainText('Microsoft');
       // Nothing that would silently ignore a click, nor a 0 that reads as "no tours".

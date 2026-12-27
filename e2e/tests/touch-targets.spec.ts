@@ -31,7 +31,7 @@ for (const viewport of [
   staticTest.describe(`a phone of ${viewport.width}×${viewport.height}`, () => {
     staticTest.use({ viewport, hasTouch: true, isMobile: true });
 
-    staticTest.describe('with a tour', () => {
+    staticTest.describe('with two tours', () => {
       staticTest.use({
         mockAccount: {
           tours: [
@@ -40,6 +40,7 @@ for (const viewport of [
               name: 'Alpine Loop',
               heatmapData: HEATMAP,
             }),
+            mockTour({ id: '22222222-2222-4222-8222-222222222222', name: 'Coastal Run' }),
           ],
         },
       });
@@ -57,8 +58,9 @@ for (const viewport of [
         await upload.do.close();
 
         await main.do.openProfile();
-        const { logout, exportData, saveName, close } = profile.locators.buttons;
-        expect(await tooSmall([logout, exportData, saveName, close])).toEqual([]);
+        await profile.do.setName('Another name');
+        await expect(profile.locators.buttons.saveName).toBeVisible();
+        expect(await tooSmall(await profile().getByRole('button').all())).toEqual([]);
 
         await profile.do.openDeleteAccount();
         const deletion = profile.locators.deleteAccountModal;
