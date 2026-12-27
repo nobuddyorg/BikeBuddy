@@ -30,15 +30,16 @@
   color: var(--color-text-muted);
 }
 
-/* What is asked first, in one line: "244 km · 5 hrs 9 mins · 3,120 m". A dot ends a line, never starts one. */
+/* What is asked first, in one line: "244 km · 5 hrs 9 mins · 3,120 m". The dot before the first of a line is cut off. */
 .figures {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 8px;
+  gap: 4px 16px;
   margin-top: 4px;
   color: var(--color-text-muted);
   list-style: none;
+  clip-path: inset(0);
 
   strong {
     color: var(--color-text);
@@ -46,9 +47,17 @@
     font-variant-numeric: tabular-nums;
   }
 
-  li:has(~ li:not(.hidden, .figures-note))::after {
+  li {
+    position: relative;
+  }
+
+  li:not(.figures-note)::before {
+    position: absolute;
+    right: 100%;
+    bottom: 0;
+    width: 16px;
     content: '·' / '';
-    margin-left: 8px;
+    text-align: center;
   }
 }
 

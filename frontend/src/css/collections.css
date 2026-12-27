@@ -86,7 +86,7 @@
 
 .collection-figures {
   flex: none;
-  padding-inline: 16px;
+  margin-inline: 16px;
 }
 
 .panel-progress {
