@@ -492,13 +492,14 @@ describe('the static e2e mocks answer as the handlers do', () => {
       collectionMocks.mockCollection({
         id: EMPTY,
         name: 'Later',
+        rule: { year: 2026 },
         updatedAt: '2026-01-02T00:00:00.000Z',
       }),
     ];
 
     function bothSides() {
       const stored = fakeCollectionsContainer(
-        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 4 })),
+        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 5 })),
       );
       const shared = {
         ...asRider(),
@@ -565,6 +566,18 @@ describe('the static e2e mocks answer as the handlers do', () => {
               }),
             }),
           ),
+      ],
+      [
+        'PUT of a rule',
+        200,
+        (api) =>
+          api.save(ALPS, save({ collection: body({ rule: { minKm: 100, leftOut: [MISSING] } }) })),
+      ],
+      ['PUT from a page that knows no rules', 200, (api) => api.save(EMPTY, save({ revision: 1 }))],
+      [
+        'PUT that ends the rule',
+        200,
+        (api) => api.save(EMPTY, save({ revision: 1, collection: body({ rule: {} }) })),
       ],
       ['PUT sent again', 200, (api) => api.save(ALPS, save({ saveId: LAST_SAVE, revision: 2 }))],
       ['PUT over a newer version', 409, (api) => api.save(ALPS, save({ revision: 2 }))],

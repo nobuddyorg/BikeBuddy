@@ -14,7 +14,7 @@ interface RiddenDialogs {
   choice: {
     (): Locator;
     ride(name: string): Locator;
-    locators: { fitting: Locator; others: Locator; close: Locator };
+    locators: { search: Locator; fitting: Locator; others: Locator; close: Locator };
   };
 }
 
@@ -35,6 +35,7 @@ export function initRiddenDialogs(page: Page): RiddenDialogs {
     choice: Object.assign(() => choice, {
       ride: (name: string) => choice.getByTestId('choose-ride-choice').filter({ hasText: name }),
       locators: {
+        search: page.locator('#choose-ride-search'),
         fitting: page.locator('#choose-ride-fitting').getByTestId('choose-ride-choice'),
         others: page.locator('#choose-ride-others').getByTestId('choose-ride-choice'),
         close: page.locator('#btn-close-choose-ride'),

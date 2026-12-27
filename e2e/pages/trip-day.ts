@@ -70,6 +70,8 @@ interface TripDay {
     motorwayAt: Locator;
     curvy: Locator;
     breaks: Locator;
+    /** How much longer this rider usually needs, and the button that plans for it. */
+    pace: { root: Locator; apply: Locator };
     roadsAsTrip: Locator;
     /** Forgets the closed roads of the day. */
     openAllRoads: Locator;
@@ -101,6 +103,10 @@ export function initTripDay(page: Page, number: number): TripDay {
     motorwayAt: root.getByTestId('trip-field-motorwayAt'),
     curvy: root.getByTestId('trip-field-curvy'),
     breaks: root.getByTestId('trip-field-breakMinutes'),
+    pace: {
+      root: root.getByTestId('trip-pace'),
+      apply: root.getByTestId('trip-pace').getByRole('button'),
+    },
     roadsAsTrip: root.getByTestId('trip-roads-as-trip'),
     openAllRoads: root.getByTestId('trip-open-roads'),
   };

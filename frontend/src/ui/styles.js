@@ -22,7 +22,7 @@ function enable(link) {
   return loaded;
 }
 
-/** Resolves once they apply. @param {'collections' | 'search' | 'collection' | 'ridden' | 'trip' | 'share' | 'rain' | 'today'} screen as `data-screen` in index.html */
+/** Resolves once they apply. @param {'collections' | 'search' | 'collection' | 'ridden' | 'trip' | 'share' | 'rain' | 'today' | 'lookBack' | 'replay' | 'takeAlong' | 'year'} screen as `data-screen` in index.html */
 export async function loadStyles(screen) {
   const links = [...document.querySelectorAll(`link[data-screen="${screen}"]`)];
   await Promise.all(links.map((link) => loads.get(link) ?? enable(link)));

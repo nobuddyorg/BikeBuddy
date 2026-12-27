@@ -82,7 +82,7 @@ describe('toTripDetailResponse', () => {
     );
 
     const { userId, schemaVersion, recentSaveIds, ...shown } = tripDocument();
-    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 4, []]);
+    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 5, []]);
     expect(collection).toStrictEqual(shown);
     expect(dayRoutes).toEqual(dayRoutesOf(TRIP_BODY));
     expect(routes).toMatchObject([{ routeId, distanceKm: DAY_ROUTE.distanceKm }]);
@@ -156,6 +156,13 @@ describe('toCollectionSummary', () => {
     const { planIds } = await toCollectionSummary({ ...row, planIds: [PLAN_ID] }, SIGNING);
 
     expect(planIds).toEqual([PLAN_ID]);
+  });
+
+  it('names the rule that fills it, and none where there is none', async () => {
+    const rule = { year: 2026, leftOut: [OTHER_TOUR_ID] };
+
+    expect((await toCollectionSummary({ ...row, rule }, SIGNING)).rule).toEqual(rule);
+    expect(await toCollectionSummary(row, SIGNING)).not.toHaveProperty('rule');
   });
 
   it('names the rides of each day of a trip but the rest days', async () => {
@@ -317,6 +324,16 @@ describe('toCollectionDetailResponse', () => {
     expect(collection.planIds).toEqual([]);
     expect(collection.itemOrder).toEqual([TOUR_ID]);
     expect(plans).toEqual([]);
+  });
+
+  it('answers the rule as it is stored, and none where there is none', async () => {
+    const rule = { minKm: 100, leftOut: [OTHER_TOUR_ID] };
+
+    const filled = await detailOf(collectionDocument({ rule }), [TOUR]);
+    const plain = await detailOf(collectionDocument(), [TOUR]);
+
+    expect(filled.collection.rule).toEqual(rule);
+    expect(plain.collection).not.toHaveProperty('rule');
   });
 
   it('names no order where none was made', async () => {

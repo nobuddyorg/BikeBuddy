@@ -15,6 +15,17 @@ interface PhotoReference {
   imageId: string;
 }
 
+/** Which rides belong to a collection by themselves; `{}` as what is sent ends it. */
+interface CollectionRule {
+  year?: number;
+  months?: number[];
+  region?: { south: number; west: number; north: number; east: number };
+  minKm?: number;
+  maxKm?: number;
+  name?: string;
+  leftOut?: string[];
+}
+
 /** What the app sends of a collection, and a new one with its `id`. */
 export interface CollectionBody {
   kind: 'collection';
@@ -29,6 +40,7 @@ export interface CollectionBody {
   dismissedImages: string[];
   cover?: PhotoReference;
   texts: { tourId: string; title: string; text: string; quote: string }[];
+  rule?: CollectionRule;
 }
 
 interface Stored {
@@ -116,6 +128,17 @@ const savedAnswer = (stored: MockCollection | MockTrip) => ({
   updatedAt: stored.updatedAt,
   ...(isTrip(stored) && { dayRoutes: dayRoutesOf(stored) }),
 });
+
+/** A save without a rule comes from a page that knows none, and leaves the one there is. */
+function withRuleAfter<Body extends CollectionBody | TripBody>(
+  body: Body,
+  before?: MockCollection | MockTrip,
+): Body {
+  if (body.kind === 'trip') return body;
+  const { rule: sent, ...collection } = body;
+  const rule = sent ?? (before && isCollection(before) ? before.rule : undefined) ?? {};
+  return { ...collection, ...(Object.keys(rule).length > 0 && { rule }) } as Body;
+}
 
 const samePhoto = (one: PhotoReference) => (other: PhotoReference) =>
   one.tourId === other.tourId && one.imageId === other.imageId;
@@ -206,6 +229,7 @@ function collectionDetail(
       highlights: stored.highlights.filter((photo) => shown(photo).length > 0),
       ...(chosenCover && { cover }),
       texts: stored.texts.filter(({ tourId }) => tours.some(({ id }) => id === tourId)),
+      ...(stored.rule && { rule: stored.rule }),
     },
     tours: tours.map(collectionTour),
     plans: plans.map(collectionPlan),
@@ -226,7 +250,16 @@ export function createCollectionApi({
   const thumbnailOf = (cover: PhotoReference) =>
     tours.flatMap(photosOf).find(samePhoto(cover))?.thumbUrl ?? 'about:blank';
 
-  const summary = ({ id, kind, name, tourIds, planIds, updatedAt, cover }: MockCollection) => ({
+  const summary = ({
+    id,
+    kind,
+    name,
+    tourIds,
+    planIds,
+    updatedAt,
+    cover,
+    rule,
+  }: MockCollection) => ({
     id,
     kind,
     name,
@@ -235,6 +268,7 @@ export function createCollectionApi({
     planIds: planIds ?? [],
     updatedAt,
     ...(cover && { coverUrl: thumbnailOf(cover) }),
+    ...(rule && { rule }),
   });
 
   return {
@@ -281,7 +315,7 @@ export function createCollectionApi({
       if (existing) return { status: 201, body: savedAnswer(existing) };
       const savedAt = now().toISOString();
       const collection = {
-        ...body,
+        ...withRuleAfter(body),
         id,
         recentSaveIds: [],
         revision: 1,
@@ -299,7 +333,7 @@ export function createCollectionApi({
       if (before.recentSaveIds.includes(saveId)) return { status: 200, body: savedAnswer(before) };
       if (before.revision !== revision) return { status: 409, body: COLLECTION_CHANGED };
       const collection = {
-        ...body,
+        ...withRuleAfter(body, before),
         id: before.id,
         recentSaveIds: [...before.recentSaveIds, saveId],
         revision: revision + 1,

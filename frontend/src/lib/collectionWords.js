@@ -3,7 +3,6 @@
 import { formatDistance } from './format.js';
 import { formatTripDates } from './tripSummaries.js';
 
-/** @typedef {import('./ridden.js').Progress} Progress */
 /** @typedef {import('./ridden.js').Card} Card */
 
 /**
@@ -26,11 +25,12 @@ export function collectionWords({ t, locale }) {
     dates: ({ startDate, dayCount = 1 }) =>
       startDate ? formatTripDates({ startDate, dayCount }, locale) : '',
 
-    /** "Planned", "2 of 5 ridden", "Ridden"; '' for an empty one. @param {Progress} progress */
-    state({ state, ridden, total }) {
+    /** "Planned", "2 of 5 ridden", "Ridden", or "Over" once none of its days is left to ride; '' for an empty one. @param {Pick<Card, 'progress' | 'time'>} card */
+    state({ progress: { state, ridden, total }, time }) {
       if (state === 'empty') return '';
       if (state === 'partly') return partly(ridden, total);
-      return t(state === 'planned' ? 'collection.planned' : 'collection.ridden');
+      if (state === 'ridden') return t('collection.ridden');
+      return t(time === 'over' ? 'collection.over' : 'collection.planned');
     },
 
     /** "335 of 800 km ridden", as figures count only what was ridden. @param {{ riddenKm: number, km: number }} length */

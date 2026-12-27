@@ -19,10 +19,14 @@ export const TRIP_CHANGED = 'trip-changed';
 export const TRIP_WANTED = 'trip-wanted';
 // What is selected in the open trip (tripSelection.js).
 export const TRIP_SELECTED = 'trip-selected';
+// Another line is lifted on the map, or none any more (lineSelection.js).
+export const LINE_SELECTED = 'line-selected';
 // The weather or a closed road of the open trip (tripWeather.js, tripClosures.js).
 export const WEATHER_CHANGED = 'weather-changed';
 // An open trip is shown from its copy on this device, or again from the API (offlineState.js).
 export const OFFLINE_CHANGED = 'offline-changed';
+// What is looked back on is no longer shown: the panel has closed, or a trip is back at its plan.
+export const LOOK_BACK_LEFT = 'look-back-left';
 // The panel of a tour has closed: what lay under it has the map again.
 export const TOUR_CLOSED = 'tour-closed';
 // The planner has closed: what lay under it has the map again.

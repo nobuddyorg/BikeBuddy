@@ -1,0 +1,102 @@
+/* What can be made of a look back, one entry below the other. */
+.take-along-choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  list-style: none;
+}
+
+.take-along-choice {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.take-along-hint {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* What an entry makes: what is in it, its choices from the dialog of the picture to share, and how far it is. */
+.make-content {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  margin-top: 12px;
+  font-weight: 600;
+  list-style: none;
+}
+
+#make-form {
+  margin-top: 16px;
+}
+
+/* The canvas itself has the size of the video. */
+.make-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 46vh;
+  margin: 16px auto 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.make-progress:not(.hidden) {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.make-progress-text {
+  /* Its line is kept before there is a number. */
+  min-height: 1.5em;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+:is(.make-progress, .make-files) .btn {
+  min-height: 44px;
+}
+
+.make-files:not(:empty) {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+#make-modal :is(#make-status, #make-error) {
+  margin-top: 12px;
+}
+
+#make-modal #make-status:empty {
+  display: none;
+}
+
+/* The numbers beside the bar say more; this is read out. */
+.make-progress:not(.hidden) ~ #make-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The video runs on the canvas all the same. */
+@media (prefers-reduced-motion: reduce) {
+  .make-canvas.is-running {
+    display: none;
+  }
+}

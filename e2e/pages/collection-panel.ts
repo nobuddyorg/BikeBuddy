@@ -49,6 +49,8 @@ interface CollectionPanel {
     grips: Locator;
     /** What is written about the tours, one block for each that has something. */
     written: Locator;
+    /** What fills it by itself, in words. */
+    rule: Locator;
     buttons: {
       /** "Add tours", planned ones too. */
       add: Locator;
@@ -95,9 +97,10 @@ export function initCollectionPanel(page: Page): CollectionPanel {
     tours: root.getByTestId('collection-tour'),
     grips: root.getByTestId('collection-tour-grip'),
     written: root.getByTestId('collection-tour-written'),
+    rule: page.locator('#collection-rule-text'),
     buttons: {
       add: page.locator('#btn-add-items'),
-      share: page.locator('#btn-share-collection'),
+      share: page.locator('#btn-share-look-back'),
       menu: page.locator('#btn-collection-menu'),
       edit: page.locator('#btn-edit-collection'),
       sortByDate: page.locator('#btn-sort-collection'),

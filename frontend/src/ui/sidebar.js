@@ -13,6 +13,7 @@ import { renderTourList } from './tourList.js';
 import { renderSidebarTabs } from './sidebarTabs.js';
 import { consumeDeepLink, syncUrl } from './router.js';
 import { offline } from './offlineState.js';
+import { lazily } from './screens.js';
 import { toast } from './toast.js';
 import { pendingKeys } from './undoableAction.js';
 import { tourKey, withKnownTours } from '../lib/tours.js';
@@ -79,12 +80,18 @@ export async function refreshTours() {
   if (mapShowsTours) await redrawSelectedToursInPlace();
   else if (listFollowsMap()) await loadMapData();
 }
+const loadYearAgo = lazily(() => import('./yearAgo.js'));
+whenAnnounced(TOURS_LOADED, async () => {
+  const { renderYearAgo } = await loadYearAgo();
+  renderYearAgo();
+});
+
 // Whoever asks has told the rider what is wrong, so a failure needs no word of its own.
 whenAnnounced(TOURS_WANTED, () => refreshTours().catch((reason) => console.warn(reason)));
 
 // Only the first load has a deep link; consuming it keeps a retry from reopening it.
 async function openDeepLink() {
-  const { tourId, collectionId, dayId, today } = consumeDeepLink();
+  const { tourId, collectionId, dayId, view } = consumeDeepLink();
   // Opened behind the planner, it would take the phone's map and the next Back step; after a tour
   // uploaded while the list loaded, that tour's place.
   const isPlannerNext = state.planning || state.awaitedScreen.name === 'planner';
@@ -92,7 +99,7 @@ async function openDeepLink() {
   if (collectionId) {
     // Where Back leads from it.
     startIn('collections');
-    await openCollection(collectionId, { dayId, today });
+    await openCollection(collectionId, { dayId, view });
   }
   if (!tourId) return;
   if (state.tours.some((tour) => tour.id === tourId)) await selectTour(tourId);

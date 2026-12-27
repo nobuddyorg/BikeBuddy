@@ -122,7 +122,7 @@ export function forgetCollections() {
   state.collectionsLoadFailed = false;
   state.openCollectionId = '';
   state.openDayId = '';
-  state.todayOpen = false;
+  state.tripView = '';
   announce(COLLECTIONS_CHANGED);
 }
 

@@ -1,13 +1,4 @@
-import { gpxFileName } from '../lib/files.js';
-import { routeToGpx } from '../lib/planner.js';
-import {
-  hasUnsavedChanges,
-  planBody,
-  planContent,
-  planSummary,
-  withoutPlan,
-  withPlan,
-} from '../lib/plans.js';
+import { hasUnsavedChanges, planBody, planContent, planSummary, withPlan } from '../lib/plans.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { collectPlanButton } from './collectionDom.js';
@@ -20,8 +11,13 @@ import { announce, NEW_PLAN_SAVING } from './events.js';
 import { removePlans } from './planRemoval.js';
 import { addPlan, changePlan, CONFLICT } from './planStoring.js';
 import { adoptName, currentName, followStops, renderSuggestion, showName } from './plannerName.js';
-import { deletePlan } from './plannerRequests.js';
-import { uploadGpx } from './rideUpload.js';
+import {
+  askWhetherRidden,
+  isSavedSince,
+  planGpx,
+  replacePlan,
+  uploadPlannedRoute,
+} from './planAsRide.js';
 import { openUploadForPlan } from './uploadModal.js';
 import { lazily } from './screens.js';
 import { loadTours } from './sidebar.js';
@@ -249,34 +245,13 @@ async function removeShownPlan() {
   removePlans([summary]);
 }
 
-/** The ride goes where the plan was, before that is gone from its collections. @returns {Promise<boolean>} whether that is saved */
-async function replaceInCollections(ride) {
-  if (!state.collections.some(({ planIds }) => planIds.includes(ride.planId))) return true;
-  try {
-    const riddenPlans = await import('./riddenPlans.js');
-    return await riddenPlans.replaceInCollections(ride);
-  } catch (error) {
-    console.warn(error);
-    return false;
-  }
-}
-
-/**
- * The ride is stored by now, so a plan that stays behind is said and not tried again. Changes made
- * since `ridden` stay on screen as a plan of their own.
- */
+/** Changes made since `ridden` stay on screen as a plan of their own. */
 async function removeRiddenPlan(ridden, tourIds) {
-  const isReplaced = await replaceInCollections({ planId: ridden.id, tourIds });
-  const removed = isReplaced && (await deletePlan(ridden.id));
-  if (removed) showPlans(withoutPlan(state.plans, ridden.id));
-  else toast(t('toast.planNotRemoved'), { type: 'error' });
+  const removed = await replacePlan(ridden, tourIds);
   if (saved?.id === ridden.id && !hasUnsavedChanges(currentPlan(), ridden)) planner.leavePlan();
   else if (removed) detachPlan(ridden.id);
   return removed;
 }
-
-const isSavedSince = ({ id, updatedAt }) =>
-  state.plans.some((plan) => plan.id === id && plan.updatedAt > updatedAt);
 
 /** A plan saved again since `ridden` is for another ride, and stays. */
 async function finishRiddenPlan(ridden, tourIds) {
@@ -297,19 +272,6 @@ function uploadRide() {
   });
 }
 
-const gpxFile = ({ name, route }) =>
-  new File([routeToGpx({ name, points: route.points })], gpxFileName(name), {
-    type: 'application/gpx+xml',
-  });
-
-async function uploadPlannedRoute(plan) {
-  try {
-    return { tour: await uploadGpx({ file: gpxFile(plan), fields: { name: plan.name } }) };
-  } catch (error) {
-    return { problem: i18n.tApi(error.message) };
-  }
-}
-
 async function markDone() {
   const plan = riddenPlan();
   const shown = shownCount;
@@ -327,23 +289,22 @@ async function markDone() {
   await selectNewTour(tour.id);
 }
 
-// A question, no Undo: that would have to delete the new tour, and leave both if it failed.
 async function askToMarkDone() {
-  const confirmed = await confirmDialog({
-    title: t('planner.markDoneTitle'),
-    message: t('planner.markDoneMessage', { name: currentPlan().name }),
-    confirmLabel: t('planner.markDone'),
-  });
+  const confirmed = await askWhetherRidden(currentPlan());
   // Meanwhile the recording of the ride may have taken the plan's place.
   if (confirmed && isSaved()) await markDone();
 }
 
 async function usePlan() {
   const { offerPlanAsDay } = await loadPlanAsDay();
-  await offerPlanAsDay({ plan: currentPlan(), closePlanner: planner.close });
+  await offerPlanAsDay({
+    plan: currentPlan(),
+    isShown: () => state.planning,
+    close: planner.close,
+  });
 }
 
-const downloadGpx = () => saveFile(gpxFile(currentPlan()));
+const downloadGpx = () => saveFile(planGpx(currentPlan()));
 
 /**
  * @param {{ draft: () => object, isCalculating: () => boolean, onSaved: () => void,

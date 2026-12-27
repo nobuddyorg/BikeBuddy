@@ -19,11 +19,14 @@ let drawn = '';
 // Fitted once for each opening: whatever comes later must not take the map from the rider.
 let isFitted = false;
 
-// The points are the map's own; the collection answers its tours without them.
-const partsOf = ({ id, plan }) =>
-  routePointSets(
-    plan ? [{ heatmapData: plan.outline ?? [] }] : state.tours.filter((tour) => tour.id === id),
-  );
+/** Answers for an item its parts. The points are the map's own; the collection answers its tours without them. */
+function partsAmongTours() {
+  const toursById = new Map(state.tours.map((tour) => [tour.id, tour]));
+  return ({ id, plan }) => {
+    const line = plan ? { heatmapData: plan.outline ?? [] } : toursById.get(id);
+    return routePointSets(line ? [line] : []);
+  };
+}
 
 const isMapElsewhere = () => state.planning || openCardId() !== '';
 
@@ -36,6 +39,7 @@ const metaOf = ({ distanceKm }) =>
 /** Draws them if they changed and nothing is open over them. */
 export function drawItems({ items, selected, onSelect, onMenu }) {
   if (isMapElsewhere()) return;
+  const partsOf = partsAmongTours();
   const lines = items.map((item) => ({
     id: item.id,
     parts: partsOf(item),
@@ -66,7 +70,7 @@ export async function showItems(shown) {
   const loaded = await loadMapData();
   hideElement(mapLoadingOverlay);
   if (state.openCollectionId !== openCollectionId || isMapElsewhere()) return;
-  const pointSets = shown.items.flatMap(partsOf);
+  const pointSets = shown.items.flatMap(partsAmongTours());
   const isEmpty = pointSets.every((points) => points.length === 0);
   setVisible(mapLoadErrorOverlay, !loaded && isEmpty && shown.items.length > 0);
   drawItems(shown);

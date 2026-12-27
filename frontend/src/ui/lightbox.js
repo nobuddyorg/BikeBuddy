@@ -29,6 +29,8 @@ let photos = [];
 let currentIndex = 0;
 // Set while the photos are a collection's: it can only choose among them, never delete one.
 let memory;
+// Set while they are a slide show: a tap goes on to the next one, and none can be changed.
+let renewSlides;
 
 const currentPhoto = () => photos[currentIndex];
 
@@ -43,9 +45,11 @@ function renderLightbox() {
     total: photos.length,
   });
   setVisible(lightboxNavbar, photos.length > 1);
-  setVisible(lightboxDeleteButton, Boolean(photo.tourId) && !memory);
+  setVisible(lightboxDeleteButton, Boolean(photo.tourId) && !memory && !renewSlides);
   setVisible(memoryDom.lightboxMemory, Boolean(memory));
   if (memory) renderMemory(photo);
+  // Ready by the time of the next tap.
+  if (renewSlides) new Image().src = photos[nextIndex(1)].url;
 }
 
 function renderMemory(photo) {
@@ -59,9 +63,12 @@ function renderMemory(photo) {
   memoryDom.lightboxCoverButton.setAttribute('aria-disabled', String(isCover));
 }
 
+const nextIndex = (offset) =>
+  wrapIndex({ index: currentIndex, step: offset, length: photos.length });
+
 function step(offset) {
   if (photos.length === 0) return;
-  currentIndex = wrapIndex({ index: currentIndex, step: offset, length: photos.length });
+  currentIndex = nextIndex(offset);
   renderLightbox();
 }
 
@@ -79,13 +86,24 @@ export const showNextPhoto = () => step(1);
  * }} Memory what a collection does with its photos; `refresh` answers them all, `shown` with a new link
  */
 
+function open() {
+  lightboxModal.classList.toggle('slide-show', renewSlides !== undefined);
+  renderLightbox();
+  openModal(lightboxModal, closeLightbox);
+}
+
 /** @param {object[]} images @param {number} index @param {Memory} [fromCollection] */
 export function openLightbox(images, index, fromCollection) {
   memory = fromCollection;
   photos = images;
   currentIndex = index;
-  renderLightbox();
-  openModal(lightboxModal, closeLightbox);
+  open();
+}
+
+/** @param {{ photos: object[], index: number, renew: Memory['refresh'] }} slides */
+export function openSlides(slides) {
+  ({ photos, index: currentIndex, renew: renewSlides } = slides);
+  open();
 }
 
 export function closeLightbox() {
@@ -93,10 +111,12 @@ export function closeLightbox() {
   lightboxImage.src = '';
   photos = [];
   memory = undefined;
+  renewSlides = undefined;
 }
 
 async function refreshPhotos() {
   if (memory) return memory.refresh(photos, currentPhoto());
+  if (renewSlides) return renewSlides(photos, currentPhoto());
   const tour = await refreshSelectedTourImages();
   if (!tour) return [];
   announce(GALLERY_CHANGED);
@@ -134,7 +154,7 @@ function leaveOutCurrentPhoto() {
 
 // The guard keeps a swipe's trailing synthetic click from closing the lightbox.
 function bindSwipe() {
-  const guardAgainstGhostClick = createClickGuard({ scope: lightboxImage });
+  const guardAgainstGhostClick = createClickGuard({ scope: lightboxStage });
   let start;
   let swiping = false;
 
@@ -174,7 +194,12 @@ lightboxImage.addEventListener('error', () => {
 bindSwipe();
 
 // Overlay clicks close the dialog elsewhere, but the photo covers the overlay here.
-lightboxImage.addEventListener('click', closeLightbox);
+lightboxImage.addEventListener('click', () => {
+  if (!renewSlides) closeLightbox();
+});
+lightboxStage.addEventListener('click', ({ target }) => {
+  if (renewSlides && !lightboxError.contains(target)) step(1);
+});
 lightboxDeleteButton.addEventListener('click', deleteCurrentPhoto);
 
 memoryDom.lightboxStarButton.addEventListener('click', () => {

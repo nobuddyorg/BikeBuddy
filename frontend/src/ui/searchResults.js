@@ -63,7 +63,7 @@ const tellCollectionFrom = (cards) => (hit) => {
   return [
     dated(words.dates(card), hit.isDated),
     plain(words.size(card)),
-    plain(words.state(card.progress)),
+    plain(words.state(card)),
     hit.place,
   ].filter(({ text }) => text !== '');
 };

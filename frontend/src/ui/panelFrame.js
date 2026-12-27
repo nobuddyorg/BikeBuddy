@@ -39,7 +39,7 @@ function close() {
   state.awaitedScreen = { name: '' };
   state.openCollectionId = '';
   state.openDayId = '';
-  state.todayOpen = false;
+  state.tripView = '';
   syncUrl();
   announce(TOURS_CHANGED);
   refreshMapSize();

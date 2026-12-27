@@ -42,11 +42,13 @@ let collectionMocks;
 let responses;
 let trips;
 let tripMocks;
+let lookBacks;
 beforeAll(async () => {
   collectionMocks = await import('../../../e2e/fixtures/collection-api.ts');
   responses = await import('../../../e2e/fixtures/api-responses.ts');
   trips = await import('../../../e2e/fixtures/trips.ts');
   tripMocks = await import('../../../e2e/fixtures/trip-api.ts');
+  lookBacks = await import('../../../e2e/fixtures/look-back-journeys.ts');
 });
 
 const everyTrip = () => [
@@ -55,6 +57,14 @@ const everyTrip = () => [
   trips.FOUR_WEEKS,
   trips.OVER_A_PASS,
   trips.OVER,
+  lookBacks.RIDDEN_TRIP,
+  lookBacks.PACED_TRIP,
+];
+const everyRide = () => [
+  RIDE,
+  ...[lookBacks.lookBackAccount(), lookBacks.pacedAccount()].flatMap(({ tours }) =>
+    tours.map(({ id }) => ({ ...RIDE, id })),
+  ),
 ];
 const ALWAYS = { take: () => ({ allowed: true }) };
 /** Half an hour from stop to stop, with a height at every kilometre. */
@@ -92,7 +102,7 @@ function tripAnswer(response) {
 /** The same trips on both sides, the API's in its database. */
 function bothSides() {
   const collections = fakeCollectionsContainer(
-    everyTrip().map((trip) => ({ ...trip, userId: USER_ID, schemaVersion: 4 })),
+    everyTrip().map((trip) => ({ ...trip, userId: USER_ID, schemaVersion: 5 })),
   );
   const routes = fakeCollectionRoutesContainer();
   const shared = {
@@ -100,7 +110,7 @@ function bothSides() {
     authenticate: signedInAs(USER_ID),
     collectionsContainer: () => collections,
     collectionRoutesContainer: () => routes,
-    toursContainer: () => fakeToursContainer([RIDE]),
+    toursContainer: () => fakeToursContainer(everyRide()),
     rateLimiter: ALWAYS,
     saveRateLimiter: ALWAYS,
     readRateLimiter: ALWAYS,
@@ -117,7 +127,7 @@ function bothSides() {
   const mock = collectionMocks.createCollectionApi({
     collections: [],
     trips: everyTrip(),
-    tours: [{ ...RIDE, images: [] }],
+    tours: everyRide().map((ride) => ({ ...ride, images: [] })),
     now: fixedClock,
   });
   mock.forgetRoutes();
@@ -150,6 +160,12 @@ const withDay = (trip, number, changes) => ({
 describe('trips', () => {
   it.each([
     ['GET of a trip', 200, (api) => api.read(trips.TWELVE_DAYS.id)],
+    ['GET of a trip with rides', 200, (api) => api.read(lookBacks.RIDDEN_TRIP.id)],
+    [
+      'POST of days ridden to and fro',
+      201,
+      (api) => api.create({ ...bodyOf(lookBacks.PACED_TRIP), id: NEW }),
+    ],
     ['POST', 201, (api) => api.create({ ...bodyOf(trips.TWELVE_DAYS), id: NEW })],
     ['POST of four weeks', 201, (api) => api.create({ ...bodyOf(trips.FOUR_WEEKS), id: NEW })],
     ['POST of a weekend', 201, (api) => api.create({ ...bodyOf(trips.WEEKEND), id: NEW })],

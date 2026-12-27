@@ -55,10 +55,11 @@ Live at [nobuddy.org/BikeBuddy](https://nobuddy.org/BikeBuddy/). How to use it: 
 
 - **Your rides on one map:** upload one or many GPX files, search and sort them, and see distance, moving time, climb and yearly statistics.
 - **Photos:** attach pictures to a tour; geotagged ones appear on the map where they were taken.
-- **Collections:** group the tours of a holiday with the plans you still want to ride, see how much is done, look at them together on the map with their sums, pick the best photos and write something about each day.
+- **Collections:** group the tours of a holiday with the plans you still want to ride, see how much is done, look at them together on the map with their sums, pick the best photos and write something about each day. A rule can fill one by year, month, region, length or name.
 - **Multi-day trips:** plan the days with their stops, hotels and rest days from two places, GPX files, saved plans or an AI's answer; move everything by hand, take any change back, and take the trip along as calendar, GPX, road book or file.
 - **Weather of a trip:** see the forecast for each day at the hour you are there, play the rain of a day on the map, leave when it looks dry, start on the driest date, and hear of roads that are closed at that time.
 - **On the road:** open the day you are on, without a network too: your next stop, one tap to your navigation app, straight to the hotel, and a note or photo on the way. Back home, each uploaded ride is offered to its day.
+- **Look back:** play a trip, a collection or a whole year on the map, with its records, heights and a slide show, and take it along as a video, photo book, web page or ZIP file, made on your own device.
 - **Picture to share:** turn a tour, a collection or a trip into a picture for a story or a post, with your home left out.
 - **Motorbike route planner:** pick stops by place search or on the map, drag them into order, limit the motorway kilometres, prefer curvy roads, and close the loop with a round trip.
 - **Planned and ridden:** save plans to your account, change them later, download them as GPX, and turn them into tours after the ride.

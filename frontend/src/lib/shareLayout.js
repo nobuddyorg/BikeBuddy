@@ -51,8 +51,11 @@ function longestStart(text, fits) {
   return starts.find(fits) ?? '';
 }
 
-const cutShort = (/** @type {string} */ text, /** @type {(text: string) => boolean} */ fits) =>
-  longestStart(text, (start) => fits(`${start}…`)).trimEnd() + '…';
+/** With an ellipsis, as long as fits. */
+export const cutShort = (
+  /** @type {string} */ text,
+  /** @type {(text: string) => boolean} */ fits,
+) => longestStart(text, (start) => fits(`${start}…`)).trimEnd() + '…';
 
 /** Broken between words, inside one only if it is longer than a line, and cut short after the last line. */
 function wrap(
@@ -118,7 +121,7 @@ function figureColumns(
 }
 
 /** The middle of the photo, as large as fills the frame. @param {{ photo: Size, frame: Rectangle }} picture */
-function photoCrop({ photo, frame }) {
+export function photoCrop({ photo, frame }) {
   const scale = Math.max(frame.width / photo.width, frame.height / photo.height);
   const width = frame.width / scale;
   const height = frame.height / scale;
@@ -152,7 +155,7 @@ function narrowestPlane(/** @type {{ parts: [number, number][][] }[]} */ lines) 
  * @template {{ parts: [number, number][][] }} L
  * @param {{ lines: L[], map: Rectangle }} drawing
  */
-function scaledLines({ lines, map }) {
+export function scaledLines({ lines, map }) {
   const { flat, box } = narrowestPlane(lines);
   const scale = Math.min(
     (map.width - 2 * MAP_PADDING) / (box.maxX - box.minX),

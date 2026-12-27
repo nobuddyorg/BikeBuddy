@@ -25,3 +25,6 @@ export const lineColour = (index) => ({
   colour: LINE_COLOURS[index % LINE_COLOURS.length],
   dashed: Math.floor(index / LINE_COLOURS.length) % 2 === 1,
 });
+
+/** Of what was ridden on a day without a line of its own; white on it is readable. */
+export const REST_COLOUR = '#64748b';

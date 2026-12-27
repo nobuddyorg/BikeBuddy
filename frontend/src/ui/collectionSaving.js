@@ -1,4 +1,5 @@
 // What an open collection adds to a held document (heldDocuments.js): its rides, planned routes and photos.
+import { hasConditions } from '../lib/collectionRule.js';
 import { applyOperations, collectionBody } from '../lib/collections.js';
 import { collectionItems } from '../lib/collectionItems.js';
 import {
@@ -56,10 +57,14 @@ function answeredParts({ tours, plans, highlights }) {
 
 function publish({ id, queue, pictures, updatedAt }) {
   if (!isBeingDeleted(id)) {
-    const { kind, name, tourIds, planIds, cover } = queue.status().document;
+    const { kind, name, tourIds, planIds, cover, rule } = queue.status().document;
     const coverUrl = cover && pictures.get(photoKey(cover))?.thumbUrl;
     const held = { tourCount: tourIds.length, tourIds, planIds };
-    showSummary({ id, kind, name, ...held, updatedAt, ...(coverUrl && { coverUrl }) });
+    showSummary({
+      ...{ id, kind, name, ...held, updatedAt },
+      ...(hasConditions(rule) && { rule }),
+      ...(coverUrl && { coverUrl }),
+    });
   }
   reportChange(id);
 }

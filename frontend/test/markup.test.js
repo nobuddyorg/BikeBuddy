@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { markupRuns } from '../src/lib/markup.js';
+import { escapeMarkup, markupRuns } from '../src/lib/markup.js';
 
 const localesDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '../src/locales');
 
@@ -65,5 +65,13 @@ describe('markupRuns', () => {
         expect(text, `${file}: ${message}`).not.toMatch(/<\/?(strong|code)>|&amp;/);
       }
     }
+  });
+});
+
+describe('escapeMarkup', () => {
+  it('leaves nothing that could open a tag or end an attribute', () => {
+    expect(escapeMarkup(`<a href="x" title='y'>&amp;</a>`)).toBe(
+      '&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;&amp;amp;&lt;/a&gt;',
+    );
   });
 });

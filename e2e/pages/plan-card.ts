@@ -21,6 +21,10 @@ interface PlanCard {
       downloadGpx: Locator;
       /** Puts the plan into a collection. */
       collect: Locator;
+      menu: Locator;
+      uploadRide: Locator;
+      markDone: Locator;
+      useAsDay: Locator;
     };
   };
 }
@@ -36,6 +40,10 @@ export function initPlanCard(page: Page): PlanCard {
       edit: page.locator('#btn-edit-plan'),
       downloadGpx: page.locator('#btn-download-plan'),
       collect: page.locator('#btn-collect-shown-plan'),
+      menu: page.locator('#btn-plan-card-menu'),
+      uploadRide: page.locator('#btn-plan-card-upload-ride'),
+      markDone: page.locator('#btn-plan-card-mark-done'),
+      useAsDay: page.locator('#btn-plan-card-as-day'),
     },
   };
   const interactions = {

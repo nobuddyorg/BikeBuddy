@@ -766,6 +766,15 @@ downloads as GPX and can be saved as a plan.
   order of `tourIds`. Both kinds share the limit of 200. An app from before the fields does not send them, and
   its save leaves the stored ones alone. Plans are looked up in the caller's partition only, so another rider's id
   finds nothing and says nothing. Neither field is indexed, as no query asks for them.
+- **The rule of a collection** (`rule`, version 5; `lib/collectionRule.js`). A collection may be filled by
+  what rides have in common: year, months, a part of the map, length, words in the name. Only the app
+  reads the rule, from the list of tours it has anyway (`frontend/src/lib/collectionRule.js`); the API
+  checks shape and size, so no request reads all tours for it. The rides that fit are saved in `tourIds`
+  like any others: whatever reads a collection needs to know nothing of rules, and texts, highlights and
+  the order work as before. A ride taken out by hand stays out through `leftOut` in the rule, the 200
+  latest. The rule is followed when the collection is opened. A stored collection has none and
+  is a plain list, so there is no backfill. An app from before the field names none in its save, and the
+  stored one stays; `{}` ends it. It is not indexed, as no query asks for it.
 - **State is worked out, never stored** (`frontend/src/lib/ridden.js`). Whether a collection is
   planned, partly ridden or ridden follows from what it holds and which of it is a ride. Stored, it would
   have to change with every upload and delete, in documents that name the tour and that the API would
@@ -1093,6 +1102,92 @@ A trip that runs, or starts within a week, opens on the road where there is no n
   told to avoid motorways on a day without any, and choose their own roads all the same: ours are in the GPX file.
 - **The numbers for an emergency and the chosen app are in `localStorage`** (`bb-emergency-numbers`,
   `bb-navigation-app`): they must be there without a network, and are nobody else's business.
+
+### Looking back
+
+- **One model for a trip, a collection and a year** (`frontend/src/lib/lookBack.js`). Story, records,
+  heights, replay, video, slide show and the files to take along read the same parts, so none of them
+  decides anew what counts. A part is `ridden`, `planned` or `rest`: where a day has rides, their line and
+  figures stand for it; without one its plan is shown as planned and counts in no sum, record or replay.
+- **A figure nobody knows is missing, not zero**, and an average is given only where every ride says how
+  long it moved.
+- **Nothing is stored for it.** The rider's text of a day is the note of the plan. How long this rider
+  needs is worked out from the ridden days (`lib/riderPace.js`), and what follows from it goes into
+  `breakMinutes`, a setting each day has, so a trip needs no field of its own for it.
+- **No second page.** A collection has its cover, sums and highlights already, so a look back adds blocks
+  to the panel that is open (`ui/lookBack.js`, slots `data-look-back` in `index.html`). The blocks are on
+  the page once and move, so an id stays unique and an open panel needs no copy of them.
+- **A trip that is over and has a ride opens on it, once per opening** (`ui/lookBackEntry.js`), and not if
+  the address names a day or a view. A trip that is over without a ride opens on its plan. "Over" is said
+  on the card of a trip only where nothing was ridden; otherwise its card says how much was.
+- **The map of a look back has no pins and no menus of the plan**: nothing there can be changed by a tap.
+- **Loaded with the first look**: `lookBackEntry.js` comes with the trip, all else with `import()`. Photos
+  are thumbnails but for the cover, and the rides are read at most four at a time.
+- **Links to photos and GPX files run out**, so all that reads them goes through `ui/rideFiles.js`: four at a
+  time, and those that fail once more with new links.
+- **Bends are told in degrees per km** (`lib/records.js`), from points at least 60 m apart and turns of more
+  than 5°, so that the trembling of a receiver is no mountain road.
+- **The heights of a look back are read from the GPX files** (`ui/rideHeights.js`), as a stored ride has
+  only its lowest and highest point. That is a file per ride, so they are read once the profile is in sight,
+  four at a time, thinned to the lowest and highest of 150 steps, and kept while the page is open. Above
+  40 rides, as in a busy year, there is no profile (`fitsProfile`): it would cost as many files, for bands
+  too narrow to tell apart. Storing a profile with each ride would need a backfill over every GPX file.
+- **The pace is measured without the planned pauses** (`lib/riderPace.js`): from start to end of the rides,
+  against the road and the visits alone. Measured against the plan with its pauses, an offer that was taken
+  over would come back smaller each time. The middle of at least five days counts, of the open trip and the
+  last three others; a day that went elsewhere, or whose recording was cut short, does not. It is asked for
+  when the roads of a day to come are unfolded, as each trip and ride is a request, and is never applied by
+  itself.
+- **A year is worked out from the list of rides each time** (`lib/yearView.js`, `lib/riddenYears.js`): a
+  stored one would have to follow every upload and deletion. It has no moving time and no highest point: the
+  list does not know them, and a ride that was opened would speak for the whole year. A running year is compared with the same days
+  of the year before, and a finished one in percent only up to three times as much. Its lines have no
+  numbers: hundreds would cover the map, and the page has no list of rides to match them with.
+- **A trip is suggested only when it is certain enough** (`lib/tripSuggestion.js`): each ride begins within
+  15 km of the end of the one before, every night is 80 km or more from where the rider usually starts, and
+  there were rides on two days in a row; one day of rest may lie in between. It is asked for once the
+  rider is back or two days have passed, one at a time and once per visit. Lines are what a phone does not
+  load at the start, so there they are only asked for when the dates of the last 30 days allow a trip.
+- **A rule takes rides in when its collection is drawn** (`ui/ruleBox.js`), as a change like the rider's
+  own, saved with the revision it was made on. The server never fills a collection: it would need every
+  ride's line. A card counts what will come in, except by a region, which needs the lines.
+- **"Not a trip" and "hide for today" stay on the device** (`ui/offlineStore.js`): the ids of at most 1,000
+  rides and one date, which go when the rider signs out.
+- **A replay takes 45 seconds, whether it is one day or thirty** (`lib/replayTimeline.js`). A ride has time
+  by the root of its kilometres, so that a short one is seen too. It stands still for 1.5 seconds at a
+  photo, so at most 18 are played, the first of each ride before a second one: all of 300 would leave no
+  time to ride. The slide show has them all. Bar, map and video read the same timeline.
+- **With reduced motion nothing moves by itself**: the slider has a step for each ride, and its photos are
+  in the bar. A screen reader hears each ride once, at most every four seconds, and only while it plays.
+- **The video is recorded from a canvas** (`ui/videoMaking.js`), so it takes as long as it plays; the
+  encoder of WebCodecs would be faster, but needs a library to write the file. MP4 with H.264 comes before
+  WebM, as messengers and phones play it. A browser records only a page that is seen: behind another tab
+  drawing and recording both pause.
+- **The video has no map**, as on the picture to share, and no dates.
+- **The app never plays the video itself**: its Content Security Policy has no `media-src`, and the canvas
+  has shown it already.
+- **Everything to take along is made on the device**: no endpoint, nothing stored, no library.
+  One dialog (`ui/makeDialog.js`) makes all four: what is in it, the home, how far it is, a way to stop, and
+  what is missing. It keeps what it has read until it closes, so a second try loads only the rest.
+  - **Our own ZIP writer** (`lib/zipFile.js`): photos and tracks gain little from compression, and storing
+    files needs headers and a checksum only. Files are read one after the other and handed on as Blobs, so
+    a tab never holds all of them. Above 300 MB the files are spread over several ZIP files, each
+    complete in itself, as phones give up on larger ones; this also stays far below the 4 GB that would
+    need ZIP64.
+  - **The page to pass on has no script and may load nothing**: it brings its own Content-Security-Policy
+    (`default-src 'none'`), every name and text is escaped, and photos are in it as data URLs of at most
+    1280 pixels, so that it can still be sent. Its map is only the lines: tiles would have to be loaded.
+  - **The photo book is the browser's own print of A4 pages** (`css/photo-book.css`), as the road book of a
+    trip is. No photo is cropped but the cover, and a long text gives the photos a page of their own.
+- **Whatever leaves the app of a look back hides the home in one way** (`lib/lookBackForOthers.js`), on unless
+  the rider turns it off: video, page and photo book by the circles and with the distances of the picture to
+  share. Where a line is cut, climb and time go and only its visible length is told, as they would say how far
+  away the home is. The place a trip starts at is called "Start" in every name, without its town: it may be a
+  street, and which part of an address is one nobody can tell for sure. So is each place of the trip within
+  the chosen distance of it, as the way back may end at the house next door, and a planned route in a
+  collection loses a name that is made of its two ends. Days still to come lose their dates. If the
+  lines could not be loaded, nothing is made. The GPX files stay complete: they are the rider's own copy, and
+  the dialog says so.
 
 ### Place search
 

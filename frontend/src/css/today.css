@@ -6,25 +6,6 @@
   display: none;
 }
 
-.trip-view {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  padding: 8px 16px 0;
-}
-
-.trip-view-btn {
-  flex: 1;
-  min-height: 44px;
-  font-size: 15px;
-}
-
-.trip-view-btn[aria-pressed='true'],
-.trip-view-btn[aria-pressed='true']:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  background: var(--color-chosen);
-}
-
 .today {
   display: flex;
   flex-direction: column;
@@ -293,11 +274,6 @@
 }
 
 @media (forced-colors: active) {
-  .trip-view-btn[aria-pressed='true'] {
-    outline: 3px solid Highlight;
-    outline-offset: -3px;
-  }
-
   .today-navigate .btn-primary {
     border: 1px solid ButtonBorder;
   }

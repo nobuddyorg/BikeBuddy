@@ -37,6 +37,10 @@ chosen with `Intl.PluralRules` from `params.count`, falling back to `.other`:
 Add the categories your language needs (`few`, `many`, … per
 `Intl.PluralRules`); `.one` and `.other` cover every current locale.
 
+French keeps `?`, `!`, `:`, `;` and `»` with the word before them, and `«` with the one after, by a
+no-break space (`U+00A0`); `frontend/test/i18n.test.js` fails where one is missing. It also fails where a
+language fills in other `{placeholders}` than English.
+
 ## 2. Register the locale
 
 Add an entry to `SUPPORTED_LOCALES` in `frontend/src/lib/i18n.js`. That list

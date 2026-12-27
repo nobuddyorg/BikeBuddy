@@ -1,6 +1,7 @@
 // What was ridden beside what was planned: how far the trip is, the figures of a day, and both lines on the
 // map, the planned one dotted.
 import { formatDay, formatDistance } from '../lib/format.js';
+import { REST_COLOUR } from '../lib/lineColours.js';
 import { riddenHalf, tripProgress } from '../lib/riddenHalf.js';
 import { routePointSets } from '../lib/routes.js';
 import { dayDates, dayNumbers } from '../lib/tripDays.js';
@@ -13,9 +14,6 @@ import { roadWords } from './tripSentences.js';
 import { routes, trip } from './tripStore.js';
 
 const t = i18n.t;
-
-/** Of a day without a line of its own; white on it is readable. */
-export const NO_COLOUR = '#64748b';
 
 /** @typedef {import('../lib/riddenHalf.js').RiddenDay} RiddenDay */
 /** @typedef {Pick<import('./tripKnown.js').Known, 'trip' | 'routes'>} Known */
@@ -58,7 +56,7 @@ function createRestLine({ dayId, riddenKm }, parts) {
   return {
     id: dayId,
     number: dayNumbers(trip()).get(dayId),
-    colour: NO_COLOUR,
+    colour: REST_COLOUR,
     dashed: false,
     parts,
     label: title || t('trip.restDay', { count: 1 }),

@@ -151,13 +151,17 @@ admin's load them through `loadAdmin`.
   Its fields are `kind` (`collection`), `name`, `description`, `order` (`date`, or
   `own` for the order of `itemOrder`), `tourIds`, `planIds`, `itemOrder` (ids of both, read
   with `own` only; what it leaves out goes last), `highlights`, `dismissedImages`
-  (image ids), `texts` and `cover`, and only `cover` may be missing. A highlight
+  (image ids), `texts`, `cover` and `rule`, and only `cover` and `rule` may be missing. A highlight
   and the cover are `{ tourId, imageId }`, a text is
   `{ tourId, title, text, quote }`. A field the API does not know is refused. An
   app from before plans sends neither `planIds` nor `itemOrder`: those stored then stay, and count. At
   most 200 tours and plans together, 60 highlights and 500 dismissed images, none twice; names and
   titles up to 200 characters, other texts up to 2,000, all together up to
   100,000.
+  - `rule` is what the app fills the collection by: any of `year`, `months` (1 to 12), `region`
+    (`{ south, west, north, east }`), `minKm`, `maxKm` and `name`, and with one of them `leftOut`, up
+    to 200 ids of tours that stay out. The API checks its shape alone. A save without `rule` leaves
+    the stored one, and `{}` ends it.
   - `POST` takes the fields and the `id` (a UUID) the collection is to have, and
     answers 201 with `{ id, revision, updatedAt }`. Sent again, it changes nothing
     and answers what is stored: a `revision` above 1 was changed since. Deleted
@@ -167,8 +171,8 @@ admin's load them through `loadAdmin`.
     `{ id, revision, updatedAt }`, for one of the last ten saves sent again too,
     even at the same moment, without writing it twice.
   - `GET /collections` answers `{ collections: [...] }`, each with `id`, `kind`,
-    `name`, `tourCount`, `tourIds`, `planIds`, `updatedAt` and, where a cover is chosen, its
-    signed `coverUrl`; the link of a deleted photo reads nothing. `tourCount`,
+    `name`, `tourCount`, `tourIds`, `planIds`, `updatedAt`, the `rule` if it has one and, where a
+    cover is chosen, its signed `coverUrl`; the link of a deleted photo reads nothing. `tourCount`,
     `tourIds` and `planIds` include what was deleted until the next save.
   - `GET /collections/{collectionId}` answers `{ collection, tours, plans, highlights }`:
     the fields with `id`, `revision`, `createdAt` and `updatedAt`; its tours in
@@ -238,6 +242,13 @@ admin's load them through `loadAdmin`.
     `calendarFile.js`); the screens are `frontend/src/ui/trip*.js`, `stay*.js` and
     `moveNight.js`. They load when a trip is opened or made (`ui/tripScreens.js`), so a
     visit without one loads a single module more than before.
+  - Looking back has one model for trips, collections and years, `lookBack.js` in `frontend/src/lib/`:
+    parts (a day, a ride or a planned route) with number, colour, line, places, figures, text and
+    photos, each `ridden`, `planned` or `rest`. `ui/lookBack.js` has the cover, the actions, records and
+    heights once for whichever panel is open; `ui/tripView.js` changes between plan, Today and look back
+    of a trip. An address names the view: `#/collection/<id>/look-back`, `/today` and `/day/<day id>`,
+    and `#/year/2026` a year, which is worked out from the list of tours and stored nowhere. See
+    design-decisions.md, "Looking back".
   - On the road, the pure rules are `todayView.js`, `navigationLinks.js`, `offlineTrip.js`,
     `photoWaiting.js`, `tourMatching.js`, `riddenHalf.js` and `dayOffers.js` in `frontend/src/lib/`.
     Of the screens, `ui/connection.js` alone decides whether the page is offline,

@@ -1,4 +1,4 @@
-// The plan on screen as one more day of a trip, or as the first of a new one.
+// A plan as one more day of a trip, or as the first of a new one.
 import { tripOf } from '../lib/tripDrafts.js';
 import { daysFromPlans, planAsLastDay } from '../lib/tripImport.js';
 import * as i18n from './i18n.js';
@@ -28,7 +28,7 @@ function chooseTrip() {
   });
 }
 
-async function startTripWith({ plan, closePlanner }) {
+async function startTripWith({ plan, isShown, close }) {
   const { id, problem } = await makeTrip({
     key: JSON.stringify([
       'plan',
@@ -44,19 +44,19 @@ async function startTripWith({ plan, closePlanner }) {
     },
   });
   if (problem) toast(problem, { type: 'error' });
-  if (!id || !state.planning) return;
-  closePlanner();
+  if (!id || !isShown()) return;
+  close();
   showTrip(id);
 }
 
-async function addToTrip(tripId, { plan, closePlanner }) {
+async function addToTrip(tripId, { plan, isShown, close }) {
   const { answer, problem } = await holdTrip(tripId);
-  if (!state.planning) return;
+  if (!isShown()) return;
   if (!answer) {
     toast(problem, { type: 'error' });
     return;
   }
-  closePlanner();
+  close();
   // From here on it is the open one, which is what a change is about.
   showTrip(tripId);
   const { operations, notices } = planAsLastDay(trip(), { plan, newId });
@@ -67,7 +67,12 @@ async function addToTrip(tripId, { plan, closePlanner }) {
   toast([t('trip.dayAddedTo', { name: trip().name }), ...told].join(' '), { type: 'success' });
 }
 
-/** Asks which trip, and shows it with the new day. @param {{ plan: object, closePlanner: () => void }} offer */
+/**
+ * Asks which trip, and shows it with the new day.
+ *
+ * @param {{ plan: object, isShown: () => boolean, close: () => void }} offer `isShown` until the rider
+ *   has left the plan, and `close` leaves it
+ */
 export async function offerPlanAsDay(offer) {
   await Promise.all([
     whenCollectionsListed(),

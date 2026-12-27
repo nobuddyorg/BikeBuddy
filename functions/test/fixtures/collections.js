@@ -29,7 +29,7 @@ const collectionDocument = (overrides = {}) => ({
   ...COLLECTION_BODY,
   id: COLLECTION_ID,
   userId: 'u1',
-  schemaVersion: 4,
+  schemaVersion: 5,
   recentSaveIds: [],
   revision: 3,
   createdAt: '2026-01-01T10:00:00.000Z',

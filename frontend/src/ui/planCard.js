@@ -1,8 +1,6 @@
 // The card of a saved plan, over the map beside its list: what it is and where it leads. Changing it
 // is the planner's, which is all a phone needs.
-import { gpxFileName } from '../lib/files.js';
 import { formatDate, formatDistance, formatDuration } from '../lib/format.js';
-import { routeToGpx } from '../lib/planner.js';
 import { planSummary } from '../lib/plans.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
@@ -11,6 +9,8 @@ import { announce, PLANS_CHANGED, TOUR_CLOSED, whenAnnounced } from './events.js
 import { isMobileLayout, listFollowsMap, refreshMapSize, whenLayoutChanges } from './map.js';
 import { openModalCount } from './modal.js';
 import { loadPlans } from './planData.js';
+import { planGpx } from './planAsRide.js';
+import { setupPlanCardMenu } from './planCardMenu.js';
 import { openPlan } from './plannerEntry.js';
 import { fetchPlan } from './plannerRequests.js';
 import { openLayers, pushLayer, releaseLayer, whenLayersChange } from './router.js';
@@ -25,11 +25,11 @@ const t = i18n.t;
 
 const NO_PLAN = { id: '', points: [] };
 
-let shownName = '';
+// As stored, with its stops and its route, once that has been read.
+let shownPlan = { name: '', route: null };
 
 function renderCard({ name, updatedAt, places, distanceKm, durationSeconds }) {
   const locale = i18n.intlLocale();
-  shownName = name;
   dom.planCardName.textContent = name;
   const changed = t('plans.changed', { date: formatDate(updatedAt, locale) });
   dom.planCardState.textContent = `${t('collection.rowPlanned')} · ${changed}`;
@@ -40,10 +40,14 @@ function renderCard({ name, updatedAt, places, distanceKm, durationSeconds }) {
   dom.planCardDuration.textContent = formatDuration(durationSeconds, locale);
 }
 
-function showRoute(planId, points) {
+function showStored(planId, stored) {
+  shownPlan = stored;
+  const points = stored.route?.points ?? [];
   state.openPlan = { id: planId, points };
   collectShownPlanButton.dataset.planId = planId;
   dom.planCardDownloadButton.disabled = points.length === 0;
+  dom.planCardMarkDoneButton.disabled = points.length === 0;
+  dom.planCardMenuButton.disabled = !stored.id;
   showCardOnMap();
 }
 
@@ -52,7 +56,7 @@ function showCard(plan) {
   renderCard(plan);
   dom.showElement(dom.planCard);
   for (const overlay of [dom.mapEmptyOverlay, dom.mapLoadErrorOverlay]) dom.hideElement(overlay);
-  showRoute(plan.id, []);
+  showStored(plan.id, { name: plan.name, route: null });
   announce(PLANS_CHANGED);
   dom.planCardName.focus();
   if (!wasOpen) pushLayer(closePlanCard);
@@ -74,7 +78,7 @@ export async function openPlanCard(planId) {
   if (state.openPlan.id !== planId) return;
   if (answer) {
     renderCard(planSummary(answer));
-    showRoute(planId, answer.route?.points ?? []);
+    showStored(planId, answer);
     return;
   }
   toast(status === 404 ? problem : t('toast.planOpenError'), { type: 'error' });
@@ -108,13 +112,10 @@ function makeWay() {
 }
 
 export function setup() {
-  const downloadGpx = () => {
-    const gpx = routeToGpx({ name: shownName, points: state.openPlan.points });
-    saveFile(new File([gpx], gpxFileName(shownName), { type: 'application/gpx+xml' }));
-  };
   dom.closePlanCardButton.addEventListener('click', closePlanCard);
   dom.planCardEditButton.addEventListener('click', () => openPlan(state.openPlan.id));
-  dom.planCardDownloadButton.addEventListener('click', downloadGpx);
+  dom.planCardDownloadButton.addEventListener('click', () => saveFile(planGpx(shownPlan)));
+  setupPlanCardMenu({ plan: () => shownPlan, close: closePlanCard });
   dom.showAllButton.addEventListener('click', closePlanCard);
   whenLayersChange(makeWay);
   whenLayoutChanges(() => isMobileLayout() && closePlanCard());

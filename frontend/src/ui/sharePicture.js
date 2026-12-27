@@ -8,7 +8,7 @@ import { saveFile } from './saveFile.js';
 const FILE_TYPE = 'image/png';
 const TITLE_FONT = '700 64px Archivo';
 
-const LINE_WIDTH = 9;
+export const LINE_WIDTH = 9;
 const THIN_LINE_WIDTH = 6;
 // More than these lie over each other.
 const MOST_WIDE_LINES = 10;
@@ -23,23 +23,23 @@ const DISC_FONT_PX = 24;
 // Round the number of what is only planned.
 const RING = 4;
 
-const TITLE_COLOUR = '#ffffff';
-const FIGURE_COLOUR = '#ffc48f';
-const QUIET_COLOUR = '#cbd5e1';
+export const TITLE_COLOUR = '#ffffff';
+export const FIGURE_COLOUR = '#ffc48f';
+export const QUIET_COLOUR = '#cbd5e1';
 
 const fontOf = ({ face, fontPx }) => {
   const family = getComputedStyle(document.body).fontFamily;
   return face === 'title' ? `700 ${fontPx}px Archivo, ${family}` : `${fontPx}px ${family}`;
 };
 
-function measureWith(context) {
+export function measureWith(context) {
   return (text, font) => {
     context.font = fontOf(font);
     return context.measureText(text).width;
   };
 }
 
-function drawText({ context, box, colour }) {
+export function drawText({ context, box, colour }) {
   context.font = fontOf(box);
   context.fillStyle = colour;
   context.textAlign = 'left';
@@ -47,7 +47,7 @@ function drawText({ context, box, colour }) {
   context.fillText(box.text, box.x, box.y + box.height / 2);
 }
 
-function drawPhoto({ context, image, photo }) {
+export function drawPhoto({ context, image, photo }) {
   const { x, y, width, height, crop } = photo;
   context.imageSmoothingQuality = 'high';
   context.drawImage(image, crop.x, crop.y, crop.width, crop.height, x, y, width, height);
@@ -74,7 +74,7 @@ function dashOf({ dashed, isPlanned }) {
   return dashed ? DASH : [];
 }
 
-function drawLine({ context, width, line }) {
+export function drawLine({ context, width, line }) {
   const { parts, colour } = line;
   const path = new Path2D();
   for (const part of parts) {
@@ -167,8 +167,8 @@ export const canShareFiles = () =>
   Boolean(navigator.canShare?.({ files: [new File([' '], 'a.png', { type: FILE_TYPE })] }));
 
 /** Shares it where the browser shares files, else saves it. @param {File} file */
-export async function handOverPicture(file) {
-  if (!canShareFiles()) {
+export async function handOverFile(file) {
+  if (!navigator.canShare?.({ files: [file] })) {
     saveFile(file);
     return;
   }

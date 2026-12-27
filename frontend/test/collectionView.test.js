@@ -7,6 +7,7 @@ import {
   picturesByPhoto,
   plansOnScreen,
   toursOnScreen,
+  uniquePhotos,
 } from '../src/lib/collectionView.js';
 
 const picture = (tourId, imageId, version = 1) => ({
@@ -29,6 +30,15 @@ describe('picturesByPhoto', () => {
 
     expect([...pictures.values()]).toEqual([picture('a', '1', 2), picture('b', '1')]);
   });
+});
+
+it('has a photo once that is the cover as well', () => {
+  const cover = picture('a', '1');
+
+  expect(uniquePhotos([cover, picture('b', '1'), { ...cover }])).toEqual([
+    cover,
+    picture('b', '1'),
+  ]);
 });
 
 describe('plansOnScreen', () => {

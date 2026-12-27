@@ -9,15 +9,16 @@ import {
   unlessDoubleTap,
   worldPoints,
 } from './linePicker.js';
+import { announce, LINE_SELECTED } from './events.js';
 import { map, whenCameraFree } from './map.js';
 import { currentOpenModal } from './modal.js';
 import { clearRouteLayer, openCardId } from './routes.js';
 
 const L = window.L;
 
-const LINE_WEIGHT = 5;
+export const LINE_WEIGHT = 5;
 const SELECTED_WEIGHT = 1.5 * LINE_WEIGHT;
-const CASING_PX = 2;
+export const CASING_PX = 2;
 const DIMMED_OPACITY = 0.35;
 const DASH = '12 7';
 const SELECTED_PADDING_PX = 48;
@@ -31,11 +32,12 @@ const DISC_ROOM_PX = 30;
 
 /**
  * @typedef {{
- *   id: string, parts: [number, number][][], colour: string, dashed: boolean, number: number,
+ *   id: string, parts: [number, number][][], colour: string, dashed: boolean, number?: number,
  *   label: string, meta?: string, isPlanned?: boolean, draft?: 'old' | 'straight',
  *   ridden?: [number, number][][],
  * }} MapLine `parts` as routePointSets answers them: between two of them nothing was ridden. A line
- *   without points has none. `meta` is for the chooser, which else looks for a tour with this id.
+ *   without points has none. `number` is left out where nothing beside the map says it as well. `meta` is
+ *   for the chooser, which else looks for a tour with this id.
  *   `draft` for a route that is being calculated: what it was, or straight from place to place.
  *   `isPlanned` is dotted, with a ring round its number until `ridden` says what became of it, which is
  *   drawn over it as one line with it.
@@ -102,7 +104,7 @@ const selectableLines = {
   onMiss: (place) => listeners.onMiss(place),
 };
 
-function strokeOf({ dashed, isPlanned, draft }) {
+export function strokeOf({ dashed, isPlanned, draft }) {
   if (draft === 'straight') return { dashArray: DOTS, lineCap: 'round' };
   if (isPlanned) return { dashArray: dashed ? PLANNED_PAIRS : PLANNED_DOTS, lineCap: 'round' };
   return dashed ? { dashArray: DASH, lineCap: 'butt' } : {};
@@ -142,7 +144,7 @@ function drawLine(line) {
     spots,
     ...drawStrokes(line),
     // A tour without points has no place for its number either.
-    discs: spots.length > 0 ? [drawDisc({ line, spots })] : [],
+    discs: line.number && spots.length > 0 ? [drawDisc({ line, spots })] : [],
   };
 }
 
@@ -243,7 +245,11 @@ export function liftLine(id) {
   }
   tappedId = '';
   recordLines();
+  announce(LINE_SELECTED);
 }
+
+/** Which one is selected, '' for none. */
+export const selectedLine = () => selectedId;
 
 /**
  * Selects as the list does: lifts this line, dims the others, and moves the map only if the line is

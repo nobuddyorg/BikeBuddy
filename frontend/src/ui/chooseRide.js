@@ -1,12 +1,15 @@
 // "Ridden: choose the ride" of a planned route in an open collection.
 import { isRefused, ridesToChoose } from '../lib/planRides.js';
+import { createSearch } from '../lib/search.js';
 import { ridesOfPlan } from '../lib/tourMatching.js';
+import { DEFAULT_SORT } from '../lib/tours.js';
 import * as i18n from './i18n.js';
 import { collectionTitle } from './collectionDom.js';
 import { focusRide } from './collectionRides.js';
 import { heldCollection, viewOf } from './collectionSaving.js';
 import { readList } from './deviceList.js';
 import { setVisible } from './dom.js';
+import { localToday } from './localToday.js';
 import { closeModal, currentOpenModal, openModal, wireModalClose } from './modal.js';
 import { NOT_THE_PLAN_KEY } from './offlineStore.js';
 import * as dom from './riddenDom.js';
@@ -21,7 +24,12 @@ const t = i18n.t;
 const LINES_WAIT_MS = 2000;
 const waitedLongEnough = () => new Promise((resolve) => setTimeout(resolve, LINES_WAIT_MS));
 
+const NO_HITS = { done: 0, planned: 0, collections: 0 };
+
 const close = () => closeModal(dom.chooseRideModal);
+
+// What the dialog is about; each letter typed draws its lists again.
+let shown = { plan: { id: '', name: '' }, collectionId: '', fittingIds: [], find: () => ({}) };
 
 async function take({ plan, tour, collectionId }) {
   const focusRow = (id) => {
@@ -52,18 +60,48 @@ function fittingIds(plan) {
   );
 }
 
-function render({ plan, collectionId }) {
-  const { tours } = state;
-  const { fitting, others } = ridesToChoose({ tours, fittingIds: fittingIds(plan) });
-  const choicesOf = (rides) => rides.map((tour) => createChoice({ plan, tour, collectionId }));
-  dom.chooseRideTitle.textContent = t('ridden.which', { name: plan.name });
+/** Those the search finds, or all of them. @param {string} word */
+function ridesFor(word) {
+  const { isAsked, done } = shown.find({
+    word,
+    filters: [],
+    today: localToday(),
+    most: NO_HITS,
+  });
+  return isAsked ? state.tours.filter(({ id }) => done.ids.includes(id)) : state.tours;
+}
+
+function renderRides() {
+  const word = dom.chooseRideSearchInput.value;
+  const tours = ridesFor(word);
+  const { fitting, others } = ridesToChoose({ tours, fittingIds: shown.fittingIds });
+  const choicesOf = (rides) => rides.map((tour) => createChoice({ ...shown, tour }));
+  const none = () =>
+    state.tours.length > 0 ? t('search.nothing', { word: word.trim() }) : t('stats.noRides');
+  dom.chooseRideNone.textContent = tours.length === 0 ? none() : '';
   setVisible(dom.chooseRideNone, tours.length === 0);
-  setVisible(dom.chooseRideText, tours.length > 0);
-  dom.fillList(dom.chooseRideCollections, tours.length > 0 ? collectionNamesOf(plan.id) : []);
   setVisible(dom.chooseRideFitting, fitting.length > 0);
   dom.fillList(dom.chooseRideFittingList, choicesOf(fitting));
   setVisible(dom.chooseRideOthers, others.length > 0);
   dom.fillList(dom.chooseRideOthersList, choicesOf(others));
+}
+
+function render({ plan, collectionId }) {
+  const { tours } = state;
+  const account = { tours, plans: [], collections: [] };
+  shown = {
+    plan,
+    collectionId,
+    fittingIds: fittingIds(plan),
+    find: createSearch({ ...account, sort: DEFAULT_SORT, locale: i18n.intlLocale() }),
+  };
+  const isChoice = tours.length > 0;
+  dom.chooseRideTitle.textContent = t('ridden.which', { name: plan.name });
+  setVisible(dom.chooseRideText, isChoice);
+  dom.fillList(dom.chooseRideCollections, isChoice ? collectionNamesOf(plan.id) : []);
+  dom.chooseRideSearchInput.value = '';
+  setVisible(dom.chooseRideSearchInput, isChoice);
+  renderRides();
 }
 
 /**
@@ -87,6 +125,7 @@ export async function chooseRide({ collectionId, planId }) {
   dom.chooseRideModal.firstElementChild.scrollTop = 0;
 }
 
+dom.chooseRideSearchInput.addEventListener('input', renderRides);
 wireModalClose({
   modal: dom.chooseRideModal,
   closeButton: dom.closeChooseRideButton,

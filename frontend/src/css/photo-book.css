@@ -1,0 +1,178 @@
+/* The photo book is only on paper; on screen there is none of it. */
+.photo-book {
+  display: none;
+}
+
+@page photo-book {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  body.prints-book > :not(.photo-book) {
+    display: none !important;
+  }
+
+  body.prints-book {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+
+  /* Heights in millimetres, so that a page holds the same wherever it is printed; on the shorter US
+     Letter what does not fit goes to the next page as a whole. */
+  .prints-book .photo-book {
+    display: block;
+    page: photo-book;
+    color: #1e293b;
+    color-scheme: light;
+    font-size: 11pt;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    print-color-adjust: exact;
+  }
+
+  .photo-book-page + .photo-book-page {
+    break-before: page;
+  }
+
+  .photo-book img {
+    display: block;
+  }
+
+  .photo-book :is(img, h1, h2, h3, blockquote, .photo-book-head, .photo-book-row, .photo-book-map) {
+    break-inside: avoid;
+  }
+
+  .photo-book :is(h1, h2, h3, .photo-book-head) {
+    break-after: avoid;
+  }
+
+  .photo-book-cover > img {
+    width: 100%;
+    height: 112mm;
+    border-radius: 3mm;
+    object-fit: cover;
+  }
+
+  .photo-book h1 {
+    margin-top: 7mm;
+    font-family: Archivo, sans-serif;
+    font-size: 28pt;
+    line-height: 1.15;
+  }
+
+  .photo-book-dates {
+    margin-top: 1mm;
+    color: #475569;
+    font-size: 13pt;
+  }
+
+  .photo-book-figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1mm 7mm;
+    margin-top: 4mm;
+    font-size: 12pt;
+    font-weight: 600;
+    list-style: none;
+  }
+
+  .photo-book-text {
+    margin-top: 4mm;
+    orphans: 3;
+    white-space: pre-line;
+    widows: 3;
+  }
+
+  .photo-book blockquote {
+    padding-left: 4mm;
+    border-left: 1mm solid #cbd5e1;
+    font-style: italic;
+  }
+
+  .photo-book-map {
+    margin-top: 5mm;
+    border: 0.3mm solid #e2e8f0;
+    border-radius: 3mm;
+    background: #f1f5f9;
+  }
+
+  .photo-book-map img {
+    width: 100%;
+    height: auto;
+  }
+
+  .photo-book-credit {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2mm;
+    color: #475569;
+    font-size: 8pt;
+  }
+
+  .photo-book-head {
+    display: flex;
+    align-items: center;
+    gap: 4mm;
+  }
+
+  .photo-book-number {
+    flex: none;
+    min-width: 10mm;
+    padding: 0 2mm;
+    border-radius: 5mm;
+    background: var(--line-colour);
+    color: #fff;
+    font-size: 13pt;
+    font-weight: 700;
+    line-height: 10mm;
+    text-align: center;
+  }
+
+  .photo-book h2 {
+    font-size: 16pt;
+    line-height: 1.25;
+  }
+
+  .photo-book h3 {
+    margin-top: 4mm;
+    font-size: 12pt;
+  }
+
+  .photo-book-facts {
+    color: #475569;
+  }
+
+  .photo-book-photos {
+    --row-height: 135mm;
+  }
+
+  .photo-book-photos[data-rows='2'] {
+    --row-height: 72mm;
+  }
+
+  .photo-book-only-photos .photo-book-photos {
+    --row-height: 230mm;
+  }
+
+  .photo-book-only-photos .photo-book-photos[data-rows='2'] {
+    --row-height: 114mm;
+  }
+
+  /* As wide as its photos are at this height, and no wider than the page. */
+  .photo-book-row {
+    display: flex;
+    gap: 4mm;
+    max-width: calc(var(--row-height) * var(--ratios));
+    margin: 4mm auto 0;
+  }
+
+  .photo-book-row img {
+    width: 0;
+    min-width: 0;
+    height: auto;
+    border-radius: 2mm;
+  }
+}

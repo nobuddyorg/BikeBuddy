@@ -17,6 +17,7 @@ export const riddenYesButton = byId('btn-ridden-yes');
 export const chooseRideModal = byId('choose-ride-modal');
 export const closeChooseRideButton = byId('btn-close-choose-ride');
 export const chooseRideTitle = byId('choose-ride-title');
+export const chooseRideSearchInput = byId('choose-ride-search');
 export const chooseRideNone = byId('choose-ride-none');
 export const chooseRideText = byId('choose-ride-text');
 export const chooseRideCollections = byId('choose-ride-collections');

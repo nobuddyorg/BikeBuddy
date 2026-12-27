@@ -65,8 +65,8 @@ function itemsOf({ tourIds, planIds }, { tours, plans }) {
   ];
 }
 
-/** @param {Summary} trip @param {string} today @returns {'now' | 'ahead' | 'over' | ''} '' without a date */
-function timeOf({ startDate, dayCount = 1 }, today) {
+/** @param {{ startDate?: string, dayCount?: number }} trip @param {string} today @returns {'now' | 'ahead' | 'over' | ''} '' without a date */
+export function timeOf({ startDate, dayCount = 1 }, today) {
   if (!startDate) return '';
   if (isOver({ startDate, dayCount }, today)) return 'over';
   return startDate <= today ? 'now' : 'ahead';

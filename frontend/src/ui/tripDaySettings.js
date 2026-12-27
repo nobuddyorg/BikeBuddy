@@ -40,6 +40,12 @@ export function setFromField(input) {
   setDay(dayId, { [field]: value }, `${field}:${dayId}`);
 }
 
+/** @param {string} dayId @param {string} note */
+export const writeNote = (dayId, note) => setDay(dayId, { note });
+
+/** @param {string} dayId @param {number} breakMinutes */
+export const planBreaks = (dayId, breakMinutes) => setDay(dayId, { breakMinutes });
+
 export const roadsAsTrip = (dayId) =>
   setDay(dayId, Object.fromEntries(ROAD_FIELDS.map((field) => [field, undefined])));
 

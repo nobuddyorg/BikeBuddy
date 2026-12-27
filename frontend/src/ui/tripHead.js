@@ -1,6 +1,7 @@
 // What an open trip says of itself: its name, dates and sums, how far it is ridden, and the button that takes a change back.
 import { formatDistance, formatDuration } from '../lib/format.js';
 import { addDays } from '../lib/localDates.js';
+import { timeOf } from '../lib/ridden.js';
 import { setStartDate } from '../lib/tripChanges.js';
 import { activeDays } from '../lib/tripDays.js';
 import { sumOfFigures } from '../lib/tripFigures.js';
@@ -10,6 +11,7 @@ import { currentOpenModal } from './modal.js';
 import { hideElement, setVisible, showElement } from './dom.js';
 import * as dom from './tripDom.js';
 import { createFigure } from './figureList.js';
+import { localToday } from './localToday.js';
 import { progressOf } from './plannedVsRidden.js';
 import { renderProgress } from './progressLine.js';
 import { isUndoShortcut } from '../lib/shortcuts.js';
@@ -66,12 +68,15 @@ function renderUndo() {
 
 /** @param {import('./tripKnown.js').Known} known */
 export function renderHead(known) {
-  const { name, description } = trip();
+  const { name, description, startDate } = trip();
   renderName(name);
   renderDates();
   renderUndo();
   dom.tripFigures.replaceChildren(...figuresOf(known).map(createFigure));
-  renderProgress(dom.tripProgress, progressOf(known));
+  renderProgress(dom.tripProgress, {
+    progress: progressOf(known),
+    time: timeOf({ startDate, dayCount: activeDays(trip()).length }, localToday()),
+  });
   dom.tripDescription.textContent = description;
 }
 

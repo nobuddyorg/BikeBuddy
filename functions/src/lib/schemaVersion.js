@@ -34,6 +34,9 @@
  * Collection 4: as 3, with the planned routes a collection may hold beside its rides: `planIds`, and
  * `itemOrder`, the rider's own order of both, read only where `order` is `own`. A collection without
  * them reads as one of rides alone, so there is no backfill.
+ * Collection 5: as 4, with the optional `rule` by which the app fills a collection
+ * (lib/collectionRule.js), and in it `leftOut`, the rides taken out by hand. A collection without one
+ * reads as a plain list, so there is no backfill.
  * Collection route 1: the route of a day (lib/dayRoute.js) under the id of its trip and its
  * `fingerprint`; never changed, only created and deleted.
  * User 1: id, name, email, createdAt, and `language` once one is chosen; `role`, only where the
@@ -44,7 +47,7 @@
 const TOUR_SCHEMA_VERSION = 4;
 const TRACK_SCHEMA_VERSION = 1;
 const PLAN_SCHEMA_VERSION = 1;
-const COLLECTION_SCHEMA_VERSION = 4;
+const COLLECTION_SCHEMA_VERSION = 5;
 const COLLECTION_ROUTE_SCHEMA_VERSION = 1;
 const USER_SCHEMA_VERSION = 1;
 const LIMITS_SCHEMA_VERSION = 1;

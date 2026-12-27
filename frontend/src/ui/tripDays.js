@@ -11,7 +11,7 @@ import { openRide, removeRide } from './dayRides.js';
 import { goRound } from './tripClosures.js';
 import { leaveAt } from './tripDayAdvice.js';
 import { dayCard, restCard, skippedCard } from './tripDayCard.js';
-import { openRoads, roadsAsTrip, setFromField } from './tripDaySettings.js';
+import { openRoads, planBreaks, roadsAsTrip, setFromField } from './tripDaySettings.js';
 import { isDragging } from './tripDrag.js';
 import { makeDayMovable } from './tripDayFiles.js';
 import { readTrip } from './tripKnown.js';
@@ -83,6 +83,7 @@ const ACTIONS = {
     applyWithUndo(setPlanB(trip(), { dayId }), { label: t('trip.did.planB') }),
   'open-roads': ({ dataset: { dayId } }) => openRoads(dayId),
   'roads-as-trip': ({ dataset: { dayId } }) => roadsAsTrip(dayId),
+  'plan-breaks': ({ dataset: { dayId, minutes } }) => planBreaks(dayId, Number(minutes)),
   'leave-at': leaveAt,
   'go-round': goRound,
   'open-ride': openRide,
