@@ -68,7 +68,7 @@ weatherTest.describe('the rain map of a day', () => {
     await expect(time).toHaveAttribute('aria-valuetext', '09:00, It looks dry where you are.');
     await expect(picture).toBeVisible();
     await expect(rider).toHaveText('You at 09:00');
-    await expect(credit).toHaveText(/^Rain: Deutscher Wetterdienst/);
+    await expect(credit).toHaveText(/^Deutscher Wetterdienst/);
     await expect(credit).toHaveAttribute('href', 'https://www.dwd.de/copyright');
     await a11y.check('the rain map');
     const start = await boxOf(rider);
@@ -485,9 +485,10 @@ weatherTest.describe('on a map lower than its controls', () => {
   });
 });
 
-for (const { width, height } of [
-  { width: 390, height: 844 },
-  { width: 320, height: 700 },
+// The credit takes a second line where there is no room for it.
+for (const { width, height, tallest } of [
+  { width: 390, height: 844, tallest: 88 },
+  { width: 320, height: 700, tallest: 104 },
 ]) {
   weatherTest.describe(`on a phone, ${width} pixels wide`, () => {
     weatherTest.use({ viewport: { width, height }, hasTouch: true, locale: 'fr-FR' });
@@ -504,6 +505,7 @@ for (const { width, height } of [
       await rainMap.do.settle();
       const { close, play, rider, time } = rainMap.locators;
       const controls = await boxOf(rainMap());
+      expect(controls.height).toBeLessThanOrEqual(tallest);
       for (const control of [play, close, rainMap.locators.button]) {
         const box = await boxOf(control);
         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);

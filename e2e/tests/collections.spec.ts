@@ -392,7 +392,7 @@ staticTest.describe('planned routes in a collection', () => {
       await page.route(PLAN_URL, (route) =>
         json(route, { body: { ...PLAN.route, points, distanceKm: 222 } }),
       );
-      await planner.locators.curvy.click();
+      await planner.do.allowAnyRoad();
       await expect(planner()).toContainText('222');
       const answer = gate();
       await page.route(`**/api/v1/collections/${HILLS.id}`, async (route) => {

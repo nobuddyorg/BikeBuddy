@@ -9,6 +9,7 @@ import {
 } from '../lib/mapSizes.js';
 import * as i18n from './i18n.js';
 import { mapContainer, mapGrip } from './dom.js';
+import { whenLayoutChanges } from './map.js';
 import { keepFit } from './routes.js';
 
 const STORAGE_KEY = 'bikebuddy-map-size';
@@ -122,8 +123,15 @@ export function freeMapHeight() {
   refit();
 }
 
-export function setupMapGrip() {
+const applyStartSize = () =>
   apply(startMapSize({ stored: keptSize(), windowHeight: window.innerHeight }));
+
+export function setupMapGrip() {
+  applyStartSize();
+  // What was right for a phone held sideways leaves the map low on an upright one.
+  whenLayoutChanges(() => {
+    if (!ownSize) applyStartSize();
+  });
   mapGrip.addEventListener('pointerdown', begin);
   mapGrip.addEventListener('pointermove', move);
   mapGrip.addEventListener('pointerup', end);

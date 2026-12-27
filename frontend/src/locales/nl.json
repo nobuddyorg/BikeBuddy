@@ -763,7 +763,7 @@
   "rain.noPicture": "Geen beeld voor {time}.",
   "rain.loading": "Beelden laden: {done} van {total}",
   "rain.unavailable": "De regenkaart is nu niet beschikbaar.",
-  "rain.credit": "Regen: Deutscher Wetterdienst, eigen kleuren",
+  "rain.credit": "Deutscher Wetterdienst, eigen kleuren",
   "rain.coarse": "Grof: één beeld voor {hours} uur",
   "rain.you": "Jij om {time}",
   "rain.light": "Licht",

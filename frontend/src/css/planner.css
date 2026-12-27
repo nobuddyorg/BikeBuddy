@@ -116,7 +116,7 @@
   flex-direction: column;
   justify-content: center;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--control);
   padding: 8px;
   background: none;
   border: none;

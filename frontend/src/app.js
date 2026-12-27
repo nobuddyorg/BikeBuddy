@@ -269,13 +269,14 @@ function handleModalKey(event) {
 
 subscribeRenderers();
 restoreControlsFromUrl();
+// Ahead of what fits the map anew when the phone is turned.
+setupMapGrip();
 wireMapEvents();
 wireAccount();
 wireSearch();
 wireStats();
 wireTourActions();
 setupMapExpand();
-setupMapGrip();
 setupPlaces();
 wireNewMenu();
 wireModals();

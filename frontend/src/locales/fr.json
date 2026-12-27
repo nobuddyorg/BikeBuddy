@@ -763,7 +763,7 @@
   "rain.noPicture": "Pas d'image pour {time}.",
   "rain.loading": "Chargement des images : {done} sur {total}",
   "rain.unavailable": "La carte de pluie n'est pas disponible pour le moment.",
-  "rain.credit": "Pluie : Deutscher Wetterdienst, couleurs modifiées",
+  "rain.credit": "Deutscher Wetterdienst, recoloré",
   "rain.coarse": "Approximatif : une image pour {hours} heures",
   "rain.you": "Toi à {time}",
   "rain.light": "Faible",

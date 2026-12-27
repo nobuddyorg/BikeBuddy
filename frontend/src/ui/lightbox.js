@@ -12,6 +12,7 @@ import {
   lightboxCounter,
   lightboxNavbar,
   lightboxDeleteButton,
+  closeLightboxButton,
 } from './dom.js';
 import * as memoryDom from './collectionDom.js';
 import { openModal, closeModal } from './modal.js';
@@ -31,6 +32,7 @@ let currentIndex = 0;
 let memory;
 // Set while they are a slide show: a tap goes on to the next one, and none can be changed.
 let renewSlides;
+let hasDeleted = false;
 
 const currentPhoto = () => photos[currentIndex];
 
@@ -90,6 +92,8 @@ function open() {
   lightboxModal.classList.toggle('slide-show', renewSlides !== undefined);
   renderLightbox();
   openModal(lightboxModal, closeLightbox);
+  // Not on the bin, which deletes at once.
+  closeLightboxButton.focus();
 }
 
 /** @param {object[]} images @param {number} index @param {Memory} [fromCollection] */
@@ -108,6 +112,9 @@ export function openSlides(slides) {
 
 export function closeLightbox() {
   closeModal(lightboxModal);
+  // Only now: until then the tiles are what gets the focus back.
+  if (hasDeleted) announce(GALLERY_CHANGED);
+  hasDeleted = false;
   lightboxImage.src = '';
   photos = [];
   memory = undefined;
@@ -142,6 +149,7 @@ function deleteCurrentPhoto() {
     currentIndex = index;
     renderLightbox();
   });
+  hasDeleted = true;
   leaveOutCurrentPhoto();
 }
 

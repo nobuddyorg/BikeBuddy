@@ -763,7 +763,7 @@
   "rain.noPicture": "Kein Bild für {time}.",
   "rain.loading": "Bilder werden geladen: {done} von {total}",
   "rain.unavailable": "Die Regenkarte ist gerade nicht verfügbar.",
-  "rain.credit": "Regen: Deutscher Wetterdienst, eigene Farben",
+  "rain.credit": "Deutscher Wetterdienst, eigene Farben",
   "rain.coarse": "Grob: ein Bild für {hours} Stunden",
   "rain.you": "Du um {time}",
   "rain.light": "Leicht",

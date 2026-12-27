@@ -763,7 +763,7 @@
   "rain.noPicture": "No picture for {time}.",
   "rain.loading": "Loading pictures: {done} of {total}",
   "rain.unavailable": "The rain map is not available right now.",
-  "rain.credit": "Rain: Deutscher Wetterdienst, own colours",
+  "rain.credit": "Deutscher Wetterdienst, own colours",
   "rain.coarse": "Coarse: one picture for {hours} hours",
   "rain.you": "You at {time}",
   "rain.light": "Light",

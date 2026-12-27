@@ -141,6 +141,7 @@ function createChoice({ road, index, mark, onTap }) {
 function placeList() {
   const { left, bottom } = mapContainer.getBoundingClientRect();
   dom.roadChooser.style.left = `${left + 12}px`;
+  dom.roadChooser.style.top = 'auto';
   dom.roadChooser.style.bottom = `${window.innerHeight - bottom + 32}px`;
 }
 

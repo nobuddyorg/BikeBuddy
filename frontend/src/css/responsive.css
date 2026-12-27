@@ -7,9 +7,21 @@
   /* There the way back stands at the left, too, and the map keeps its place. */
   .app-layout > .detail-panel {
     order: -1;
-    width: var(--sidebar-width);
+    width: min(var(--sidebar-width), 100% - 320px);
     border-right: 1px solid var(--color-border);
     border-left: none;
+
+    .head-close {
+      order: 0;
+    }
+
+    .head-close > .phone-only {
+      display: block;
+    }
+
+    .head-close > .desktop-only {
+      display: none;
+    }
   }
 }
 

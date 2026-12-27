@@ -104,6 +104,8 @@ staticTest('the keyboard chooses, closes and comes back', async ({ on, page }) =
   const { share } = on(page).modal;
   await page.goto('/');
   await on(page).list.row(LONG_NAME).do.click();
+  const { menu } = on(page).detail.locators.buttons;
+  await menu.press('Enter');
   await share.locators.buttons.openForTour.press('Enter');
 
   await expect(share.format('story')).toBeFocused();
@@ -117,10 +119,11 @@ staticTest('the keyboard chooses, closes and comes back', async ({ on, page }) =
 
   await page.keyboard.press('Escape');
   await expect(share()).toBeHidden();
-  await expect(share.locators.buttons.openForTour).toBeFocused();
+  await expect(menu).toBeFocused();
 
   // Everything is as at first again.
   await page.keyboard.press('Enter');
+  await share.locators.buttons.openForTour.press('Enter');
   await expect(share.format('story')).toBeChecked();
   await expect(share.locators.photos.nth(1)).toBeChecked();
   await expect(share.locators.hideHome).toBeChecked();

@@ -75,6 +75,7 @@ staticTest.describe("the browser's own controls", () => {
 
       const row = await look(on(page).list.row('Morning Loop').locators.checkbox);
       await on(page).planner.do.open();
+      await on(page).planner.do.openOptions();
       const roundTrip = await look(on(page).planner.locators.roundTrip);
 
       for (const [name, { inside, edge }] of Object.entries({ row, roundTrip })) {

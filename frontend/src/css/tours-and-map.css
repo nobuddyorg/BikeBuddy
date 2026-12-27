@@ -334,9 +334,9 @@
 
 .leaflet-touch .leaflet-control-zoom a,
 .leaflet-control-zoom a {
-  width: 44px;
-  height: 44px;
-  line-height: 44px;
+  width: var(--control);
+  height: var(--control);
+  line-height: var(--control);
 }
 
 .leaflet-bar.leaflet-bar,

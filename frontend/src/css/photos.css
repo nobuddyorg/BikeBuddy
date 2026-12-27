@@ -196,11 +196,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-#btn-lightbox-delete svg {
-  fill: currentColor;
+/* At the edge also without a number, as for a single photo. */
+#btn-lightbox-delete {
+  margin-left: auto;
+
+  svg {
+    fill: currentColor;
+  }
 }
 
 @media (min-width: 769px) {
+  .lightbox > .panel-head {
+    justify-content: flex-end;
+  }
+
   #btn-close-lightbox {
     order: 1;
   }
