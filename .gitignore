@@ -73,6 +73,8 @@ functions/reports/mutation/
 infrastructure/.terraform/
 infrastructure/terraform.tfstate
 infrastructure/terraform.tfstate.backup
+dns/.terraform/
+dns/*.tfstate*
 func.zip
 iac-reports/
 coverage-e2e/

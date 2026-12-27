@@ -115,6 +115,28 @@ deploy rather than shipping an API without auth, and `SKIP_AUTH` is never part
 of the deployed app settings (#545). No-auth mode exists only locally
 (`SKIP_AUTH=true` in `functions/local.settings.json`).
 
+## Web address
+
+The site is at `https://bike.nobuddy.org/`, an origin of its own, so no other site on
+`nobuddy.org` can read the sign-in tokens this one keeps in the browser. Its DNS record is
+in `dns/main.tf`; `.github/workflows/dns.yml` applies it on `main` with the
+organisation secret `CLOUDFLARE_DNS`. No state is stored: each run looks the record up
+and imports it, so it never deletes one. Remove an old record by hand in Cloudflare.
+
+To move to another address, in this order:
+
+1. In Entra, add the new address, with its slash at the end, as a redirect URI of the
+   single-page application.
+2. Merge it into `dns/main.tf` and the CORS lists in `functions.tf` and `storage.tf`. From
+   the deploy on, the old address can no longer reach the API.
+3. As soon as the deploy is through, enter the custom domain under **Settings → Pages**, and
+   tick **Enforce HTTPS** once the certificate is there. The old address then redirects.
+4. Sign in at the new address, then remove the old redirect URI in Entra.
+
+What a browser kept for the old address stays there: riders sign in again, reinstall the app,
+and save trips for offline use again. Photos still waiting to upload must be sent before
+the move.
+
 ## Switch off place search
 
 The OpenStreetMap Foundation can ask an application to stop using its Nominatim

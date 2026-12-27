@@ -51,7 +51,7 @@ BikeBuddy – Your ride, your routes, your memories. Upload GPX tours from any r
 
 ## Features
 
-Live at [nobuddy.org/BikeBuddy](https://nobuddy.org/BikeBuddy/). How to use it: [user guide](docs/how-to/user-guide.md).
+Live at [bike.nobuddy.org](https://bike.nobuddy.org/). How to use it: [user guide](docs/how-to/user-guide.md).
 
 - **Your rides on one map:** upload one or many GPX files, search and sort them, and see distance, moving time, climb and yearly statistics.
 - **Photos:** attach pictures to a tour; geotagged ones appear on the map where they were taken.

@@ -519,7 +519,7 @@ await on(page).a11y.check('upload modal with a file error');
 ## Run Lighthouse
 
 [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) measures the
-page users load, served the way GitHub Pages serves it (under `/BikeBuddy/`,
+page users load, served the way GitHub Pages serves a fork (under `/BikeBuddy/`,
 gzip, `max-age=600`, HTTP/2) by `e2e/lighthouse/serve-pages.mjs`, never a dev server.
 The certificate HTTP/2 needs is made with `openssl` for each run, hence
 `--ignore-certificate-errors` in the Lighthouse configs:
@@ -570,7 +570,7 @@ job (on changes to `frontend/`, `functions/` or `.zap/`) and locally with Docker
 ```
 
 - **Frontend pass**: `zap-baseline.py` against `frontend/src` served as GitHub
-  Pages serves it (`e2e/lighthouse/serve-pages.mjs`, base path `/BikeBuddy/`,
+  Pages serves a fork (`e2e/lighthouse/serve-pages.mjs`, base path `/BikeBuddy/`,
   the meta CSP included). Rules: [`.zap/rules-frontend.tsv`](../../.zap/rules-frontend.tsv).
 - **API pass**: `zap-api-scan.py -S` (safe mode: no active attacks) over the
   read-only operations in [`.zap/openapi.yaml`](../../.zap/openapi.yaml) on the

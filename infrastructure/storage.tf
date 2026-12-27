@@ -21,7 +21,7 @@ resource "azurerm_storage_account" "main" { # nosemgrep: terraform.azure.securit
 
     # Allow the browser to fetch images directly from blob SAS URLs.
     cors_rule {
-      allowed_origins    = ["https://nobuddy.org", "https://nobuddyorg.github.io"]
+      allowed_origins    = ["https://bike.nobuddy.org"]
       allowed_methods    = ["GET", "HEAD"]
       allowed_headers    = ["*"]
       exposed_headers    = ["*"]

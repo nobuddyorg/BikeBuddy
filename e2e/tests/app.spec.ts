@@ -23,6 +23,13 @@ staticTest.describe('BikeBuddy static UI', () => {
     await on(page).a11y.check('signed in, empty list');
   });
 
+  staticTest('an unknown address leads back to the app', async ({ on, page }) => {
+    await page.goto('/404.html');
+
+    await expect(page).toHaveURL('/');
+    await expect(on(page).main.locators.userMenu).toBeVisible();
+  });
+
   staticTest('shows the empty state when there are no tours', async ({ on, page }) => {
     await expect(on(page).list.locators.empty).toBeVisible();
     await expect(on(page).list.locators.count).toHaveText('0');
