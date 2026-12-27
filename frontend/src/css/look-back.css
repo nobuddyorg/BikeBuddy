@@ -25,6 +25,7 @@
   overflow: hidden;
   border: none;
   background: var(--color-surface-2);
+  font: inherit;
   cursor: pointer;
 }
 
@@ -52,29 +53,24 @@
   bottom: 10px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px 6px 8px;
+  gap: 8px;
+  padding: 8px 12px 8px 8px;
   background: rgba(0, 0, 0, 0.72);
   color: #fff;
   font-size: var(--text-m);
   font-weight: 600;
 }
 
-.look-back-pill svg {
-  width: 18px;
-  height: 18px;
+:is(.look-back-pill, .look-back-play) svg {
+  width: var(--icon-m);
+  height: var(--icon-m);
 }
 
 .look-back-play {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-}
-
-.look-back-play svg {
-  width: 18px;
-  height: 18px;
+  gap: 8px;
 }
 
 .look-back-status {

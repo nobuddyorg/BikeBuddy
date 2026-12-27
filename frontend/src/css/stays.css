@@ -1,5 +1,11 @@
 /* The dialogs of a night: where to sleep, the hotel and its booking, its alternatives. */
 
+/* What was opened from the details of a hotel lies over them, and leads back to them. */
+body:has(:is(#stay-compare-modal, #move-night-modal, #paste-booking-modal):not(.hidden))
+  #stay-modal {
+  visibility: hidden;
+}
+
 .stay-about {
   margin-bottom: 16px;
   color: var(--color-text-muted);
@@ -53,7 +59,7 @@
 }
 
 .planner-place-effect {
-  margin-top: 2px;
+  margin-top: 4px;
   font-size: var(--text-s);
 }
 
@@ -74,7 +80,7 @@
 .stay-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
-  gap: 14px 12px;
+  gap: 12px;
   align-items: end;
 }
 
@@ -101,8 +107,8 @@
 
 .stay-note svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: var(--icon-s);
+  height: var(--icon-s);
   color: var(--color-primary-text);
 }
 
@@ -120,7 +126,7 @@
 }
 
 .stay-section {
-  margin-top: 20px;
+  margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--color-border);
 }
@@ -145,7 +151,7 @@
 .stay-more-fields {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   padding-block: 4px 8px;
 }
 
@@ -154,13 +160,13 @@
 }
 
 .stay-wake-up .planner-hint {
-  margin-block: 2px 8px;
+  margin-block: 4px 8px;
 }
 
 /* A booking text */
 
 .booking-found {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
 .booking-found h3:focus-visible {
@@ -198,8 +204,6 @@
 
 .booking-choice input {
   grid-row: span 3;
-  width: 20px;
-  height: 20px;
 }
 
 .booking-choice span {

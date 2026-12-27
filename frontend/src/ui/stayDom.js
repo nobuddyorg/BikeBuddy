@@ -39,6 +39,7 @@ export const stayOpenWebsite = byId('stay-open-website');
 export const stayPrice = byId('stay-price');
 export const stayCurrency = byId('stay-currency');
 export const stayNote = byId('stay-note');
+export const stayUnsaved = byId('stay-unsaved');
 export const stayMore = byId('stay-more');
 export const stayWakeUp = byId('stay-wake-up');
 export const stayWakeUpSearch = byId('stay-wake-up-search');

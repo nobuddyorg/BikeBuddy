@@ -68,7 +68,7 @@ export function lookBackWords({ t, locale }) {
     t(kind === 'trip' ? 'collection.days' : 'collection.tourCount', { count });
 
   /**
-   * "Moving time without Day 6 · Elevation gain without Day 6", of the sums that are there and leave something out.
+   * "No data: Day 6", of whatever a sum that is there leaves out.
    *
    * @param {{
    *   kind: LookBack['kind'], parts: Pick<Part, 'id' | 'kind' | 'number' | 'count' | 'name'>[],
@@ -78,20 +78,17 @@ export function lookBackWords({ t, locale }) {
    */
   const leftOut = ({ kind, parts, totals }) => {
     const { movingSeconds, climbMetres, withoutTime = [], withoutClimb = [] } = totals;
-    const sentences = [
-      { sum: 'detail.movingTime', value: movingSeconds, ids: withoutTime },
-      { sum: 'detail.elevationGain', value: climbMetres, ids: withoutClimb },
-    ]
-      .filter(({ value, ids }) => isKnown(value) && ids.length > 0)
-      .map(({ sum, ids }) => {
-        const lacking = parts.filter(({ id }) => ids.includes(id));
-        const names =
-          ids.length > MOST_NAMED
-            ? countOf({ kind }, ids.length)
-            : lacking.map((part) => listed({ kind }, part)).join(', ');
-        return t('lookBack.sumWithout', { sum: t(sum), names });
-      });
-    return sentences.length > 0 ? [{ text: sentences.join(' · '), isNote: true }] : [];
+    const ids = [
+      ...(isKnown(movingSeconds) ? withoutTime : []),
+      ...(isKnown(climbMetres) ? withoutClimb : []),
+    ];
+    const lacking = parts.filter(({ id }) => ids.includes(id));
+    if (lacking.length === 0) return [];
+    const names =
+      lacking.length > MOST_NAMED
+        ? countOf({ kind }, lacking.length)
+        : lacking.map((part) => listed({ kind }, part)).join(', ');
+    return [{ text: t('collection.withoutData', { names }), isNote: true }];
   };
 
   return {

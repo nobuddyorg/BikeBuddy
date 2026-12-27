@@ -122,9 +122,9 @@ staticTest.describe('a day of rest', () => {
     await expect(holidays).toHaveText([message('holiday.country', { place: 'France' })]);
 
     // The account has no ride whose road it could show.
-    await tripIdeas.do.switchRiddenRoads();
-    await expect(on(page).main.locators.toasts).toHaveText(english['ridden.noneNear']);
-    await expect(tripIdeas.locators.riddenRoads).toHaveAttribute('aria-pressed', 'false');
+    await trip.locators.buttons.menu.click();
+    await expect(on(page).tripLists.locators.entry('list')).toBeVisible();
+    await expect(tripIdeas.locators.riddenRoads).toBeHidden();
   });
 });
 

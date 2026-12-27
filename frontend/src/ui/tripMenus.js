@@ -170,6 +170,10 @@ export function setupTripMenus({ close }) {
       drop: dropTrip,
       focusRow: focusCard,
     });
+  // Before the menu itself hears of the tap.
+  dom.tripMenuButton.addEventListener('click', () =>
+    setVisible(dom.riddenRoadsButton, state.tours.length > 0),
+  );
   wirePanelMenu({
     trigger: dom.tripMenuButton,
     menu: dom.tripMenuList,

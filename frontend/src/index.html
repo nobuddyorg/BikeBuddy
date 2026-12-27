@@ -970,7 +970,6 @@
         </div>
         <div id="collection-empty" class="empty-state hidden">
           <p data-i18n="collection.empty"></p>
-          <p data-i18n="collection.emptyHint"></p>
         </div>
         <div data-look-back="actions"></div>
         <section
@@ -1338,6 +1337,7 @@
           ></button>
         </div>
         <div id="trip-dates" class="trip-dates hidden">
+          <button id="btn-trip-date" type="button" class="btn btn-ghost trip-date-btn"></button>
           <button
             id="btn-trip-earlier"
             type="button"
@@ -1347,7 +1347,6 @@
           >
             <svg aria-hidden="true"><use href="icons.svg#chevron-left" /></svg>
           </button>
-          <button id="btn-trip-date" type="button" class="btn btn-ghost trip-date-btn"></button>
           <button
             id="btn-trip-later"
             type="button"
@@ -1393,7 +1392,18 @@
           <div data-look-back="more"></div>
         </section>
         <section id="today" class="today hidden" aria-labelledby="today-title">
-          <h3 id="today-title" class="today-title" tabindex="-1"></h3>
+          <div class="today-head">
+            <h3 id="today-title" class="today-title" tabindex="-1"></h3>
+            <button
+              id="btn-emergency"
+              type="button"
+              class="btn btn-danger-quiet icon-btn"
+              data-i18n-aria-label="emergency.open"
+              data-i18n-title="emergency.open"
+            >
+              <svg aria-hidden="true"><use href="icons.svg#phone" /></svg>
+            </button>
+          </div>
           <p id="today-day" class="today-day"></p>
           <!-- Rest day, last day, a trip that is over or not begun, or a night that is still open. -->
           <p id="today-message" class="today-message hidden"></p>
@@ -1482,12 +1492,6 @@
               data-i18n="tell.open"
             ></button>
             <button
-              id="btn-emergency"
-              type="button"
-              class="btn btn-danger-quiet today-more-btn"
-              data-i18n="emergency.open"
-            ></button>
-            <button
               id="btn-today-end-here"
               type="button"
               class="btn btn-ghost today-more-btn"
@@ -1518,7 +1522,7 @@
           <section id="trip-hints" class="trip-hints hidden" aria-labelledby="trip-hints-title">
             <h3 id="trip-hints-title" class="section-title" data-i18n="trip.hints"></h3>
             <ul id="trip-hint-list" class="trip-hint-list"></ul>
-            <button id="btn-all-trip-hints" type="button" class="btn btn-ghost hidden"></button>
+            <button id="btn-all-trip-hints" type="button" class="text-btn hidden"></button>
           </section>
           <!-- Once for all days: when the weather was asked for and by whom, or that there is none. -->
           <div id="trip-weather" class="trip-weather hidden">
@@ -1963,7 +1967,6 @@
             data-i18n="trip.fromDraft"
           ></h3>
           <div id="first-draft-form" class="first-draft-part">
-            <p class="planner-hint" data-i18n="draft.intro"></p>
             <div role="group" aria-labelledby="first-draft-start-label">
               <h4
                 id="first-draft-start-label"
@@ -3063,28 +3066,28 @@
         <div class="modal-body">
           <p id="collection-picker-count" class="collection-picker-count"></p>
           <ul id="collection-picker-list" class="collection-picker-list"></ul>
-          <form id="collection-picker-new" class="upload-form">
-            <label class="field">
-              <span id="collection-picker-name-label"></span>
-              <input
-                id="collection-picker-name"
-                type="text"
-                maxlength="200"
-                pattern=".*\S.*"
-                autocomplete="off"
-                required
-              />
-            </label>
-            <button
-              id="btn-create-collection"
-              type="submit"
-              class="btn btn-primary btn-full"
-              data-i18n="collection.create"
-            ></button>
-          </form>
+        </div>
+        <form id="collection-picker-new" class="dialog-foot">
+          <label class="field">
+            <span id="collection-picker-name-label"></span>
+            <input
+              id="collection-picker-name"
+              type="text"
+              maxlength="200"
+              pattern=".*\S.*"
+              autocomplete="off"
+              required
+            />
+          </label>
           <p id="collection-picker-status" class="collection-save-status" role="status"></p>
           <p id="collection-picker-error" class="upload-error hidden" role="alert"></p>
-        </div>
+          <button
+            id="btn-create-collection"
+            type="submit"
+            class="btn btn-primary btn-full"
+            data-i18n="collection.create"
+          ></button>
+        </form>
       </div>
     </div>
 
@@ -4118,6 +4121,7 @@
           </details>
         </div>
         <div class="dialog-foot">
+          <p id="stay-unsaved" class="planner-hint hidden" data-i18n="stay.unsaved"></p>
           <button
             id="btn-save-stay"
             type="submit"
@@ -4472,7 +4476,6 @@
               <summary id="trip-check-unread-count"></summary>
               <ul id="trip-check-unread-list"></ul>
             </details>
-            <p class="planner-hint" data-i18n="trip.checkHint"></p>
             <p id="trip-check-error" class="upload-error hidden" role="alert"></p>
             <button
               id="btn-retry-check"
@@ -4587,34 +4590,10 @@
           <button
             id="btn-start-list"
             type="button"
-            class="btn btn-secondary btn-full"
+            class="btn btn-primary btn-full"
             data-i18n="list.start"
           ></button>
-          <form id="trip-list-add" class="line-form">
-            <label class="field"
-              ><span data-i18n="list.item"></span
-              ><input
-                id="trip-list-add-text"
-                type="text"
-                maxlength="200"
-                required
-                autocomplete="off"
-            /></label>
-            <label class="field"
-              ><span data-i18n="list.group"></span
-              ><input
-                id="trip-list-add-group"
-                type="text"
-                maxlength="200"
-                autocomplete="off"
-                list="trip-list-group-names"
-                aria-describedby="trip-list-group-hint"
-            /></label>
-            <p id="trip-list-group-hint" class="planner-hint" data-i18n="list.groupHint"></p>
-            <button type="submit" class="btn btn-primary btn-full" data-i18n="list.add"></button>
-          </form>
-          <datalist id="trip-list-group-names"></datalist>
-          <section id="trip-list-take-over" class="stay-section">
+          <section id="trip-list-take-over">
             <button
               id="btn-take-over-list"
               type="button"
@@ -4627,9 +4606,42 @@
               <p id="trip-list-sources-hint" class="planner-hint" data-i18n="list.takeOverHint"></p>
               <ul id="trip-list-source-choices" class="trip-choice-list"></ul>
             </div>
-            <p id="trip-list-message" class="planner-hint" role="status"></p>
           </section>
+          <button
+            id="btn-new-list-group"
+            type="button"
+            class="btn btn-secondary btn-full"
+            data-edit="new"
+            aria-expanded="false"
+            aria-controls="trip-list-new-group"
+            data-i18n="list.newGroup"
+          ></button>
+          <div id="trip-list-new-group"></div>
+          <p id="trip-list-message" class="planner-hint" role="status"></p>
+          <datalist id="trip-list-group-names"></datalist>
           <div id="trip-list-forms" class="hidden">
+            <form id="trip-list-add" class="line-form">
+              <label id="trip-list-add-group-field" class="field"
+                ><span data-i18n="list.group"></span
+                ><input
+                  id="trip-list-add-group"
+                  type="text"
+                  maxlength="200"
+                  autocomplete="off"
+                  data-i18n-placeholder="list.groupHint"
+                  list="trip-list-group-names"
+              /></label>
+              <label class="field"
+                ><span data-i18n="list.item"></span
+                ><input
+                  id="trip-list-add-text"
+                  type="text"
+                  maxlength="200"
+                  required
+                  autocomplete="off"
+              /></label>
+              <button type="submit" class="btn btn-primary btn-full" data-i18n="list.add"></button>
+            </form>
             <form id="trip-list-edit" class="line-form">
               <label class="field"
                 ><span id="trip-list-edit-label"></span
@@ -4716,7 +4728,15 @@
             class="cost-total"
             aria-labelledby="trip-costs-total-title"
           >
-            <h3 id="trip-costs-total-title" class="section-title" data-i18n="costs.sum"></h3>
+            <div class="cost-line cost-heads">
+              <h3 id="trip-costs-total-title" data-i18n="costs.sum"></h3>
+              <span
+                class="cost-amount is-planned"
+                aria-hidden="true"
+                data-i18n="costs.planned"
+              ></span>
+              <span class="cost-amount is-paid" aria-hidden="true" data-i18n="costs.paid"></span>
+            </div>
             <ul id="trip-costs-sums" class="cost-sums"></ul>
             <p id="trip-costs-currencies" class="planner-hint" data-i18n="costs.currencies"></p>
           </section>
@@ -4856,9 +4876,8 @@
           <h2 id="trip-papers-title" class="detail-title" data-i18n="trip.papers"></h2>
         </div>
         <div class="modal-body">
-          <p class="planner-hint" data-i18n="papers.hint"></p>
           <ul id="trip-paper-rows" class="line-rows"></ul>
-          <p id="trip-papers-empty" class="planner-hint" data-i18n="papers.empty"></p>
+          <p id="trip-papers-empty" class="planner-hint" data-i18n="papers.hint"></p>
           <button
             id="btn-add-paper"
             type="button"

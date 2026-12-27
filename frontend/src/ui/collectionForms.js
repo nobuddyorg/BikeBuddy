@@ -5,7 +5,7 @@ import { createForm } from './editForm.js';
 
 const t = i18n.t;
 
-const openEditForm = createForm({
+const { open: openEditForm } = createForm({
   modal: dom.collectionEditModal,
   closeButton: dom.closeCollectionEditButton,
   form: dom.collectionEditForm,
@@ -15,7 +15,7 @@ const openEditForm = createForm({
   },
 });
 
-const openWritingForm = createForm({
+const { open: openWritingForm } = createForm({
   modal: dom.tourTextModal,
   closeButton: dom.closeTourTextButton,
   form: dom.tourTextForm,

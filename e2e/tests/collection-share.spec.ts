@@ -40,6 +40,7 @@ staticTest('a collection has all its lines on its picture', async ({ on, page })
   await openAlps(page, on);
   const { collection, a11y, modal } = on(page);
   const { share } = modal;
+  const { takeAlong } = on(page).lookBack.locators;
 
   await collection.do.sharePicture();
 
@@ -66,6 +67,8 @@ staticTest('a collection has all its lines on its picture', async ({ on, page })
   await share.do.submit();
   expect((await download).suggestedFilename()).toBe('Vosges_and_back.png');
   await share.do.close();
+  await expect(takeAlong.picture).toBeFocused();
+  await takeAlong.close.click();
   await expect(collection.locators.buttons.share).toBeFocused();
 });
 

@@ -33,6 +33,8 @@ interface TripExport {
     notes: Locator;
     contacts: Locator;
     prices: Locator;
+    /** What the trip file may have, each with its words. */
+    choiceLines: Locator;
     status: Locator;
     error: Locator;
     close: Locator;
@@ -69,6 +71,7 @@ export function initTripExport(page: Page): TripExport {
     notes: page.locator('#trip-file-notes'),
     contacts: page.locator('#trip-file-contacts'),
     prices: page.locator('#trip-file-prices'),
+    choiceLines: root.locator('label').filter({ has: page.getByRole('checkbox') }),
     status: page.locator('#trip-export-status'),
     error: page.locator('#trip-export-error'),
     close: page.locator('#btn-close-trip-export'),

@@ -167,7 +167,7 @@ function showCreated({ id, name }) {
   }
   hasAdded = true;
   dom.collectionPickerList.prepend(createChoice(summaryOf(id)));
-  dom.collectionPickerList.scrollTop = 0;
+  dom.collectionPickerList.parentElement.scrollTop = 0;
   say(t('collection.created', { name }));
 }
 

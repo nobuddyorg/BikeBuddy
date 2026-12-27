@@ -1,3 +1,8 @@
+/* What was chosen lies over it, and leads back to it. */
+body:has(:is(#make-modal, #share-modal):not(.hidden)) #take-along-modal {
+  visibility: hidden;
+}
+
 /* What can be made of a look back, one entry below the other. */
 .take-along-choices {
   margin: 0 calc(-1 * var(--side));
@@ -14,7 +19,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 20px;
+  gap: 4px 16px;
   margin-top: 12px;
   font-weight: 600;
   list-style: none;

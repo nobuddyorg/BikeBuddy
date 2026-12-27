@@ -17,11 +17,12 @@
   display: flex;
   flex: none;
   align-items: center;
-  padding: 0 6px;
+  padding: 0 8px;
 }
 
+/* It stands where all other text does. */
 .trip-date-btn {
-  padding-inline: 10px;
+  padding-inline: 8px;
   color: var(--color-primary-text);
 }
 
@@ -56,18 +57,32 @@
   grid-template-columns: auto 1fr auto;
   gap: 12px;
   align-items: center;
+  width: 100%;
   min-height: var(--row);
-  padding-block: 4px;
-  border-bottom: 1px solid var(--color-border);
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
   line-height: 1.35;
+  text-align: left;
 }
 
-.trip-hint:last-child {
-  border-bottom: none;
+.trip-hint-list > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+button.trip-hint {
+  cursor: pointer;
 }
 
 .trip-hint-text {
   overflow-wrap: anywhere;
+}
+
+/* In line with the signs of the hints. */
+#btn-all-trip-hints {
+  padding-left: 0;
 }
 
 .trip-idea {
@@ -140,6 +155,11 @@
 
 .new-trip [role='status']:empty {
   display: none;
+}
+
+/* Its last button stands clear of the bar of the phone. */
+#trip-panel {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
 
 /* Today, the plan or what was ridden (ui/tripView.js). */

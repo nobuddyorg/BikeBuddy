@@ -52,14 +52,22 @@ function settle({ dayId, operation, dialog }) {
 
 function createHint({ hint, text, action }) {
   const row = document.createElement('li');
-  row.className = 'trip-hint';
   row.dataset.testid = 'trip-hint';
   const button = document.createElement('button');
   button.type = 'button';
+  button.addEventListener('click', () => settle(hint));
+  const about = [createIcon('warning'), createTextSpan('trip-hint-text', text)];
+  // What only leads there is one tap anywhere on the line; its words are for a screen reader.
+  if (hint.dialog === 'showDay') {
+    button.className = 'trip-hint';
+    button.append(...about, createTextSpan('visually-hidden', action), createIcon('chevron-right'));
+    row.append(button);
+    return row;
+  }
+  row.className = 'trip-hint';
   button.className = 'text-btn';
   button.textContent = action;
-  button.addEventListener('click', () => settle(hint));
-  row.append(createIcon('warning'), createTextSpan('trip-hint-text', text), button);
+  row.append(...about, button);
   return row;
 }
 

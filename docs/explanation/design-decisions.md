@@ -407,6 +407,9 @@ which the number of tours per rider bounds.
   a form stands in `.dialog-foot` below that, in reach however long the form is.
 - **Back closes what was opened last, at every width**: a menu, a selection, the large map, a dialog, a page. All of
   them are layers of `ui/router.js`.
+- **What a dialog opens lies on top of it and leads back to it** (`openOnTap` in `ui/screens.js`): the picture, video
+  and book of **Share**, the comparison, the search and the booking text of a hotel. The details of a hotel save what was
+  typed before one moves the night, and stay open below; only a choice that makes them pointless closes both.
 - **One place for a control, one scale.** `css/base.css` has the colours, six sizes of text, the heights and the
   layers; `css/controls.css` has what is tapped or written in, for every screen. Gaps are 4, 8, 12, 16 or 24 px.
   A unit test (`stylesheets.test.js`) refuses a size of text or a rounded corner anywhere else; only
@@ -1110,8 +1113,9 @@ A trip that runs, or starts within a week, opens on the road where there is no n
 - **Arrivals count from the planned departure** until the first tick or until the planned arrival at the next
   stop has passed, and from now on after that. The rain and the warnings count from the same times, and all of
   them are drawn again each minute while the page lies open.
-- **On a phone the map takes 26 % of the height beside Today**, not 45 % (`css/trip-map.css`), so that "Navigate"
-  and "Straight to the hotel" are there without scrolling. The rain map takes the usual height.
+- **On a phone the map of an open trip takes 34 % of the height** (`css/trip-map.css`), so that "Navigate" is there
+  without scrolling. Today, the plan and the look back share it: with a height each, the switch between them
+  jumped away from the finger. The rain map takes the usual height.
 - **It opens by itself once per opened trip**, and not if the address names a day. It selects its day, so that the map
   shows it and its closed roads are looked up; whoever selects something else on the map gets the plan.
 - **The position is asked for only after a tap** (`ui/position.js`), shown on the page, and forgotten when Today is

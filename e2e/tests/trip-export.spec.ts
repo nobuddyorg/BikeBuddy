@@ -4,6 +4,7 @@ import { gpxFile, northFrom } from '../fixtures/gpx-files';
 import type { TripBody } from '../fixtures/trip-api';
 import { accountWith, dayOf, openTrip, storedTrip } from '../fixtures/trip-journeys';
 import { PREPARED, TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
+import { tapHeightOf } from '../geometry';
 
 // A trip taken along: every file is read back as another program would read it.
 
@@ -135,6 +136,10 @@ staticTest.describe('the trip file', () => {
     await openTrip(page, { on, trip: WEEKEND });
     const { do: act, locators } = on(page).tripExport;
     await act.open();
+    for (const line of await locators.choiceLines.all()) {
+      await line.scrollIntoViewIfNeeded();
+      expect(await tapHeightOf(line)).toBeGreaterThanOrEqual(44);
+    }
     await locators.hideHome.uncheck();
     for (const box of [locators.notes, locators.contacts, locators.prices]) await box.check();
 
