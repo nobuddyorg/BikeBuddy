@@ -102,8 +102,16 @@ async function detailedJpeg({ width, height, seed = 1 }) {
     .toBuffer();
 }
 
+/** Only the frame of a JPEG that goes over its picture `count` times; no decoder can draw it. */
+function jpegOfScans(count, { pixels = [0x12] } = {}) {
+  const scan = [0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, ...pixels];
+  const scans = Array.from({ length: count }, () => scan).flat();
+  return Buffer.from([0xff, 0xd8, ...scans, 0xff, 0xd9]);
+}
+
 module.exports = {
   gpsExif,
+  jpegOfScans,
   plainJpeg,
   jpegWithExifPayload,
   geotaggedJpeg,

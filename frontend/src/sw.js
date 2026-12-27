@@ -740,6 +740,16 @@ async function takeSharedFile(request) {
   return Response.redirect(`${PAGE_URL}#shared-file`, 303);
 }
 
+// GitHub Pages' ten minutes would let this tab run old modules, unasked, with the next deploy's page.
+function askedForAgain(response) {
+  // A new response would lose where a redirect led, and must not have the body of a 204.
+  if (response.status !== 200 || response.redirected) return response;
+  const { body, status, statusText } = response;
+  const headers = new Headers(response.headers);
+  headers.set('Cache-Control', 'no-cache');
+  return new Response(body, { status, statusText, headers });
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method === 'POST' && request.mode === 'navigate' && request.url === SHARE_URL) {
@@ -754,5 +764,6 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
 
   const load = event.resultingClientId || event.clientId;
-  event.respondWith(isAppPage(request) ? answerPage(event) : answerFile(request, load));
+  const answer = isAppPage(request) ? answerPage(event) : answerFile(request, load);
+  event.respondWith(answer.then(askedForAgain));
 });

@@ -108,9 +108,11 @@ function samplesAlong(points) {
   });
 }
 
-/** @param {Point[]} line @returns {(sample: Point) => boolean} whether a place is on that line, or beside it */
-function placesAlong(line) {
-  const covered = new Set(
+/** @typedef {(place: Point) => boolean} IsAlong whether a place is on a line, or beside it */
+
+/** @param {Point[]} line */
+const cellsAlong = (line) =>
+  new Set(
     samplesAlong(line).flatMap((sample) => {
       const { row, column } = cellOf(sample);
       return withNeighbours(row).flatMap((nearRow) =>
@@ -118,7 +120,14 @@ function placesAlong(line) {
       );
     }),
   );
+
+/** @param {Point[]} line @returns {IsAlong} */
+function placesAlong(line) {
+  /** @type {Set<string> | undefined} */
+  let covered;
   return (sample) => {
+    // Costly for a long line, so only once it is asked, and once however many roads are compared.
+    covered ??= cellsAlong(line);
     const { row, column } = cellOf(sample);
     return covered.has(`${row}/${column}`);
   };
@@ -127,21 +136,20 @@ function placesAlong(line) {
 /**
  * How much of a line runs along another one, in either direction: from 0 to 1.
  *
- * @param {Point[]} points @param {Point[]} other
+ * @param {Point[]} points @param {IsAlong} isAlongOther of `placesAlong`
  */
-function sharedPart(points, other) {
+function sharedPart(points, isAlongOther) {
   const samples = samplesAlong(points);
-  return samples.length === 0 ? 0 : samples.filter(placesAlong(other)).length / samples.length;
+  return samples.length === 0 ? 0 : samples.filter(isAlongOther).length / samples.length;
 }
 
 /**
  * The places of a line, evenly dense, where another one goes elsewhere.
  *
- * @param {Point[]} points @param {Point[]} other
+ * @param {Point[]} points @param {IsAlong} isAlongOther of `placesAlong`
  */
-function placesApart(points, other) {
-  const isAlong = placesAlong(other);
-  return samplesAlong(points).filter((sample) => !isAlong(sample));
+function placesApart(points, isAlongOther) {
+  return samplesAlong(points).filter((sample) => !isAlongOther(sample));
 }
 
-module.exports = { decodePolyline, hopBetween, curviness, sharedPart, placesApart };
+module.exports = { decodePolyline, hopBetween, curviness, placesAlong, sharedPart, placesApart };

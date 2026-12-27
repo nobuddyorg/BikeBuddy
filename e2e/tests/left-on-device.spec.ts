@@ -54,6 +54,16 @@ roadTest('a position that is found after Today was left is forgotten', async ({ 
   await expect(emergency.position).toBeEmpty();
 });
 
+roadTest('the dates of an exported trip go with the rider', async ({ on, page }) => {
+  await openTrip(page, { on, trip: WEEKEND });
+  const { device, tripExport } = on(page);
+  await tripExport.do.open();
+  await tripExport.do.save(tripExport.locators.calendar);
+  await expect.poll(device.exportedTripIds).toEqual([WEEKEND.id]);
+  await device.do.forget();
+  expect(await device.exportedTripIds()).toEqual([]);
+});
+
 roadTest('the numbers of a rider are not shown to another one', async ({ on, page }) => {
   await openTrip(page, { on, trip: WEEKEND });
   const { today } = on(page);

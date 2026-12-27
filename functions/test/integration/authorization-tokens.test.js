@@ -9,10 +9,14 @@ const { SAMPLE_TRIP } = require('./api');
 const { ownerView } = require('./views');
 const { geotaggedJpeg } = require('../fixtures/jpegs');
 
+const base64Url = (text) => Buffer.from(text).toString('base64url');
 const HEADER_CREDENTIALS = {
   'no Authorization header': {},
   'a Basic scheme': { Authorization: `Basic ${Buffer.from('rider:password').toString('base64')}` },
   'a bearer value that is not a JWT': { Authorization: 'Bearer not-a-jwt' },
+  'a JWT whose payload is not JSON': {
+    Authorization: `Bearer ${base64Url('{"typ":"JWT","alg":"RS256"}')}.${base64Url('no JSON')}.c2ln`,
+  },
 };
 // Labels of tokens.js's rejectedTokensFor, pinned below so a new flaw cannot skip this matrix.
 const TOKEN_FLAWS = [

@@ -34,6 +34,9 @@ const unknownKeyId = failingWith('SigningKeyNotFoundError', 'key not found');
 const unreachableKeys = failingWith('FetchError', 'getaddrinfo ENOTFOUND');
 const tenantMetadata = async () => ({ issuer: ISSUER, jwksUri: 'https://example/keys' });
 
+const base64Url = (text) => Buffer.from(text).toString('base64url');
+const tokenOfText = `${base64Url('{"typ":"JWT","alg":"RS256"}')}.${base64Url('no JSON')}.c2ln`;
+
 function makeToken(overrides = {}) {
   return jwt.sign(
     {
@@ -183,6 +186,7 @@ describe('authenticate — rejection (null)', () => {
     ['missing Authorization header', noHeaders()],
     ['non-Bearer scheme', { headers: new Map([['authorization', 'Basic sometoken']]) }],
     ['malformed token', bearer('notajwt')],
+    ['a payload that is not JSON', bearer(tokenOfText)],
     ['expired token', bearer(makeToken({ exp: NOW_SECONDS - 60 }))],
     ['token not valid yet', bearer(makeToken({ nbf: NOW_SECONDS + 60 }))],
     ['wrong audience', bearer(makeToken({ aud: 'wrong-client' }))],
@@ -231,10 +235,13 @@ describe('authenticate — infrastructure failures propagate', () => {
 });
 
 describe('authenticate — diagnostic logging', () => {
-  test('logs a warning naming the rejection reason for a malformed token', async () => {
+  test.each([
+    ['a malformed token', 'notajwt'],
+    ['a payload that is not JSON', tokenOfText],
+  ])('logs a warning naming the rejection reason for %s', async (_label, token) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
-      await authenticateWith(bearer('notajwt'));
+      await authenticateWith(bearer(token));
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('rejected malformed bearer token'));
     } finally {
       warn.mockRestore();

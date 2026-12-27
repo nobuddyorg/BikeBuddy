@@ -1,12 +1,13 @@
 import type { Page } from '@playwright/test';
 import { PLANNED_ROUTE, expect, json, mockPlan, staticTest } from '../fixtures/api-mocks';
+import type { MockPlan } from '../fixtures/api-responses';
 import { gate, messagesIn, planRouteFromHere, PLAN_URL } from '../fixtures/planner-journeys';
 
 // The ticked plans on the map beside their list, whatever else happens to them meanwhile.
 
 const english = messagesIn('en');
 
-const plan = (index: number, own: { name: string; route?: undefined }) =>
+const plan = (index: number, own: { name: string; route?: MockPlan['route'] }) =>
   mockPlan({
     id: `33333333-3333-4333-8333-33333333333${index}`,
     updatedAt: `2026-07-0${index}T00:00:00.000Z`,
@@ -144,4 +145,88 @@ staticTest('are read when their turn comes only if still ticked', async ({ on, p
 
   await expect(map()).toHaveAttribute('data-lines', '7');
   expect(read).toHaveLength(8);
+});
+
+staticTest('are not read again for the next selection', async ({ on, page }) => {
+  const { list, map, plans } = on(page);
+  const { answer, read } = await holdReads(page);
+  answer.open();
+  await page.goto('/');
+  await on(page).tabs.do.showPlanned();
+  const selectBoth = async () => {
+    await list.do.enterSelectMode();
+    await plans.row('Harz').click();
+    await plans.row('Taunus').click();
+    await expect(map()).toHaveAttribute('data-lines', '2');
+  };
+  await selectBoth();
+  expect(read).toHaveLength(2);
+
+  await list.do.cancelSelect();
+  await expect(map()).toHaveAttribute('data-lines', '0');
+  await selectBoth();
+
+  expect(read).toHaveLength(2);
+});
+
+staticTest(
+  'are in view where they run once changed between two selections',
+  async ({ on, page }) => {
+    const { list, map, planner, plans } = on(page);
+    const farNorth = [
+      [53.1, 9.8],
+      [53.3, 10.1],
+      [53.5, 10.2],
+    ];
+    await page.route(PLAN_URL, (route) =>
+      json(route, { body: { ...PLANNED_ROUTE, points: farNorth } }),
+    );
+    await page.goto('/');
+    await on(page).tabs.do.showPlanned();
+    const selectHarz = async () => {
+      await list.do.enterSelectMode();
+      await plans.row('Harz').click();
+      await expect(map()).toHaveAttribute('data-lines', '1');
+    };
+    await selectHarz();
+    await list.do.cancelSelect();
+    await plans.do.open('Harz');
+    await planner.do.reverse();
+    await expect(planner.locators.result.root).toBeVisible();
+    await planner.do.save();
+    await expect(planner.locators.save.status).toHaveText(english['toast.planSaved']);
+    await planner.do.close();
+
+    await selectHarz();
+
+    await expect(map()).toHaveAttribute('data-line-points', String(farNorth.length));
+    await map.do.settle();
+    expect(await map.do.paintedPixels()).toBeGreaterThan(0);
+  },
+);
+
+staticTest.describe('with a long route', () => {
+  const LONG = plan(6, {
+    name: 'Long',
+    route: {
+      ...PLANNED_ROUTE,
+      points: Array.from({ length: 5000 }, (_, index) => [
+        48 + index / 5000,
+        9.5 + Math.sin(index / 300) / 5,
+      ]),
+    },
+  });
+  staticTest.use({ mockAccount: { tours: [], plans: [LONG] } });
+
+  staticTest('are drawn with as few points as keep its shape', async ({ on, page }) => {
+    const { list, map, plans } = on(page);
+    await page.goto('/');
+    await on(page).tabs.do.showPlanned();
+    await list.do.enterSelectMode();
+
+    await plans.row('Long').click();
+
+    await expect(map()).toHaveAttribute('data-lines', '1');
+    await expect(map()).toHaveAttribute('data-line-points', '400');
+  });
 });

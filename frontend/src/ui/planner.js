@@ -118,16 +118,21 @@ function wishChanged() {
 }
 
 // A route from before is drawn as it was; only a missing one costs a request.
-function renderPlan() {
-  renderStops();
-  nameStops();
-  if (!route) {
+function showKnownRoute(known) {
+  if (!known) {
     wishChanged();
     return;
   }
+  revision += 1;
   calculating = false;
   showProblem('');
-  showRoute(route);
+  showRoute(known);
+}
+
+function renderPlan() {
+  renderStops();
+  nameStops();
+  showKnownRoute(route);
 }
 
 /** Answers the way back to the answer, or the search for one, that is there now. */
@@ -345,7 +350,7 @@ export function setup(lists) {
     close: closePlanner,
   });
   setupStopEditing({
-    changed: wishChanged,
+    changed: showKnownRoute,
     named: renderSaveControls,
     route: () => route,
     rememberAnswer,

@@ -113,16 +113,16 @@ export function renderStops() {
 
 function changeStops(changed) {
   if (changed === stops) return;
-  rememberStops(stops);
-  showChangedStops(changed);
+  rememberStops({ stops, route: report.route() });
+  showChangedStops({ stops: changed, route: null });
 }
 
-function showChangedStops(changed) {
+function showChangedStops({ stops: changed, route }) {
   stops = changed;
   deselectStop();
   dom.plannerStopStatus.textContent = '';
   renderStops();
-  report.changed();
+  report.changed(route);
   stopNaming.nameNext();
 }
 
@@ -320,8 +320,8 @@ export function takeStops(taken) {
 }
 
 /**
- * @param {{ changed: () => void, named: () => void, route: () => object | null,
- *   rememberAnswer: () => () => void }} planner
+ * @param {{ changed: (route: object | null) => void, named: () => void, route: () => object | null,
+ *   rememberAnswer: () => () => void }} planner `changed`: with the route to the stops, if it is known
  */
 export function setupStopEditing(planner) {
   report = planner;

@@ -10,7 +10,7 @@ const {
   durationOf,
   chooseRoute,
 } = require('./motorwayAllowance');
-const { curviness, sharedPart } = require('./routeGeometry');
+const { curviness, placesAlong, sharedPart } = require('./routeGeometry');
 
 // Each try costs a request to the shared routing server.
 const MAX_CUTS = 3;
@@ -127,12 +127,13 @@ async function planThereAndBack({ stops, motorwayOutKm, motorwayHomeKm, curvy },
     { stops, motorwayKm: motorwayOutKm, motorwayAt: 'start', costOf: costOfWay(curvy) },
     collaborators,
   );
+  const isOnWayOut = placesAlong(wayOut.points);
   const wayHome = await planOneWay(
     {
       stops: [stops[stops.length - 1], stops[0]],
       motorwayKm: motorwayHomeKm,
       motorwayAt: 'end',
-      costOf: (route) => sharedPart(route.points, wayOut.points),
+      costOf: (route) => sharedPart(route.points, isOnWayOut),
     },
     collaborators,
   );

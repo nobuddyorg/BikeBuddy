@@ -1,4 +1,4 @@
-resource "azurerm_storage_account" "main" {
+resource "azurerm_storage_account" "main" { # nosemgrep: terraform.azure.security.storage.storage-queue-services-logging.storage-queue-services-logging -- the account has no queues
   name                            = "bikebuddyfiles${random_string.suffix.result}"
   resource_group_name             = azurerm_resource_group.main.name
   location                        = azurerm_resource_group.main.location

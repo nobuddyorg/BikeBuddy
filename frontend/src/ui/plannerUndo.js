@@ -3,6 +3,7 @@
 import { isUndoShortcut } from '../lib/shortcuts.js';
 import * as i18n from './i18n.js';
 import { currentOpenModal } from './modal.js';
+import { plannerSettings } from './plannerSettings.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
 import { TEXT_FIELD, UNDO_GRACE_MS, UNDO_KEYS } from './undoableAction.js';
@@ -14,15 +15,19 @@ const HELD = '.dragging-planned-line, .leaflet-dragging, .planner-stops.reorderi
 
 const noop = () => {};
 
-// What the stops were before each change since the plan came on screen; the lists never change.
+// What the stops were before each change since the plan came on screen, with their route and the
+// settings it was calculated with; the lists never change.
 let earlier = [];
 // It goes as soon as Undo would take back something else.
 let removeNotice = noop;
 let restore;
 
-export function rememberStops(stops) {
+const settingsNow = () => JSON.stringify(plannerSettings());
+
+/** @param {{ stops: object[], route: object | null }} before without a route while it is calculated */
+export function rememberStops({ stops, route }) {
   removeNotice();
-  earlier.push(stops);
+  earlier.push({ stops, route, settings: settingsNow() });
 }
 
 export const changeCount = () => earlier.length;
@@ -35,7 +40,8 @@ export function forgetChanges(count = 0) {
 
 function takeBack() {
   removeNotice();
-  restore(earlier.pop());
+  const { stops, route, settings } = earlier.pop();
+  restore({ stops, route: settings === settingsNow() ? route : null });
 }
 
 /** For a change that is easily made by mistake: the newest. @param {string} message */
@@ -58,7 +64,10 @@ function takeBackByKey(event) {
   if (!document.querySelector(HELD)) takeBack();
 }
 
-/** @param {{ onUndo: (stops: object[]) => void }} planner */
+/**
+ * @param {{ onUndo: (before: { stops: object[], route: object | null }) => void }} planner without a
+ *   route if there was none, or the settings are others now
+ */
 export function setupPlannerUndo({ onUndo }) {
   restore = onUndo;
   // Before the listener that presses the newest notice, which would take back a second change.

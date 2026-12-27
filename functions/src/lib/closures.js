@@ -4,7 +4,7 @@
 const { NOT_CHECKED, closureAnswer } = require('./closureAnswer');
 const { routeOf, stretchesOf } = require('./motorwayAllowance');
 const { roundPoint } = require('./plannedRouteResponse');
-const { placesApart, sharedPart } = require('./routeGeometry');
+const { placesAlong, placesApart, sharedPart } = require('./routeGeometry');
 const { NoRouteError } = require('./valhalla');
 
 // The rider's own road is simplified and may join it on the way.
@@ -38,15 +38,17 @@ async function checkClosures({ wish, points, departAt }, { findRoutes }) {
   const { places, avoid, transfer } = wish;
   const request = { stops: places, avoid, motorways: transfer, alternatives: false };
   const [legs] = await findRoutes(request);
+  const isOnRidersRoad = placesAlong(points);
   const timed = stretchesOf(legs).filter(
-    (stretch) => stretch.timeRestricted && sharedPart(stretch.points, points) > OWN_ROAD_SHARE,
+    (stretch) =>
+      stretch.timeRestricted && sharedPart(stretch.points, isOnRidersRoad) > OWN_ROAD_SHARE,
   );
   if (timed.length === 0) return NOT_CHECKED;
 
   const routes = await routesAtThatTime(findRoutes, { ...request, departAt });
-  const ridden = routes.flatMap((route) => route.points);
+  const isRiddenThen = placesAlong(routes.flatMap((route) => route.points));
   const left = timed
-    .map((stretch) => placesApart(stretch.points, ridden))
+    .map((stretch) => placesApart(stretch.points, isRiddenThen))
     .find((places) => places.length > 0);
   if (!left) return { closed: false };
   const [lat, lon] = roundPoint(left[Math.floor(left.length / 2)]);

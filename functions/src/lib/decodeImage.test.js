@@ -1,5 +1,6 @@
 'use strict';
 
+const sharp = require('sharp');
 const { UnreadableImageError, decodeImage } = require('./decodeImage');
 const { plainJpeg } = require('../../test/fixtures/jpegs');
 
@@ -40,6 +41,12 @@ describe('decodeImage', () => {
       decodeImage(buffer, { read: readMetadata, maxInputPixels: 63 }),
     ).rejects.toBeInstanceOf(UnreadableImageError);
     expect(await decodeImage(buffer, { read: readMetadata, maxInputPixels: 64 })).toBeDefined();
+  });
+
+  it('keeps nothing of a photo in memory once it is read', async () => {
+    await decodeImage(await plainJpeg(), { read: (image) => image.png().toBuffer() });
+
+    expect(sharp.cache()).toMatchObject({ memory: { current: 0, max: 0 }, items: { max: 0 } });
   });
 
   it.each([

@@ -145,6 +145,24 @@ describe('simplifyToTarget', () => {
 
 describe('indicesToKeep', () => {
   const zigzag = Array.from({ length: 50 }, (_, index) => [index % 2 ? 0.01 : 0, index * 0.01]);
+  // Zigzags with a shrinking width: each split takes off only the point beside the last one.
+  const narrowing = Array.from({ length: 400 }, (_, index) => [
+    (index % 2 ? 1 : -1) * 0.0001 * (400 - index),
+    index * 0.0001,
+  ]);
+
+  it('halves a line that loses one point per split, once it is 64 splits deep', () => {
+    const first64 = Array.from({ length: 64 }, (_, index) => index + 1);
+    const last64 = first64.map((index) => 399 - index).toReversed();
+
+    expect(indicesToKeep(narrowing, { targetCount: 67 })).toEqual([0, ...first64, 231, 399]);
+    expect(indicesToKeep(narrowing.toReversed(), { targetCount: 67 })).toEqual([
+      0,
+      167,
+      ...last64,
+      399,
+    ]);
+  });
 
   it('keeps the pinned points before those that matter more to the line', () => {
     const level = [...zigzag, [0, 0.5], [0, 0.51], [0, 0.52], [0, 0.53]];

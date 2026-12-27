@@ -1,6 +1,7 @@
 // The ticked plans together on the map beside the list, as the planned routes of a collection are.
 import { runWithConcurrency } from '../lib/concurrency.js';
 import { lineAmong } from '../lib/lineColours.js';
+import { shapeIndexes } from '../lib/lineShape.js';
 import * as i18n from './i18n.js';
 import { clearItems, drawItems } from './collectionMap.js';
 import { hideElement, mapEmptyOverlay, mapLoadErrorOverlay } from './dom.js';
@@ -20,6 +21,8 @@ import { state } from './state.js';
 import { toast } from './toast.js';
 
 const READ_CONCURRENCY = 6;
+// As many as the API gives a planned route of a collection (functions/src/lib/plannedRouteResponse.js).
+const MAX_OUTLINE_POINTS = 400;
 
 /** By the id of the plan, as it was stored `updatedAt`: without points until the answer. */
 const routes = new Map();
@@ -60,8 +63,17 @@ function giveMapBack() {
   if (state.user && !isTaken && isMapShown()) renderSelectedToursRoutes();
 }
 
+const isKnown = ({ id, updatedAt }) => routes.get(id)?.updatedAt === updatedAt;
+const isRead = (plan) => isKnown(plan) && routes.get(plan.id).points.length > 0;
+
+/** For the next selection. An old line would have the map fitted to it, not to the new one. */
+function keepOnlyRead() {
+  const readIds = new Set(state.plans.filter(isRead).map(({ id }) => id));
+  for (const id of routes.keys()) if (!readIds.has(id)) routes.delete(id);
+}
+
 function update() {
-  if (state.selectedPlanIds.size === 0) routes.clear();
+  if (state.selectedPlanIds.size === 0) keepOnlyRead();
   if (arePlansOnMap()) draw();
   else if (isShown) giveMapBack();
 }
@@ -82,10 +94,9 @@ async function readRoute({ id, wanted }) {
     routes.delete(id);
     throw new Error(problem);
   }
-  wanted.points = answer.route?.points ?? [];
+  const points = answer.route?.points ?? [];
+  wanted.points = shapeIndexes(points, MAX_OUTLINE_POINTS).map((index) => points[index]);
 }
-
-const isKnown = ({ id, updatedAt }) => routes.get(id)?.updatedAt === updatedAt;
 
 /** One that was saved again keeps the line it had until the new one is read. */
 function wantRoute({ id, updatedAt }) {

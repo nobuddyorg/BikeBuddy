@@ -53,6 +53,11 @@ let keptFree = [];
 function recordLines() {
   const { dataset } = map.getContainer();
   dataset.lines = String(drawn.size);
+  dataset.linePoints = String(
+    [...drawn.values()]
+      .flatMap(({ line }) => line.parts)
+      .reduce((sum, { length }) => sum + length, 0),
+  );
   dataset.selectedLine = selectedId;
   dataset.plannedLines = String(
     [...drawn.values()].filter(({ line }) => isOnlyPlanned(line)).length,

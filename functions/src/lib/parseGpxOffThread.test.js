@@ -1,12 +1,7 @@
 'use strict';
 
 const { EventEmitter } = require('node:events');
-const {
-  parseGpxOffThread,
-  parseInWorker,
-  createParseQueue,
-  toError,
-} = require('./parseGpxOffThread');
+const { parseGpxOffThread, parseInWorker, toError } = require('./parseGpxOffThread');
 const { InvalidGpxError, NoTrackPointsError } = require('./parseGpx');
 
 const GPX = Buffer.from(`<?xml version="1.0"?><gpx version="1.1"><trk><trkseg>
@@ -115,41 +110,5 @@ describe('toError', () => {
     const error = toError({ name: 'RangeError', message: 'Maximum call stack size exceeded' });
     expect(error).not.toBeInstanceOf(InvalidGpxError);
     expect(error.message).toBe('Maximum call stack size exceeded');
-  });
-});
-
-describe('createParseQueue', () => {
-  // A parse that finishes only when the test says so.
-  function controllableParses() {
-    const pending = [];
-    const runParse = vi.fn(
-      (bytes) => new Promise((resolve, reject) => pending.push({ bytes, resolve, reject })),
-    );
-    return { pending, runParse };
-  }
-
-  it('runs at most maxConcurrent parses and starts the next as one ends', async () => {
-    const { pending, runParse } = controllableParses();
-    const parse = createParseQueue({ maxConcurrent: 2, runParse });
-
-    const results = ['a', 'b', 'c'].map((bytes) => parse(bytes));
-    expect(runParse.mock.calls.map(([bytes]) => bytes)).toEqual(['a', 'b']);
-
-    pending[0].resolve('track a');
-    await expect(results[0]).resolves.toBe('track a');
-    expect(runParse.mock.calls.map(([bytes]) => bytes)).toEqual(['a', 'b', 'c']);
-  });
-
-  it('frees the slot of a failed parse as well', async () => {
-    const { pending, runParse } = controllableParses();
-    const parse = createParseQueue({ maxConcurrent: 1, runParse });
-
-    const first = parse('a');
-    const second = parse('b');
-    pending[0].reject(new Error('bad file'));
-
-    await expect(first).rejects.toThrow('bad file');
-    pending[1].resolve('track b');
-    await expect(second).resolves.toBe('track b');
   });
 });

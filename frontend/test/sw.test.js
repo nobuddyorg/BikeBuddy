@@ -212,6 +212,51 @@ describe('service worker fetch strategy (#544)', () => {
   });
 });
 
+describe('how long the page may use a file without asking (GitHub Pages says ten minutes)', () => {
+  const HEADERS = {
+    'Cache-Control': 'max-age=600',
+    'Content-Type': 'text/javascript',
+    ETag: 'new',
+  };
+  const requests = [
+    ['the page', page()],
+    ['a module', asset('app.js')],
+  ];
+
+  it.each(requests)('is not at all for %s from the network', async (_label, request) => {
+    const worker = loadWorker(async () => new Response('fresh', { headers: HEADERS }));
+    const answer = await startFetch(worker, request).answer;
+    expect(Object.fromEntries(answer.headers)).toEqual({
+      'cache-control': 'no-cache',
+      'content-type': 'text/javascript',
+      etag: 'new',
+    });
+    expect([answer.status, await answer.text()]).toEqual([200, 'fresh']);
+  });
+
+  it.each(requests)('is not at all for %s from this device', async (_label, request) => {
+    const worker = loadWorker(offline);
+    for (const path of ['index.html', 'app.js']) await worker.keep(path, 'cached', HEADERS);
+    const answer = await startFetch(worker, request).answer;
+    expect(answer.headers.get('Cache-Control')).toBe('no-cache');
+    expect(await answer.text()).toBe('cached');
+  });
+
+  it.each([
+    ['an error', new Response('missing', { status: 404 })],
+    ['no content', new Response(null, { status: 204 })],
+    ['a part of a file', new Response('part', { status: 206 })],
+    ['a redirect for the browser to follow', { type: 'opaqueredirect', status: 0 }],
+    [
+      'a file from another address',
+      Object.defineProperty(new Response(), 'redirected', { value: true }),
+    ],
+  ])('is left alone for %s', async (_label, response) => {
+    const worker = loadWorker(async () => response);
+    expect(await startFetch(worker, asset('ui/map.js')).answer).toBe(response);
+  });
+});
+
 describe('a page load on a bad network', () => {
   beforeEach(() => {
     vi.useFakeTimers();

@@ -61,12 +61,12 @@ describe('createSigningKeyCache — lookup', () => {
     expect(endpoint.fetchSigningKeys).toHaveBeenCalledTimes(1);
   });
 
-  test('rejects an unknown kid as SigningKeyNotFoundError, naming the kid', async () => {
+  test('rejects an unknown kid as SigningKeyNotFoundError, without the kid in the text for the log', async () => {
     const { cache } = cacheWith();
 
     await expect(lookup(cache, 'junk')).rejects.toMatchObject({
       name: 'SigningKeyNotFoundError',
-      message: "No signing key matches kid 'junk'",
+      message: "No signing key matches the token's kid",
     });
   });
 
