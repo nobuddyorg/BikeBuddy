@@ -32,10 +32,10 @@ async function openVillages(page: Page, on: On) {
 }
 
 for (const { screen, viewport, mostHeight } of [
-  { screen: 'a phone', viewport: { width: 390, height: 844 }, mostHeight: 52 },
+  { screen: 'a phone', viewport: { width: 390, height: 844 }, mostHeight: 61 },
   { screen: 'a small phone', viewport: { width: 320, height: 568 }, mostHeight: 74 },
-  { screen: 'a phone held sideways', viewport: { width: 844, height: 390 }, mostHeight: 52 },
-  { screen: 'a desktop', viewport: { width: 1280, height: 800 }, mostHeight: 52 },
+  { screen: 'a phone held sideways', viewport: { width: 844, height: 390 }, mostHeight: 61 },
+  { screen: 'a desktop', viewport: { width: 1280, height: 800 }, mostHeight: 61 },
 ]) {
   staticTest.describe(`ten stops on ${screen}`, () => {
     staticTest.use({ viewport, mockAccount: { tours: [], plans: [VILLAGES] } });
@@ -133,7 +133,7 @@ staticTest.describe('while a new route is calculated', () => {
     await expect.poll(lineStrength).toBeLessThan(strength / 2);
     expect(await lineStrength()).toBeGreaterThan(0);
     // It is no longer the plan's route.
-    await expect(locators.buttons.downloadGpx).toBeDisabled();
+    await expect(locators.offered.downloadGpx).not.toBeAttached();
 
     found.open();
     await expect.poll(lineStrength).toBe(strength);

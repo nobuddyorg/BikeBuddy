@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { initPanelMenu } from './panel-menu';
 
 interface PlanCard {
   /** Points to self (a saved plan beside its list, on a desktop only). */
@@ -7,6 +8,11 @@ interface PlanCard {
   do: {
     /** Opens the plan in the planner. */
     edit(): Promise<void>;
+    downloadGpx(): Promise<void>;
+    /** Opens the question into which collection. */
+    collect(): Promise<void>;
+    delete(): Promise<void>;
+    openMenu(): Promise<void>;
     close(): Promise<void>;
   };
   /** Raw locators. */
@@ -25,6 +31,7 @@ interface PlanCard {
       uploadRide: Locator;
       markDone: Locator;
       useAsDay: Locator;
+      delete: Locator;
     };
   };
 }
@@ -44,10 +51,16 @@ export function initPlanCard(page: Page): PlanCard {
       uploadRide: page.locator('#btn-plan-card-upload-ride'),
       markDone: page.locator('#btn-plan-card-mark-done'),
       useAsDay: page.locator('#btn-plan-card-as-day'),
+      delete: page.locator('#btn-plan-card-delete'),
     },
   };
+  const menu = initPanelMenu(locators.buttons.menu);
   const interactions = {
     edit: async () => locators.buttons.edit.click(),
+    downloadGpx: async () => menu.choose(locators.buttons.downloadGpx),
+    collect: async () => menu.choose(locators.buttons.collect),
+    delete: async () => menu.choose(locators.buttons.delete),
+    openMenu: menu.open,
     close: async () => locators.buttons.close.click(),
   };
   return Object.assign(() => root, { locators, do: interactions });

@@ -89,7 +89,7 @@ weatherTest.describe('the rain map of a day', () => {
     await expect(time).toHaveAttribute('aria-valuetext', '14:00, It looks dry where you are.');
   });
 
-  weatherTest('ends with Escape, its cross or its button', async ({ on, page }) => {
+  weatherTest('ends with Back, Escape, its cross or its button', async ({ on, page }) => {
     await openRainMap(page, { on });
     const { map, rainMap, trip } = on(page);
     const { button, picture, rider } = rainMap.locators;
@@ -102,6 +102,9 @@ weatherTest.describe('the rain map of a day', () => {
       await expect(trip.dayHead(FIRST_DAY)).toHaveAttribute('aria-expanded', 'true');
       await expect(map()).toHaveAttribute('data-selected-line', WEEKEND.days[0].id);
     };
+    await page.goBack();
+    await expectClosed();
+    await rainMap.do.open();
     await page.keyboard.press('Escape');
     await expectClosed();
     await rainMap.do.open();

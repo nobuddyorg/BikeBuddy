@@ -309,6 +309,7 @@ staticTest.describe('a saved plan', () => {
     await page.goto('/');
     await on(page).plans.do.open(LAKE.name);
     const { locators } = on(page).tripExport;
+    await on(page).planner.do.openMenu();
     await locators.planAsDay.click();
     await expect(locators.choices).toHaveText([
       /Vosges weekend/,
@@ -330,6 +331,7 @@ staticTest.describe('a saved plan', () => {
   staticTest('starts a new trip', async ({ on, page }) => {
     await page.goto('/');
     await on(page).plans.do.open(LAKE.name);
+    await on(page).planner.do.openMenu();
     await on(page).tripExport.locators.planAsDay.click();
     await on(page).tripExport.locators.choices.last().click();
 

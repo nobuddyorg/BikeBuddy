@@ -53,7 +53,7 @@ staticTest('a question is tied to its dialog', async ({ on, page }) => {
   await page.goto('/');
   await on(page).list.row('Alpine Loop').do.click();
 
-  await on(page).detail.locators.buttons.delete.click();
+  await on(page).detail.do.askToDeleteTour();
 
   await expect(confirm()).toHaveAccessibleDescription(/Alpine Loop/);
 });

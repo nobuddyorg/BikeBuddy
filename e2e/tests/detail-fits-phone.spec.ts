@@ -68,15 +68,17 @@ staticTest.describe('a tour without photos', () => {
   });
 });
 
-staticTest('a tour with many photos scrolls down to its buttons', async ({ on, page }) => {
+staticTest('a tour with many photos scrolls down to its last one', async ({ on, page }) => {
   await page.goto('/');
   await on(page).list.row('Photo Tour').do.click();
   await expect(on(page).detail.locators.photos.thumbnails).toHaveCount(PHOTOS.length);
-  await expect(on(page).detail.locators.buttons.delete).not.toBeInViewport();
+  await expect(on(page).detail.locators.photos.thumbnails.last()).not.toBeInViewport();
 
   await on(page).detail.do.scrollWithWheel(2000);
 
-  await expect(on(page).detail.locators.buttons.delete).toBeInViewport();
+  await expect(on(page).detail.locators.photos.thumbnails.last()).toBeInViewport();
+  // What can be done with the tour stays in reach.
+  await expect(on(page).detail.locators.buttons.menu).toBeInViewport({ ratio: 1 });
   const pageScroll = await on(page)
     .main()
     .evaluate(() => window.scrollY);

@@ -22,7 +22,7 @@ import {
   sentLookups,
   sentWishes,
 } from '../fixtures/planner-journeys';
-import { boxOf } from '../geometry';
+import { boxOf, takesEveryTap } from '../geometry';
 
 // The map as a rider knows it from every other app: a double tap zooms, it opens where they ride,
 // and its buttons speak their language.
@@ -56,7 +56,7 @@ staticTest.describe('two quick taps', () => {
     await expect(locators.stopStatus).toBeEmpty();
     // The route is as it was, without asking for it again.
     await expect(locators.result.root).toBeVisible();
-    await expect(locators.buttons.downloadGpx).toBeEnabled();
+    await expect(locators.offered.downloadGpx).toBeAttached();
     expect(wishes).toHaveLength(1);
 
     // The next tap is a stop again.
@@ -82,7 +82,7 @@ staticTest.describe('two quick taps', () => {
     await expect(locators.busy).toBeVisible();
     answer.open();
 
-    await expect(locators.buttons.downloadGpx).toBeEnabled();
+    await expect(locators.offered.downloadGpx).toBeAttached();
     expect(wishes).toHaveLength(1);
   });
 
@@ -217,15 +217,15 @@ staticTest.describe('on a phone', () => {
       });
     });
     await on(page).planner.do.searchPlace('Rüdesheim');
-    await locators.buttons.save.scrollIntoViewIfNeeded();
-    await expect(locators.search.input).not.toBeInViewport();
-    const { y } = await boxOf(locators.buttons.save);
+    await locators.reportMapError.scrollIntoViewIfNeeded();
+    expect(await takesEveryTap(locators.search.input)).toBe(false);
+    const { y } = await boxOf(locators.reportMapError);
 
     answer.open();
 
     await expect(locators.search.places).toHaveCount(1);
-    await expect(locators.buttons.save).toBeInViewport({ ratio: 1 });
-    expect(Math.abs((await boxOf(locators.buttons.save)).y - y)).toBeLessThan(80);
+    await expect(locators.reportMapError).toBeInViewport({ ratio: 1 });
+    expect(Math.abs((await boxOf(locators.reportMapError)).y - y)).toBeLessThan(80);
     await expect(locators.search.submit).toBeFocused();
   });
 

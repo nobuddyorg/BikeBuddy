@@ -48,7 +48,7 @@ staticTest.describe('planning a route', () => {
     await expect(locators.hint).toBeVisible();
     // One stop is nothing to save yet, and no stop nothing to replace by a new plan.
     await expect(locators.save.form).toBeHidden();
-    await expect(locators.buttons.newPlan).toBeHidden();
+    await expect(locators.offered.newPlan).not.toBeAttached();
     await on(page).a11y.check('empty route planner');
 
     await on(page).planner.do.tapMap(START);
@@ -60,7 +60,7 @@ staticTest.describe('planning a route', () => {
     await expect(locators.busy).toBeVisible();
     await expect(locators.hint).toBeHidden();
     await expect(locators.buttons.save).toBeDisabled();
-    await expect(locators.buttons.downloadGpx).toBeDisabled();
+    await expect(locators.offered.downloadGpx).not.toBeAttached();
     answer();
 
     await expect(locators.result.distance).toHaveText('86 km');
@@ -216,6 +216,7 @@ staticTest.describe('the stops', () => {
     const wishes = sentWishes(page);
     const { locators } = on(page).planner;
     await planRoute(page, on);
+    await on(page).planner.do.openOptions();
 
     await on(page).planner.do.tapMap(VIA);
 
@@ -331,7 +332,7 @@ staticTest.describe('an API error', () => {
       await expect(locators.error).toHaveText(german[key]);
       await expect(locators.result.root).toBeHidden();
       await expect(locators.busy).toBeHidden();
-      await expect(locators.buttons.downloadGpx).toBeDisabled();
+      await expect(locators.offered.downloadGpx).not.toBeAttached();
     });
   }
 

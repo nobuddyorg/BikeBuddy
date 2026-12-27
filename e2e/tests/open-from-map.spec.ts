@@ -142,7 +142,7 @@ staticTest.describe('on a desktop', () => {
     await on(page).map.do.clickLine('south');
     await expect(on(page).detail.locators.name).toHaveText(FAR_SOUTH);
     await expect(on(page).map()).toHaveAttribute('data-route-lines', '1');
-    await on(page).detail.locators.buttons.edit.focus();
+    await on(page).detail.locators.buttons.menu.focus();
     await page.clock.install();
 
     await on(page).map.do.clickLine('south');

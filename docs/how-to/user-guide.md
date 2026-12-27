@@ -86,9 +86,9 @@ them work on both lists, and each tab shows how many entries it has.
 
 ## Read the map
 
-- On a phone, pull the bar below the map to give the map or the list more of the screen, in the planner, a
-  collection and a trip. A tap on it goes on to the next of three heights, and so do the arrow keys. Your
-  device keeps the height.
+- On a phone, pull the bar below the map to give the map or the list more of the screen, in a tour, the
+  planner, a collection and a trip. A tap on it goes on to the next of three heights, and so do the arrow keys.
+  Your device keeps the height, one for all of them.
 - Each tour draws as a line showing where you rode.
 - Click a tour in the list, or its line on the map, to focus it; on a large screen the other lines turn pale; **Back to all tours** restores every route on the map,
   and **Fit all tours** zooms the map out to all of them. Deleting a tour leaves
@@ -97,7 +97,8 @@ them work on both lists, and each tab shows how many entries it has.
   keyboard, move the map with the arrow keys until the cross in its middle is on
   the line, then press **Shift+Tab** and **Enter** (**Lines at the map centre**).
 - **Line style** (top right of the map) sets the colour, width and opacity of
-  every route; **Reset to default** brings back the original look.
+  every route; **Reset to default** brings back the original look. On a phone the settings lie
+  at the lower edge, so that you see the line change. The cross or **Back** closes them.
 - Toggle **In view** (top right of the map) to show only the tours visible in
   the current map view — useful once you have tours from many different places
   and want the list to match what you're looking at. While it is on,
@@ -117,7 +118,7 @@ the road can still be closed, so ask locally before you leave.
 
 1. Click **+**, then **Plan a route**.
 2. Set your start, stops and destination (2 to 10 in all): type a place or
-   address and press **Search**, then pick a result; tap the map; or use **Add
+   address and press the magnifier (**Search**), then pick a result; tap the map; or use **Add
    map centre**. A tap on the route puts the stop in between; anywhere else it
    becomes the new destination. A double tap zooms in and adds nothing. By
    keyboard, tab to the map and move it with the arrow keys: a cross marks its
@@ -126,12 +127,13 @@ the road can still be closed, so ask locally before you leave.
      mouse, anywhere on it. By keyboard, press ↑ or ↓ on the stop. **Reverse
      route** turns all of them round; a round trip keeps its start.
    - **Replace a stop**: tap it in the list, then find another place or tap the
-     map. The arrows above the list move it instead, without dragging, and ✕
-     beside them leaves it as it is. A number on the map can also be dragged to
+     map. The arrows above the list move it instead, without dragging, and the
+     tick beside them leaves it as it is. A number on the map can also be dragged to
      another place.
    - **Remove a stop**: ✕ in its row. **Undo**, or Ctrl+Z, brings back a stop that
      was removed or replaced.
-3. Turn on **Round trip, back to the start** to add the way home from your last
+3. **Options** below the name says what is set; open it to change it.
+   Turn on **Round trip, back to the start** to add the way home from your last
    stop. It takes other roads than the way out where it can; for some
    destinations it still repeats most of them.
 4. Set **Motorway, at most** (20 km to begin with). It is used at the beginning
@@ -142,9 +144,10 @@ the road can still be closed, so ask locally before you leave.
 5. Leave **Prefer curvy roads** on for the more winding of the possible routes.
    It applies to the way out, and only without stops in between; with them, you
    choose the curves by where you place them.
-6. Click **Save plan** to keep it in your account; without a name of your own it
+6. Click **Save** at the lower edge to keep it in your account; it is there as long as
+   something is not saved. Without a name of your own, in the field below the stops, the plan
    gets the suggested one, which follows the stops when you change them.
-   **Download GPX** gives you the file for your satnav,
+   **Download GPX** in the menu at the top (**⋯**) gives you the file for your satnav,
    named after the plan.
 
 ![Route planner with four stops, the motorway limit, and the planned route on the map](../assets/screenshots/plan-route.png)
@@ -166,16 +169,17 @@ opens when you close the planner after saving. A red **!** on the tab means they
 could not be loaded: open it and click **Try again**. Plans do not count as tours, neither on the map nor in your stats. You can keep
 up to 100.
 
-On a large screen a plan opens as a card on the map, with **Download GPX** and **Add to
-collection**, and in its menu **Upload recording**, **Mark as ridden** and **Use as a day of a
-trip**; its **Edit** button opens the planner, which does all of it:
+On a large screen a plan opens as a card on the map; its **Edit** button opens the planner.
+Both have the menu **⋯** at the top, with **Download GPX**, **Upload recording**, **Mark as ridden**,
+**Add to collection**, **Use as a day of a trip** and **Delete plan**:
 
-- **Change**: open the plan, change it and click **Save plan** again. If you
+- **Change**: open the plan, change it and click **Save** again. Until then the
+  list says **not saved** beside it. If you
   changed or deleted it on another device in the meantime, BikeBuddy tells you;
   saving once more keeps your version as a new plan.
-- **Keep a variant**: open the plan, change it and its name, and click **Save as
-  a new plan**. The plan you started from stays as it was.
-- **After the ride**: open the plan and click **Upload recording** to add the
+- **Keep a variant**: open the plan, change it and its name, and choose **Save as
+  a new plan** in the menu. The plan you started from stays as it was.
+- **After the ride**: open the plan and choose **Upload recording** to add the
   recording from your satnav as a tour. Without a recording, **Mark as ridden**
   adds the planned route itself, with today's date and no riding time; it asks
   first, as this cannot be undone. Either way the plan leaves **Planned** and
@@ -183,10 +187,10 @@ trip**; its **Edit** button opens the planner, which does all of it:
   If you change the plan while the ride is still
   being added, your changes stay open as a new plan; if you save them, the plan
   stays in **Planned**.
-- **Delete**: open the plan and click **Delete plan**. It asks first, and you can
-  still undo it for a few seconds.
+- **Delete**: open the plan and choose **Delete plan**. You can undo it for a few seconds; it
+  asks only if changes are not saved.
 
-**New plan** starts an empty one. If you close the planner without saving, your
+**New plan** in the menu starts an empty one. If you close the planner without saving, your
 draft stays: **Continue planning** brings it back, and so does a tap on its plan
 in the list. It also survives a reload and
 the change to another app on your phone, in the same browser tab; it is gone once
@@ -339,7 +343,8 @@ the evening before.
 - What the pictures show counts for the opened day too: if only they have rain, the day
   says so. **The two forecasts do not agree** means that rain is forecast where the
   pictures have none.
-- Another day, the cross or **Esc** ends it.
+- Another day, the cross, **Back** or **Esc** ends it. On a phone the map is at least half the screen
+  meanwhile, and gets its old height back.
 
 ## Find petrol and places on the way
 
@@ -473,10 +478,14 @@ the distance and rides of each year. **Longest ride** opens that tour.
 ## Photos
 
 1. Open a tour (click it) to reveal the detail panel.
-2. Drop or choose JPEG/PNG photos to attach them.
-3. Click a thumbnail to view it full-size; the ✕ deletes it.
+2. Drop or choose JPEG/PNG photos to attach them; on a phone, tap **+ Add** beside **Photos**.
+3. Click a thumbnail to view it full-size. The bin at the top deletes it, and **Undo** brings it back
+   for a few seconds. On a phone, swipe to the next one.
 
-![An open tour with its date, figures, photos and buttons](../assets/screenshots/tour-detail.png)
+What else you can do with a tour is in its menu at the top (**⋯**): **Edit**, **Picture to share**, **Add to
+collection**, **Download GPX** and **Delete Tour**.
+
+![An open tour with its date, figures and photos](../assets/screenshots/tour-detail.png)
 
 ## Photo pins
 
@@ -488,7 +497,7 @@ map zoomed far out there are no pins: zoom in to see them.
 ## Picture to share
 
 Open a tour, a [collection](#collections) or a [trip](#plan-a-trip), and choose
-**Picture to share** (in the menu of a trip, or **Picture** below **Share** in a collection) for a picture of its lines with the name and figures, as a **Story**, **Post** or
+**Picture to share** (in the menu of a tour or a trip, or **Picture** below **Share** in a collection) for a picture of its lines with the name and figures, as a **Story**, **Post** or
 **Square**. Choose one of the photos or
 **No photo**, and which figures it shows. **Share** hands the picture to another
 app; where the browser can't do that, **Save** downloads it.

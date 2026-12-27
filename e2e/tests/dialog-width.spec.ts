@@ -46,7 +46,7 @@ for (const { expectWidth, ...viewport } of [
       async ({ on, page }) => {
         await page.goto('/');
         await on(page).list.row(LONG_NAME).do.click();
-        await on(page).detail.locators.buttons.delete.click();
+        await on(page).detail.do.askToDeleteTour();
 
         await expect(on(page).modal.confirm.locators.message).toContainText(LONG_NAME);
         const { card, message } = on(page).modal.confirm.locators;

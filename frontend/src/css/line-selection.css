@@ -120,6 +120,10 @@
   margin-inline: 0;
 }
 
+.line-style-menu > .btn {
+  white-space: normal;
+}
+
 .line-style-field {
   display: grid;
   grid-template-columns: subgrid;
