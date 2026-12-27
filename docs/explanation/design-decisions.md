@@ -400,6 +400,12 @@ which the number of tours per rider bounds.
   (`pushLayer`) on top of one, and closing it leads back there. The bar of a phone shows only
   while nothing lies on top, so a screen never names the bar. You is not a place
   either: it stays the dialog it was, which fills the screen of a phone.
+- **A phone's screen is not shared.** A dialog fills it, a menu is a sheet at its lower edge
+  (`ui/menuSheet.js`), where the thumb is; only a yes or no stays small, over what it asks about. The phone's
+  Back closes each of them.
+- **The rider sets how much is map.** One height was too small for a trip and too large for a list, so a grip
+  below the map (`ui/mapGrip.js`) has three; the browser keeps the choice. The map fits its lines again
+  only if they were all in view before.
 - **One head for whatever takes the list's place** (`.panel-head`): the way back, the name and
   what else there is to do, for a collection, a trip, a new one and the planner. On a phone it
   stays above the map, so the way back is in sight however far the page has scrolled.
@@ -1174,7 +1180,7 @@ A trip that runs, or starts within a week, opens on the road where there is no n
 - **The app never plays the video itself**: its Content Security Policy has no `media-src`, and the canvas
   has shown it already.
 - **Everything to take along is made on the device**: no endpoint, nothing stored, no library.
-  One dialog (`ui/makeDialog.js`) makes all four: what is in it, the home, how far it is, a way to stop, and
+  One button leads to it and to the picture to share. One dialog (`ui/makeDialog.js`) makes all four files: what is in it, the home, how far it is, a way to stop, and
   what is missing. It keeps what it has read until it closes, so a second try loads only the rest.
   - **Our own ZIP writer** (`lib/zipFile.js`): photos and tracks gain little from compression, and storing
     files needs headers and a checksum only. Files are read one after the other and handed on as Blobs, so

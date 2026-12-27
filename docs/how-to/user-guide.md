@@ -81,11 +81,14 @@ them work on both lists, and each tab shows how many entries it has.
   plan's date is the day you last changed it.
 - **Delete several**: click **Select**, tick what should go and click **Delete**. On a
   phone, you can also hold an entry to start selecting, or swipe a single one to the right.
-- **Undo a delete**: for six seconds after deleting a tour, plan or photo, click **Undo**
+- **Undo a delete**: for six seconds after deleting a tour, plan or photo, click the arrow back (**Undo**)
   or press **Ctrl+Z** (**Cmd+Z** on a Mac). In a text field the keys undo your typing instead.
 
 ## Read the map
 
+- On a phone, pull the bar below the map to give the map or the list more of the screen, in the planner, a
+  collection and a trip. A tap on it goes on to the next of three heights, and so do the arrow keys. Your
+  device keeps the height.
 - Each tour draws as a line showing where you rode.
 - Click a tour in the list, or its line on the map, to focus it; on a large screen the other lines turn pale; **Back to all tours** restores every route on the map,
   and **Fit all tours** zooms the map out to all of them. Deleting a tour leaves
@@ -424,8 +427,8 @@ over opens there.
   they were taken. Pause it, or move the slider: arrow keys go by a second, Page Up and Page Down by a
   ride. If your device is set to reduce motion, nothing moves by itself: the slider goes from ride to
   ride and shows the photos of each.
-- **Picture to share** makes one [picture](#picture-to-share) of all rides of the trip.
-- **Take along** makes files to keep or to pass on, on your device; nothing is sent anywhere:
+- **Share** has all there is to keep or to pass on, made on your device; nothing is sent anywhere:
+  - **Picture**: one [picture](#picture-to-share) of all rides of the trip.
   - **Video**: the ride **Play** shows, upright or square, with your lines and photos but no map. Making it
     takes as long as it plays, just under a minute: leave the page open and in front. The file is an MP4,
     or a WebM where the browser cannot make one (Firefox); a browser that can make neither has no such
@@ -485,7 +488,7 @@ map zoomed far out there are no pins: zoom in to see them.
 ## Picture to share
 
 Open a tour, a [collection](#collections) or a [trip](#plan-a-trip), and choose
-**Picture to share** (in the menu of a trip) for a picture of its lines with the name and figures, as a **Story**, **Post** or
+**Picture to share** (in the menu of a trip, or **Picture** below **Share** in a collection) for a picture of its lines with the name and figures, as a **Story**, **Post** or
 **Square**. Choose one of the photos or
 **No photo**, and which figures it shows. **Share** hands the picture to another
 app; where the browser can't do that, **Save** downloads it.
@@ -535,7 +538,9 @@ change. The sort button also offers the name and the last change alone.
   choose the ride yourself in the menu beside the plan.
 - **Highlights** are suggested from the photos of the tours. The star keeps a photo;
   opened large, it can also become the cover, or go with **Not this one**.
-- **Picture to share** makes one picture of all its tours.
+- **Cover:** the best of the photos with a star, else the best of all. **Choose cover picture** in the
+  collection's menu takes another one.
+- **Share** makes one picture of all its tours, and more once something in it is ridden.
 - **Fill by a rule** in the collection's menu: choose a year, months, what the map shows at the moment,
   a length or a word of the name. Every ride that fits comes in by itself, later ones as well; what you
   add by hand stays too. A ride you take out stays out: it is listed below the rule, with **Put back
