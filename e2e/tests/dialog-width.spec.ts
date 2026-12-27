@@ -13,7 +13,10 @@ const LONG_NAME = 'Very long ride name '.repeat(10).trim();
 
 staticTest.use({
   mockAccount: {
-    tours: [mockTour({ id: '11111111-1111-4111-8111-111111111111', name: LONG_NAME })],
+    tours: [
+      mockTour({ id: '11111111-1111-4111-8111-111111111111', name: LONG_NAME }),
+      mockTour({ id: '22222222-2222-4222-8222-222222222222', name: 'Coastal Run' }),
+    ],
   },
 });
 
@@ -45,8 +48,11 @@ for (const { expectWidth, ...viewport } of [
       'the delete confirmation keeps its width with a 200-character name',
       async ({ on, page }) => {
         await page.goto('/');
-        await on(page).list.row(LONG_NAME).do.click();
-        await on(page).detail.locators.buttons.delete.click();
+        const { buttons, rows } = on(page).list.locators;
+        await on(page).list.do.enterSelectMode();
+        await rows.first().click();
+        await rows.last().click();
+        await buttons.deleteSelected.click();
 
         await expect(on(page).modal.confirm.locators.message).toContainText(LONG_NAME);
         const { card, message } = on(page).modal.confirm.locators;

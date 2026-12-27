@@ -25,22 +25,33 @@ for (const viewport of [
       await lang.menu.hover();
       await page.mouse.wheel(0, 600);
       await expect(lang.option('pt')).toBeInViewport({ ratio: 1 });
-      await expect(lang.search).toBeInViewport({ ratio: 1 });
       await lang.option('pt').click();
       await expect(page.locator('html')).toHaveAttribute('lang', 'pt');
     },
   );
 }
 
-staticTest('on a phone the menu lies in the middle of its dialog', async ({ on, page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  await on(page).main.do.openProfile();
-  await on(page).modal.profile.do.openLanguageMenu();
+staticTest(
+  'on a phone the languages are a sheet, which Back closes alone',
+  async ({ on, page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await on(page).main.do.openProfile();
+    await on(page).modal.profile.do.openLanguageMenu();
 
-  const box = await boxOf(on(page).modal.profile.locators.lang.menu);
-  expect(Math.abs(box.x + box.width / 2 - 390 / 2)).toBeLessThanOrEqual(1);
-});
+    const { lang } = on(page).modal.profile.locators;
+    const box = await boxOf(lang.menu);
+    expect([box.x, box.width, box.y + box.height]).toEqual([0, 390, 844]);
+    await expect(lang.option('en')).toHaveAttribute('aria-current', 'true');
+    expect((await boxOf(lang.option('pt'))).height).toBeGreaterThanOrEqual(52);
+    await on(page).a11y.check('the languages on a phone');
+
+    await page.goBack();
+
+    await expect(lang.menu).toBeHidden();
+    await expect(on(page).modal.profile()).toBeVisible();
+  },
+);
 
 staticTest('the menu is set in the app’s own font', async ({ on, page }) => {
   await page.goto('/');
@@ -50,6 +61,5 @@ staticTest('the menu is set in the app’s own font', async ({ on, page }) => {
   const { lang } = on(page).modal.profile.locators;
   const fontOf = (locator: Locator) =>
     locator.evaluate((element) => getComputedStyle(element).fontFamily);
-  expect(await fontOf(lang.search)).toBe(await fontOf(lang.button));
   expect(await fontOf(lang.option('en'))).toBe(await fontOf(lang.button));
 });

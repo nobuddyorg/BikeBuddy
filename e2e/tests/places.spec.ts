@@ -99,9 +99,9 @@ staticTest.describe('beside the lists of a desktop', () => {
     const { main, modal } = on(page);
     await expect(main.locators.sidebar).toBeVisible();
     await main.do.dropGpx('evening.gpx');
-    await expect(modal.upload.locators.dropzoneFilename).toHaveText('evening.gpx');
+    await expect(modal.upload.locators.batchRows).toContainText('evening.gpx');
     await main.do.dropGpx('morning.gpx');
-    await expect(modal.upload.locators.dropzoneFilename).toHaveText('morning.gpx');
+    await expect(modal.upload.locators.batchRows).toContainText('morning.gpx');
   });
 });
 

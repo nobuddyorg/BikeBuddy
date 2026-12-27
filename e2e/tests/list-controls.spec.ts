@@ -3,7 +3,7 @@ import { FAILED } from '../fixtures/api-responses';
 import { gate, messagesIn, planRouteFromHere } from '../fixtures/planner-journeys';
 import { boxOf, takesEveryTap } from '../geometry';
 
-// What search, selection and pages of the sidebar's lists do beyond the happy path.
+// What search, selection and order of the sidebar's lists do beyond the happy path.
 
 const english = messagesIn('en');
 
@@ -13,7 +13,7 @@ const PLANS = ['Harz', 'Taunus', 'Eifel', 'Spessart'].map((name, index) =>
 const tours = (count: number) =>
   Array.from({ length: count }, (_, index) =>
     mockTour({
-      id: `11111111-1111-4111-8111-1111111111${10 + index}`,
+      id: `11111111-1111-4111-8111-${String(10 + index).padStart(12, '1')}`,
       name: `Ride ${10 + index}`,
       distance: 40 + index,
       createdAt: new Date(Date.UTC(2026, 0, 28 - index)).toISOString(),
@@ -32,7 +32,10 @@ staticTest.describe('a selection of plans', () => {
     await on(page).plans.row('Harz').click();
   });
 
-  staticTest('ends when a tour opens, and leaves no row stuck', async ({ on, page }) => {
+  staticTest('is ended with its cross, and leaves no row stuck', async ({ on, page }) => {
+    await expect(on(page).tabs()).toBeHidden();
+    await on(page).list.do.cancelSelect();
+    await expect(on(page).tabs()).toBeVisible();
     await on(page).main.do.openStats();
     await on(page).modal.stats.locators.longest.button.click();
     await expect(on(page).detail.locators.name).toHaveText('Ride 20');
@@ -58,7 +61,8 @@ staticTest.describe('a selection of plans', () => {
     await on(page).list.do.search('harz');
     await expect(on(page).plans.locators.rows).toHaveCount(1);
     await deleteSelected.click();
-    await expect(message).toContainText('• Harz\n• Taunus');
+    await expect(on(page).modal.confirm()).toHaveAccessibleName('Delete 2 plans?');
+    await expect(message).toHaveText('• Harz\n• Taunus');
     await expect(message).not.toContainText('+');
     await on(page).modal.confirm.do.dismiss();
 
@@ -70,14 +74,16 @@ staticTest.describe('a selection of plans', () => {
     await expect(message).toContainText('+ 1');
   });
 
-  staticTest('ends with a second click on Select', async ({ on, page }) => {
+  staticTest('ends with Back, which stays in the app', async ({ on, page }) => {
     const { buttons, selection } = on(page).list.locators;
-    await expect(buttons.selectMode).toHaveAttribute('aria-pressed', 'true');
+    await expect(buttons.selectMode).toBeHidden();
 
-    await buttons.selectMode.click();
+    await page.goBack();
 
-    await expect(buttons.selectMode).toHaveAttribute('aria-pressed', 'false');
     await expect(selection.bar).toBeHidden();
+    await expect(buttons.selectMode).toBeVisible();
+    await expect(on(page).plans.row('Harz')).toHaveRole('button');
+    await expect(on(page).detail.locators.name).toHaveText('Ride 10');
   });
 
   staticTest('leaves the focus on Select when it is cancelled', async ({ on, page }) => {
@@ -170,29 +176,6 @@ staticTest('a search begun while a new plan is saved stays', async ({ on, page }
   await expect(on(page).list.locators.search).toHaveValue('harz');
 });
 
-staticTest('the last page leaves the focus on the way back', async ({ on, page }) => {
-  const { pager } = on(page).list.locators;
-  await page.goto('/');
-
-  await on(page).list.do.nextPage();
-  await expect(pager.next).toBeDisabled();
-  await expect(pager.previous).toBeFocused();
-  await on(page).list.do.previousPage();
-
-  await expect(pager.next).toBeFocused();
-});
-
-staticTest('a page that turns is announced', async ({ on, page }) => {
-  const { status } = on(page).list.locators;
-  await page.goto('/');
-
-  await on(page).list.do.nextPage();
-  await expect(status).toHaveText('Page 2 of 2');
-  await on(page).list.do.previousPage();
-
-  await expect(status).toHaveText('Page 1 of 2');
-});
-
 staticTest('the map filter counts only where its switch is', async ({ on, page }) => {
   const { count } = on(page).list.locators;
   await page.goto('/');
@@ -246,12 +229,12 @@ staticTest.describe('on a phone held sideways', () => {
   staticTest('the list keeps its height and scrolls with its controls', async ({ on, page }) => {
     const { container, rows } = on(page).list.locators;
     await page.goto('/');
-    await expect(rows).toHaveCount(10);
+    await expect(rows).toHaveCount(11);
 
     const list = await boxOf(container);
     const row = await boxOf(rows.first());
 
-    expect(list.height).toBeGreaterThanOrEqual(row.height * 10);
+    expect(list.height).toBeGreaterThanOrEqual(row.height * 11);
     await rows.last().scrollIntoViewIfNeeded();
     await expect(rows.last()).toBeInViewport({ ratio: 1 });
   });
@@ -268,6 +251,7 @@ staticTest.describe('on a phone held sideways', () => {
       expect(row.y).toBeGreaterThanOrEqual(bar.y + bar.height);
     }
 
+    await on(page).list.do.cancelSelect();
     await page.setViewportSize({ width: 667, height: 375 });
     await buttons.sortMenu.click();
     await buttons.sortOptions.last().click();
@@ -276,41 +260,24 @@ staticTest.describe('on a phone held sideways', () => {
   });
 });
 
-staticTest.describe('a full page that turns', () => {
-  staticTest.use({ mockAccount: { tours: tours(20) } });
+staticTest.describe('three hundred rides', () => {
+  staticTest.use({ mockAccount: { tours: tours(300) } });
 
   for (const { layout, viewport } of [
     { layout: 'the list of a desktop', viewport: { width: 1280, height: 700 } },
     { layout: 'the page of a phone', viewport: { width: 390, height: 664 } },
   ]) {
-    staticTest(`starts at its first row, in ${layout}`, async ({ on, page }) => {
-      const { pager, rows } = on(page).list.locators;
+    staticTest(`are one list down to the last, in ${layout}`, async ({ on, page }) => {
+      const { count, rows } = on(page).list.locators;
       await page.setViewportSize(viewport);
       await page.goto('/');
-      await rows.last().scrollIntoViewIfNeeded();
-      await pager.next.scrollIntoViewIfNeeded();
+      await expect(rows).toHaveCount(300);
+      await expect(count).toHaveText('300');
 
-      await on(page).list.do.nextPage();
-
-      await expect(pager.previous).toBeFocused();
-      await expect(on(page).list.locators.names.first()).toHaveText('Ride 20');
-      expect(await takesEveryTap(rows.first())).toBe(true);
       await rows.last().scrollIntoViewIfNeeded();
-      await on(page).list.do.previousPage();
-      await expect(pager.next).toBeFocused();
-      expect(await takesEveryTap(rows.first())).toBe(true);
+
+      await expect(rows.last()).toContainText('Ride 309');
+      expect(await takesEveryTap(rows.last())).toBe(true);
     });
   }
-
-  staticTest('stays put where its first row shows already', async ({ on, page }) => {
-    await page.setViewportSize({ width: 390, height: 1100 });
-    await page.goto('/');
-    await on(page).main.do.scrollWithWheel(40);
-    const scrolled = await on(page).main.do.scrolledBy();
-
-    await on(page).list.do.nextPage();
-
-    await expect(on(page).list.locators.names.first()).toHaveText('Ride 20');
-    expect(await on(page).main.do.scrolledBy()).toBe(scrolled);
-  });
 });

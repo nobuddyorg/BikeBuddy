@@ -255,7 +255,7 @@ roadTest('a GPX file from another app is offered for upload once', async ({ on, 
   const { device, main } = on(page);
   const { upload } = on(page).modal;
   await device.do.shareFile(GPX);
-  await expect(upload.locators.dropzoneFilename).toHaveText(GPX.name);
+  await expect(upload.locators.batchRows).toContainText(GPX.name);
   await expect(upload.locators.name).toHaveValue('Vosges');
   await expect(upload.locators.buttons.submit).toBeEnabled();
   expect((await device.kept()).sharedFiles).toBe(0);

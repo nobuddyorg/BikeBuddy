@@ -87,9 +87,6 @@ staticTest.describe('from the keyboard', () => {
     async ({ on, page }) => {
       await on(page).detail.locators.buttons.delete.focus();
       await page.keyboard.press('Enter');
-      await expect(on(page).modal.confirm.locators.buttons.ok).toBeVisible();
-      await on(page).modal.confirm.locators.buttons.ok.focus();
-      await page.keyboard.press('Enter');
 
       await expect(on(page).list.row('Alpine Loop')()).toHaveCount(0);
       await expect(on(page).list.row('Coastal Run').locators.content).toBeFocused();

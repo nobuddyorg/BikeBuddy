@@ -15,10 +15,11 @@ interface TourList {
     showOnlyToursInView(): Promise<void>;
     showToursOutOfView(): Promise<void>;
     enterSelectMode(): Promise<void>;
+    /** The one that is selected, at once. */
     deleteSelected(): Promise<void>;
+    /** Several, which says yes to the question about them. */
+    deleteSeveral(): Promise<void>;
     cancelSelect(): Promise<void>;
-    nextPage(): Promise<void>;
-    previousPage(): Promise<void>;
   };
   /** Raw locators. */
   locators: {
@@ -35,7 +36,7 @@ interface TourList {
     /** Says, without a network, that only the saved trip opens. */
     offline: Locator;
     search: Locator;
-    /** Says how many are selected or which page is shown, for a screen reader alone. */
+    /** Says how many are selected, for a screen reader alone. */
     status: Locator;
     filterInView: {
       toggle: Locator;
@@ -44,12 +45,6 @@ interface TourList {
     selection: {
       bar: Locator;
       count: Locator;
-    };
-    pager: {
-      container: Locator;
-      label: Locator;
-      previous: Locator;
-      next: Locator;
     };
     buttons: {
       retry: Locator;
@@ -90,12 +85,6 @@ export function initTourList(page: Page): TourList {
       bar: page.locator('#selection-bar'),
       count: page.locator('#selection-count'),
     },
-    pager: {
-      container: page.locator('#tour-pager'),
-      label: page.locator('#tour-pager-label'),
-      previous: page.locator('#tour-pager-prev'),
-      next: page.locator('#tour-pager-next'),
-    },
     buttons: {
       retry: page.locator('#btn-retry-tours'),
       selectMode: page.locator('#btn-select-mode'),
@@ -103,7 +92,7 @@ export function initTourList(page: Page): TourList {
       cancelSelect: page.locator('#btn-cancel-select'),
       showAll: page.locator('#btn-show-all'),
       sortMenu: page.locator('#btn-sort-menu'),
-      sortOptions: page.locator('#sort-menu-list').getByRole('button'),
+      sortOptions: page.locator('#sort-menu-list [data-value]'),
     },
   };
   const interactions = {
@@ -116,13 +105,12 @@ export function initTourList(page: Page): TourList {
     showOnlyToursInView: async () => locators.filterInView.toggleInput.check(),
     showToursOutOfView: async () => locators.filterInView.toggleInput.uncheck(),
     enterSelectMode: async () => locators.buttons.selectMode.click(),
-    deleteSelected: async () => {
+    deleteSelected: async () => locators.buttons.deleteSelected.click(),
+    deleteSeveral: async () => {
       await locators.buttons.deleteSelected.click();
       await initConfirmModal(page).do.confirm();
     },
     cancelSelect: async () => locators.buttons.cancelSelect.click(),
-    nextPage: async () => locators.pager.next.click(),
-    previousPage: async () => locators.pager.previous.click(),
   };
   const row = (name: string) => initTourRow(page, { list: container, name });
   return Object.assign(() => root, { row, locators, do: interactions });

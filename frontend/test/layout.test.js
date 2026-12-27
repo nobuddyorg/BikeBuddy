@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  initialFocusIndex,
-  mapExpandControl,
-  menuPlace,
-} from '../src/lib/layout.js';
+import { initialFocusIndex, mapExpandControl, menuPlace } from '../src/lib/layout.js';
 
 describe('menuPlace', () => {
   const place = (anchor) =>

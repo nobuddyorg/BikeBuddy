@@ -2,13 +2,16 @@
 // is there where the name does not say so.
 import { collectionWords } from '../lib/collectionWords.js';
 import { formatCount, formatDate, formatDistance, formatDuration } from '../lib/format.js';
-import { matchRuns } from '../lib/tours.js';
+import { DEFAULT_SORT, inOrder, matchRuns } from '../lib/tours.js';
 import * as i18n from './i18n.js';
+import { searchScreen } from './dom.js';
 import { state } from './state.js';
 import { openCardId } from './routes.js';
 import { searchResults } from './searchDom.js';
 
 const t = i18n.t;
+
+const MOST_NEWEST = 5;
 
 const HEADINGS = {
   done: 'sidebar.tabDone',
@@ -115,7 +118,18 @@ function createGroup({ kind, count, rows }) {
   return group;
 }
 
-export const hitRows = () => [...searchResults.querySelectorAll('.search-row')];
+/** The newest rides, for whoever has not searched yet. */
+export const createNewestRows = () =>
+  inOrder(state.tours, { sort: DEFAULT_SORT, locale: i18n.intlLocale() })
+    .slice(0, MOST_NEWEST)
+    .map(({ id, name }) =>
+      createRow({
+        ...{ id, kind: 'done', name: plain(name), excerpt: plain('') },
+        meta: tellTour({ id }),
+      }),
+    );
+
+export const hitRows = () => [...searchScreen.querySelectorAll('[data-hit-id]')];
 
 /** @param {string} id of a ride, a plan or a collection */
 export const rowOfHit = (id) => hitRows().find(({ dataset }) => dataset.hitId === id);

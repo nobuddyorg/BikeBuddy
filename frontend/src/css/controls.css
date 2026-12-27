@@ -333,13 +333,6 @@
   font-size: var(--text-s);
 }
 
-.dropzone-filename {
-  margin-top: 8px;
-  color: var(--color-text);
-  font-size: var(--text-s);
-  font-weight: 600;
-}
-
 .progress {
   height: 8px;
   overflow: hidden;

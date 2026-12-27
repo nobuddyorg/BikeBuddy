@@ -94,7 +94,7 @@ function render() {
   leaveOut(showsResults ? NOTHING_ASKED : found);
   // Selecting has begun or ended, which draws one of the lists alone.
   if (state.leftOut.size !== size) redrawLists();
-  drawLastSearches({ isWanted: !found.isAsked && (isOpen || isOffering) });
+  drawLastSearches({ isWanted: !found.isAsked && (isOpen || isOffering), isScreen: isOpen });
   say(found.isAsked && state.user ? outcomeText(found) : '');
 }
 
@@ -126,7 +126,8 @@ async function openHit(row) {
 
 /** Back in the search, unless the rider is there already: at what was opened, or where that is gone at the first row. */
 function returnFocus(id) {
-  if (dom.searchBody.offsetParent === null || searchScreen.contains(document.activeElement)) return;
+  const isShown = [dom.searchBody, dom.lastSearches].some(({ offsetParent }) => offsetParent);
+  if (!isShown || searchScreen.contains(document.activeElement)) return;
   const row = rowOfHit(id) ?? hitRows()[0];
   if (row) row.focus({ preventScroll: true });
   else if (isOpen) dom.closeSearchButton.focus();
@@ -261,7 +262,8 @@ export function setup() {
     // The keyboard makes way for what it has found.
     if (isMobileLayout()) searchInput.blur();
   });
-  dom.searchClearButton.addEventListener('click', () => searchAgain(''));
+  for (const button of [dom.searchClearButton, dom.emptySearchButton])
+    button.addEventListener('click', () => searchAgain(''));
   dom.withoutFiltersButton.addEventListener('click', () => {
     changeQuery(() => {
       dropFilters();

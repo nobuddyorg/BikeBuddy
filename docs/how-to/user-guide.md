@@ -13,7 +13,7 @@ and **Map**. In both:
 - **You** has your account, the language, your data and signing out.
 
 What you open lies on top, such as a tour, a collection or the search. On a phone the bar
-is gone meanwhile. The arrow, the browser's **Back** and **Escape** lead back to where you were.
+is gone meanwhile; **You** is a place of the bar there, which stays in use below it. The arrow, the browser's **Back** and **Escape** lead back to where you were.
 
 ![On a phone: the tours, the collections and an open collection](../assets/screenshots/phone.png)
 
@@ -21,7 +21,7 @@ is gone meanwhile. The arrow, the browser's **Back** and **Escape** lead back to
 
 Click **Sign In**. Signing in saves your tours to your account; sign-in runs
 through Microsoft, and the account is created on your first sign-in. Before
-signing in you can pick the language under the sign-in button. (Locally the app
+signing in you can pick the language at the end of the page. (Locally the app
 auto-signs-in as a dev user.)
 
 Accounts are limited. If every account is taken, or new riders are paused,
@@ -33,8 +33,9 @@ sign-in account** in that message. You can also
 ## Your account
 
 Click **You** to open your account. From there you can set a
-display name, switch the UI language, export your data, or delete your account
-with all its tours, plans, collections and photos. **Space** shows how much of
+display name (**Save name** appears once you have changed it), pick one of the seven
+languages, export your data, or delete your account with all its tours, plans, collections and photos.
+The privacy notice opens as a page of its own, whose arrow leads back here. **Space** shows how much of
 your storage space your tours and photos take up. Once it is used up, nothing is lost, but new uploads are refused.
 Delete tours or photos to free space, or [host your own copy](host-your-own.md).
 
@@ -43,7 +44,7 @@ Delete tours or photos to free space, or [host your own copy](host-your-own.md).
 1. Click **+**, then **Upload GPX**.
 2. Enter a name (defaults to the file name) and an optional description.
 3. Drop or choose a `.gpx` file (max 10 MB) and click **Upload**. On a computer you can drop
-   files anywhere on the page, without opening this first.
+   files anywhere on the page, without opening this first. The cross beside the file takes it out again.
 
 The tour appears under **Tours** and on the map; the view jumps to its route.
 
@@ -52,7 +53,7 @@ same. BikeBuddy reads your list again; look there before you upload it a second 
 
 To bring in a ride history, drop or choose several `.gpx` files at once. Each
 becomes its own tour, named from its file (rename it afterwards), and the
-dialog lists every file with its own progress or error. Files that are not GPX
+dialog lists every file with its own progress or error, and a cross to leave it out. Files that are not GPX
 are refused up front; one failure does not stop the rest. If you hit the upload
 rate, tour or storage limit, the batch stops and says how many files were not
 uploaded; press **Upload** again later to send only those.
@@ -65,22 +66,24 @@ with the file in it.
 
 **Tours** has two tabs: **Planned** holds your [saved plans](#open-change-or-finish-a-saved-plan),
 **Ridden** your tours, which is shown first. Search, sort and **Select** beside
-them work on both lists, and each tab shows how many entries it has.
+them work on both lists, and each tab shows how many entries it has. A list shows all of them, one below the other.
 
 - **Search**: type in the box above the list; on a phone, tap the magnifier first. It finds
   tours, plans, collections and trips by name, place, month or date; `Jaufenpass` also finds the
   plan that stops there, and `July`, or that month in your own language, what you rode in it. A
   tour is also found by its description, and what matches is marked. Accents, `_`, `-` and the
   order of the words do not matter: `rhon` and `rhoen` find _Rhön_, `track 0931` finds
-  _2026-05-03_track_0931_. **This year**, **Over 200 km**, **With photos** and **Lots of
-  climbing** narrow it down, with a word or without; only tours and plans are found then. Your
-  last five searches wait below the empty field; signing out forgets them.
+  _2026-05-03_track_0931_. **This year**, **Over 200 km**, **Photos** and **Hilly** narrow it down, with
+  a word or without; only tours and plans are found then. Your last five searches wait below the empty
+  field, and on a phone your five newest rides until there are any; signing out forgets them. Where
+  nothing is found, **Clear search** starts anew.
 - **From the results**: open one, and closing it or **Back** leads to them again. On a larger
   screen, **Select** turns them into a list to tick, and a tab shows the whole list again.
 - **Sort**: use the sort button — by date, name, or length, ascending or descending. A
   plan's date is the day you last changed it.
-- **Delete several**: click **Select**, tick what should go and click **Delete**. On a
-  phone, you can also hold an entry to start selecting, or swipe a single one to the right.
+- **Delete several**: click **Select**, tick what should go and click the bin; a question names them first. On a
+  phone, you can also hold an entry to start selecting. Swipe a single one to the right and it is
+  gone at once.
 - **Undo a delete**: for six seconds after deleting a tour, plan or photo, click the arrow back (**Undo**)
   or press **Ctrl+Z** (**Cmd+Z** on a Mac). In a text field the keys undo your typing instead.
 
@@ -183,8 +186,8 @@ trip**; its **Edit** button opens the planner, which does all of it:
   If you change the plan while the ride is still
   being added, your changes stay open as a new plan; if you save them, the plan
   stays in **Planned**.
-- **Delete**: open the plan and click **Delete plan**. It asks first, and you can
-  still undo it for a few seconds.
+- **Delete**: open the plan and click **Delete plan**. It goes at once, and you can
+  undo it for a few seconds.
 
 **New plan** starts an empty one. If you close the planner without saving, your
 draft stays: **Continue planning** brings it back, and so does a tap on its plan
@@ -466,9 +469,9 @@ appear only when the tour has them.
 
 ## See your statistics
 
-Click the statistics button beside the sort button to see your total distance and
-number of rides, the distance of this year and last year, your average ride, and
-the distance and rides of each year. **Longest ride** opens that tour.
+Click the statistics button beside the sort button to see your total distance, your
+number of rides and your average ride in one line. **Longest ride** opens that tour, and below it each
+year has its distance and rides; a click on a year opens its page.
 
 ## Photos
 
@@ -533,7 +536,7 @@ change. The sort button also offers the name and the last change alone.
   back.
 - **Plans** are drawn as dotted lines and count in no sum of what you rode. After an upload that
   fits one of them, BikeBuddy asks once whether this was it; for several rides there is one question,
-  where you untick what is wrong. **Yes** puts the ride in the plan's place in every collection, which
+  where you untick what is wrong. **Yes, replace** puts the ride in the plan's place in every collection, which
   **Undo** takes back; the plan stays under **Planned**. If BikeBuddy did not ask, or you said **No**,
   choose the ride yourself in the menu beside the plan.
 - **Highlights** are suggested from the photos of the tours. The star keeps a photo;
@@ -619,10 +622,11 @@ Only `https://` addresses are taken. BikeBuddy stores no files.
 
 ## Select and delete several at once
 
-Click **Select** above the list (the checklist icon on a phone) to enter selection mode, check
-off the tours or plans you want to remove, then click **Delete** in the selection bar to remove
-them all at once; the question before it names them. **Cancel**, a second click on **Select** or
-switching to the other tab ends the selection without deleting anything.
+Click **Select** (the checklist icon) above the list, or hold an entry on a phone. A bar takes the place of
+the tabs: it says how many are selected, and has a button to add them to a collection, one to make a
+trip of plans, and the bin. For several, a question names them before they go; a single one goes at
+once. Either way you can undo it. The cross, **Back** or **Escape** ends the selection without deleting anything, and the tabs
+are back, with the word you had searched for.
 
 ## Run BikeBuddy as its admin
 

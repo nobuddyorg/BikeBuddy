@@ -431,6 +431,12 @@ which the number of tours per rider bounds.
   769 px on: looking at one does not load the planner over the list. It has no address of its own,
   and closing it fits all tours again, as the list of plans has no "Show all".
   Photo pin markers persist across renders to avoid flicker.
+- A list has all its rows, without pages: a rider scrolls through a season, and a page of ten hid what a
+  sort had moved. A row out of sight costs no layout (`content-visibility: auto` with the height of a row
+  kept free). With 300 tours, drawing all rows anew takes about 0.3 s on a browser slowed down fourfold,
+  and no frame of scrolling through them took more than 0.1 s.
+- The selection bar takes the place of the tabs, the sort and **Select**, so that nothing else
+  can be meant while rows are ticked. The search field stays beside it where there is room.
 - Ticking tours in select mode fits the map to them, except while the in-view
   filter is on: its list follows the map, so a refit would change the list the
   rider is ticking in. For the same reason closing the planner then brings back
@@ -473,7 +479,8 @@ which the number of tours per rider bounds.
   Letters scattered over a name count only if nothing else is found. Of each group
   30 rows are drawn, the rest on demand. Over 3,000 rides a letter typed costs
   about 0.1 s on a browser slowed down fourfold.
-- On a phone the search is a screen of its own, which closing empties. Beside the
+- On a phone the search is a screen of its own, which closing empties. Until there is a last search it
+  offers the five newest rides. Beside the
   rail its results take the place of the lists; a tab leaves it for the whole
   list, and **Select** shows the lists again with what the search has left, so that all of
   it can be deleted or collected. A filter finds no collections, as none of the four says
@@ -508,11 +515,17 @@ which the number of tours per rider bounds.
   the session ends, the whole stack closes the same way. With no dialog open,
   Escape closes the large map, and the focus goes back to the
   button that opened it.
+- "You" is a dialog, and on a phone a place of the bar as well: it ends above the bar, which marks it
+  and stays in use, so it is no modal dialog there (`aria-modal="false"`, no focus trap). The + closes it first, as a
+  screen it opens would lie below it. A link out of it (the privacy notice) leaves a mark in the history
+  entry, so Back opens it again even if the browser has dropped the page.
 - In the phone layout, also at 200 % zoom on a desktop, an open tour covers the
   list. The list is then `visibility: hidden`, so neither Tab nor a screen
   reader enters it, and it keeps its scroll position.
 - A malformed `#/tour/` link opens no tour, and blocked storage costs only the
   saved line style and language, never startup.
+- One tour or plan is deleted at once, as Undo is the way back; a question before it would be one more tap
+  for the same safety. Several are asked about, since the question names what a slip may have ticked.
 - Deletes are undoable: the DELETE is deferred behind an undo toast for six
   seconds (`frontend/src/lib/pendingActions.js`). A page that is hidden or
   closed within that window sends every pending delete at once, with

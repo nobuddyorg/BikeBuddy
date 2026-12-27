@@ -19,7 +19,7 @@ strings; `{placeholders}` in a value must stay verbatim so interpolation works:
 ```json
 {
   "nav.upload": "Importer GPX",
-  "sidebar.pagerLabel": "Page {page} / {totalPages}"
+  "sidebar.selectedCount": "{count} sélectionnées"
 }
 ```
 
@@ -44,7 +44,7 @@ language fills in other `{placeholders}` than English.
 ## 2. Register the locale
 
 Add an entry to `SUPPORTED_LOCALES` in `frontend/src/lib/i18n.js`. That list
-drives the language switcher, browser-language detection, and number, date and
+drives the list of languages, browser-language detection, and number, date and
 unit formatting. Two more lists name every language, and a test fails until all
 three agree with the files in `frontend/src/locales/`:
 
@@ -60,7 +60,6 @@ export const SUPPORTED_LOCALES = [
     code: 'fr',
     label: 'Français',
     flag: '🇫🇷',
-    short: 'FR',
     intlLocale: 'fr-FR',
   },
 ];
@@ -71,7 +70,6 @@ export const SUPPORTED_LOCALES = [
 | `code`       | Locale code; must match the JSON file name.  |
 | `label`      | Name shown in the language menu.             |
 | `flag`       | Emoji flag for the menu.                     |
-| `short`      | Two-letter badge on the language button.     |
 | `intlLocale` | BCP-47 tag passed to every `Intl` formatter. |
 
 Some keys are also produced by the API: every error body is one of the
@@ -92,5 +90,5 @@ missing or blank key or a forgotten list fails the build:
 ```
 
 Then start the app (`./buddy.sh development start-all`) and pick the new language
-from the switcher (top right). The choice is stored in `localStorage`; on first
+under **You**, **Language**. The choice is stored in `localStorage`; on first
 visit the app auto-selects a matching browser language, falling back to English.

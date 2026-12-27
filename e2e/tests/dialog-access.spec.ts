@@ -50,10 +50,13 @@ staticTest('an upload keeps the keyboard and tells its progress', async ({ on, p
 
 staticTest('a question is tied to its dialog', async ({ on, page }) => {
   const { confirm } = on(page).modal;
+  const { buttons, rows } = on(page).list.locators;
   await page.goto('/');
-  await on(page).list.row('Alpine Loop').do.click();
+  await on(page).list.do.enterSelectMode();
+  await rows.first().click();
+  await rows.last().click();
 
-  await on(page).detail.locators.buttons.delete.click();
+  await buttons.deleteSelected.click();
 
   await expect(confirm()).toHaveAccessibleDescription(/Alpine Loop/);
 });

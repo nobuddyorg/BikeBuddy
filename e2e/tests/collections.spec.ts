@@ -40,7 +40,7 @@ staticTest.describe('an account without a collection', () => {
 
     await buttons.first.click();
 
-    await expect(on(page).modal.collections.picker()).toBeVisible();
+    await expect(on(page).modal.collection.picker()).toBeVisible();
   });
 
   staticTest('waits for none of their stylesheets', async ({ on, page }) => {

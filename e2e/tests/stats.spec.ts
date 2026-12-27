@@ -27,22 +27,22 @@ staticTest(
   },
 );
 
-staticTest('a year of the statistics opens its page, and Back leads out of it', async ({
-  on,
-  page,
-}) => {
-  await page.goto('/');
-  await on(page).main.do.openStats();
-  const { years } = on(page).modal.stats.locators;
-  await expect(years).toHaveText([/2026.*50 km · 2 rides/]);
+staticTest(
+  'a year of the statistics opens its page, and Back leads out of it',
+  async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).main.do.openStats();
+    const { years } = on(page).modal.stats.locators;
+    await expect(years).toHaveText([/2026.*50 km · 2 rides/]);
 
-  await years.first().click();
+    await years.first().click();
 
-  await expect(on(page).collection.locators.title).toHaveText('2026');
-  await expect(on(page).modal.stats()).toBeHidden();
-  await page.goBack();
-  await expect(on(page).list.locators.rows).toHaveCount(2);
-});
+    await expect(on(page).lookBack.locators.year.title).toHaveText('2026');
+    await expect(on(page).modal.stats()).toBeHidden();
+    await page.goBack();
+    await expect(on(page).list.locators.rows).toHaveCount(2);
+  },
+);
 
 staticTest.describe('the longest ride row', () => {
   const LONG_NAME = 'Garmisch Eibsee '.repeat(13).trim();
@@ -56,24 +56,21 @@ staticTest.describe('the longest ride row', () => {
     },
   });
 
-  staticTest(
-    'keeps its label apart from a long name, inside the dialog',
-    async ({ on, page }) => {
-      await page.goto('/');
-      await on(page).main.do.openStats();
-      const stats = on(page).modal.stats.locators;
-      await expect(stats.longest.detail).toContainText('Garmisch Eibsee');
+  staticTest('keeps its label apart from a long name, inside the dialog', async ({ on, page }) => {
+    await page.goto('/');
+    await on(page).main.do.openStats();
+    const stats = on(page).modal.stats.locators;
+    await expect(stats.longest.detail).toContainText('Garmisch Eibsee');
 
-      const label = await boxOf(stats.longest.label);
-      const detail = await boxOf(stats.longest.detail);
-      const button = await boxOf(stats.longest.button);
-      expect(detail.y).toBeGreaterThanOrEqual(label.y + label.height);
-      expect(detail.x + detail.width).toBeLessThanOrEqual(button.x + button.width);
+    const label = await boxOf(stats.longest.label);
+    const detail = await boxOf(stats.longest.detail);
+    const button = await boxOf(stats.longest.button);
+    expect(detail.y).toBeGreaterThanOrEqual(label.y + label.height);
+    expect(detail.x + detail.width).toBeLessThanOrEqual(button.x + button.width);
 
-      await stats.longest.button.click();
-      await expect(on(page).detail.locators.name).toHaveText(LONG_NAME);
-    },
-  );
+    await stats.longest.button.click();
+    await expect(on(page).detail.locators.name).toHaveText(LONG_NAME);
+  });
 
   staticTest('shows the distance first, where a phone cuts the name', async ({ on, page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

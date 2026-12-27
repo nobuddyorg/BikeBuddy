@@ -98,17 +98,20 @@ staticTest('a wider line repaints the routes on the map', async ({ on, page }) =
 staticTest.describe('on a phone', () => {
   staticTest.use({ viewport: { width: 390, height: 844 } });
 
-  staticTest('help leads with the phone’s own gestures, one answer at a time', async ({ on, page }) => {
-    await page.goto('/');
-    await on(page).main.do.openHelp();
+  staticTest(
+    'help leads with the phone’s own gestures, one answer at a time',
+    async ({ on, page }) => {
+      await page.goto('/');
+      await on(page).main.do.openHelp();
 
-    const { answer, questions } = on(page).modal.help.locators;
-    await expect(questions.first()).toHaveText('On mobile');
+      const { answer, questions } = on(page).modal.help.locators;
+      await expect(questions.first()).toHaveText('On mobile');
 
-    await questions.first().click();
-    await expect(answer).toContainText('swipe it right');
-    await questions.nth(1).click();
-    await expect(answer).toContainText('Upload GPX');
-    await on(page).a11y.check('the help with an answer open');
-  });
+      await questions.first().click();
+      await expect(answer).toContainText('swipe it right');
+      await questions.nth(1).click();
+      await expect(answer).toContainText('Upload GPX');
+      await on(page).a11y.check('the help with an answer open');
+    },
+  );
 });

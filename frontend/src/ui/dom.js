@@ -171,7 +171,6 @@ export const gpxDropzone = byId('dropzone');
 export const gpxFileInput = byId('upload-file');
 export const uploadSingleFields = byId('upload-single-fields');
 export const uploadBatchList = byId('upload-batch');
-export const gpxDropzoneFilename = byId('dropzone-filename');
 export const uploadProgress = byId('upload-progress');
 export const uploadProgressBar = byId('upload-progress-bar');
 export const uploadError = byId('upload-error');

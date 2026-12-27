@@ -106,6 +106,24 @@ staticTest.describe('at the tour limit', () => {
   );
 });
 
+staticTest('a file can be taken out before the upload', async ({ on, page }) => {
+  const { batchRows, dropzone, name, removeFile } = on(page).modal.upload.locators;
+  await page.goto('/');
+  await on(page).main.do.openUpload();
+  await on(page).modal.upload.do.pickFiles([gpxFile('Alps.gpx'), gpxFile('Lake.gpx')]);
+  await expect(batchRows).toHaveCount(2);
+
+  await expect(removeFile.first()).toHaveAccessibleName('Remove Alps.gpx');
+  await removeFile.first().click();
+  await expect(batchRows).toContainText(['Lake.gpx']);
+  await expect(name).toHaveValue('Lake');
+  await removeFile.click();
+
+  await expect(batchRows).toHaveCount(0);
+  await expect(dropzone).toBeVisible();
+  await expect(name).toHaveValue('');
+});
+
 staticTest('a batch that all arrives closes the dialog', async ({ on, page, mockAccount }) => {
   await page.goto('/');
   await mockUploads(page, mockAccount.tours);

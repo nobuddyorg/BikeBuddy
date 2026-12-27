@@ -19,6 +19,9 @@ const noop = () => {};
 const NOTICE = Symbol('notice');
 const replaceable = new Map();
 
+/** Takes away what only says that something is done, where a question follows from it. */
+export const dismissNotice = () => replaceable.get(NOTICE)?.();
+
 /** What it takes the place of: a pile covers the page, but an error must be read, and an Undo lasts its time. */
 function placeOf({ message, isError, action }) {
   if (isError) return message;

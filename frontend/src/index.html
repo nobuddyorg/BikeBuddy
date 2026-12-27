@@ -347,7 +347,7 @@
               <button
                 id="btn-close-search"
                 type="button"
-                class="btn btn-ghost icon-btn phone-only"
+                class="head-close phone-only"
                 data-i18n-aria-label="search.back"
                 data-i18n-title="search.back"
               >
@@ -406,7 +406,7 @@
               class="last-searches hidden"
               aria-labelledby="last-searches-title"
             >
-              <h3 id="last-searches-title" data-i18n="search.last"></h3>
+              <h3 id="last-searches-title"></h3>
               <ul id="last-search-list"></ul>
             </section>
             <div id="search-body" class="search-body hidden">
@@ -416,6 +416,12 @@
                 type="button"
                 class="btn btn-secondary search-all hidden"
                 data-i18n="search.withoutFilters"
+              ></button>
+              <button
+                id="btn-search-empty"
+                type="button"
+                class="btn btn-secondary search-all hidden"
+                data-i18n="search.clearAll"
               ></button>
               <div id="search-loading" class="tour-loading hidden">
                 <span class="spinner" aria-hidden="true"></span>
@@ -2879,8 +2885,12 @@
                 class="dropzone-text pointer-coarse-only"
                 data-i18n-html="upload.dropTextTouch"
               ></p>
-              <p id="dropzone-filename" class="dropzone-filename hidden"></p>
             </div>
+            <ul
+              id="upload-batch"
+              class="upload-batch hidden"
+              data-i18n-aria-label="upload.batchFilesAria"
+            ></ul>
             <!-- One file only: a batch names each tour from its file (#782). -->
             <div id="upload-single-fields" class="upload-single-fields">
               <label class="field">
@@ -2902,11 +2912,6 @@
                 ></textarea>
               </label>
             </div>
-            <ul
-              id="upload-batch"
-              class="upload-batch hidden"
-              data-i18n-aria-label="upload.batchFilesAria"
-            ></ul>
             <div
               id="upload-progress"
               class="progress hidden"

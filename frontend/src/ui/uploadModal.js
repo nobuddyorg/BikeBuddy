@@ -3,7 +3,7 @@ import { defaultTourName, validateGpxUpload } from '../lib/files.js';
 import { uploadFields } from '../lib/upload.js';
 import { planGpxBatch, hasSendable, batchSummary, skippedCount } from '../lib/batchUpload.js';
 import { sendGpx, uploadGpx } from './rideUpload.js';
-import { renderBatch, sendBatch } from './uploadBatch.js';
+import { renderBatch, renderOneFile, sendBatch } from './uploadBatch.js';
 import { state } from './state.js';
 import { toast } from './toast.js';
 import { loadTours, refreshTours } from './sidebar.js';
@@ -21,7 +21,6 @@ import {
   uploadSingleFields,
   uploadBatchList,
   gpxDropzone,
-  gpxDropzoneFilename,
   uploadProgress,
   uploadProgressBar,
   uploadError,
@@ -48,9 +47,13 @@ function hideUploadError() {
   hideElement(uploadHostingLink);
 }
 
-function showBatchMode(isBatch) {
+/** What is chosen takes the place of the field to choose it with. */
+function showFiles() {
+  const isBatch = batchEntries.length > 0;
+  const hasFiles = isBatch || selectedFiles.length > 0;
   setVisible(uploadSingleFields, !isBatch);
-  setVisible(uploadBatchList, isBatch);
+  setVisible(uploadBatchList, hasFiles);
+  setVisible(gpxDropzone, !hasFiles);
 }
 
 function showProgress(percent) {
@@ -63,8 +66,7 @@ function resetUploadForm() {
   batchEntries = [];
   ridePlan = NO_PLAN;
   uploadForm.reset();
-  showBatchMode(false);
-  hideElement(gpxDropzoneFilename);
+  showFiles();
   hideElement(uploadProgress);
   hideUploadError();
   showProgress(0);
@@ -117,7 +119,7 @@ const offerOwnCopy = (errorKey) => setVisible(uploadHostingLink, errorKey === SP
 function selectFile(file) {
   hideUploadError();
   batchEntries = [];
-  showBatchMode(false);
+  showFiles();
   if (!file) return;
   const [problem] = validateGpxUpload(file);
   if (problem) {
@@ -125,10 +127,37 @@ function selectFile(file) {
     return;
   }
   selectedFiles = [file];
-  gpxDropzoneFilename.textContent = file.name;
-  showElement(gpxDropzoneFilename);
+  renderOneFile({ file, onRemove: dropFiles });
+  showFiles();
   submitUploadButton.disabled = false;
   if (!uploadNameInput.value) uploadNameInput.value = defaultTourName(file.name);
+}
+
+function dropFiles() {
+  hideUploadError();
+  // The next file brings its own name, unless the rider or the plan has given one.
+  const [file] = selectedFiles;
+  if (file && uploadNameInput.value === defaultTourName(file.name)) uploadNameInput.value = '';
+  selectedFiles = [];
+  batchEntries = [];
+  showFiles();
+  submitUploadButton.disabled = true;
+  gpxDropzone.focus();
+}
+
+function dropEntry(dropped) {
+  const rest = batchEntries.filter((entry) => entry !== dropped);
+  if (rest.length === 0) {
+    dropFiles();
+    return;
+  }
+  if (rest.length === 1 && rest[0].status === 'pending') {
+    selectFile(rest[0].file);
+    uploadNameInput.focus();
+    return;
+  }
+  batchEntries = rest;
+  submitUploadButton.disabled = !hasSendable(rest);
 }
 
 // One file keeps the name and description fields; several list the files instead.
@@ -138,11 +167,10 @@ function selectFiles(files) {
     return;
   }
   hideUploadError();
-  hideElement(gpxDropzoneFilename);
   selectedFiles = [];
   batchEntries = planGpxBatch(files);
-  renderBatch(batchEntries);
-  showBatchMode(true);
+  renderBatch({ entries: batchEntries, onRemove: dropEntry });
+  showFiles();
   submitUploadButton.disabled = !hasSendable(batchEntries);
 }
 

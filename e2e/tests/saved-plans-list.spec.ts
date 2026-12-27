@@ -129,25 +129,19 @@ staticTest.describe('deleting a plan', () => {
     await expect(rows).toContainText([HARZ.name]);
   });
 
-  staticTest('asks first, by the name it is stored under', async ({ on, page }) => {
-    const { confirm } = on(page).modal;
+  staticTest('goes without a question, and comes back with Undo', async ({ on, page }) => {
     const { rows } = on(page).plans.locators;
     await page.goto('/');
     await on(page).plans.do.open(ALB.name);
     await on(page).planner.do.setName('Alb by night');
 
-    await on(page).planner.do.askToDeletePlan();
-    await expect(confirm.locators.message).toHaveText(
-      english['confirm.deletePlanMessage'].replace('{name}', ALB.name),
-    );
-    await confirm.do.dismiss();
-    await expect(confirm()).toBeHidden();
-    await expect(on(page).planner.locators.save.name).toHaveValue('Alb by night');
-
     await on(page).planner.do.deletePlan();
     await expect(on(page).planner()).toBeHidden();
-    await expect(rows).toContainText([HARZ.name]);
     await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText([HARZ.name]);
+
+    await on(page).main.do.undo();
+    await expect(rows).toContainText([HARZ.name, ALB.name]);
   });
 
   staticTest.describe('while the API fails', () => {

@@ -103,10 +103,7 @@ export function initDetailPanel(page: Page): DetailPanel {
   const interactions = {
     openEdit: async () => locators.buttons.edit.click(),
     downloadGpx: async () => locators.buttons.downloadGpx.click(),
-    deleteTour: async () => {
-      await locators.buttons.delete.click();
-      await confirm.do.confirm();
-    },
+    deleteTour: async () => locators.buttons.delete.click(),
     close: async () => locators.buttons.close.click(),
     addPhotos: async (files: FileInputArg) => locators.photos.input.setInputFiles(files),
     deletePhoto: async (index: number) => {

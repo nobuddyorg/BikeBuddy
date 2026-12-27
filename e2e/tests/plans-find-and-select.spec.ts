@@ -40,12 +40,15 @@ staticTest('selecting goes on in both lists with what a search has found', async
   await expect(on(page).plans.locators.names).toHaveText(['Taunus']);
   await expect(planCount).toHaveText('1 / 3');
   await expect(on(page).list.locators.count).toHaveText('1 / 2');
+  // Its cross brings the tabs back, with the word searched for.
+  await on(page).list.do.cancelSelect();
   await on(page).tabs.do.showDone();
   await expect(on(page).list.locators.names).toHaveText(['Taunus by night']);
+  await expect(on(page).search.locators.field).toHaveValue('taunus');
 
   await on(page).list.do.search('coastal');
+  await on(page).list.do.enterSelectMode();
   await expect(planCount).toHaveText('0 / 3');
-  await on(page).tabs.do.showPlanned();
   await expect(on(page).plans()).toContainText(english['tours.noMatch']);
   await on(page).a11y.check('no plan matches the search');
 });
@@ -82,7 +85,7 @@ staticTest.describe('selected plans', () => {
     await expect(selection.count).toHaveText('2 selected');
     await on(page).a11y.check('two plans selected');
 
-    await on(page).list.do.deleteSelected();
+    await on(page).list.do.deleteSeveral();
     await expect(names).toHaveText(['Swabian Alb']);
     await expect(selection.bar).toBeHidden();
     await expect(rows).toBeFocused();
@@ -95,7 +98,7 @@ staticTest.describe('selected plans', () => {
     await on(page).list.do.enterSelectMode();
     await on(page).plans.row('Harz').click();
     await on(page).plans.row('Taunus').click();
-    await on(page).list.do.deleteSelected();
+    await on(page).list.do.deleteSeveral();
     await expect(names).toHaveText(['Swabian Alb']);
     await page.clock.runFor(PAST_UNDO_MS);
     await expect.poll(() => planApi.stored()).toEqual([ALB]);
@@ -107,13 +110,14 @@ staticTest.describe('selected plans', () => {
     await on(page).tabs.do.showPlanned();
     await on(page).list.do.enterSelectMode();
     await on(page).plans.row('Harz').click();
+    await on(page).plans.row('Taunus').click();
 
     await on(page).list.locators.buttons.deleteSelected.click();
-    await expect(confirm.locators.message).toContainText('Delete 1 plan?');
+    await expect(confirm()).toHaveAccessibleName('Delete 2 plans?');
     await confirm.do.dismiss();
 
     await expect(on(page).plans.locators.rows).toHaveCount(3);
-    await expect(on(page).list.locators.selection.count).toHaveText('1 selected');
+    await expect(on(page).list.locators.selection.count).toHaveText('2 selected');
   });
 
   staticTest('leave the map as it is', async ({ on, page }) => {
@@ -143,7 +147,7 @@ staticTest.describe('selected plans', () => {
       await on(page).list.do.enterSelectMode();
       await on(page).plans.row('Harz').click();
       await on(page).plans.row('Taunus').click();
-      await on(page).list.do.deleteSelected();
+      await on(page).list.do.deleteSeveral();
       await expect(on(page).plans.locators.rows).toHaveCount(1);
       await page.clock.runFor(PAST_UNDO_MS);
 
@@ -165,9 +169,10 @@ staticTest.describe('on a phone', () => {
     await expect(on(page).list.locators.selection.count).toHaveText('1 selected');
     await on(page).list.do.cancelSelect();
     await on(page).plans.gestures('Taunus').do.swipeToDelete();
-    await expect(on(page).modal.confirm.locators.message).toContainText('Taunus');
-    await on(page).modal.confirm.do.confirm();
 
     await expect(on(page).plans.locators.names).toHaveText(['Harz', 'Swabian Alb']);
+    await expect(on(page).modal.confirm()).toBeHidden();
+    await on(page).main.do.undo();
+    await expect(on(page).plans.locators.names).toHaveText(['Taunus', 'Harz', 'Swabian Alb']);
   });
 });

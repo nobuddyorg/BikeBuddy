@@ -93,6 +93,10 @@
   margin: 0 16px 12px;
 }
 
+#search-nothing {
+  font-size: var(--text-m);
+}
+
 @media (min-width: 769px) {
   /* Below the field, over the list, which stays where it is. */
   .last-searches {
@@ -142,7 +146,7 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    padding: 8px 0 0 4px;
+    padding: 6px 0 0 6px;
     background: var(--color-ground);
   }
 
@@ -158,14 +162,14 @@
     display: none;
   }
 
-  /* One line, to be swiped through. */
   .search-filters {
-    flex: 1 0 calc(100% + 4px);
-    flex-wrap: nowrap;
-    margin-left: -4px;
-    padding: 2px 16px 12px;
-    overflow-x: auto;
-    scroll-padding-inline: 16px;
+    margin-left: -6px;
+    padding: 0 16px 12px;
+  }
+
+  /* All four in a line, where the phone is no small one. */
+  .search-filter {
+    padding-inline: 10px;
   }
 
   .search-body {

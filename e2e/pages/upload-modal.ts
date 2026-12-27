@@ -28,9 +28,10 @@ interface UploadModal {
     file: Locator;
     /** The area that opens the file picker or takes a dropped file. */
     dropzone: Locator;
-    dropzoneFilename: Locator;
-    /** One row per file of a batch, each with its own status. */
+    /** One row per chosen file; in a batch each has its own status. */
     batchRows: Locator;
+    /** One per row: takes its file out again, before the upload. */
+    removeFile: Locator;
     error: Locator;
     /** Offered once the space is used up: the instructions for a copy of one's own. */
     hostingLink: Locator;
@@ -62,8 +63,8 @@ export function initUploadModal(page: Page): UploadModal {
     description: page.locator('#upload-description'),
     file: page.locator('#upload-file'),
     dropzone: page.locator('#dropzone'),
-    dropzoneFilename: page.locator('#dropzone-filename'),
     batchRows: page.locator('#upload-batch').getByTestId('upload-batch-row'),
+    removeFile: page.locator('#upload-batch').getByTestId('upload-remove-file'),
     error: page.locator('#upload-error'),
     hostingLink: page.locator('#link-hosting-upload'),
     progress: page.locator('#upload-progress'),

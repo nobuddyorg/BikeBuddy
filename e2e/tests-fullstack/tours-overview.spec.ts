@@ -34,7 +34,7 @@ fullstackTest('the statistics count every tour and lead to the longest', async (
 
   await on(page).main.do.openStats();
 
-  await expect(stats.locators.totalCount).toHaveText('2');
+  await expect(stats.locators.figures).toContainText('2 rides');
   await expect(stats.locators.longest.detail).toContainText('Northern Ridge');
   await stats.locators.longest.button.click();
   await expect(on(page).detail.locators.name).toHaveText('Northern Ridge');

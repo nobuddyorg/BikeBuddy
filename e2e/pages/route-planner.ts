@@ -70,8 +70,6 @@ interface RoutePlanner {
     /** Up to the question that comes first. */
     askToMarkAsRidden(): Promise<void>;
     markAsRidden(): Promise<void>;
-    /** Up to the question that comes first. */
-    askToDeletePlan(): Promise<void>;
     deletePlan(): Promise<void>;
   };
   /** Raw locators. */
@@ -341,11 +339,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
       await locators.buttons.markAsRidden.click();
       await initConfirmModal(page).do.confirm();
     },
-    askToDeletePlan: async () => locators.buttons.deletePlan.click(),
-    deletePlan: async () => {
-      await locators.buttons.deletePlan.click();
-      await initConfirmModal(page).do.confirm();
-    },
+    deletePlan: async () => locators.buttons.deletePlan.click(),
   };
   return Object.assign(() => root, { locators, do: interactions });
 }

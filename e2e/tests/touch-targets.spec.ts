@@ -65,18 +65,25 @@ for (const viewport of [
         expect(await tooSmall([deletion.confirm, deletion.close])).toEqual([]);
       });
 
-      staticTest('an open tour and the question before it is deleted', async ({ on, page }) => {
-        await page.goto('/');
-        const { detail, list, modal } = on(page);
-        await list.row('Alpine Loop').do.tap();
-        const { edit, downloadGpx, delete: deleteTour } = detail.locators.buttons;
-        await expect(edit).toBeVisible();
-        expect(await tooSmall([edit, downloadGpx, deleteTour])).toEqual([]);
+      staticTest(
+        'an open tour and the question before several are deleted',
+        async ({ on, page }) => {
+          await page.goto('/');
+          const { detail, list, modal } = on(page);
+          await list.row('Alpine Loop').do.tap();
+          const { edit, downloadGpx, delete: deleteTour } = detail.locators.buttons;
+          await expect(edit).toBeVisible();
+          expect(await tooSmall([edit, downloadGpx, deleteTour])).toEqual([]);
 
-        await deleteTour.click();
-        const { ok, cancel } = modal.confirm.locators.buttons;
-        expect(await tooSmall([ok, cancel])).toEqual([]);
-      });
+          await page.goBack();
+          await list.do.enterSelectMode();
+          await list.locators.rows.first().click();
+          await list.locators.rows.last().click();
+          await list.locators.buttons.deleteSelected.click();
+          const { ok, cancel } = modal.confirm.locators.buttons;
+          expect(await tooSmall([ok, cancel])).toEqual([]);
+        },
+      );
     });
 
     staticTest('signing in', async ({ on, page }) => {

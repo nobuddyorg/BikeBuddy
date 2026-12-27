@@ -49,7 +49,7 @@ staticTest.describe('an upload that finishes while the dialog shows another ride
       await expect(on(page).list.row(RIDE.name)()).toHaveCount(1);
       expect(uploads).toHaveLength(files.length);
       await expect(upload()).toBeVisible();
-      await expect(upload.locators.dropzoneFilename).toHaveText('alb.gpx');
+      await expect(upload.locators.batchRows).toContainText('alb.gpx');
       await expect(upload.locators.name).toHaveValue(ALB.name);
       await expect(upload.locators.buttons.submit).toBeEnabled();
       expect(planApi.stored()).toEqual([ALB, LAKE]);

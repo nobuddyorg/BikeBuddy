@@ -160,7 +160,7 @@ staticTest.describe('the controls above both tabs', () => {
     );
   });
 
-  staticTest('end a selection with the tab it was made in', async ({ on, page }) => {
+  staticTest('give way to a selection, and come back without it', async ({ on, page }) => {
     const { selection } = on(page).list.locators;
     await page.goto('/');
     const { planned, done } = on(page).tabs.locators;
@@ -173,6 +173,8 @@ staticTest.describe('the controls above both tabs', () => {
       await row.click();
       await expect(selection.count).toHaveText('1 selected');
 
+      await expect(otherTab).toBeHidden();
+      await on(page).list.do.cancelSelect();
       await otherTab.click();
       await expect(selection.bar).toBeHidden();
       await tab.click();
