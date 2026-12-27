@@ -196,9 +196,12 @@ test('after a sign-out the device has nothing, before the tenant is asked', asyn
   await openTrip(page, { on, trip: WEEKEND });
   await device.do.keepOpenTrip();
   await main.do.logout();
+  await expect.poll(() => entra.logoutVisits).toBe(1);
   await expect(main.locators.buttons.login).toBeVisible();
-  expect(entra.logoutVisits).toBe(1);
-  expect(await device.kept()).toMatchObject({ riderId: '', trips: 0 });
+  // The page may still be on its way back from the tenant.
+  await expect(async () => {
+    expect(await device.kept()).toMatchObject({ riderId: '', trips: 0 });
+  }).toPass();
   await network.cut();
   await device.do.startApp();
   await expect(main.locators.buttons.login).toBeVisible();

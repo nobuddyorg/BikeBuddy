@@ -42,6 +42,8 @@ export default defineConfig({
       'test/weatherProperties.test.js',
       // It looks for words in the source, which Stryker has rewritten; the unit job runs it.
       'test/tripRefusals.test.js',
+      // The guide lies outside this package, so the sandbox has no copy of it.
+      'test/userGuide.test.js',
       '**/node_modules/**',
     ],
     setupFiles: ['test/fast-check.setup.js', 'test/noNetwork.setup.js'],
