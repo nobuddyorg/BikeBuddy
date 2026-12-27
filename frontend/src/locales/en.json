@@ -917,7 +917,6 @@
   "common.close": "Close",
   "common.cancel": "Cancel",
   "common.delete": "Delete",
-  "common.yes": "Yes",
   "common.no": "No",
   "errors.gpxType": "Only .gpx files are accepted.",
   "errors.gpxSize": "File exceeds the {maxMegabytes} MB limit.",

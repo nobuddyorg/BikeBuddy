@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="css/controls.css" />
     <link rel="stylesheet" href="css/start.css" />
     <link rel="stylesheet" href="css/frame.css" />
+    <link rel="stylesheet" href="css/top-row.css" />
     <link rel="stylesheet" href="css/dialogs.css" />
     <link rel="stylesheet" href="css/new-menu.css" />
     <link rel="stylesheet" href="css/tours-and-map.css" />
@@ -736,7 +737,7 @@
               <button
                 id="btn-planner-selected-done"
                 type="button"
-                class="btn btn-ghost icon-btn planner-selected-done"
+                class="btn btn-ghost icon-btn"
                 data-i18n-aria-label="planner.keepStop"
                 data-i18n-title="planner.keepStop"
               >
@@ -3582,7 +3583,7 @@
           <p id="make-text" class="planner-hint"></p>
           <ul id="make-content" class="make-content"></ul>
           <form id="make-form" class="share-form">
-            <fieldset id="make-formats" class="share-choices">
+            <fieldset id="make-formats">
               <legend class="visually-hidden" data-i18n="share.format"></legend>
               <div class="choice-tiles">
                 <label>
@@ -3705,7 +3706,7 @@
             <p id="share-error" class="upload-error hidden" role="alert"></p>
           </div>
           <form id="share-form" class="share-form">
-            <fieldset id="share-formats" class="share-choices">
+            <fieldset id="share-formats">
               <legend class="visually-hidden" data-i18n="share.format"></legend>
               <div class="choice-tiles">
                 <label>
@@ -3722,12 +3723,12 @@
                 </label>
               </div>
             </fieldset>
-            <fieldset id="share-photo-choice" class="share-choices">
+            <fieldset id="share-photo-choice">
               <legend class="visually-hidden" data-i18n="share.photo"></legend>
               <!-- "No photo" first, then a radio for each. -->
               <div id="share-photos" class="share-photos"></div>
             </fieldset>
-            <fieldset id="share-figure-choice" class="share-choices">
+            <fieldset id="share-figure-choice">
               <legend class="visually-hidden" data-i18n="share.figures"></legend>
               <div id="share-figures" class="share-figures"></div>
             </fieldset>
@@ -4885,18 +4886,10 @@
           <h2 id="trip-costs-title" class="detail-title" data-i18n="trip.costs"></h2>
         </div>
         <div class="modal-body">
-          <section
-            id="trip-costs-total"
-            class="cost-total"
-            aria-labelledby="trip-costs-total-title"
-          >
+          <section id="trip-costs-total" aria-labelledby="trip-costs-total-title">
             <div class="cost-line cost-heads">
               <h3 id="trip-costs-total-title" data-i18n="costs.sum"></h3>
-              <span
-                class="cost-amount is-planned"
-                aria-hidden="true"
-                data-i18n="costs.planned"
-              ></span>
+              <span class="cost-amount" aria-hidden="true" data-i18n="costs.planned"></span>
               <span class="cost-amount is-paid" aria-hidden="true" data-i18n="costs.paid"></span>
             </div>
             <ul id="trip-costs-sums" class="cost-sums"></ul>
@@ -5118,7 +5111,7 @@
         </div>
         <div class="modal-body">
           <form id="loop-form" class="upload-form">
-            <fieldset class="share-choices">
+            <fieldset>
               <legend class="loop-question" data-i18n="loop.howLong"></legend>
               <div id="loop-hours" class="choice-tiles"></div>
             </fieldset>
@@ -5280,7 +5273,7 @@
       aria-modal="true"
       aria-labelledby="navigate-title"
     >
-      <div class="modal sheet today-dialog">
+      <div class="modal sheet">
         <div class="panel-head">
           <button
             id="btn-close-navigate"
@@ -5330,7 +5323,7 @@
       aria-modal="true"
       aria-labelledby="emergency-title"
     >
-      <div class="modal today-dialog">
+      <div class="modal">
         <div class="panel-head">
           <button
             id="btn-close-emergency"
@@ -5393,7 +5386,7 @@
       aria-modal="true"
       aria-labelledby="tell-title"
     >
-      <div class="modal sheet today-dialog">
+      <div class="modal sheet">
         <div class="panel-head">
           <button
             id="btn-close-tell"

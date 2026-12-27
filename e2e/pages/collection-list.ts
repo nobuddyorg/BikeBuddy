@@ -27,7 +27,6 @@ interface CollectionList {
       /** "Add to collection" in the bar of select mode. */
       collectSelected: Locator;
       /** "Add to collection" in the panel of a tour. */
-      collectTour: Locator;
       /** "Add to collection" below an open plan. */
       collectPlan: Locator;
     };
@@ -54,7 +53,6 @@ export function initCollectionList(page: Page): CollectionList {
       retry: page.locator('#btn-retry-collections'),
       first: page.locator('#btn-collection-first'),
       collectSelected: page.locator('#btn-collect-selected'),
-      collectTour: page.locator('#btn-collect-tour'),
       collectPlan: page.locator('#btn-collect-plan'),
     },
     suggestion: {

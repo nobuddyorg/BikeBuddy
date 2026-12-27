@@ -917,7 +917,6 @@
   "common.close": "Sluiten",
   "common.cancel": "Annuleren",
   "common.delete": "Verwijderen",
-  "common.yes": "Ja",
   "common.no": "Nee",
   "errors.gpxType": "Alleen .gpx-bestanden worden geaccepteerd.",
   "errors.gpxSize": "Bestand overschrijdt de limiet van {maxMegabytes} MB.",
