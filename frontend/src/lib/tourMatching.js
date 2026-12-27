@@ -225,7 +225,8 @@ function ridesAlong(plans, tours) {
     .filter(({ outline }) => outline?.length)
     .flatMap(({ id: planId, outline }) =>
       ridden.map(({ id: tourId, parts }) => ({
-        ...{ planId, tourId },
+        planId,
+        tourId,
         ...followPlan(/** @type {LatLon[]} */ (outline), parts),
       })),
     )

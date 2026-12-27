@@ -66,7 +66,9 @@ export function createRowDrag({ list, placeParts, scrollArea }) {
       const order = moveStop([...rows.keys()], { from, to });
       order.forEach((index, position) => {
         const shift = Math.sign(position - index) * dragged.height;
-        rows[index].style.transform = `translateY(${index === from ? offset : shift}px)`;
+        // What stands beside it in the same line goes along.
+        const isDragged = boxes[index].top === dragged.top;
+        rows[index].style.transform = `translateY(${isDragged ? offset : shift}px)`;
         showPosition(index, position);
       });
     }

@@ -59,6 +59,12 @@
   background: linear-gradient(rgb(15 17 23 / 0%) 10%, rgb(15 17 23 / 82%) 62%);
 }
 
+@media (hover: hover) {
+  .collection-card:not(.collection-card-ghost):hover {
+    outline: 1px solid var(--color-control);
+  }
+}
+
 .collection-card:focus-visible {
   outline: 3px solid var(--color-primary);
   outline-offset: 2px;

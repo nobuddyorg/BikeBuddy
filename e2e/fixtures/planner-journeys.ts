@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
 import type { PlanApi } from './plan-api';
-import { expect, type staticTest } from './api-mocks';
+import { expect, mockPlan, type staticTest } from './api-mocks';
 
 export const PLAN_URL = '**/api/v1/routes/plan';
 export const PLACES_URL = '**/api/v1/places/lookup';
@@ -76,6 +76,27 @@ export async function planRouteFromHere(page: Page, on: On) {
 export async function planRoute(page: Page, on: On) {
   await page.goto('/');
   await planRouteFromHere(page, on);
+}
+
+/** A saved plan of so many villages, one north of the other. */
+export const planOf = (count: number) =>
+  mockPlan({
+    id: '33333333-3333-4333-8333-333333333333',
+    name: 'Villages',
+    stops: Array.from({ length: count }, (_, index) => ({
+      lat: 48.5 + index * 0.05,
+      lon: 9.5 + (index % 3) * 0.1,
+      name: `Village ${index + 1}`,
+    })),
+  });
+
+export const villages = (...numbers: number[]) => numbers.map((number) => `Village ${number}`);
+
+export async function openVillages(page: Page, on: On) {
+  await page.goto('/');
+  await on(page).plans.do.open('Villages');
+  await expect(on(page).planner.locators.result.root).toBeVisible();
+  await on(page).map.do.settle();
 }
 
 /** New plans are stored, but the connection drops before the answer; returns what ends that. */

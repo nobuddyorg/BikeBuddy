@@ -1,10 +1,8 @@
 import { insertionIndex } from '../lib/routeSection.js';
-import * as i18n from './i18n.js';
 import { state } from './state.js';
 import { map, positionOf, whenCameraFree } from './map.js';
 import { ALL_TOURS_PADDING_PX, fitToPoints } from './routes.js';
 
-const t = i18n.t;
 const L = window.L;
 
 const STOP_SIZE_PX = 26;
@@ -16,7 +14,12 @@ const ROUTE_TOLERANCE_PX = 16;
 // Of the line's own opacity: still a guide for the next stop, no longer the answer.
 const OUTDATED_OPACITY = 0.35;
 
+// Above every other pin.
+const POINTED_Z_OFFSET = 1000;
+
 let stopLayer = null;
+// One for each stop, in the order of the list.
+let pins = [];
 let routeLine = null;
 
 function stopIcon({ index, selected }) {
@@ -30,34 +33,50 @@ function stopIcon({ index, selected }) {
   });
 }
 
-function createStopMarker({ stop, index, label, selected, onMoved }) {
-  const { key, params } = label;
+function createStopMarker({ stop, index, title, selected, onMoved, onTapped, onPointed }) {
   const marker = L.marker([stop.lat, stop.lon], {
     icon: stopIcon({ index, selected }),
     draggable: true,
     // The list moves and removes stops for keyboard users.
     keyboard: false,
-    title: t(key, params),
+    title,
   });
   // Leaflet builds the marker element on add, so the hook is set there.
   marker.on('add', () => {
     marker.getElement().dataset.testid = 'planner-pin';
   });
+  // Listened to here, it is no tap on the map as well.
+  marker.on('click', (event) => onTapped(index, event));
+  marker.on('mouseover', () => onPointed?.(index, true));
+  marker.on('mouseout', () => onPointed?.(index, false));
   marker.on('dragend', () => onMoved(index, positionOf(marker.getLatLng())));
   return marker;
 }
 
 /**
- * @param {{ stops: { stop: { lat: number, lon: number }, label: { key: string, params: object } }[],
- *   selectedIndex: number, onMoved: Function }} drawn
+ * @param {{ stops: { stop: { lat: number, lon: number }, title: string }[], selectedIndex: number,
+ *   onMoved: Function, onTapped: Function, onPointed?: Function }} drawn
  */
-export function drawStops({ stops, selectedIndex, onMoved }) {
+export function drawStops({ stops, selectedIndex, ...actions }) {
   stopLayer?.remove();
-  stopLayer = L.layerGroup(
-    stops.map(({ stop, label }, index) =>
-      createStopMarker({ stop, index, label, selected: index === selectedIndex, onMoved }),
-    ),
-  ).addTo(map);
+  pins = stops.map(({ stop, title }, index) =>
+    createStopMarker({ stop, index, title, selected: index === selectedIndex, ...actions }),
+  );
+  stopLayer = L.layerGroup(pins).addTo(map);
+}
+
+/** @param {number} index @param {boolean} isPointed */
+export function markPin(index, isPointed) {
+  const pin = pins[index];
+  // A list that closes under the pointer has none any more.
+  if (!pin) return;
+  pin.getElement().classList.toggle('pointed', isPointed);
+  pin.setZIndexOffset(isPointed ? POINTED_Z_OFFSET : 0);
+}
+
+/** A name can arrive late. @param {string[]} titles */
+export function showPinTitles(titles) {
+  titles.forEach((title, index) => (pins[index].getElement().title = title));
 }
 
 /** Only as far as needed: a stop in view stays where it is. */
@@ -96,6 +115,12 @@ export function drawPlannedRoute(points) {
   map.getContainer().dataset.plannedPoints = String(points.length);
 }
 
+/** The place on the line nearest to a point of the map, or null further away. */
+export function placeOnLine(containerPoint, tolerancePx) {
+  const nearest = routeLine?.closestLayerPoint(map.containerPointToLayerPoint(containerPoint));
+  return nearest?.distance <= tolerancePx ? map.layerPointToLatLng(nearest) : null;
+}
+
 /** While its successor is calculated. */
 export function fadePlannedRoute() {
   routeLine?.setStyle({ opacity: state.lineStyle.opacity * OUTDATED_OPACITY });
@@ -108,6 +133,7 @@ export function zoomInAt(position) {
 
 export function clearPlannerMap() {
   stopLayer?.remove();
+  pins = [];
   routeLine?.remove();
   routeLine = null;
   delete map.getContainer().dataset.plannedPoints;

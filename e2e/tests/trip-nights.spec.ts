@@ -5,6 +5,7 @@ import { english, message } from '../fixtures/collection-journeys';
 import type { On } from '../fixtures/planner-journeys';
 import { accountWith, dayOf, openTrip, storedTrip } from '../fixtures/trip-journeys';
 import { TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
+import { cardOf } from '../pages/dialog-card';
 
 // Where to sleep: every way of moving a night, what the rider hears of it, and Undo.
 
@@ -263,9 +264,10 @@ staticTest.describe('on a phone', () => {
     await moveNight.locators.buttons.push.click();
     await expect(moveNight.locators.range).toBeVisible();
     await a11y.check('a night along the route');
-    const { scrollWidth, clientWidth } = await moveNight()
-      .locator('.modal')
-      .evaluate((modal) => ({ scrollWidth: modal.scrollWidth, clientWidth: modal.clientWidth }));
+    const { scrollWidth, clientWidth } = await cardOf(moveNight()).evaluate((modal) => ({
+      scrollWidth: modal.scrollWidth,
+      clientWidth: modal.clientWidth,
+    }));
     expect(scrollWidth).toBe(clientWidth);
   });
 });

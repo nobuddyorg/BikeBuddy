@@ -114,7 +114,7 @@ body:has(:is(#stay-compare-modal, #move-night-modal, #paste-booking-modal):not(.
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  min-height: 44px;
+  min-height: var(--control);
   margin-block: -8px;
   color: var(--color-primary-text);
 }
@@ -196,7 +196,7 @@ body:has(:is(#stay-compare-modal, #move-night-modal, #paste-booking-modal):not(.
   gap: 0 12px;
   align-items: center;
   align-content: center;
-  min-height: 44px;
+  min-height: var(--control);
   padding-block: 8px;
   cursor: pointer;
 }

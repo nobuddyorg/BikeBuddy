@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LINE_COLOURS, lineColour } from '../src/lib/lineColours.js';
+import { LINE_COLOURS, lineAmong, lineColour } from '../src/lib/lineColours.js';
 import { contrast, difference, smallestDifference } from './colourSight.js';
 
 const OSM_LAND = '#f2efe9';
@@ -48,5 +48,13 @@ describe('lineColour', () => {
     for (let index = 0; index < 200; index += 1) {
       expect(lineColour(index).colour).not.toBe(lineColour(index + 1).colour);
     }
+  });
+});
+
+describe('lineAmong', () => {
+  it('numbers a line by its place, with the colour of that place', () => {
+    const ids = new Set(['a', 'b']);
+    expect(lineAmong(ids, 'a')).toEqual({ number: 1, ...lineColour(0) });
+    expect(lineAmong(ids, 'b')).toEqual({ number: 2, ...lineColour(1) });
   });
 });

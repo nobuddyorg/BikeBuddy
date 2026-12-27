@@ -7,6 +7,7 @@ import { tripListRows } from '../lib/tripListRows.js';
 import * as i18n from './i18n.js';
 import * as dom from './tripDom.js';
 import { showItems } from './keyedList.js';
+import { pointFrom } from './linePointing.js';
 import { openRide, removeRide } from './dayRides.js';
 import { goRound } from './tripClosures.js';
 import { leaveAt } from './tripDayAdvice.js';
@@ -131,6 +132,16 @@ const ROWS = {
   skipped: ({ day }, drawn) => skippedCard(day, drawn),
 };
 
+let lastPressed = '';
+
+/** The second click of a double click lands on whatever has moved under the pointer. */
+function press(button, { detail }) {
+  const pressed = matching(button.dataset);
+  if (detail >= 2 && pressed !== lastPressed) return;
+  lastPressed = pressed;
+  ACTIONS[button.dataset.action](button);
+}
+
 let isWaiting = false;
 
 /** Not while a row is dragged: what was known then is drawn once it is dropped. */
@@ -177,9 +188,11 @@ function stepByKey(event) {
 }
 
 export function setupDays() {
-  dom.tripDays.addEventListener('click', ({ target }) => {
-    const button = target.closest('[data-action]');
-    if (button) ACTIONS[button.dataset.action](button);
+  // Several days of rest have no line.
+  pointFrom({ list: dom.tripDays, idOf: ({ dataset: { dayIds } }) => dayIds });
+  dom.tripDays.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action]');
+    if (button) press(button, event);
   });
   dom.tripDays.addEventListener('change', ({ target }) => setFromField(target));
   dom.tripDays.addEventListener('keydown', stepByKey);

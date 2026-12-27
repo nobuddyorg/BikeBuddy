@@ -57,6 +57,8 @@ import { escapePlanner, loadPlanner, setupPlannerEntry } from './ui/plannerEntry
 import { loadProfile } from './ui/profileEntry.js';
 import { lazily, openOnTap } from './ui/screens.js';
 import { debounce } from './lib/debounce.js';
+import { isSelectAllShortcut } from './lib/shortcuts.js';
+import { tickAllShown } from './ui/selectMode.js';
 import { setupLanguageSwitcher, setupSignedOutLanguage, setupLineStyleMenu } from './ui/menus.js';
 import {
   openModal,
@@ -264,11 +266,16 @@ function handleEscape(event, openModalElement) {
   return state.planning ? escapePlanner() : escapePanel(event);
 }
 
+function tickAllByKey(event) {
+  if (!isSelectAllShortcut(event) || event.target.matches(FIELDS)) return;
+  if (tickAllShown()) event.preventDefault();
+}
+
 function handleModalKey(event) {
   const openModalElement = currentOpenModal();
   if (event.defaultPrevented) return;
   if (event.key === 'Escape') return handleEscape(event, openModalElement);
-  if (!openModalElement) return;
+  if (!openModalElement) return tickAllByKey(event);
   if (openModalElement === dom.lightboxModal && event.key === 'ArrowLeft')
     return showPreviousPhoto();
   if (openModalElement === dom.lightboxModal && event.key === 'ArrowRight') return showNextPhoto();
@@ -328,7 +335,7 @@ async function start() {
   setupLanguageSwitcher();
   setupSignedOutLanguage();
   setupLineStyleMenu();
-  setupPlannerEntry();
+  setupPlannerEntry({ showPlan });
   setupPlanList();
   setupListControls();
   setupSidebarTabs();

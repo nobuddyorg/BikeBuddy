@@ -4,9 +4,6 @@ import { createIcon, createTextSpan } from './dom.js';
 import { isMobileLayout, whenLayoutChanges } from './map.js';
 import { pushLayer, releaseLayer } from './router.js';
 
-/** The `close` of each. */
-const sheets = new WeakSet();
-
 const noop = () => {};
 let closeOpenMenu = noop;
 // A sheet of the one layout has no place, or no way out, in the other.
@@ -15,7 +12,7 @@ whenLayoutChanges(() => closeOpenMenu());
 /** @param {() => void} close */
 function enterLayer(close) {
   closeOpenMenu = close;
-  pushLayer(close);
+  pushLayer(close, { staysOnPage: true });
 }
 
 /** @param {() => void} close */
@@ -24,16 +21,12 @@ function leaveLayer(close) {
   releaseLayer(close);
 }
 
-/** What is behind it stays in sight. @param {() => void} layer of router.js */
-export const isMenuSheet = (layer) => sheets.has(layer);
-
 /**
  * For what is chosen while looking at the map, and so stands beside it without covering the rest.
  *
  * @param {{ close: () => void }} parts @returns {{ enter: () => void, leave: () => void }}
  */
 export function createMapSheet({ close }) {
-  sheets.add(close);
   return { enter: () => enterLayer(close), leave: () => leaveLayer(close) };
 }
 
@@ -78,7 +71,6 @@ function createScrim(close) {
 export function createMenuSheet({ menu, close }) {
   const scrim = createScrim(close);
   const { head, showName } = createHead(close);
-  sheets.add(close);
   return {
     enter() {
       enterLayer(close);

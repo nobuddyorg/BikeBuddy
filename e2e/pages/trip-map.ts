@@ -36,6 +36,8 @@ interface TripMap {
     ends: Locator;
     ideas: Locator;
     closures: Locator;
+    /** What a dialog beside the map lists. */
+    found: Locator;
     /** The dialog of a hotel, which its marker opens. */
     stay: Locator;
     /** Why routes are missing. */
@@ -68,6 +70,7 @@ export function initTripMap(page: Page): TripMap {
     ends: root.getByTestId('trip-pin-end'),
     ideas: root.getByTestId('trip-pin-idea'),
     closures: root.getByTestId('trip-pin-closure'),
+    found: root.getByTestId('trip-pin-found'),
     stay: page.locator('#stay-modal'),
     routeStatus: page.locator('#trip-route-status'),
     menu: page.locator('#trip-line-menu'),

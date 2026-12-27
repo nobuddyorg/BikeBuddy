@@ -1,5 +1,6 @@
 import type { Route } from '@playwright/test';
-import { expect, json, staticTest } from '../fixtures/api-mocks';
+import { expect, json, mockTour, staticTest } from '../fixtures/api-mocks';
+import { boxOf } from '../geometry';
 import {
   ALPS,
   FOREST,
@@ -327,4 +328,65 @@ staticTest.describe('on a phone held sideways', () => {
 
     await expect(detail.locators.name).toHaveText(VOSGES.name);
   });
+});
+
+staticTest.describe('with many more rides', () => {
+  const RIDES = Array.from({ length: 8 }, (_, index) =>
+    mockTour({
+      id: `f6666666-6666-4666-8666-66666666666${index}`,
+      name: `Ride ${index + 1}`,
+      createdAt: `2026-05-${20 - index}T08:00:00.000Z`,
+      distance: 50,
+    }),
+  );
+  staticTest.use({ mockAccount: { ...account(), tours: [...account().tours, ...RIDES] } });
+
+  staticTest('Shift adds a run of them with one save', async ({ on, page, collectionApi }) => {
+    const { collection, main, modal } = on(page);
+    const { items } = modal.collection;
+    const saves: string[] = [];
+    page.on('request', (request) => request.method() === 'PUT' && saves.push(request.url()));
+    await openAlps(page, on);
+    await collection.locators.buttons.add.click();
+    // One by hand in between, which stays.
+    await items.choice('Ride 1').check();
+    await expect.poll(() => storedNow(collectionApi)?.tourIds).toHaveLength(4);
+    await items.locators.choices.filter({ hasText: 'Ride 7' }).click({ modifiers: ['Shift'] });
+    await expect.poll(() => storedNow(collectionApi)?.tourIds).toHaveLength(10);
+    expect(saves).toHaveLength(2);
+    await expect(items.choice('Ride 8')).not.toBeChecked();
+
+    // And takes one out, with one Undo.
+    await items.choice('Ride 5').click({ modifiers: ['Shift'] });
+    await expect(items.choice('Ride 6')).not.toBeChecked();
+    await expect.poll(() => storedNow(collectionApi)?.tourIds).toHaveLength(7);
+    await main.do.undo();
+    await expect(items.choice('Ride 6')).toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(collection.locators.tours).toHaveCount(10);
+  });
+});
+
+staticTest('the lists to add from are as high as the window allows', async ({ on, page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await openAlps(page, on);
+  const { items } = on(page).modal.collection;
+  const height = async () => (await boxOf(items().locator('> *'))).height;
+  await on(page).collection.locators.buttons.add.click();
+  await expect(items.locators.search).toBeVisible();
+  expect(await height()).toBe(1032);
+  await items.locators.search.fill('rhine');
+  await expect(items.locators.choices).toHaveCount(1);
+  expect(await height()).toBe(1032);
+  await items.locators.planned.click();
+  expect(await height()).toBe(1032);
+});
+
+staticTest('a click with Shift marks no text', async ({ on, page }) => {
+  await openAlps(page, on);
+  const { items } = on(page).modal.collection;
+  await on(page).collection.locators.buttons.add.click();
+  await items.locators.choices.first().click();
+  await items.locators.choices.last().click({ modifiers: ['Shift'] });
+  expect(await page.evaluate(() => String(getSelection()))).toBe('');
 });

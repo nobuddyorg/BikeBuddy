@@ -4,7 +4,7 @@ import * as dom from './dom.js';
 const t = i18n.t;
 
 // One stop at a time can be selected: the next place found or tapped replaces it, and the arrows
-// move it. They stand above the list, so they stay under the finger while the stop moves.
+// move it. They stand outside the list, so they stay under the finger while the stop moves.
 
 const NONE = -1;
 

@@ -106,7 +106,8 @@ const createAmounts = (amounts) =>
 function createRow(row, note) {
   const name = rowName(row);
   const button = createLineButton({
-    ...{ key: row.key, label: t('costs.edit', { name }) },
+    key: row.key,
+    label: t('costs.edit', { name }),
     onClick: () => editRow(row.key),
   });
   button.classList.add('cost-line');

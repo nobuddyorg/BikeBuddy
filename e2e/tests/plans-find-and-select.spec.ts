@@ -20,7 +20,14 @@ const ALB = plan(1, { name: 'Swabian Alb', km: 90 });
 const HARZ = plan(2, { name: 'Harz', km: 210 });
 const TAUNUS = plan(3, { name: 'Taunus', km: 120 });
 const TOURS = ['Taunus by night', 'Coastal Run'].map((name, index) =>
-  mockTour({ id: `11111111-1111-4111-8111-11111111111${index}`, name }),
+  mockTour({
+    id: `11111111-1111-4111-8111-11111111111${index}`,
+    name,
+    heatmapData: [
+      [50, 8 + index],
+      [51, 8 + index],
+    ],
+  }),
 );
 
 staticTest.use({ mockAccount: { tours: TOURS, plans: [ALB, HARZ, TAUNUS] } });
@@ -120,7 +127,64 @@ staticTest.describe('selected plans', () => {
     await expect(on(page).list.locators.selection.count).toHaveText('2 selected');
   });
 
-  staticTest('leave the map as it is', async ({ on, page }) => {
+  staticTest('lie together on the map, with their numbers in the list', async ({ on, page }) => {
+    const { list, plans } = on(page);
+    const map = on(page).map();
+    const number = (name: string) => plans.gestures(name).locators.number;
+    const read: string[] = [];
+    page.on('request', (request) =>
+      read.push(...(/plans\/(.+)$/.exec(request.url()) ?? []).slice(1)),
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await on(page).tabs.do.showPlanned();
+    await plans.row('Harz').click();
+    await expect(on(page).planCard()).toBeVisible();
+    await list.do.enterSelectMode();
+    read.length = 0;
+
+    await plans.row('Harz').click();
+    await expect(on(page).planCard()).toBeHidden();
+    await plans.row('Swabian Alb').click();
+    await expect(map).toHaveAttribute('data-lines', '2');
+    await expect(map).toHaveAttribute('data-planned-lines', '2');
+    await expect(map).toHaveAttribute('data-route-lines', '0');
+    await expect(number('Harz')).toHaveText('1');
+    await expect(number('Swabian Alb')).toHaveText('2');
+    await expect(on(page).map.locators.discs).toHaveText(['1', '2']);
+    await on(page).a11y.check('two plans on the map');
+
+    await plans.row('Harz').click();
+    await expect(map).toHaveAttribute('data-lines', '1');
+    await expect(number('Harz')).toBeHidden();
+    await expect(number('Swabian Alb')).toHaveText('1');
+    await plans.row('Harz').click();
+    await expect(map).toHaveAttribute('data-lines', '2');
+    await plans.row('Taunus').click();
+    await expect(map).toHaveAttribute('data-lines', '3');
+    expect(read).toEqual([HARZ.id, ALB.id, TAUNUS.id]);
+
+    await list.do.cancelSelect();
+    await expect(map).toHaveAttribute('data-lines', '0');
+    await expect(map).toHaveAttribute('data-route-lines', '2');
+    await expect(number('Taunus')).toBeHidden();
+  });
+
+  staticTest('give the map to the planner and have it again after it', async ({ on, page }) => {
+    const map = on(page).map();
+    await page.goto('/');
+    await on(page).tabs.do.showPlanned();
+    await on(page).list.do.enterSelectMode();
+    await on(page).plans.row('Harz').click();
+    await expect(map).toHaveAttribute('data-lines', '1');
+    await on(page).places.do.start('planRoute');
+    await expect(map).toHaveAttribute('data-lines', '0');
+    await page.keyboard.press('Escape');
+    await expect(map).toHaveAttribute('data-lines', '1');
+    await expect(map).toHaveAttribute('data-route-lines', '0');
+  });
+
+  staticTest('leave the map to an open tour', async ({ on, page }) => {
     await page.goto('/');
     await on(page).list.row('Coastal Run').do.click();
     await expect(on(page).detail.locators.name).toHaveText('Coastal Run');
@@ -137,10 +201,26 @@ staticTest.describe('selected plans', () => {
   staticTest.describe('while the API fails', () => {
     staticTest.use({ allowedConsoleErrors: { matching: [/status of 500 .*\/api\/v1\/plans\//] } });
 
+    staticTest('cannot be drawn, and say so', async ({ on, page }) => {
+      await page.route(`**/api/v1/plans/${HARZ.id}`, (route) =>
+        json(route, { status: 500, body: FAILED }),
+      );
+      await page.goto('/');
+      await on(page).tabs.do.showPlanned();
+      await on(page).list.do.enterSelectMode();
+      await on(page).plans.row('Harz').click();
+      await expect(on(page).main.locators.alerts).toHaveText(english['toast.planOpenError']);
+      await on(page).plans.row('Taunus').click();
+      await expect(on(page).map()).toHaveAttribute('data-lines', '1');
+      await expect(on(page).list.locators.selection.count).toHaveText('2 selected');
+    });
+
     staticTest('come back one by one', async ({ on, page, planApi }) => {
       await page.clock.install();
       await page.route(`**/api/v1/plans/${HARZ.id}`, (route) =>
-        json(route, { status: 500, body: FAILED }),
+        route.request().method() === 'DELETE'
+          ? json(route, { status: 500, body: FAILED })
+          : route.fallback(),
       );
       await page.goto('/');
       await on(page).tabs.do.showPlanned();
@@ -162,11 +242,15 @@ staticTest.describe('on a phone', () => {
   staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   staticTest('a hold selects a plan and a swipe deletes it', async ({ on, page }) => {
+    const read: string[] = [];
+    page.on('request', (request) => /plans\/./.test(request.url()) && read.push(request.url()));
     await page.goto('/');
     await on(page).tabs.do.showPlanned();
 
     await on(page).plans.gestures('Harz').do.longPress();
     await expect(on(page).list.locators.selection.count).toHaveText('1 selected');
+    await expect(on(page).plans.gestures('Harz').locators.number).toBeHidden();
+    expect(read).toEqual([]);
     await on(page).list.do.cancelSelect();
     await on(page).plans.gestures('Taunus').do.swipeToDelete();
 

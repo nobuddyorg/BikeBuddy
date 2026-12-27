@@ -44,7 +44,7 @@ staticTest.describe('planning a route', () => {
       await route.fallback();
     });
     await openPlanner(page, on);
-    await expect(locators.title).toBeFocused();
+    await expect(locators.search.input).toBeFocused();
     await expect(locators.hint).toBeVisible();
     // One stop is nothing to save yet, and no stop nothing to replace by a new plan.
     await expect(locators.save.form).toBeHidden();

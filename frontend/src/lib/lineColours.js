@@ -26,5 +26,16 @@ export const lineColour = (index) => ({
   dashed: Math.floor(index / LINE_COLOURS.length) % 2 === 1,
 });
 
+/**
+ * How the line of one of these looks, and its number among them.
+ *
+ * @param {Iterable<string>} ids
+ * @param {string} id
+ */
+export function lineAmong(ids, id) {
+  const index = [...ids].indexOf(id);
+  return { number: index + 1, ...lineColour(index) };
+}
+
 /** Of what was ridden on a day without a line of its own; white on it is readable. */
 export const REST_COLOUR = '#64748b';

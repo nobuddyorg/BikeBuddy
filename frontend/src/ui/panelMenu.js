@@ -7,16 +7,18 @@ import { wirePopover } from './popover.js';
  *
  * @param {{
  *   trigger: HTMLElement, menu: HTMLElement, container: HTMLElement,
- *   actions?: [HTMLElement, () => unknown][],
- * }} parts `container` holds both; `actions` are those that nobody else listens for
+ *   actions?: [HTMLElement, () => unknown][], onOpen?: () => void,
+ * }} parts `container` holds both; `actions` are those that nobody else listens for; `onOpen` marks what is
+ *   chosen now
  */
-export function wirePanelMenu({ trigger, menu, container, actions = [] }) {
+export function wirePanelMenu({ trigger, menu, container, actions = [], onOpen = () => {} }) {
   const sheet = createMenuSheet({ menu, close: () => close() });
   const { close } = wirePopover({
     trigger,
     panel: menu,
     container,
     onOpen: () => {
+      onOpen();
       placeMenu({ menu, anchor: trigger.getBoundingClientRect() });
       sheet.enter();
     },

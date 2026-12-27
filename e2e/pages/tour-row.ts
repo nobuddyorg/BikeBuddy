@@ -35,6 +35,8 @@ export interface TourRow {
     /** Shown in select mode; only drawn, as the row itself is the checkbox. */
     checkbox: Locator;
     name: Locator;
+    /** Of its line on the map, for a ticked plan beside it. */
+    number: Locator;
   };
 }
 
@@ -52,6 +54,7 @@ export function initTourRow(page: Page, { list, name }: { list: Locator; name: s
     content: root.getByTestId('tour-item-content'),
     checkbox: root.locator('input[type="checkbox"]'),
     name: root.getByTestId('tour-item-name'),
+    number: root.getByTestId('line-disc'),
   };
   const drag = async (dx: number) => {
     const start = await centreOf(locators.content);

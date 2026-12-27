@@ -19,6 +19,7 @@
   border-top-style: dashed;
 }
 
+.trip-day.pointed,
 :is(.trip-day, .trip-night).selected {
   background: var(--color-surface-2);
 }
@@ -34,7 +35,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 56px;
+  min-height: var(--control-ride);
 }
 
 .trip-row-main {

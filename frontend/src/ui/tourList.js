@@ -6,7 +6,7 @@ import { offline } from './offlineState.js';
 import { listFollowsMap, mapBoundsPlain } from './map.js';
 import { selectTour, closeDetailPanel } from './tourPanel.js';
 import { deleteTourById } from './tourRemoval.js';
-import { enterSelectMode, isSelecting, toggleTourSelection } from './selectMode.js';
+import { enterSelectMode, isSelecting, tickRow } from './selectMode.js';
 import { listRow, NO_MATCH_ROW, showRows } from './listRow.js';
 import { setVisible, tourList, tourCountBadge, toursFailedMark } from './dom.js';
 
@@ -37,10 +37,10 @@ function tourRow(tour) {
     actions: {
       isSelecting: () => isSelecting('done'),
       onOpen: () => openOrClose(id),
-      onToggle: () => toggleTourSelection(id),
+      onToggle: ({ isRun }) => tickRow({ id, isRun }),
       onHold: () => {
         enterSelectMode();
-        toggleTourSelection(id);
+        tickRow({ id });
       },
       onDelete: () => deleteTourById(id),
     },

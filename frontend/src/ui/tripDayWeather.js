@@ -37,7 +37,10 @@ export function weatherOfDay(reading, known) {
   const { forecast } = known.weather;
   if (!date || forecast.size === 0) return { warnings: [] };
   const { hour, reach, warnings } = dayWeather({
-    ...{ date, forecast, today: localToday(), nowMinute: minuteOfDay() },
+    date,
+    forecast,
+    today: localToday(),
+    nowMinute: minuteOfDay(),
     way: wayOf(day.id, known),
     ...(!to.unknown && { place: to }),
   });

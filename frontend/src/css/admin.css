@@ -80,7 +80,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
+  min-height: var(--control);
   cursor: pointer;
 }
 

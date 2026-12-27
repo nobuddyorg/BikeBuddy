@@ -48,7 +48,7 @@
 .nearby-link {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--control);
   color: var(--color-primary-text);
   font-size: var(--text-m);
 }

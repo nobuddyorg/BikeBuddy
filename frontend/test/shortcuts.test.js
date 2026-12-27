@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isUndoShortcut } from '../src/lib/shortcuts.js';
+import { isSelectAllShortcut, isUndoShortcut } from '../src/lib/shortcuts.js';
 
 const press = (keys) =>
   isUndoShortcut({
@@ -27,5 +27,19 @@ describe('isUndoShortcut', () => {
     ['AltGr+Z, which Windows reports as Ctrl+Alt', { ctrlKey: true, altKey: true }],
   ])('leaves %s alone', (_label, keys) => {
     expect(press(keys)).toBe(false);
+  });
+});
+
+describe('isSelectAllShortcut', () => {
+  const pressed = { key: 'a', ctrlKey: true, metaKey: false, shiftKey: false, altKey: false };
+
+  it('takes Ctrl+A and Cmd+A', () => {
+    expect(isSelectAllShortcut(pressed)).toBe(true);
+    expect(isSelectAllShortcut({ ...pressed, ctrlKey: false, metaKey: true })).toBe(true);
+  });
+
+  it('leaves another letter and Ctrl+Shift+A alone', () => {
+    expect(isSelectAllShortcut({ ...pressed, key: 'z' })).toBe(false);
+    expect(isSelectAllShortcut({ ...pressed, shiftKey: true })).toBe(false);
   });
 });

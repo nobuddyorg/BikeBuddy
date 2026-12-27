@@ -118,8 +118,11 @@ function openPicker(collectionId, purpose) {
 export function openHighlightPicker({ collectionId }) {
   const { isChosen, toggleStar: choose } = photoActions(collectionId);
   openPicker(collectionId, {
-    ...{ titleKey: 'memory.highlights', mark: 'star-filled', hasHint: true },
-    ...{ isChosen, choose },
+    titleKey: 'memory.highlights',
+    mark: 'star-filled',
+    hasHint: true,
+    isChosen,
+    choose,
   });
 }
 
@@ -131,8 +134,11 @@ export function openCoverPicker({ collectionId }) {
     closeHighlightPicker();
   };
   openPicker(collectionId, {
-    ...{ titleKey: 'memory.cover', mark: 'done', hasHint: false },
-    ...{ isChosen, choose },
+    titleKey: 'memory.cover',
+    mark: 'done',
+    hasHint: false,
+    isChosen,
+    choose,
   });
 }
 

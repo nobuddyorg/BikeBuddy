@@ -62,6 +62,17 @@ body.modal-open .toasts {
   .toast {
     max-width: 360px;
   }
+
+  /* As wide as there is room beside such a dialog, whose cross would be below it. */
+  body.modal-open:has(:is(#share-modal, #stay-compare-modal):not(.hidden)) .toast {
+    max-width: clamp(208px, calc(50vw - 432px), 360px);
+  }
+
+  /* No room beside this one, which is low with a few photos. */
+  body.modal-open:has(#highlight-modal:not(.hidden)) .toasts {
+    top: auto;
+    bottom: 16px;
+  }
 }
 
 .toast-error {

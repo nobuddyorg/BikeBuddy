@@ -54,6 +54,12 @@
   flex: none;
 }
 
+@media (min-width: 769px) {
+  .collection-items {
+    height: calc(100dvh - 48px);
+  }
+}
+
 .items-panel {
   flex: 1;
   min-height: 0;
@@ -149,6 +155,26 @@
   }
 }
 
+@media (min-width: 1280px) {
+  .highlight-picker {
+    width: min(1200px, calc(100vw - 32px));
+  }
+
+  .highlight-tours {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+
+  .highlight-tours section + section {
+    margin-top: 0;
+  }
+
+  .highlight-tours section:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Below the photo, so that nothing covers it. */
 .lightbox-memory {
   display: flex;
@@ -226,4 +252,10 @@
   height: 28px;
   padding: 4px;
   background: rgb(15 17 23 / 55%);
+}
+
+@media (hover: hover) {
+  .highlight-star:hover svg {
+    background: rgb(15 17 23 / 85%);
+  }
 }

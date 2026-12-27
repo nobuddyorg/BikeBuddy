@@ -126,7 +126,8 @@ function createItem({ id, text }) {
   label.className = 'list-tick';
   label.append(box);
   const word = createLineButton({
-    ...{ key: id, label: t('list.edit', { name: text }) },
+    key: id,
+    label: t('list.edit', { name: text }),
     onClick: () => editItem(id),
   });
   word.append(createTextSpan('line-name', text));
@@ -160,7 +161,9 @@ function createGroup(name) {
     shown.append(createEditButton({ key: name, label, onClick: () => editGroup(name) }));
   }
   const add = createEditButton({
-    ...{ key: addingTo(name), icon: 'plus', label: t('list.addTo', { name: groupTitle(name) }) },
+    key: addingTo(name),
+    icon: 'plus',
+    label: t('list.addTo', { name: groupTitle(name) }),
     onClick: () => toggleAdding(addingTo(name)),
   });
   add.setAttribute('aria-expanded', 'false');

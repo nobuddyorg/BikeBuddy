@@ -75,7 +75,9 @@ function createHint({ hint, text, action }) {
 export function renderHints(known) {
   const { loads, fits } = known;
   const hints = tripHints({
-    ...{ trip: known.trip, loads, fits },
+    trip: known.trip,
+    loads,
+    fits,
     today: localToday(),
     features: FEATURES,
     found: [...closureHints(known), ...adviceHints(known), ...fuelHints(known)],

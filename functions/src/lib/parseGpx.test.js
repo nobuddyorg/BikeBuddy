@@ -34,6 +34,12 @@ function makeGpxWithExtras(points) {
 }
 
 describe('parseGpx', () => {
+  it('reads a ride with waypoints as the same ride without them', () => {
+    const gpx = makeGpx();
+    const waypoints = '<wpt lat="50" lon="9"><name>A stop of the plan</name></wpt>\n  <trk>';
+    expect(parseGpx(gpx.replace('<trk>', waypoints))).toEqual(parseGpx(gpx));
+  });
+
   it('extracts name and date from metadata', () => {
     const result = parseGpx(makeGpx({ name: 'Alpine Run', time: '2024-07-15T08:00:00Z' }));
     expect(result.name).toBe('Alpine Run');

@@ -53,13 +53,17 @@ function createCurvy({ dayId, curvy }) {
 function motorwaySettings({ dayId, motorwayKm, motorwayAt }) {
   if (motorwayKm === undefined) return [];
   const limit = createSetting({
-    ...{ field: 'motorwayKm', dayId, label: t('planner.motorway') },
+    field: 'motorwayKm',
+    dayId,
+    label: t('planner.motorway'),
     value: motorwayKm,
     options: motorwayOptions(motorwayKm),
   });
   if (motorwayKm === 0) return [limit];
   const side = createSetting({
-    ...{ field: 'motorwayAt', dayId, label: t('trip.motorwayAt') },
+    field: 'motorwayAt',
+    dayId,
+    label: t('trip.motorwayAt'),
     value: motorwayAt,
     options: Object.entries(MOTORWAY_SIDES).map(([value, key]) => ({ value, label: t(key) })),
   });
@@ -85,7 +89,9 @@ function createRoads(settings, known) {
   summary.append(createTextSpan('', t('trip.settings')), createIcon('chevron-right'));
   const fields = [
     createSetting({
-      ...{ field: 'breakMinutes', dayId, label: t('trip.breaks') },
+      field: 'breakMinutes',
+      dayId,
+      label: t('trip.breaks'),
       value: breakMinutes,
       options: breakOptions(breakMinutes),
     }),
@@ -121,7 +127,11 @@ export function roadSettings(day, known) {
   // What was ridden needs no other plan.
   const isRidden = Boolean(day.tourIds?.length);
   const settings = {
-    ...{ dayId: day.id, breakMinutes, motorwayKm, motorwayAt, curvy },
+    dayId: day.id,
+    breakMinutes,
+    motorwayKm,
+    motorwayAt,
+    curvy,
     transfer: day.transfer === true,
     hasStops: day.stops.length > 0,
     avoided: day.avoid?.length ?? 0,

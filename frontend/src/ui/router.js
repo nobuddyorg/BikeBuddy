@@ -2,7 +2,9 @@ import { state } from './state.js';
 import { parseAppUrl, buildAppUrl } from '../lib/url.js';
 
 // One entry per pushState, so popstate knows how many layers to close to reach its depth.
+/** @type {{ close: () => void, staysOnPage: boolean }[]} */
 const layerStack = [];
+const indexOfLayer = (close) => layerStack.findLastIndex((layer) => layer.close === close);
 const layerListeners = [];
 const NO_DEEP_LINK = { tourId: '', collectionId: '', dayId: '', view: '' };
 let deepLink = NO_DEEP_LINK;
@@ -95,16 +97,16 @@ export function syncUrl() {
 }
 
 // Back pops the entry and runs `close` once; the open path must never call it itself. `below` is
-// how many open layers stay on top of it.
-export function pushLayer(close, { below = 0 } = {}) {
-  layerStack.splice(layerStack.length - below, 0, close);
+// how many open layers stay on top of it; one that `staysOnPage` leaves the page behind it in use.
+export function pushLayer(close, { below = 0, staysOnPage = false } = {}) {
+  layerStack.splice(layerStack.length - below, 0, { close, staysOnPage });
   reportLayers();
   matchEntriesToLayers();
 }
 
 // A close by button or Escape takes its entry back too, so Back never lands on a closed layer.
 export function releaseLayer(close) {
-  const index = layerStack.lastIndexOf(close);
+  const index = indexOfLayer(close);
   if (index === -1) return;
   // An entry carries only its depth, so one is as good as another for a layer below the top.
   layerStack.splice(index, 1);
@@ -115,7 +117,7 @@ export function releaseLayer(close) {
 // Each runs its own `close`, from the top one down, and is told of by the time it does.
 function closeDownTo(depth) {
   while (layerStack.length > depth) {
-    const close = layerStack.pop();
+    const { close } = layerStack.pop();
     reportLayers();
     close();
     // Again, as only now a dialog no longer counts as open.
@@ -125,7 +127,7 @@ function closeDownTo(depth) {
 
 /** Closes everything that is open, as Back would, down to the layer to `keep`. @param {{ keep?: () => void }} choice */
 export function closeLayers({ keep }) {
-  closeDownTo(layerStack.lastIndexOf(keep) + 1);
+  closeDownTo(indexOfLayer(keep) + 1);
   matchEntriesToLayers();
 }
 
@@ -137,7 +139,11 @@ export async function whenHistorySettled() {
 }
 
 /** The open layers, bottom first. */
-export const openLayers = () => [...layerStack];
+export const openLayers = () => layerStack.map(({ close }) => close);
+
+/** Those that take the page's place: no menu and no selection. */
+export const layersOverPage = () =>
+  layerStack.filter(({ staysOnPage }) => !staysOnPage).map(({ close }) => close);
 
 // The entry Back lands on still shows the URL from before the layer closed, or the filters changed
 // under it. Signed out it stays, so that signing in again opens the same tour.

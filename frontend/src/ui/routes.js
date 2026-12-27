@@ -55,7 +55,13 @@ export const openCardId = () => state.selectedTourId ?? state.openPlan.id;
 const isCardOpen = () => openCardId() !== '';
 // The map is a collection's until a tour is opened from it.
 const isCollectionShown = () => state.openCollectionId !== '' && !isCardOpen();
-const isMapTaken = () => state.planning || isCollectionShown();
+/** The ticked ones, in place of the tours (selectedPlansMap.js); a phone has no map beside the list. */
+export const arePlansOnMap = () =>
+  state.selectedPlanIds.size > 0 &&
+  !isMobileLayout() &&
+  !(state.planning || isCardOpen() || isCollectionShown());
+const isMapLent = () => isCollectionShown() || arePlansOnMap();
+const isMapTaken = () => state.planning || isMapLent();
 
 // A drawn line may be of a track that was fetched again since, or of a tour deleted since.
 function drawnTours() {
@@ -132,7 +138,8 @@ function roomAround(bounds, paddingPx) {
   if (!isMobileLayout()) return { top: paddingPx, side: paddingPx };
   const { offsetHeight: mapHeight, offsetWidth: mapWidth } = map.getContainer();
   return roomAroundRoute({
-    ...{ mapHeight, mapWidth },
+    mapHeight,
+    mapWidth,
     routeWidth: widthOf(bounds),
     hasPins: showsPins(),
   });
@@ -258,7 +265,7 @@ const fitAllRoutes = (pointSets) => renderRoutes(pointSets, ALL_TOURS_PADDING_PX
 export async function renderAllRoutes({ pendingMapResponse } = {}) {
   const { pointSets, loaded } = await loadAllPointSets(pendingMapResponse);
   if (isCardOpen()) drawAroundCard();
-  if (isCardOpen() || isCollectionShown()) return;
+  if (isCardOpen() || isMapLent()) return;
   fitAllRoutes(pointSets);
   showOverlays({ pointSets, loaded });
 }

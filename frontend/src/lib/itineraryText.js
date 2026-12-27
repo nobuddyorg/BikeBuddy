@@ -150,8 +150,12 @@ function blocksOf(lines) {
 function missingDays(before, next) {
   if (!before || !next) return [];
   return Array.from({ length: Math.max(0, next.number - before.number - 1) }, (_, index) => ({
-    ...{ number: before.number + 1 + index, isWritten: false },
-    ...{ title: '', places: [], isRest: true, km: 0 },
+    number: before.number + 1 + index,
+    isWritten: false,
+    title: '',
+    places: [],
+    isRest: true,
+    km: 0,
   }));
 }
 

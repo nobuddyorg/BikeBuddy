@@ -91,6 +91,10 @@ staticTest.describe('beside the lists of a desktop', () => {
     await plans.do.open(LAKES.name);
     await expect(planCard()).toBeHidden();
     await planner.do.close();
+    // Back at its card.
+    await expect(name).toHaveText(LAKES.name);
+    await expect(map()).toHaveAttribute('data-pale-lines', String(account().tours.length));
+    await planCard.do.close();
     await expect(map()).toHaveAttribute('data-pale-lines', '0');
   });
 

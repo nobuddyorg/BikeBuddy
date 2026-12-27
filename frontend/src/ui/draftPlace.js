@@ -1,17 +1,17 @@
 // A question for places in the first draft: those that were chosen, and a search while there is room.
 import * as i18n from './i18n.js';
-import { createIcon, createTextSpan, setVisible } from './dom.js';
+import { createIconButton, createTextSpan, setVisible } from './dom.js';
 import { createPlaceField } from './placeField.js';
 
 const t = i18n.t;
 
 function createChosen({ name, testId, onRemove }) {
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.className = 'head-close';
-  remove.setAttribute('aria-label', t('draft.removePlace', { name }));
-  remove.append(createIcon('close'));
-  remove.addEventListener('click', onRemove);
+  const remove = createIconButton({
+    icon: 'close',
+    label: t('draft.removePlace', { name }),
+    className: 'head-close',
+    onClick: onRemove,
+  });
   const row = document.createElement('li');
   row.className = 'draft-chosen';
   row.dataset.testid = testId;

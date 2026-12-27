@@ -68,7 +68,9 @@ async function makeVideo(making, lookBack) {
     ? withPhotos
     : videoPicture({ ...drawing, hasPhotos: false });
   const video = await recordVideo({
-    ...{ canvas, signal, draw: picture.draw },
+    canvas,
+    signal,
+    draw: picture.draw,
     seconds: videoSeconds(timeline),
     onProgress(share) {
       const percent = formatPercent(share, i18n.intlLocale());

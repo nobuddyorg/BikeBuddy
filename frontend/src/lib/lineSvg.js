@@ -74,15 +74,17 @@ export function lineSvg(parts, { width, height, label }) {
   const lines = parts
     .filter((part) => part.lines.length > 0)
     .map(({ lines: points, colour, dashed, number, kind }) => ({
-      ...{ parts: points, colour, dashed, number },
+      parts: points,
+      colour,
+      dashed,
+      number,
       isPlanned: kind === 'planned',
     }));
   if (lines.length === 0) return '';
   // As a picture it is XML, which holds no control characters.
   const readable = escapeMarkup(label.replace(/\p{Cc}/gu, ''));
   const drawn = scaledLines({ lines, map: { x: 0, y: 0, width, height } });
-  const tiles =
-    drawn.length > 1 ? discsOn({ lines: drawn, diameter: 2 * (TILE_HALF + CASING) }) : [];
+  const tiles = drawn.length > 1 ? discsOn({ lines: drawn, side: 2 * (TILE_HALF + CASING) }) : [];
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${readable}">`,
     '<g fill="none" stroke-linecap="round" stroke-linejoin="round">',

@@ -50,7 +50,9 @@ async function shareRidden(lookBack) {
   const rides = lookBack.parts.flatMap(({ tourIds, number, colour, dashed }) =>
     tourIds.map((tourId) => ({
       tour: state.tours.find(({ id }) => id === tourId),
-      ...{ number, colour, dashed },
+      number,
+      colour,
+      dashed,
     })),
   );
   const { openShareDialog } = await import('./shareDialog.js');
@@ -69,7 +71,7 @@ async function readOnce(known) {
   if (shown) renderLookBack(shown);
 }
 
-function draw({ renderStory, showLookBack }) {
+function draw({ markDay, renderStory, showLookBack }) {
   const { trip, routes } = shown;
   const lookBack = lookBackOfTrip({
     trip: { ...trip, id: state.openCollectionId },
@@ -99,6 +101,7 @@ function draw({ renderStory, showLookBack }) {
     panel: tripPanel,
     onSelect,
     onShare: () => shareRidden(lookBack),
+    markPart: markDay,
   });
 }
 
@@ -111,12 +114,12 @@ function hideLookBack() {
 async function loadAndDraw() {
   let screens;
   try {
-    const [{ showLookBack, leaveLookBack }, { renderStory }] = await Promise.all([
+    const [{ showLookBack, leaveLookBack }, { markDay, renderStory }] = await Promise.all([
       loadFrame(),
       loadStory(),
     ]);
     leaveFrame = () => leaveLookBack(tripPanel);
-    screens = { showLookBack, renderStory };
+    screens = { showLookBack, markDay, renderStory };
   } catch (error) {
     console.warn(error); // without a network, and never loaded before: the plan is there
     offerView('look-back', false);

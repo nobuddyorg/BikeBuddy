@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { cardOf } from './dialog-card';
 
 interface RiderRow {
   /** Points to self (the rider's row). */
@@ -53,7 +54,7 @@ export function initAdminPage(page: Page): AdminPage {
   const root = page.locator('#admin-modal');
   const list = page.locator('#admin-riders');
   const locators = {
-    card: root.locator('.modal'),
+    card: cardOf(root),
     title: page.locator('#admin-modal-title'),
     content: page.locator('#admin-content'),
     problem: page.locator('#admin-problem-text'),

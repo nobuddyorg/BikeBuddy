@@ -1,8 +1,10 @@
 import { formatCount, formatDate, formatDistance, formatDuration } from '../lib/format.js';
+import { lineAmong } from '../lib/lineColours.js';
 import { plansInOrder } from '../lib/plans.js';
 import { plansViewState } from '../lib/sidebarView.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
+import { focusRowAt, rowIndex } from './listFocus.js';
 import { state } from './state.js';
 import { offline } from './offlineState.js';
 import { loadPlans } from './planData.js';
@@ -10,7 +12,8 @@ import { removePlans } from './planRemoval.js';
 import { showPlan } from './planCardEntry.js';
 import { detachPlan, hasChangesTo } from './plannerEntry.js';
 import { confirmDialog } from './confirm.js';
-import { clearSelection, enterSelectMode, isSelecting, togglePlanSelection } from './selectMode.js';
+import { clearSelection, enterSelectMode, isSelecting, tickRow } from './selectMode.js';
+import { arePlansOnMap } from './routes.js';
 import { listRow, NO_MATCH_ROW, showRows } from './listRow.js';
 
 const t = i18n.t;
@@ -40,11 +43,11 @@ async function openFromRow(row, planId) {
 
 function deletePlans(plans) {
   const ids = plans.map(({ id }) => id);
-  const index = dom.rowIndex(dom.planList, ids);
+  const index = rowIndex(dom.planList, ids);
   if (isSelecting('planned')) clearSelection();
   ids.forEach(detachPlan);
   removePlans(plans);
-  dom.focusRowAt(dom.planList, Math.max(index, 0));
+  focusRowAt(dom.planList, Math.max(index, 0));
 }
 
 /** One goes at once, as its row does; several are named first. */
@@ -62,20 +65,25 @@ export async function deleteSelectedPlans() {
 
 function planRow(plan) {
   const { id, name } = plan;
+  const checked = state.selectedPlanIds.has(id);
   return listRow({
     item: { id, name, meta: rowMeta(plan) },
     status: {
       active: id === state.openPlan.id,
       selecting: isSelecting('planned'),
-      checked: state.selectedPlanIds.has(id),
+      checked,
+      lines:
+        checked && arePlansOnMap()
+          ? [{ ...lineAmong(state.selectedPlanIds, id), isPlanned: true }]
+          : [],
     },
     actions: {
       isSelecting: () => isSelecting('planned'),
       onOpen: (row) => openFromRow(row, id),
-      onToggle: () => togglePlanSelection(id),
+      onToggle: ({ isRun }) => tickRow({ id, isRun }),
       onHold: () => {
         enterSelectMode();
-        togglePlanSelection(id);
+        tickRow({ id });
       },
       // As it is by then: the row outlives a plan that is saved again.
       onDelete: () => deletePlans(state.plans.filter((saved) => saved.id === id)),
@@ -114,7 +122,7 @@ export function renderPlans() {
 async function retryPlans() {
   await loadPlans();
   // Loaded, the button that had the focus is gone.
-  if (!state.plansLoadFailed) dom.focusRowAt(dom.planList, 0);
+  if (!state.plansLoadFailed) focusRowAt(dom.planList, 0);
 }
 
 export function setupPlanList() {

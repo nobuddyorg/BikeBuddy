@@ -26,9 +26,9 @@ const buttonsOf = (stop: Locator) => stop.getByRole('button');
 
 staticTest.use({ mockAccount: { tours: [], plans: [LONG] } });
 
-// `centred` leaves the places used clear of the bar above the list and of the figures below it.
+// `centred` leaves the places used clear of the selection's bar and of the figures.
 for (const { layout, viewport, centred } of [
-  { layout: 'a low desktop window', viewport: { width: 1280, height: 600 }, centred: 7 },
+  { layout: 'a low desktop window', viewport: { width: 1280, height: 640 }, centred: 7 },
   { layout: 'a phone', viewport: { width: 390, height: 900 }, centred: 7 },
 ]) {
   staticTest.describe(`a long list of stops in ${layout}`, () => {
@@ -105,6 +105,24 @@ staticTest.describe('a long list of plans on a phone', () => {
   });
 });
 
+for (const { layout, viewport, focused } of [
+  { layout: 'a desktop', viewport: { width: 1440, height: 900 }, focused: 'input' },
+  // There the field would bring the keyboard up over the map.
+  { layout: 'a phone', viewport: { width: 390, height: 844 }, focused: 'title' },
+] as const) {
+  staticTest(
+    `an empty planner on ${layout} has the focus on the ${focused}`,
+    async ({ on, page }) => {
+      const { search, title } = on(page).planner.locators;
+      await page.setViewportSize(viewport);
+
+      await openPlanner(page, on);
+
+      await expect({ input: search.input, title }[focused]).toBeFocused();
+    },
+  );
+}
+
 staticTest('the tenth stop is announced with the limit', async ({ on, page }) => {
   const { locators } = on(page).planner;
   await page.goto('/');
@@ -170,6 +188,15 @@ staticTest('the map by keyboard shows its focus and its centre', async ({ on, pa
   const beside = await marksOn(map);
   expect(beside.edge).toBeLessThan(AA_NON_TEXT);
   expect(beside.centre).toBeGreaterThanOrEqual(AA_NON_TEXT);
+});
+
+staticTest('a click on the map after typing draws no line around it', async ({ on, page }) => {
+  await openPlanner(page, on);
+  await on(page).planner.do.searchPlace('Rüdesheim');
+  await on(page).planner.do.tapMap(START);
+
+  await expect(on(page).map()).toBeFocused();
+  await expect(on(page).map()).toHaveCSS('outline-style', 'none');
 });
 
 staticTest.describe('on a touch screen', () => {

@@ -24,7 +24,8 @@ export function onThisDay({ tours, today }) {
   const rides = tours
     .flatMap(({ id, createdAt }) =>
       dayOfRide(createdAt).map(({ year, month, day }) => ({
-        ...{ id, createdAt },
+        id,
+        createdAt,
         years: Number(today.slice(0, 4)) - year,
         day: [month, day].map((part) => String(part).padStart(2, '0')).join('-'),
       })),

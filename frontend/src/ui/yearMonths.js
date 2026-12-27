@@ -58,7 +58,8 @@ function createLegendEntry({ year, className }) {
 /** Called on each drawing of a year. @param {number} year */
 export function renderYearMonths(year) {
   const { isRunning, km, before, months } = besideYearBefore({
-    ...{ tours: state.tours, year },
+    tours: state.tours,
+    year,
     today: localToday(),
   });
   const locale = i18n.intlLocale();

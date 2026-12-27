@@ -40,6 +40,7 @@
   width: var(--icon-m);
   height: var(--icon-m);
   flex: none;
+  fill: currentColor;
 }
 
 /* Opaque, so it hides the delete background at rest; pan-y leaves vertical scroll to the browser. */

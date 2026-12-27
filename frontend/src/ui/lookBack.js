@@ -17,8 +17,10 @@ import { canMakeVideo } from './videoSupport.js';
 /**
  * @typedef {{
  *   lookBack: LookBack, panel: HTMLElement, onSelect: (partId: string) => void, onShare?: () => void,
+ *   markPart?: (partId: string) => void,
  * }} Shown `onSelect` marks a part in the panel and on the map, '' lets go; `onShare` opens "Picture to
- *   share", without it there is nothing for a picture
+ *   share", without it there is nothing for a picture; `markPart` marks only the row of a part, '' none,
+ *   where the panel has rows
  */
 
 /** @type {Shown | undefined} */

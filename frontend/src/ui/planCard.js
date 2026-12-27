@@ -1,21 +1,20 @@
 // The card of a saved plan, over the map beside its list: what it is and where it leads. Changing it
 // is the planner's, which is all a phone needs.
 import { collapseMap } from './mapExpand.js';
-import { isMenuSheet } from './menuSheet.js';
-import { exitSelectMode } from './selectMode.js';
 import { formatDate, formatDistance, formatDuration } from '../lib/format.js';
 import { planSummary } from '../lib/plans.js';
 import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { collectShownPlanButton } from './collectionDom.js';
 import { announce, PLANS_CHANGED, TOUR_CLOSED, whenAnnounced } from './events.js';
+import { focusTourRow } from './listFocus.js';
 import { isMobileLayout, listFollowsMap, refreshMapSize, whenLayoutChanges } from './map.js';
 import { openModalCount } from './modal.js';
 import { loadPlans } from './planData.js';
 import { renderPlanCardMenu, setupPlanCardMenu } from './planCardMenu.js';
 import { hasChangesTo, openPlan } from './plannerEntry.js';
 import { fetchPlan } from './plannerRequests.js';
-import { openLayers, pushLayer, releaseLayer, whenLayersChange } from './router.js';
+import { layersOverPage, pushLayer, releaseLayer, whenLayersChange } from './router.js';
 import { redrawSelectedToursInPlace, renderSelectedToursRoutes, showCardOnMap } from './routes.js';
 import { showTab } from './sidebarTabs.js';
 import { state } from './state.js';
@@ -32,6 +31,7 @@ let shownPlan = { name: '', route: null };
 function renderCard({ id, name, updatedAt, places, distanceKm, durationSeconds }) {
   const locale = i18n.intlLocale();
   dom.planCardName.textContent = name;
+  dom.planCardName.title = name;
   const changed = hasChangesTo(id)
     ? t('plans.unsaved')
     : t('plans.changed', { date: formatDate(updatedAt, locale) });
@@ -59,9 +59,10 @@ function showCard(plan) {
   dom.showElement(dom.planCard);
   for (const overlay of [dom.mapEmptyOverlay, dom.mapLoadErrorOverlay]) dom.hideElement(overlay);
   showStored(plan.id, { name: plan.name, route: null });
+  // First, as what hears of the card may close it at once.
+  if (!wasOpen) pushLayer(closePlanCard);
   announce(PLANS_CHANGED);
   dom.planCardName.focus();
-  if (!wasOpen) pushLayer(closePlanCard);
   refreshMapSize();
 }
 
@@ -102,17 +103,14 @@ export function closePlanCard() {
   // The list of plans has no button that fits the map to all tours again.
   if (listFollowsMap()) redrawSelectedToursInPlace();
   else renderSelectedToursRoutes();
-  if (focusWasInCard) dom.focusTourRow(id);
+  if (focusWasInCard) focusTourRow(id);
   announce(TOUR_CLOSED);
 }
 
-// A menu, a selection and the large map, which brings the card back.
-const leavesCard = (layer) =>
-  isMenuSheet(layer) || layer === exitSelectMode || layer === collapseMap;
-
 // Whatever else opens over the lists, the planner or a tour, takes the card's place.
 function makeWay() {
-  const layers = openLayers().filter((layer) => !leavesCard(layer));
+  // The large map brings the card back.
+  const layers = layersOverPage().filter((layer) => layer !== collapseMap);
   const above = layers.length - 1 - layers.indexOf(closePlanCard) - openModalCount();
   if (above > 0) closePlanCard();
 }
@@ -125,6 +123,8 @@ export function setup() {
   whenLayersChange(makeWay);
   whenLayoutChanges(() => isMobileLayout() && closePlanCard());
   whenAnnounced(PLANS_CHANGED, () => {
-    if (!state.plans.some(({ id }) => id === state.openPlan.id)) closePlanCard();
+    const isListed = state.plans.some(({ id }) => id === state.openPlan.id);
+    // Those that are ticked take the map.
+    if (!isListed || state.selectedPlanIds.size > 0) closePlanCard();
   });
 }

@@ -22,6 +22,12 @@ const HTML_SINKS = [
   },
 ];
 
+// Inside a spread neither ESLint nor tsc reports a doubled or misspelt key.
+const PACKED_KEYS = {
+  selector: 'ObjectExpression > SpreadElement > ObjectExpression',
+  message: 'Write the keys out: in a spread nothing checks them.',
+};
+
 module.exports = [
   { ignores: ['frontend/src/vendor/**'] },
   js.configs.recommended,
@@ -42,7 +48,10 @@ module.exports = [
     files: ['frontend/test/**/*.js'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
-  { files: ['frontend/src/**/*.js'], rules: { 'no-restricted-syntax': ['error', ...HTML_SINKS] } },
+  {
+    files: ['frontend/src/**/*.js'],
+    rules: { 'no-restricted-syntax': ['error', ...HTML_SINKS, PACKED_KEYS] },
+  },
   // lib/ is pure logic (CLAUDE.md, "Split by responsibility"): the clock, storage, the
   // network and the DOM reach it only as parameters.
   {
@@ -70,10 +79,11 @@ module.exports = [
         'error',
         { object: 'Date', property: 'now', message: 'lib/ is pure: take `now` as a parameter.' },
       ],
-      // Repeats HTML_SINKS: a later setting of a rule replaces an earlier one.
+      // Repeats those above: a later setting of a rule replaces an earlier one.
       'no-restricted-syntax': [
         'error',
         ...HTML_SINKS,
+        PACKED_KEYS,
         {
           selector: "NewExpression[callee.name='Date'][arguments.length=0]",
           message: 'lib/ is pure: take `now` as a parameter.',

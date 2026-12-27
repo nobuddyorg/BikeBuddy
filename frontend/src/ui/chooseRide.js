@@ -42,7 +42,7 @@ async function take({ plan, tour, collectionId }) {
 function createChoice(choice) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'ridden-choice';
+  button.className = 'row-btn ridden-choice';
   button.dataset.testid = 'choose-ride-choice';
   button.append(dom.createRowText(choice.tour));
   button.addEventListener('click', () => take(choice));

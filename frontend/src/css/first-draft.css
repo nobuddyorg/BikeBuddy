@@ -108,7 +108,7 @@ body:has(#new-trip-panel:not(.hidden) > #first-draft:not(.hidden)) {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 56px;
+  min-height: var(--control-ride);
   padding: 8px 16px;
   border: none;
   background: none;

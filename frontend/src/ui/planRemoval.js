@@ -6,7 +6,7 @@ import { toast } from './toast.js';
 import { commitPending, pendingKeys, scheduleUndoable } from './undoableAction.js';
 import { showPlans } from './planData.js';
 import { deletePlan } from './plannerRequests.js';
-import { focusTourRow } from './dom.js';
+import { focusTourRow } from './listFocus.js';
 
 const t = i18n.t;
 

@@ -6,6 +6,7 @@ import { addStay } from '../lib/tripChanges.js';
 import * as i18n from './i18n.js';
 import * as dom from './stayDom.js';
 import { setVisible } from './dom.js';
+import { clearFound, showFound } from './foundPins.js';
 import { map, positionOf } from './map.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
 import { createPlaceField } from './placeField.js';
@@ -38,6 +39,7 @@ const describe = (place) => changesAt(wanted.night, place).join(' · ');
 
 function clearHotels() {
   hotelsAsked += 1;
+  clearFound();
   dom.hotelList.replaceChildren();
   dom.hotelsStatus.textContent = '';
 }
@@ -48,15 +50,22 @@ function clearWays() {
   hidePush();
 }
 
-function close() {
+/** With all that is still asked for: a late answer would draw its pins on the map. */
+function closeDialog() {
   closeModal(dom.moveNightModal);
+  search.clear();
+  clearWays();
+}
+
+function close() {
+  closeDialog();
   focusNight(wanted.dayId);
 }
 
 /** @param {Promise<boolean>} done stays open for another choice if it was not done */
 async function closeWhen(done) {
   if (!(await done)) return;
-  closeModal(dom.moveNightModal);
+  closeDialog();
   wanted.onDone();
   focusNight(wanted.dayId);
 }
@@ -84,6 +93,7 @@ async function showHotels() {
   dom.hotelList.replaceChildren(
     ...places.map((place) => createPlaceRow(place, { onPick: take, describe })),
   );
+  showFound(places, dom.hotelList.children);
   if (places.length === 0) return;
   dom.hotelsNearbyButton.scrollIntoView({ block: 'start' });
 }
@@ -124,7 +134,8 @@ export function openMoveNightDialog({ dayId, onDone = () => {} }) {
   open({
     title: t(day.end.kind === 'open' ? 'trip.openNight' : 'trip.moveNightTitle'),
     about: [dayText(dayId), stay?.name].filter(Boolean).join(' · '),
-    ...{ dayId, onDone },
+    dayId,
+    onDone,
     night: nightOf(trip(), runDayIds(trip(), dayId)),
     alternativeTo: '',
   });
@@ -146,7 +157,10 @@ export function setup() {
   search = createPlaceField({
     container: dom.moveNightSearch,
     label: t('stay.search'),
-    ...{ onPick: take, describe, near: whereNow },
+    onPick: take,
+    describe,
+    near: whereNow,
+    onList: showFound,
   });
   setupPush({ take });
   dom.moveNightSearch.addEventListener('submit', clearWays);
@@ -159,6 +173,8 @@ export function setup() {
   dom.nightAtStartButton.addEventListener('click', () => closeWhen(sleepAtStart(wanted.dayId)));
   dom.nightOpenButton.addEventListener('click', () => closeWhen(leaveNightOpen(wanted.dayId)));
   wireModalClose({
-    ...{ modal: dom.moveNightModal, closeButton: dom.closeMoveNightButton, onClose: close },
+    modal: dom.moveNightModal,
+    closeButton: dom.closeMoveNightButton,
+    onClose: close,
   });
 }

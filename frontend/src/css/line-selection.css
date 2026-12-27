@@ -37,12 +37,12 @@
   scale: 0.85;
 }
 
-.line-disc-marker.selected .line-disc {
+:is(.line-disc-marker.selected, .line-disc-marker.pointed) .line-disc {
   scale: 1.25;
 }
 
 /* Half behind another one it says nothing: it comes with more room, or with its line. */
-.line-disc-marker.crowded:not(.selected) {
+.line-disc-marker.crowded:not(.selected, .pointed) {
   display: none;
 }
 

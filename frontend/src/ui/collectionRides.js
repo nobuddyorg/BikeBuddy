@@ -1,9 +1,10 @@
 // The rides and planned routes of an open collection: their rows, which of them is selected, and dragging them.
 import { formatDate, formatDistance } from '../lib/format.js';
 import * as i18n from './i18n.js';
-import { createIcon, createTextSpan } from './dom.js';
+import { createIcon, createIconButton, createTextSpan } from './dom.js';
 import * as dom from './collectionDom.js';
 import { createLineDisc } from './lineDisc.js';
+import { pointFrom } from './linePointing.js';
 import { panelScrollArea } from './panelScroll.js';
 import { createRowDrag } from './rowDrag.js';
 
@@ -16,6 +17,8 @@ const bindItemDrag = createRowDrag({
   placeParts: '.line-disc, .collection-tour-number',
   scrollArea: () => panelScrollArea(dom.collectionPanel),
 });
+
+pointFrom({ list: dom.collectionTourList, idOf: ({ dataset: { itemId } }) => itemId });
 
 const rows = () => [...dom.collectionTourList.children];
 const rowOf = (itemId) => rows().find((row) => row.dataset.itemId === itemId);
@@ -126,15 +129,15 @@ function createMainButton(item) {
 }
 
 function createMenuButton({ id, name }) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'btn btn-ghost icon-btn collection-tour-more';
-  button.dataset.testid = 'collection-tour-more';
+  const button = createIconButton({
+    icon: 'more',
+    label: t('collection.tourMenuAria', { name }),
+    className: 'btn btn-ghost icon-btn collection-tour-more',
+    testId: 'collection-tour-more',
+  });
   button.dataset.itemId = id;
-  button.setAttribute('aria-label', t('collection.tourMenuAria', { name }));
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', dom.collectionTourMenu.id);
-  button.append(createIcon('more'));
   return button;
 }
 

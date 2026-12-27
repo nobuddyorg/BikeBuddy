@@ -47,7 +47,10 @@ function createPendingImageTile({ file, onRetry }) {
     setError: (message) => renderErrorTile({ tile, message, role: 'alert' }),
     setRetryableError: ({ message, role }) =>
       renderRetryableErrorTile({
-        ...{ tile, message, role, onRetry },
+        tile,
+        message,
+        role,
+        onRetry,
         retryLabel: t('detail.retryPhotoAria'),
       }),
     setDone: (...newTiles) => {
@@ -124,7 +127,9 @@ async function uploadOne({ job, tour }) {
   try {
     const { file, imageId } = job;
     const image = await sendPhoto({
-      ...{ tourId: tour.id, imageId, file },
+      tourId: tour.id,
+      imageId,
+      file,
       onProgress: job.tile.setProgress,
     });
     const before = tour.images || [];

@@ -20,8 +20,8 @@ export function scrollArea() {
 const rowAt = (index) => dom.plannerStops.children[index];
 
 /**
- * Runs a change that puts the selection's bar above the list or takes it away: the stop stays under
- * the finger as far as it can, and never under the bar.
+ * Runs a change that puts the selection's bar above the list, on a phone, or takes it away: the stop
+ * stays under the finger as far as it can, and never under the bar.
  */
 export function holdingStop({ index, change }) {
   const before = rowAt(index).getBoundingClientRect().top;

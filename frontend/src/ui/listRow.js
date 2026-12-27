@@ -1,7 +1,8 @@
 import * as i18n from './i18n.js';
 import { bindLongPress, bindRowSwipe } from './rowGestures.js';
-import { setVisible } from './dom.js';
+import { createIcon, setVisible } from './dom.js';
 import { showItems } from './keyedList.js';
+import { createLineDisc } from './lineDisc.js';
 
 // The rows of the sidebar's two lists, planned and done.
 
@@ -20,24 +21,13 @@ function createNameElement(name) {
   return nameElement;
 }
 
-const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-
-function createTrashIcon() {
-  const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
-  icon.setAttribute('class', 'tour-item-delete-icon');
-  icon.setAttribute('fill', 'currentColor');
-  icon.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(SVG_NAMESPACE, 'use');
-  use.setAttribute('href', 'icons.svg#trash');
-  icon.appendChild(use);
-  return icon;
-}
-
 function createDeleteBackground() {
   const background = document.createElement('div');
   background.className = 'tour-item-delete-bg';
   background.setAttribute('aria-hidden', 'true');
-  background.appendChild(createTrashIcon());
+  const icon = createIcon('trash');
+  icon.classList.add('tour-item-delete-icon');
+  background.append(icon);
   return background;
 }
 
@@ -58,12 +48,14 @@ function createDetails({ name, meta }) {
 }
 
 /** Another status leaves the row in its place: one made anew loses its height, and the list jumps. */
-function updateRow(row, { active, selecting, checked }) {
+function updateRow(row, { active, selecting, checked, lines = [] }) {
   row.classList.toggle('active', active);
   const checkbox = row.querySelector('.tour-item-checkbox');
   checkbox.checked = checked;
   setVisible(checkbox, selecting);
   const content = row.querySelector('.tour-item-content');
+  content.querySelector('.line-disc')?.remove();
+  checkbox.after(...lines.map(createLineDisc));
   content.setAttribute('role', selecting ? 'checkbox' : 'button');
   if (selecting) content.setAttribute('aria-checked', String(checked));
   else content.removeAttribute('aria-checked');
@@ -72,7 +64,13 @@ function updateRow(row, { active, selecting, checked }) {
 }
 
 function bindRowInteractions(content, { isSelecting, onOpen, onToggle, onHold, onDelete }) {
-  content.addEventListener('click', () => (isSelecting() ? onToggle() : onOpen(content)));
+  content.addEventListener('click', ({ shiftKey: isRun }) =>
+    isSelecting() ? onToggle({ isRun }) : onOpen(content),
+  );
+  // Shift would mark the text from the last click to here.
+  content.addEventListener('mousedown', (event) => {
+    if (event.shiftKey && isSelecting()) event.preventDefault();
+  });
   content.addEventListener('keydown', (event) => {
     // Space would also scroll the list.
     if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
@@ -104,7 +102,10 @@ function createRow(item, actions) {
   return row;
 }
 
-/** `item` is what the row shows, `status` how, and `actions` what a click, hold or swipe does. */
+/**
+ * `item` is what the row shows, `status` how, and `actions` what a click, hold or swipe does. The `lines` of a
+ * status, one at most, are what the map shows of it.
+ */
 export const listRow = ({ item, status, actions }) => ({
   key: item.id,
   look: item,

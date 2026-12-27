@@ -6,7 +6,6 @@ import {
   moveStop,
   reverseStops,
   canReverse,
-  positionKey,
   canPreferCurves,
   stopLabel,
   stopPlace,
@@ -17,8 +16,17 @@ import * as i18n from './i18n.js';
 import * as dom from './dom.js';
 import { state } from './state.js';
 import { map, isMobileLayout, positionOf } from './map.js';
-import { drawStops, insertionIndexAt, showPoints, showStopOnMap, zoomInAt } from './plannerMap.js';
-import { focusStop, renderStopRows, showStopPlaces } from './plannerStops.js';
+import {
+  drawStops,
+  insertionIndexAt,
+  markPin,
+  showPinTitles,
+  showPoints,
+  showStopOnMap,
+  zoomInAt,
+} from './plannerMap.js';
+import { leaveLine, setupLineDrag } from './plannerLineDrag.js';
+import { focusStop, markStopRow, renderStopRows, showStopPlaces } from './plannerStops.js';
 import {
   deselectStop,
   hasSelectedStop,
@@ -27,13 +35,14 @@ import {
   selectStop,
   setupStopSelection,
 } from './plannerSelection.js';
-import { offerUndo, withdrawNewestUndo, withdrawUndo } from './plannerUndo.js';
 import {
-  setupPlannerSearch,
-  setSearchEnabled,
-  clearSearch,
-  focusAfterPick,
-} from './plannerSearch.js';
+  changeCount,
+  forgetChanges,
+  offerUndo,
+  rememberStops,
+  setupPlannerUndo,
+} from './plannerUndo.js';
+import { setupPlannerSearch, setSearchEnabled, clearSearch, focusSearch } from './plannerSearch.js';
 import { bringStopIntoView, holdingStop } from './plannerScroll.js';
 import { orderHintNeeded, stopWasDragged } from './plannerOrderHint.js';
 import { plannerSettings, renderOptions } from './plannerSettings.js';
@@ -53,13 +62,15 @@ export const stopPoints = () => stops.map(({ lat, lon }) => [lat, lon]);
 export const curvesOffered = () => canPreferCurves(stops.length);
 
 const isFull = () => stops.length === MAX_STOPS;
-const labelOf = (index) =>
-  stopLabel({ index, count: stops.length, roundTrip: plannerSettings().roundTrip });
 
 function labelText(index) {
-  const { key, params } = labelOf(index);
+  const { roundTrip } = plannerSettings();
+  const { key, params } = stopLabel({ index, count: stops.length, roundTrip });
   return t(key, params);
 }
+
+const placeAt = (index) => stopPlace(stops[index], i18n.intlLocale());
+const pinTitle = (index) => `${labelText(index)}: ${placeAt(index)}`;
 
 export function renderStops() {
   renderStopRows({
@@ -68,18 +79,22 @@ export function renderStops() {
     onMove: reorderStops,
     onSelect: toggleStop,
     onRemove: removeStopAt,
+    onPointed: markPin,
   });
   drawStops({
-    stops: stops.map((stop, index) => ({ stop, label: labelOf(index) })),
+    stops: stops.map((stop, index) => ({ stop, title: pinTitle(index) })),
     selectedIndex: selectedStopIndex(),
-    onMoved: (index, stop) => replaceStopAt(index, stop),
+    onMoved: replaceStopAt,
+    onTapped: tapPin,
+    onPointed: markStopRow,
   });
   renderSelection({
     label: hasSelectedStop() ? labelText(selectedStopIndex()) : '',
     count: stops.length,
   });
   const takesPlaces = !isFull() || hasSelectedStop();
-  dom.setVisible(dom.plannerFull, !takesPlaces);
+  // On a desktop it stays, as nothing in the list below moves while a stop is selected.
+  dom.setVisible(dom.plannerFull, isFull() && !(hasSelectedStop() && isMobileLayout()));
   dom.plannerAddCentreButton.disabled = !takesPlaces;
   setSearchEnabled(takesPlaces);
   dom.setVisible(dom.plannerHint, stops.length < 2);
@@ -98,6 +113,11 @@ export function renderStops() {
 
 function changeStops(changed) {
   if (changed === stops) return;
+  rememberStops(stops);
+  showChangedStops(changed);
+}
+
+function showChangedStops(changed) {
   stops = changed;
   deselectStop();
   dom.plannerStopStatus.textContent = '';
@@ -106,12 +126,22 @@ function changeStops(changed) {
   stopNaming.nameNext();
 }
 
+/** The rows are new ones, so whoever was at one stays at its place. */
+function undoTo(before) {
+  const row = [...dom.plannerStops.children].findIndex((each) =>
+    each.contains(document.activeElement),
+  );
+  showChangedStops(before);
+  if (row !== -1) focusStop(row);
+}
+
 const stopNaming = createStopNaming({
   currentStops: () => (state.planning ? stops : []),
   onNamed: (named) => {
     stops = nameStop(stops, named);
     if (!state.planning) return;
     showStopPlaces(stops);
+    showPinTitles(stops.map((_, index) => pinTitle(index)));
     report.named();
   },
 });
@@ -119,8 +149,6 @@ const stopNaming = createStopNaming({
 /** Looks up the names that are missing. */
 export const nameStops = () => stopNaming.nameNext();
 export const forgetStopNames = () => stopNaming.forget();
-
-const placeAt = (index) => stopPlace(stops[index], i18n.intlLocale());
 
 // Only for a screen reader: the changed row is out of its sight.
 function announceStop(key, index) {
@@ -149,23 +177,15 @@ function reorderStops({ from, to }) {
 }
 
 function removeStopAt(index) {
-  const stop = stops[index];
   const message = t('planner.stopRemoved', { place: placeAt(index) });
   changeStops(removeStop(stops, index));
-  offerUndo({ message, revert: () => changeStops(insertStop(stops, { index, stop })) });
+  offerUndo(message);
 }
 
 function replaceStopAt(index, stop) {
-  const before = stops[index];
   const message = t('planner.stopReplaced', { stop: labelText(index) });
   changeStops(replaceStop(stops, { index, stop }));
-  offerUndo({
-    message,
-    revert: () => {
-      const now = stops.findIndex((each) => positionKey(each) === positionKey(stop));
-      if (now !== -1) changeStops(replaceStop(stops, { index: now, stop: before }));
-    },
-  });
+  offerUndo(message);
 }
 
 /** @returns {boolean} whether a stop was selected */
@@ -209,26 +229,41 @@ const addStopAt = (position) => placeStop(positionOf(position));
 function takeBack(tap) {
   if (stops === tap.stops) return;
   stops = tap.stops;
+  forgetChanges(tap.changes);
   dom.plannerStopStatus.textContent = '';
   selectStop(tap.selectedIndex);
   tap.bringAnswerBack();
-  if (!hasSelectedStop()) return;
-  withdrawNewestUndo();
-  focusStop(tap.selectedIndex);
+  if (hasSelectedStop()) focusStop(tap.selectedIndex);
+}
+
+const tapOf = ({ containerPoint, originalEvent }) => ({
+  x: containerPoint.x,
+  y: containerPoint.y,
+  time: originalEvent.timeStamp,
+});
+
+const isSecondTap = (event) =>
+  lastTap !== null && isDoubleTap({ first: lastTap, second: tapOf(event) });
+
+// The first of two quick taps on the map has put a pin under the second one.
+function tapPin(index, event) {
+  if (isSecondTap(event)) tapMap(event);
+  else toggleStop(index);
 }
 
 /** Adds a stop at once; a second tap on the same spot takes it back and zooms in there. */
-export function tapMap({ latlng, containerPoint: { x, y }, originalEvent }) {
-  const tap = { x, y, time: originalEvent.timeStamp };
-  if (lastTap && isDoubleTap({ first: lastTap, second: tap })) {
+export function tapMap(event) {
+  const { latlng } = event;
+  if (isSecondTap(event)) {
     takeBack(lastTap);
     lastTap = null;
     zoomInAt(latlng);
     return;
   }
   lastTap = {
-    ...tap,
+    ...tapOf(event),
     stops,
+    changes: changeCount(),
     selectedIndex: selectedStopIndex(),
     bringAnswerBack: report.rememberAnswer(),
   };
@@ -236,9 +271,17 @@ export function tapMap({ latlng, containerPoint: { x, y }, originalEvent }) {
 }
 
 // On the route the stop goes between the two it lies between.
+const indexAt = (latlng) => insertionIndexAt(latlng, { stops, route: report.route() });
+
 function addTappedStop(latlng) {
   if (isFull() && !hasSelectedStop()) toast(t('planner.full'));
-  placeStop(positionOf(latlng), insertionIndexAt(latlng, { stops, route: report.route() }));
+  placeStop(positionOf(latlng), indexAt(latlng));
+}
+
+// A selected stop stays where it is: the line was taken, not that stop.
+function addDraggedStop(index, stop) {
+  changeStops(insertStop(stops, { index, stop }));
+  announceAddedStop(index);
 }
 
 function addMapCentre() {
@@ -253,7 +296,7 @@ function addPlace({ lat, lon, name }) {
   const focused = document.activeElement;
   clearSearch();
   if (replaces) focused.focus();
-  else focusAfterPick();
+  else focusSearch();
   showPoints(stopPoints());
 }
 
@@ -265,8 +308,9 @@ function reverseRoute() {
 
 /** What was selected or undoable belongs to the stops that were on screen. */
 export function leaveStops() {
+  leaveLine();
   deselectStop();
-  withdrawUndo();
+  forgetChanges();
 }
 
 /** Another plan's stops, or none; the caller renders them. */
@@ -281,7 +325,14 @@ export function takeStops(taken) {
  */
 export function setupStopEditing(planner) {
   report = planner;
+  setupPlannerUndo({ onUndo: undoTo });
   setupPlannerSearch({ onPick: addPlace });
+  setupLineDrag({
+    // Without its answer the line on the map is one from before.
+    canDrag: () => state.planning && !isFull() && report.route() !== null,
+    indexAt,
+    onDropped: addDraggedStop,
+  });
   setupStopSelection({ onMove: reorderStops, onDone: endSelection });
   dom.plannerAddCentreButton.addEventListener('click', addMapCentre);
   dom.plannerReverseButton.addEventListener('click', reverseRoute);

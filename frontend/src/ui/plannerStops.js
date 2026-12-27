@@ -39,7 +39,7 @@ function createPlaceText({ stop, label }) {
   return text;
 }
 
-function createStopButton({ stop, label, index, selected, onMove, onSelect }) {
+function createStopButton({ stop, label, index, selected, onMove, onSelect, onPointed }) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'planner-stop-main';
@@ -49,6 +49,10 @@ function createStopButton({ stop, label, index, selected, onMove, onSelect }) {
   button.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
   button.append(createNumber(index), createPlaceText({ stop, label }));
   button.addEventListener('click', () => onSelect(index));
+  button.addEventListener('pointerenter', () => onPointed(index, true));
+  button.addEventListener('pointerleave', () => onPointed(index, false));
+  button.addEventListener('focus', () => onPointed(index, button.matches(':focus-visible')));
+  button.addEventListener('blur', () => onPointed(index, false));
   button.addEventListener('keydown', (event) => {
     if (!(event.key in KEY_STEPS)) return;
     // The key would scroll the page as well.
@@ -59,39 +63,38 @@ function createStopButton({ stop, label, index, selected, onMove, onSelect }) {
 }
 
 function createRemoveButton({ label, index, onRemove }) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'btn btn-ghost icon-btn planner-stop-remove';
-  button.dataset.testid = 'planner-stop-remove';
-  button.setAttribute('aria-label', t('planner.removeAria', { stop: label }));
-  button.append(dom.createIcon('close'));
-  // The second click of a double click lands on whatever row has moved under the pointer.
-  button.addEventListener('click', (event) => {
-    if (event.detail >= 2) return;
-    onRemove(index);
-    const rows = dom.plannerStops.querySelectorAll('.planner-stop-remove');
-    ([...rows].at(Math.min(index, rows.length - 1)) ?? dom.plannerTitle).focus();
+  return dom.createIconButton({
+    icon: 'close',
+    label: t('planner.removeAria', { stop: label }),
+    className: 'btn btn-ghost icon-btn planner-stop-remove',
+    testId: 'planner-stop-remove',
+    onClick(event) {
+      // The second click of a double click lands on whatever row has moved under the pointer.
+      if (event.detail >= 2) return;
+      onRemove(index);
+      const rows = dom.plannerStops.querySelectorAll('.planner-stop-remove');
+      ([...rows].at(Math.min(index, rows.length - 1)) ?? dom.plannerTitle).focus();
+    },
   });
-  return button;
 }
 
-function stopRow({ stop, label, index, selected, hasOrder, onMove, onSelect, onRemove }) {
+function stopRow({ stop, label, index, selected, hasOrder, onRemove, ...actions }) {
   const row = document.createElement('li');
   row.className = selected ? 'planner-stop selected' : 'planner-stop';
   row.dataset.testid = 'planner-stop';
-  const button = createStopButton({ stop, label, index, selected, onMove, onSelect });
+  const button = createStopButton({ stop, label, index, selected, ...actions });
   row.append(button, createRemoveButton({ label, index, onRemove }));
   if (hasOrder) {
     const grip = createGrip();
     button.prepend(grip);
-    bindStopDrag({ row, button, grip, onMove });
+    bindStopDrag({ row, button, grip, onMove: actions.onMove });
   }
   return row;
 }
 
 /**
  * @param {{ stops: { stop: object, label: string }[], selectedIndex: number, onMove: Function,
- *   onSelect: Function, onRemove: Function }} list
+ *   onSelect: Function, onRemove: Function, onPointed: Function }} list
  */
 export function renderStopRows({ stops, selectedIndex, ...actions }) {
   dom.plannerStops.replaceChildren(
@@ -107,6 +110,10 @@ export function renderStopRows({ stops, selectedIndex, ...actions }) {
     ),
   );
 }
+
+/** @param {number} index @param {boolean} isPointed */
+export const markStopRow = (index, isPointed) =>
+  dom.plannerStops.children[index].classList.toggle('pointed', isPointed);
 
 /** Rewrites only the places, so a name that arrives late takes no focus. */
 export function showStopPlaces(stops) {

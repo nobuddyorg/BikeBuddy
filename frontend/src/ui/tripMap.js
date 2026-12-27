@@ -18,6 +18,7 @@ import { ALL_TOURS_PADDING_PX, fitToPoints } from './routes.js';
 import { putIntoDay } from './tripIdeas.js';
 import { addStopAt, closeLineMenu, openLineMenu } from './tripLineMenu.js';
 import { nameNewPlaces } from './tripNaming.js';
+import { applyWithUndo } from './tripNotice.js';
 import { clearTripPins, drawTripPins } from './tripPins.js';
 import { routeStatus } from './tripRoutes.js';
 import { moveNight, openStay } from './tripScreens.js';
@@ -141,7 +142,8 @@ function useFreeSpot(latLng) {
     return;
   }
   const leg = kind === 'open' ? last : leastDetourIndex({ places: placesOf(reading), place });
-  addStopAt({ dayId, place, leg });
+  // One click too many in the map is easily made, and not easily seen in the day.
+  addStopAt({ dayId, place, leg }, applyWithUndo);
 }
 
 function tapHotel({ stayId, dayIds }) {
@@ -208,6 +210,8 @@ export function drawTrip() {
     selected: selectedInTrip().dayId,
     closestZoom: CLOSEST_ZOOM,
     onSelect: (dayId) => selectOnMap({ dayId }),
+    // Not at a place on the map, so all of it is shown again.
+    onLeave: () => selectInTrip({ dayId: '' }),
     ...listening(),
   });
   drawPins();

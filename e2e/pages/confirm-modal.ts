@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { cardOf } from './dialog-card';
 
 interface ConfirmModal {
   /** Points to self (the modal dialog). */
@@ -23,7 +24,7 @@ interface ConfirmModal {
 export function initConfirmModal(page: Page): ConfirmModal {
   const root = page.locator('#confirm-modal');
   const locators = {
-    card: root.locator('.modal'),
+    card: cardOf(root),
     message: page.locator('#confirm-modal-message'),
     buttons: {
       ok: page.locator('#btn-confirm-ok'),

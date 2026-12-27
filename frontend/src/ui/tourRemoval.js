@@ -10,7 +10,8 @@ import { confirmDialog } from './confirm.js';
 import { scheduleUndoable } from './undoableAction.js';
 import { clearSelection, isSelecting } from './selectMode.js';
 import { announce, TOURS_CHANGED } from './events.js';
-import { focusRowAt, focusTourRow, rowIndex, tourList } from './dom.js';
+import { tourList } from './dom.js';
+import { focusRowAt, focusTourRow, rowIndex } from './listFocus.js';
 
 const t = i18n.t;
 

@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { cardOf } from './dialog-card';
 import { initPlaces } from './places';
 
 export type TextFile = { name: string; mimeType: string; buffer: Buffer };
@@ -104,7 +105,7 @@ interface TripImport {
 }
 
 const makingLocators = (page: Page, name: string) => ({
-  card: page.locator(`#trip-${name}-modal .modal`),
+  card: cardOf(page.locator(`#trip-${name}-modal`)),
   status: page.locator(`#trip-${name}-status`),
   error: page.locator(`#trip-${name}-error`),
   create: page.locator(`#btn-create-trip-from-${name}`),

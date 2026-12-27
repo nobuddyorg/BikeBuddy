@@ -146,6 +146,61 @@ staticTest.describe('searching for a place', () => {
     await expect(locators.search.input).toBeFocused();
   });
 
+  staticTest('a second Enter takes the first place, without asking again', async ({ on, page }) => {
+    const lookups = sentLookups(page);
+    const { search, stopPlaces } = on(page).planner.locators;
+    await openPlanner(page, on);
+    await on(page).planner.do.searchPlace(SEARCH_TEXT);
+    await expect(search.places).toHaveCount(2);
+
+    await search.input.press('Enter');
+
+    await expect(stopPlaces).toHaveText([RUEDESHEIM.name]);
+    await expect(search.places).toHaveCount(0);
+    expect(lookups).toHaveLength(1);
+
+    // The same words are a new search once the list is gone.
+    await on(page).planner.do.searchPlace(SEARCH_TEXT);
+    await expect(search.places).toHaveCount(2);
+    await expect(stopPlaces).toHaveCount(1);
+    expect(lookups).toHaveLength(2);
+  });
+
+  staticTest('the magnifier pressed again is a search again', async ({ on, page }) => {
+    const lookups = sentLookups(page);
+    const { search, stops } = on(page).planner.locators;
+    await openPlanner(page, on);
+    await search.input.fill(SEARCH_TEXT);
+    await search.submit.click();
+    await expect(search.places).toHaveCount(2);
+
+    await search.submit.click();
+
+    await expect.poll(() => lookups).toHaveLength(2);
+    await expect(search.places).toHaveCount(2);
+    await expect(stops).toHaveCount(0);
+  });
+
+  staticTest('the arrows lead from the field into the list and back', async ({ on, page }) => {
+    const { search, stopPlaces } = on(page).planner.locators;
+    await openPlanner(page, on);
+    await search.input.press('ArrowDown');
+    await expect(search.input).toBeFocused();
+    await on(page).planner.do.searchPlace(SEARCH_TEXT);
+    await expect(search.places).toHaveCount(2);
+
+    await page.keyboard.press('ArrowDown');
+    await expect(search.places.first()).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(search.input).toBeFocused();
+    // At the end of the list there is nowhere to go.
+    for (let press = 0; press < 3; press += 1) await page.keyboard.press('ArrowDown');
+    await expect(search.places.last()).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(stopPlaces).toHaveText([RUEDESHEIM_AM_RHEIN.name]);
+  });
+
   staticTest('says that it is searching', async ({ on, page }) => {
     const answer = gate();
     await page.route(PLACES_URL, async (route) => {
@@ -243,6 +298,30 @@ staticTest.describe('searching for a place', () => {
     await on(page).planner.do.pickPlace(0);
     await expect(on(page).planner.locators.stopPlaces).toHaveText([RUEDESHEIM_AM_RHEIN.name]);
     await expect(search.places).toHaveCount(0);
+  });
+});
+
+staticTest.describe('on a phone', () => {
+  staticTest.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  staticTest('a search sent again takes no place unasked', async ({ on, page }) => {
+    const lookups = sentLookups(page);
+    const { search, stops } = on(page).planner.locators;
+    await openPlanner(page, on);
+    await search.input.fill(SEARCH_TEXT);
+    const sendings = [
+      () => search.submit.tap(),
+      () => search.submit.tap(),
+      () => search.input.press('Enter'),
+    ];
+
+    for (const [index, send] of sendings.entries()) {
+      await send();
+      await expect.poll(() => lookups).toHaveLength(index + 1);
+      await expect(search.places).toHaveCount(2);
+    }
+
+    await expect(stops).toHaveCount(0);
   });
 });
 

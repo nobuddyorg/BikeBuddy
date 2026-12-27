@@ -197,6 +197,12 @@
   cursor: pointer;
 }
 
+@media (hover: hover) {
+  .text-btn:hover:not(:disabled) {
+    color: var(--color-text);
+  }
+}
+
 /* A picture instead of a word; with `aria-label` and `title`. */
 .icon-btn {
   display: inline-flex;
@@ -279,6 +285,12 @@
   cursor: pointer;
 }
 
+@media (hover: hover) {
+  .choice-tiles label:hover {
+    background: var(--color-surface);
+  }
+}
+
 .choice-tiles label:has(:checked) {
   border-color: var(--color-primary);
   background: var(--color-chosen);
@@ -293,6 +305,28 @@
   .choice-tiles label:has(:checked) {
     outline: 2px solid Highlight;
     outline-offset: -4px;
+  }
+}
+
+/* A row that is one button. */
+.row-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--row);
+  padding: 8px 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .row-btn:hover {
+    background: var(--color-surface-2);
   }
 }
 

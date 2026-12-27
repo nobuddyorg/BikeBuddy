@@ -66,7 +66,11 @@ export const writeCopy = ({ answer, copiedAt, forecast, closures }) =>
     const before = await copyOf(id);
     const complete = withKnownPoints(answer, before?.answer.routes ?? []);
     await offlineStore.trips.put({
-      ...{ id, riderId: riderId(), riderName: state.user.name ?? '', answer: complete, copiedAt },
+      id,
+      riderId: riderId(),
+      riderName: state.user.name ?? '',
+      answer: complete,
+      copiedAt,
       forecast: forecast ?? before?.forecast,
       closures: closures ?? before?.closures ?? [],
     });

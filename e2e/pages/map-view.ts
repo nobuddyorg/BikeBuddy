@@ -28,6 +28,7 @@ interface MapView {
     lineSpot(end: LineEnd): Promise<Point>;
     /** Clicks that line. */
     clickLine(end: LineEnd): Promise<void>;
+    hoverLine(end: LineEnd): Promise<void>;
     /** Two clicks as quick as a double click. */
     doubleClickLine(end: LineEnd): Promise<void>;
     /** The same as clickLine with a finger, which needs `hasTouch`. */
@@ -47,6 +48,8 @@ interface MapView {
     toolbar: Locator;
     /** The numbers on the lines of a collection. */
     discs: Locator;
+    /** What a number stands in, which says how its line is shown. */
+    discMarkers: Locator;
     /** Leaflet's own +/- control, top left. */
     zoomControl: Locator;
     zoomIn: Locator;
@@ -89,6 +92,7 @@ export function initMapView(page: Page): MapView {
     pane: page.locator('#map-container'),
     toolbar: page.locator('#map-toolbar'),
     discs: root.getByTestId('line-disc'),
+    discMarkers: root.locator('.line-disc-marker'),
     zoomControl: root.locator('.leaflet-control-zoom'),
     zoomIn: root.locator('.leaflet-control-zoom-in'),
     zoomOut: root.locator('.leaflet-control-zoom-out'),
@@ -187,6 +191,10 @@ export function initMapView(page: Page): MapView {
     clickLine: async (end: LineEnd) => {
       const { x, y } = await interactions.lineSpot(end);
       await page.mouse.click(x, y);
+    },
+    hoverLine: async (end: LineEnd) => {
+      const { x, y } = await interactions.lineSpot(end);
+      await page.mouse.move(x, y);
     },
     doubleClickLine: async (end: LineEnd) => {
       const { x, y } = await interactions.lineSpot(end);

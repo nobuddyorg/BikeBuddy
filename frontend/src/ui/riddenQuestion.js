@@ -42,7 +42,7 @@ function createChoice({ tourId, planName, tour }) {
   checkbox.value = tourId;
   checkbox.checked = true;
   const label = document.createElement('label');
-  label.className = 'ridden-choice';
+  label.className = 'row-btn ridden-choice';
   label.dataset.testid = 'ridden-choice';
   label.append(checkbox, dom.createRowText(tour, planName));
   return label;

@@ -89,7 +89,7 @@ const closeChoice = () => closeModal(dom.dayRidesModal);
 function createChoice(tour, dayId) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'ridden-choice';
+  button.className = 'row-btn ridden-choice';
   button.dataset.testid = 'day-ride-choice';
   button.append(createRowText(tour));
   button.addEventListener('click', () => {

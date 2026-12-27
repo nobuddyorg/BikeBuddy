@@ -63,6 +63,36 @@ staticTest.describe('a line', () => {
     expect(await map.do.settle()).toBe(wholeTrip);
   });
 
+  staticTest('is shown by the mouse on its day, and the day by its line', async ({ on, page }) => {
+    await openTrip(page, { on, trip: WEEKEND });
+    const { map, trip, tripMap } = on(page);
+    const { discMarkers } = map.locators;
+    await trip.dayHead(3).hover();
+    await expect(discMarkers.nth(2)).toContainClass('pointed');
+    await expect(map()).toHaveAttribute('data-selected-line', '');
+    await tripMap.number(2).hover();
+    await expect(trip.day(2)).toContainClass('pointed');
+    await expect(discMarkers.nth(2)).not.toContainClass('pointed');
+
+    // Nothing else is shown while a menu is about one of them.
+    await on(page).tripDay(1).do.openMenu();
+    await trip.dayHead(3).hover();
+    await expect(discMarkers.nth(2)).not.toContainClass('pointed');
+  });
+
+  staticTest('lets go with Escape, and all are shown again', async ({ on, page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openTrip(page, { on, trip: FOUR_WEEKS });
+    const { map, trip } = on(page);
+    const wholeTrip = await map.do.settle();
+    await trip.dayHead(3).click();
+    expect(Number(await map.do.settle())).toBeGreaterThan(Number(wholeTrip));
+
+    await page.keyboard.press('Escape');
+    await expect(trip.dayHead(3)).toHaveAttribute('aria-expanded', 'false');
+    expect(await map.do.settle()).toBe(wholeTrip);
+  });
+
   staticTest('takes a stop where it is tapped', async ({ collectionApi, on, page }) => {
     await openTrip(page, { on, trip: WEEKEND });
     const { trip, tripMap } = on(page);
@@ -72,6 +102,8 @@ staticTest.describe('a line', () => {
 
     await expect(tripMap.locators.stops).toHaveCount(3);
     await expect(trip.locators.status).toHaveText(english['trip.did.stopAdded']);
+    // The rider chose it by its name.
+    await expect(on(page).main.locators.toasts).toHaveCount(0);
     await expect.poll(() => dayOf(storedTrip(collectionApi, WEEKEND), 2).stops.length).toBe(3);
     await trip.locators.buttons.undo.click();
     await expect(tripMap.locators.stops).toHaveCount(2);
@@ -224,7 +256,10 @@ staticTest.describe('beside all lines', () => {
     await expect
       .poll(() => dayOf(storedTrip(collectionApi, WEEKEND), 2).stops.map(({ name }) => name))
       .toContain(NEW_PLACE);
-    await trip.locators.buttons.undo.click();
+    await expect(on(page).main.locators.toasts).toHaveText([
+      new RegExp(english['trip.did.stopAdded']),
+    ]);
+    await on(page).main.do.undo();
     await expect(stops).toHaveCount(2);
   });
 });

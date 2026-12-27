@@ -475,6 +475,9 @@ which the number of tours per rider bounds.
   moves the map only if the line is not fully in view, and never closer; a tap on
   the line itself never moves it. With 200 such lines of 500 points a zoom step
   takes about twice as long as on the map of all tours, which draws no edges.
+- The mouse on a row of a collection or trip lifts its line, and on a line marks its row
+  (`ui/linePointing.js`): neither selects, dims the others, moves the map nor scrolls the list. It looks for
+  the line at most once a frame.
 - "Reduce motion" makes the map jump to a tour or a line instead of flying there.
 - Search (`lib/search.js`) runs in the browser over the lists that are loaded. It
   folds each text once per change of the lists, in two spellings: "ö" as "oe" and
@@ -600,8 +603,15 @@ part exists once, and a screen says only what is its own.
 - **Two forms on a phone.** A page (`.modal`) fills the screen, with the way back at the left: a form needs the height for
   the keyboard, a list for its length. A sheet (`.modal.sheet`, and the menus of `ui/menuSheet.js`) is as wide as the
   screen and lies at its lower edge, with a cross at the right: a menu, a question or a few buttons are at the thumb
-  there, and the page behind stays in sight. Beside a map both are a card, and a menu hangs at its button. Turning the
-  phone from one to the other closes an open menu.
+  there, and the page behind stays in sight. Beside a map both are a card, and a menu hangs at its button, but never
+  covers it: the second click of a double click would choose something. Turning the phone from one to the other closes
+  an open menu.
+- **Three dialogs stand over the list, not in the middle**: where to sleep, places on the way, and one more stop of a
+  trip. They ask about a place on the map, so from 1100 px it stays in sight beside them, with what they found
+  (`ui/foundPins.js`). Below that a dialog covers the map, and nothing is drawn there.
+- **From 1600 px an open trip is 640 px wide**, where every other panel has 420: each night stands beside the day that
+  ends there, so ten days are seen at once and are compared and moved without scrolling. The map still has the greater
+  part. All views of a trip have that width, as the map would jump with the tab otherwise.
 - **One head** (`.panel-head`, 56 px, more where larger text needs it): the way back, the name and what else there is to do, for a dialog, a menu, an open tour,
   a plan, a collection, a trip, the planner and the privacy notice. Only what is below it (`.modal-body`, or the panel)
   scrolls, and what ends a form stands in `.dialog-foot` below that, in reach however long the form is.
@@ -1233,7 +1243,8 @@ A trip that runs, or starts within a week, opens on the road where there is no n
 - **A replay takes 45 seconds, whether it is one day or thirty** (`lib/replayTimeline.js`). A ride has time
   by the root of its kilometres, so that a short one is seen too. It stands still for 1.5 seconds at a
   photo, so at most 18 are played, the first of each ride before a second one: all of 300 would leave no
-  time to ride. The slide show has them all. Bar, map and video read the same timeline.
+  time to ride. The slide show has them all. Bar, map and video read the same timeline. It begins with the
+  part that is selected, and marks the row of the one it is at without scrolling.
 - **With reduced motion nothing moves by itself**: the slider has a step for each ride, and its photos are
   in the bar. A screen reader hears each ride once, at most every four seconds, and only while it plays.
 - **The video is recorded from a canvas** (`ui/videoMaking.js`), so it takes as long as it plays; the

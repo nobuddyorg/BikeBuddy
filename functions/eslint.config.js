@@ -21,6 +21,19 @@ module.exports = [
     files: ['**/*.test.js'],
     languageOptions: { globals: globals.vitest },
   },
+  {
+    files: ['src/**/*.js'],
+    ignores: ['**/*.test.js'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ObjectExpression > SpreadElement > ObjectExpression',
+          message: 'Write the keys out: in a spread nothing checks them.',
+        },
+      ],
+    },
+  },
   // Code-smell analysis for non-test source: a test's job is to be exhaustive, not non-repetitive.
   {
     ...sonarjs.configs.recommended,

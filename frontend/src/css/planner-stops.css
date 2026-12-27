@@ -107,6 +107,13 @@
   box-shadow: inset 4px 0 0 var(--color-primary-strong);
 }
 
+/* Its pin is pointed at on the map. */
+@media (hover: hover) {
+  .planner-stop.pointed {
+    background: var(--color-surface-2);
+  }
+}
+
 .planner-stops.reordering .planner-stop {
   transition: transform 0.15s;
 }
@@ -185,6 +192,30 @@
 @media (max-width: 768px) and (min-height: 480px) {
   .planner-find.selecting {
     top: calc(var(--panel-map-height) + var(--map-grip-height) + var(--panel-head-height));
+  }
+}
+
+/* With a mouse the next click is on the list again: nothing in it moves, and the bar stands above the figures. */
+@media (min-width: 769px) and (min-height: 480px) {
+  .planner-find.selecting {
+    padding-block: 0;
+    border-bottom: 0;
+  }
+
+  .planner-selected {
+    position: fixed;
+    bottom: var(--foot-height, 0px);
+    left: var(--rail-width);
+    width: calc(var(--sidebar-width) - 1px);
+    margin: 0;
+    padding: 8px var(--side);
+    border-top: 1px solid var(--color-border);
+    background: var(--page);
+  }
+
+  /* A last stop that is selected stays in view above it. */
+  .planner-panel:has(.planner-find.selecting) {
+    scroll-padding-bottom: calc(var(--foot-height, 0px) + 69px);
   }
 }
 

@@ -28,15 +28,15 @@ const dayOf = (dayId) => trip().days.find(({ id }) => id === dayId);
 /** Its name is looked up later (tripNaming.js). */
 const unnamed = ({ lat, lon }) => ({ name: '', lat, lon });
 
-/** Adds a stop at this place, and selects it. @param {Spot} spot */
-export function addStopAt({ dayId, place, leg }) {
+/** Adds a stop at this place, and selects it. @param {Spot} spot @param {typeof applyChange} [apply] */
+export function addStopAt({ dayId, place, leg }, apply = applyChange) {
   const stopId = crypto.randomUUID();
   const operation = insertStop(trip(), {
     dayId,
     stop: { id: stopId, ...unnamed(place) },
     index: leg,
   });
-  if (!applyChange(operation, { label: t('trip.did.stopAdded') })) return;
+  if (!apply(operation, { label: t('trip.did.stopAdded') })) return;
   selectInTrip({ dayId, stopId });
   say(t('trip.did.stopAdded'));
 }
@@ -85,7 +85,7 @@ export function openLineMenu({ at: { x, y }, ...spot }) {
   menu.open({
     about: spot,
     label: t('trip.lineMenuAria', { number: dayNumbers(trip()).get(dayId) }),
-    anchor: { top: y, right: x, bottom: y },
+    anchor: { top: y, left: x, right: x, bottom: y },
     // A place on the map, no button.
     opener: () => null,
   });

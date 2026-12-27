@@ -3,7 +3,7 @@ import * as i18n from './i18n.js';
 import { state } from './state.js';
 import {
   addPhotosButton,
-  createIcon,
+  createIconButton,
   hideElement,
   imageGrid,
   imageError,
@@ -31,17 +31,6 @@ export function resetImageSection() {
   hideElement(imageError);
   hideElement(photosHostingLink);
   imageDropzone.classList.remove('dragover');
-}
-
-function createIconButton({ className, testId, label, glyph, onClick }) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = className;
-  if (testId) button.dataset.testid = testId;
-  button.setAttribute('aria-label', label);
-  button.append(glyph);
-  button.addEventListener('click', onClick);
-  return button;
 }
 
 function openInLightbox(image) {
@@ -125,7 +114,7 @@ export function createImageTile(image) {
     className: 'image-delete',
     testId: 'image-delete',
     label: t('detail.deletePhotoAria'),
-    glyph: createIcon('close'),
+    icon: 'close',
     onClick: (event) => {
       event.stopPropagation();
       deleteTile({ image, tile, opener });
@@ -152,7 +141,7 @@ export function renderErrorTile({ tile, message, role = 'paragraph' }) {
       className: 'image-tile-dismiss',
       testId: 'image-tile-dismiss',
       label: t('detail.dismissPhotoAria'),
-      glyph: createIcon('close'),
+      icon: 'close',
       onClick: () => {
         forgetUnstoredTile(tile);
         tile.remove();

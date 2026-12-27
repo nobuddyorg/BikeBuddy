@@ -76,6 +76,31 @@ staticTest(
 );
 
 staticTest(
+  'a replay begins with the selected day, and marks the one it is at',
+  async ({ on, page }) => {
+    await page.goto('/');
+    const { lookBack, map, trips } = on(page);
+    const { buttons, days, replay } = lookBack.locators;
+    await trips.do.open(RIDDEN_TRIP.name);
+    await days.nth(1).click();
+    await expect(map()).toHaveAttribute('data-selected-line', RIDDEN_TRIP.days[1].id);
+    await buttons.replay.click();
+    await expect(replay.text).toHaveText(/^Day 2 of 4/);
+    await expect(days.nth(1)).toHaveAttribute('aria-pressed', 'true');
+
+    await replay.place.press('Home');
+    await expect(replay.text).toHaveText(/^Day 1 of 4/);
+    await expect(days.first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(days.nth(1)).toHaveAttribute('aria-pressed', 'false');
+    await expect(map()).toHaveAttribute('data-selected-line', '');
+    await page.keyboard.press('Escape');
+    await expect(days.first()).toHaveAttribute('aria-pressed', 'false');
+    await expect(days.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(map()).toHaveAttribute('data-selected-line', RIDDEN_TRIP.days[1].id);
+  },
+);
+
+staticTest(
   'without movement a replay goes from day to day, with the pictures of each',
   async ({ on, page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -1,5 +1,22 @@
 /* The dialogs that make a trip, change its settings and take it out again. */
 
+/* These ask about a place on the map, so they stand over the list, and what is behind them stays in sight. */
+@media (min-width: 1100px) {
+  :is(#move-night-modal, #trip-place-modal, #nearby-modal) {
+    justify-content: flex-start;
+    padding-left: var(--rail-width);
+    background: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 60%) calc(var(--rail-width) + var(--sidebar-width)),
+      transparent 0
+    );
+  }
+
+  :is(#move-night-modal, #trip-place-modal, #nearby-modal) > .modal {
+    width: var(--sidebar-width);
+  }
+}
+
 :is(
     #trip-date-modal,
     #trip-defaults-modal,
@@ -33,7 +50,7 @@
   align-items: center;
   gap: 0 12px;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--control);
   overflow-wrap: anywhere;
   white-space: normal;
   text-align: left;
@@ -82,7 +99,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 52px;
+  min-height: var(--row);
   padding: 8px 12px;
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);
@@ -191,7 +208,7 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  min-height: 44px;
+  min-height: var(--control);
   cursor: pointer;
 }
 

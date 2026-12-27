@@ -1,7 +1,7 @@
 // What a replay draws on the map: the lines as far as they are ridden, where one is, and the pictures. It has
 // a pane of its own over the lines that are there, which make room (css/replay.css) but stay as they are.
 import { wayUntil } from '../lib/riddenWay.js';
-import { CASING_PX, LINE_WEIGHT, strokeOf } from './lineSelection.js';
+import { CASING_PX, LINE_WEIGHT, strokeOf } from './lineLook.js';
 import { map, whenCameraFree } from './map.js';
 
 const L = window.L;

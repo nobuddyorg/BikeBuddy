@@ -178,7 +178,7 @@
   }
 
   .main-nav-item {
-    min-height: 52px;
+    min-height: var(--row);
   }
 
   /* Beside the zoom buttons, not under them. */

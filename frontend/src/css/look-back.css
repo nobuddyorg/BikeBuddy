@@ -61,6 +61,12 @@
   font-weight: 600;
 }
 
+@media (hover: hover) {
+  .look-back-cover:hover .look-back-pill {
+    background: rgb(0 0 0 / 90%);
+  }
+}
+
 :is(.look-back-pill, .look-back-play) svg {
   width: var(--icon-m);
   height: var(--icon-m);
@@ -94,7 +100,7 @@
 .rule-left-out summary {
   display: list-item;
   width: fit-content;
-  min-height: 44px;
+  min-height: var(--control);
   padding: 12px 12px 12px 0;
   cursor: pointer;
 }

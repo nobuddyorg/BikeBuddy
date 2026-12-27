@@ -6,7 +6,7 @@ const english = JSON.parse(
 );
 
 describe('the user guide', () => {
-  const KEYS_AND_SIGNS = /^(\+|−|⋯|!|Back|Esc|Escape|Enter|Shift\+Tab|(Ctrl|Cmd)\+Z)$/;
+  const KEYS_AND_SIGNS = /^(\+|−|⋯|!|Back|Esc|Escape|Enter|Shift|Shift\+Tab|(Ctrl|Cmd)\+[APZ])$/;
   // Bold because a paragraph begins with it, or as a word of the text.
   const NO_LABELS = [
     'share',

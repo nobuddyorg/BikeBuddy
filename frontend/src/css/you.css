@@ -110,21 +110,9 @@
 }
 
 .profile-row {
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: var(--row);
-  padding: 8px 0;
-  border: none;
-  background: none;
-  color: var(--color-text);
-  font: inherit;
   font-size: var(--text-m);
-  text-align: left;
   text-decoration: none;
-  cursor: pointer;
 }
 
 .profile-row > svg {
@@ -135,6 +123,10 @@
 }
 
 @media (hover: hover) {
+  .profile-row:hover {
+    background: none;
+  }
+
   .profile-row:hover span {
     text-decoration: underline;
     text-underline-offset: 3px;

@@ -95,7 +95,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 56px;
+  min-height: var(--control-ride);
   font-size: var(--text-xl);
   text-align: center;
   text-decoration: none;
@@ -183,7 +183,7 @@
   gap: 12px;
   align-items: center;
   min-width: 0;
-  min-height: 56px;
+  min-height: var(--control-ride);
   cursor: pointer;
 }
 
@@ -235,7 +235,7 @@
 }
 
 .today-warnings .trip-btn {
-  min-height: 56px;
+  min-height: var(--control-ride);
   font-size: var(--text-m);
 }
 
@@ -262,7 +262,7 @@
 }
 
 .today-more-btn {
-  min-height: 56px;
+  min-height: var(--control-ride);
   font-size: var(--text-m);
   white-space: normal;
 }

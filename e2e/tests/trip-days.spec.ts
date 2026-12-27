@@ -2,6 +2,7 @@ import { expect, staticTest } from '../fixtures/api-mocks';
 import { english, message } from '../fixtures/collection-journeys';
 import { accountWith, dayOf, openTrip, storedTrip } from '../fixtures/trip-journeys';
 import { TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
+import { boxOf } from '../geometry';
 
 // What can be done with a whole day, or with a stop between the days: each from its menu, moving also by
 // dragging.
@@ -182,6 +183,84 @@ staticTest.describe('a loop from a hotel', () => {
           .slice(0, 4),
       )
       .toEqual([2, 3, 4, 1].map((number) => dayOf(TWELVE_DAYS, number).id));
+  });
+});
+
+staticTest.describe('the menu of a day in a window that is high enough for neither side', () => {
+  staticTest.use({
+    mockAccount: accountWith(TWELVE_DAYS),
+    viewport: { width: 1440, height: 900 },
+  });
+
+  staticTest.beforeEach(({ on, page }) => openTrip(page, { on, trip: TWELVE_DAYS }));
+
+  staticTest('leaves its button free for a double click', async ({ on, page }) => {
+    const { buttons, dayMenu } = on(page).trip.locators;
+    const { menuButton } = on(page).tripDay(2).locators;
+    await menuButton.click();
+    await expect(dayMenu).toBeInViewport({ ratio: 1 });
+    const [button, menu] = [await boxOf(menuButton), await boxOf(dayMenu)];
+    expect(menu.x).toBeGreaterThan(button.x + button.width);
+    await page.keyboard.press('Escape');
+
+    await menuButton.dblclick();
+    await expect(buttons.undo).toBeDisabled();
+  });
+
+  staticTest('closes when the wheel moves the days', async ({ on, page }) => {
+    const { dayMenu } = on(page).trip.locators;
+    await on(page).tripDay(2).do.openMenu();
+    await dayMenu.hover();
+    await page.mouse.wheel(0, 100);
+    await expect(dayMenu).toBeVisible();
+    await on(page).tripDay(4)().hover();
+    await page.mouse.wheel(0, 100);
+    await expect(dayMenu).toBeHidden();
+  });
+});
+
+staticTest.describe('on a wide screen', () => {
+  staticTest.use({
+    mockAccount: accountWith(TWELVE_DAYS),
+    viewport: { width: 1920, height: 1080 },
+  });
+
+  staticTest.beforeEach(({ on, page }) => openTrip(page, { on, trip: TWELVE_DAYS }));
+
+  staticTest(
+    'a night stands beside its day, and what is opened has all of it',
+    async ({ on, page }) => {
+      const { a11y, trip, tripDay, tripNight } = on(page);
+      const [day, night] = [await boxOf(tripDay(1)()), await boxOf(tripNight(1)())];
+      expect(night.y).toBe(day.y);
+      expect(night.x).toBe(day.x + day.width);
+      await expect(tripDay(10)()).toBeInViewport();
+      await a11y.check('days and nights beside each other');
+
+      await tripDay(1).do.toggle();
+      const { width } = await boxOf(trip.locators.dayList);
+      await expect.poll(async () => (await boxOf(tripDay(1)())).width).toBe(width);
+      expect((await boxOf(tripNight(1)())).width).toBe(width);
+
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await expect.poll(async () => (await boxOf(trip())).width).toBe(420);
+    },
+  );
+
+  staticTest('a double click on a night opens no day in its place', async ({ on, page }) => {
+    const { tripDay, tripNight } = on(page);
+
+    await tripNight(2).locators.hotel.dblclick();
+
+    await expect(tripNight(2).locators.move).toBeVisible();
+    await expect(tripDay(2).locators.addStop).toBeHidden();
+  });
+
+  staticTest('a day is dragged with its night', async ({ collectionApi, on, page }) => {
+    await on(page).tripDay(5).do.dragTo(on(page).tripDay(2)());
+    await expect
+      .poll(() => storedTrip(collectionApi, TWELVE_DAYS).days[1].id)
+      .toBe(dayOf(TWELVE_DAYS, 5).id);
   });
 });
 

@@ -7,7 +7,7 @@ export async function boxOf(locator: Locator) {
   return box;
 }
 
-/** Whether the element is what a tap hits across its whole face, up to its rounded corners. */
+/** Whether the element is what a tap hits across its whole face. */
 export const takesEveryTap = (locator: Locator) =>
   locator.evaluate((element) => {
     const { left, right, top, bottom } = element.getBoundingClientRect();

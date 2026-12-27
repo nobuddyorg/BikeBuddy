@@ -91,7 +91,12 @@ async function putOnDevice(tripId) {
   const id = recordId(tripId);
   const changedAtMs = Date.now();
   await offlineStore.changes.put({
-    ...{ id, riderId: riderId(), tripId, pageId, unsaved, changedAtMs },
+    id,
+    riderId: riderId(),
+    tripId,
+    pageId,
+    unsaved,
+    changedAtMs,
   });
   // Changed meanwhile, the next one is on its way.
   if (readTab().trips[tripId] !== unsaved) return;

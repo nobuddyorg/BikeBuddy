@@ -89,7 +89,7 @@
 }
 
 .search-all {
-  min-height: 44px;
+  min-height: var(--control);
   margin: 0 16px 12px;
 }
 

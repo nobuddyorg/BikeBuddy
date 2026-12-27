@@ -73,7 +73,9 @@ function nightItems(found, unclear) {
   if (Object.keys(readings[0]).length === 0) return [];
   const choices = readings.map((values, index) =>
     createChoice({
-      ...{ type: isUnclear ? 'radio' : 'checkbox', isChecked: index === 0, values },
+      type: isUnclear ? 'radio' : 'checkbox',
+      isChecked: index === 0,
+      values,
       title: t(values.bookedFrom ? 'stay.bookedFrom' : 'stay.bookedNights'),
       text: nightsText(values),
       now: isUnclear ? '' : nightsText(pick(opened.fields)),
@@ -93,7 +95,10 @@ const singleItems = (found) =>
     .map(([field, title]) =>
       createItem(
         createChoice({
-          ...{ type: 'checkbox', isChecked: true, title: t(title), text: found[field] },
+          type: 'checkbox',
+          isChecked: true,
+          title: t(title),
+          text: found[field],
           now: opened.fields[field],
           values: { [field]: found[field] },
         }),

@@ -1,4 +1,5 @@
 import { expect, mockTour, staticTest } from '../fixtures/api-mocks';
+import { ALPS as ALPS_COLLECTION, FOREST, account } from '../fixtures/collection-journeys';
 import { boxOf, takesEveryTap } from '../geometry';
 
 // Undo is a comfortable, readable target that does not run out while the rider reaches for it,
@@ -210,4 +211,39 @@ staticTest.describe('on a phone', () => {
     expect(await takesEveryTap(modal.edit.locators.buttons.close)).toBe(true);
     expect(await takesEveryTap(main.locators.toastActions)).toBe(true);
   });
+});
+
+staticTest.describe('beside a wide dialog', () => {
+  staticTest.use({ mockAccount: { ...account(), tours: [...account().tours, LAKE] } });
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1280, height: 720 },
+  ]) {
+    staticTest(`at ${viewport.width}px it leaves the cross free`, async ({ on, page }) => {
+      const { collection, collections, detail, list, main, modal } = on(page);
+      const { share } = modal;
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      const deleteLake = async () => {
+        await list.row(LAKE.name).do.click();
+        await detail.do.deleteTour();
+        await expect(main.locators.toastActions).toBeVisible();
+      };
+      await deleteLake();
+      await list.row(FOREST.name).do.click();
+      await share.do.openForTour();
+      await expect(share()).toBeVisible();
+      expect(await takesEveryTap(share.locators.buttons.close)).toBe(true);
+      expect(await takesEveryTap(main.locators.toastActions)).toBe(true);
+      await share.do.close();
+      await expect(share()).toBeHidden();
+
+      await collections.do.open(ALPS_COLLECTION.name);
+      await collection.locators.buttons.chooseHighlights.click();
+      await expect(modal.collection.highlights.locators.photos).toHaveCount(4);
+      await expect(main.locators.toastActions).toBeVisible();
+      expect(await takesEveryTap(modal.collection.highlights.locators.close)).toBe(true);
+    });
+  }
 });

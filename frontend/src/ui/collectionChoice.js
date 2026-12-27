@@ -4,7 +4,7 @@ import { MAX_COLLECTION_ITEMS } from '../lib/collectionItems.js';
 import { formatDate, formatDistance } from '../lib/format.js';
 import { plansInOrder } from '../lib/plans.js';
 import { createSearch } from '../lib/search.js';
-import { tabAfterKey } from '../lib/sidebarView.js';
+import { idsBetween, tabAfterKey } from '../lib/sidebarView.js';
 import { DEFAULT_SORT, inOrder } from '../lib/tours.js';
 import * as i18n from './i18n.js';
 import * as dom from './collectionDom.js';
@@ -27,6 +27,9 @@ let hasAdded = false;
 let shownTab = 'planned';
 // What the rows were built from: whatever else is drawn anew must not take one from under a finger.
 let builtFrom = '';
+// Of these rows the one clicked last, and whether Shift takes all from it to the next one.
+let lastClickedId = '';
+let isRun = false;
 // Each list as the search looks through it; anew once it may have changed.
 let searches = new Map();
 
@@ -39,7 +42,7 @@ const distanceOf = (km) => (km ? formatDistance(km, i18n.intlLocale()) : '');
 const LISTS = {
   planned: {
     button: dom.plannedItemsTab,
-    operation: (id) => ({ planIds: [id] }),
+    operation: (planIds) => ({ planIds }),
     lists: () => ({ tours: [], plans: state.plans }),
     sorted: (order) => plansInOrder(state.plans, order),
     row: ({ id, name, distanceKm }) => ({
@@ -51,7 +54,7 @@ const LISTS = {
   },
   done: {
     button: dom.riddenItemsTab,
-    operation: (id) => ({ tourIds: [id] }),
+    operation: (tourIds) => ({ tourIds }),
     lists: () => ({ tours: state.tours, plans: [] }),
     sorted: (order) => inOrder(state.tours, order),
     row: ({ id, name, createdAt, distance }) => ({
@@ -75,16 +78,36 @@ function showProblem(problem) {
   setVisible(dom.itemsError, problem !== '');
 }
 
-/** Each tick saves by itself. */
-function toggle({ target: { value: id, checked } }) {
+/** Before the change it leads to. */
+function noteClick(event) {
+  const checkbox = event.target.closest('label')?.querySelector('input');
+  if (event.target === checkbox) isRun = event.shiftKey;
+  if (!checkbox || event.target === checkbox || !event.shiftKey) return;
+  // Firefox does nothing on a label with Shift held.
+  event.preventDefault();
+  checkbox.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+}
+
+/** That one, or with Shift all from the one clicked last. @param {string} id */
+function clickedIds(id) {
+  const ids = [...dom.itemsList.querySelectorAll('input')].map(({ value }) => value);
+  const clicked = isRun ? idsBetween(ids, { from: lastClickedId, to: id }) : [id];
+  lastClickedId = id;
+  return clicked;
+}
+
+/** Each click saves by itself. */
+function toggle({ target: { value, checked } }) {
   showProblem('');
+  const held = heldIds();
+  const itemIds = clickedIds(value).filter((id) => held.includes(id) !== checked);
   if (!checked) {
-    removeItems({ collectionId, itemIds: [id], onUndone: () => isOpen() && renderTicks() });
+    removeItems({ collectionId, itemIds, onUndone: () => isOpen() && renderTicks() });
     return;
   }
   const isAdded = changeCollection(collectionId, {
     kind: 'add',
-    ...LISTS[shownTab].operation(id),
+    ...LISTS[shownTab].operation(itemIds),
   });
   hasAdded ||= isAdded;
   if (!isAdded) showProblem(t('collection.full', { count: MAX_COLLECTION_ITEMS }));
@@ -136,6 +159,7 @@ function renderList() {
   const key = JSON.stringify([shownTab, rows]);
   if (key !== builtFrom) {
     builtFrom = key;
+    lastClickedId = '';
     dom.itemsList.replaceChildren(...rows.map(createRow));
     dom.itemsPanel.scrollTop = 0;
   }
@@ -204,6 +228,11 @@ dom.collectionItemsModal.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
   event.preventDefault();
   close();
+});
+dom.itemsList.addEventListener('click', noteClick);
+dom.itemsList.addEventListener('mousedown', (event) => {
+  // Shift would mark the text from the last click to here.
+  if (event.shiftKey) event.preventDefault();
 });
 dom.itemsList.addEventListener('change', toggle);
 dom.itemsSearchInput.addEventListener('input', renderList);

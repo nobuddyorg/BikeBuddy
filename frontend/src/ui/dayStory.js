@@ -53,9 +53,8 @@ function createMain({ lookBack, part, onSelect }) {
     createFacts([words.date(part), ...words.figures(part).map(({ text }) => text)]),
   );
   button.append(disc, text);
-  button.addEventListener('click', () =>
-    onSelect(button.getAttribute('aria-pressed') === 'true' ? '' : part.id),
-  );
+  // A row can be marked without being selected, as by a replay.
+  button.addEventListener('click', () => onSelect(drawn.selectedId === part.id ? '' : part.id));
   return button;
 }
 
@@ -162,6 +161,11 @@ function createRow({ lookBack, part, onSelect }) {
 function markRow(row, isSelected) {
   row.classList.toggle('selected', isSelected);
   row.querySelector('.story-main')?.setAttribute('aria-pressed', String(isSelected));
+}
+
+/** Marks a day in the list alone, until it is drawn again. @param {string} partId '' for none */
+export function markDay(partId) {
+  for (const row of drawn.list.children) markRow(row, row.dataset.partId === partId);
 }
 
 /** Rides that arrive draw a day anew, and take nothing from under the rider who writes or reads there. */

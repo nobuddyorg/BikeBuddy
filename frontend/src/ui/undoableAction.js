@@ -7,9 +7,9 @@ import { isUndoShortcut } from '../lib/shortcuts.js';
 
 const t = i18n.t;
 
-const UNDO_GRACE_MS = 6000;
-const UNDO_KEYS = 'Control+Z Meta+Z';
-const TEXT_FIELD = 'textarea, input:not([type="checkbox"], [type="range"], [type="color"])';
+export const UNDO_GRACE_MS = 6000;
+export const UNDO_KEYS = 'Control+Z Meta+Z';
+export const TEXT_FIELD = 'textarea, input:not([type="checkbox"], [type="range"], [type="color"])';
 
 const pendingActions = createPendingActions({
   setTimer: (callback, delayMs) => setTimeout(callback, delayMs),
@@ -26,7 +26,8 @@ document.addEventListener('visibilitychange', () => {
 
 // By Tab, Undo is further away than the grace period lasts.
 function pressNewestUndo(event) {
-  if (!isUndoShortcut(event) || event.target.matches(TEXT_FIELD)) return;
+  if (!isUndoShortcut(event) || event.defaultPrevented) return;
+  if (event.target.matches(TEXT_FIELD)) return;
   const undoButton = [...toastContainer.querySelectorAll('[aria-keyshortcuts]')].at(-1);
   if (!undoButton) return;
   event.preventDefault();

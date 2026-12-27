@@ -124,7 +124,10 @@ export const createNewestRows = () =>
     .slice(0, MOST_NEWEST)
     .map(({ id, name }) =>
       createRow({
-        ...{ id, kind: 'done', name: plain(name), excerpt: plain('') },
+        id,
+        kind: 'done',
+        name: plain(name),
+        excerpt: plain(''),
         meta: tellTour({ id }),
       }),
     );

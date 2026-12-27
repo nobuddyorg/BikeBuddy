@@ -8,6 +8,21 @@
   cursor: crosshair;
 }
 
+.app-layout.planning #map.over-planned-line {
+  cursor: grab;
+}
+
+.app-layout.planning #map.dragging-planned-line {
+  cursor: grabbing;
+}
+
+/* Where the mouse takes the line, and where it will lead. */
+.planner-line-dot {
+  border: 2px solid #fff;
+  background: var(--color-primary-strong);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
 .planner-panel {
   position: relative;
   display: flex;
@@ -324,4 +339,10 @@
 
 .planner-pin.selected span {
   outline: 3px solid var(--color-text);
+}
+
+@media (hover: hover) {
+  .planner-pin.pointed span {
+    outline: 3px solid var(--color-text);
+  }
 }

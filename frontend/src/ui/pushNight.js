@@ -5,6 +5,7 @@ import { dayNumbers } from '../lib/tripDays.js';
 import * as i18n from './i18n.js';
 import * as dom from './stayDom.js';
 import { hideElement, showElement } from './dom.js';
+import { showFound } from './foundPins.js';
 import { state } from './state.js';
 import { requestDayRoute } from './tripRequests.js';
 import { learnRoute, routes, trip } from './tripStore.js';
@@ -36,17 +37,19 @@ export function hidePush() {
 }
 
 function showValue() {
-  const { beforeKm, afterKm } = pushedTo(road, Number(dom.pushNightRange.value));
+  const { place, beforeKm, afterKm } = pushedTo(road, Number(dom.pushNightRange.value));
   const [before, after] = road.dayIds.map((dayId) => dayNumbers(trip()).get(dayId));
   const locale = i18n.intlLocale();
   const text = t('stay.pushValue', {
-    ...{ before, after },
+    before,
+    after,
     beforeDistance: formatDistance(beforeKm, locale),
     afterDistance: formatDistance(afterKm, locale),
   });
   dom.pushNightValue.textContent = text;
   dom.pushNightRange.setAttribute('aria-valuetext', text);
   dom.pushNightButton.disabled = Number(dom.pushNightRange.value) === pushRange(road).now;
+  showFound([place]);
 }
 
 /** The list and the map have an outline only until the day was opened. */

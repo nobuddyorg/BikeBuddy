@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { cardOf } from './dialog-card';
 
 /** What somebody sees who signed in while there is no place for them. */
 interface RefusalModal {
@@ -31,7 +32,7 @@ interface RefusalModal {
 export function initRefusalModal(page: Page): RefusalModal {
   const root = page.locator('#refusal-modal');
   const locators = {
-    card: root.locator('.modal'),
+    card: cardOf(root),
     reason: page.locator('#refusal-reason'),
     hostingLink: page.locator('#link-hosting-refusal'),
     status: page.locator('#refusal-status'),

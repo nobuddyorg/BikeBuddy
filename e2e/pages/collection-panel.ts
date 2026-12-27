@@ -48,6 +48,8 @@ interface CollectionPanel {
     photos: Locator;
     stars: Locator;
     tours: Locator;
+    /** Each with its menu and what is written about it. */
+    rows: Locator;
     grips: Locator;
     /** What is written about the tours, one block for each that has something. */
     written: Locator;
@@ -98,6 +100,7 @@ export function initCollectionPanel(page: Page): CollectionPanel {
     photos: root.getByTestId('collection-photo'),
     stars: root.getByTestId('highlight-star'),
     tours: root.getByTestId('collection-tour'),
+    rows: page.locator('#collection-tour-list > li'),
     grips: root.getByTestId('collection-tour-grip'),
     written: root.getByTestId('collection-tour-written'),
     rule: page.locator('#collection-rule-text'),

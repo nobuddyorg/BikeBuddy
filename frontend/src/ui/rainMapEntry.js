@@ -40,7 +40,9 @@ function selectedRide({ trip, readings, dates, schedules, routes, weather }) {
   const { day } = reading;
   const start = startPlaces(trip).get(dayId);
   return {
-    ...{ dayId, date, schedule },
+    dayId,
+    date,
+    schedule,
     route: routes.get(dayId).route,
     places: [start, ...day.stops, endPlace(trip, day.end)],
     utcOffsetMinutes:
@@ -51,8 +53,10 @@ function selectedRide({ trip, readings, dates, schedules, routes, weather }) {
 /** Whether a picture reaches the hour the rider leaves at; what is over belongs to the look back. */
 function hasPicture({ date, utcOffsetMinutes, schedule }) {
   const pictureAt = picturesOfDay({
-    ...{ date, utcOffsetMinutes },
-    ...{ nowMs: Date.now(), frame: WORLD },
+    date,
+    utcOffsetMinutes,
+    nowMs: Date.now(),
+    frame: WORLD,
   });
   return date >= localToday() && pictureAt(spanOf(schedule).fromMinute) !== undefined;
 }

@@ -114,7 +114,8 @@ them work on both lists, and each tab shows how many entries it has. A list show
 An open trip has a line in its own colour, with a number, for each day. Tap a line to open
 its day, and once more for what you can do at that place: stop or sleep there, split the day,
 take another road or lead around a closed one. While a day is open, a tap beside the lines
-adds a stop to it, and you can drag its stops and hotels.
+adds a stop to it and says so, with **Undo**, and you can drag its stops and hotels. With a
+mouse, point at a day in the list to see its line, or at a line to see its day.
 
 If a day leads over a road that is not always open, such as a mountain pass, open the day:
 BikeBuddy checks whether OpenStreetMap has it as closed at that time. If so, it tells you
@@ -125,20 +126,23 @@ the road can still be closed, so ask locally before you leave.
 
 1. Click **+**, then **Plan a route**.
 2. Set your start, stops and destination (2 to 10 in all): type a place or
-   address and press the magnifier (**Search**), then pick a result; tap the map; or use **Map
+   address and press the magnifier (**Search**), then pick a result (**Enter** searches, a second
+   **Enter** takes the first one, and ↓ leads into the list); tap the map; or use **Map
    centre**. A tap on the route puts the stop in between; anywhere else it
-   becomes the new destination. A double tap zooms in and adds nothing. By
+   becomes the new destination. With a mouse, drag the route itself to where it should lead: it gets
+   a stop there. A double tap zooms in and adds nothing. By
    keyboard, tab to the map and move it with the arrow keys: a cross marks its
    centre.
    - **Change the order**: drag a stop in the list by the dots at its left; with a
      mouse, anywhere on it. By keyboard, press ↑ or ↓ on the stop. **Reverse**
      turns all of them round; a round trip keeps its start.
-   - **Replace a stop**: tap it in the list, then find another place or tap the
-     map. The arrows above the list move it instead, without dragging, and the
+   - **Replace a stop**: tap it in the list, or its number on the map, then find another place or tap the
+     map. The arrows that appear then move it instead, without dragging, and the
      tick beside them leaves it as it is. A number on the map can also be dragged to
      another place.
-   - **Remove a stop**: ✕ in its row. **Undo**, or Ctrl+Z, brings back a stop that
-     was removed or replaced.
+   - **Remove a stop**: ✕ in its row.
+   - **Take a change back**: Ctrl+Z (Cmd+Z on a Mac) undoes the last change of the stops, then the one
+     before it. After a stop was removed or replaced, a notice offers **Undo** too.
 3. **Options** below the name says what is set; open it to change it.
    Turn on **Round trip, back to the start** to add the way home from your last
    stop. It takes other roads than the way out where it can; for some
@@ -155,7 +159,8 @@ the road can still be closed, so ask locally before you leave.
    something is not saved. Without a name of your own, in the field below the stops, the plan
    gets the suggested one, which follows the stops when you change them.
    **Download GPX** in the menu at the top (**⋯**) gives you the file for your satnav,
-   named after the plan.
+   named after the plan. Its stops with a name are in it as waypoints, but not the start, which
+   can be your home, nor a stop at the same place. A destination is in it, also after **Reverse**.
 
 ![Route planner with four stops, the motorway limit, and the planned route on the map](../assets/screenshots/plan-route.png)
 
@@ -176,7 +181,8 @@ opens when you close the planner after saving. A red **!** on the tab means they
 could not be loaded: open it and click **Try again**. Plans do not count as tours, neither on the map nor in your stats. You can keep
 up to 100.
 
-On a large screen a plan opens as a card on the map; its **Edit** button opens the planner.
+On a large screen a plan opens as a card on the map; its **Edit** button opens the planner,
+and closing that leads back to the card.
 Both have the menu **⋯** at the top, with **Download GPX**, **Upload recording**, **Mark as ridden**,
 **Add to collection**, **Use as a day of a trip** and **Delete plan**:
 
@@ -242,7 +248,8 @@ first draft. You can also start from something you have:
 - **GPX**: all days in one file, or a file per day.
 - **Road book**: an overview, then a page per day with places (on a suggested loop also those you
   only ride through), kilometres, times, the way as a line, the hotel, your notes and room for more. Print it, or save it as a
-  PDF in the print dialog.
+  PDF in the print dialog. **Ctrl+P** (**Cmd+P**) with a trip or a collection open prints what stands in its panel,
+  with all its days or tours, but no map.
 - **Trip file**: for another rider, or as a copy. Bookings are never in it, notes,
   phone numbers, links and prices only if you tick them. **Hide home** leaves out
   what is within about 2 km of the start of the trip and of where your rides start
@@ -435,7 +442,7 @@ over opens there.
 - **Records** has the longest day, the highest point and more, as soon as two days or rides can be
   compared. **Height profile** has all your rides one after the other, each in its colour on the map. A
   tap on a record or on a part of the profile selects its day.
-- **Play** rides it all again on the map in about 45 seconds and stops for up to 18 of your photos where
+- **Play** rides it all again on the map in about 45 seconds, from the day you selected on, and stops for up to 18 of your photos where
   they were taken. Pause it, or move the slider: arrow keys go by a second, Page Up and Page Down by a
   ride. If your device is set to reduce motion, nothing moves by itself: the slider goes from ride to
   ride and shows the photos of each.
@@ -535,7 +542,7 @@ change. The sort button also offers the name and the last change alone.
 - **Make one:** click **Select**, tick tours or plans, then **Add to collection** and
   type a name. Or open a tour or a plan and click **Add to collection** there. **+**, then
   **New collection**, starts an empty one. **Add tours** in an open collection lists your
-  plans and your tours with a tick for each that is in it.
+  plans and your tours with a tick for each that is in it; **Shift** and a click takes a whole run of them.
 - **Open it** with its card, or from **In: …** in the panel of
   one of its tours. You see all its tours on the map, each in its own colour and
   with its number, and their sums.
@@ -595,6 +602,9 @@ one of these ways:
 - **Push along the route** moves the night along the road of both days. It is
   there once both days have a route.
 
+On a wide screen the map stays in sight beside this, with a pin for each place found; point
+at one in the list to see which it is.
+
 The night moves at once. If you sleep several nights in a row there, BikeBuddy
 asks whether all of them move or only this one; pushing asks too. A hotel you had
 booked is listed under **Still to cancel**: BikeBuddy never cancels a booking for
@@ -637,7 +647,9 @@ Only `https://` addresses are taken. BikeBuddy stores no files.
 
 Click **Select** (the checklist icon) above the list, or hold an entry on a phone. A bar takes the place of
 the tabs: it says how many are selected, and has a button to add them to a collection, one to make a
-trip of plans, and the bin. For several, a question names them before they go; a single one goes at
+trip of plans, and the bin. With a mouse, **Shift** ticks everything from the last click to this one, and **Ctrl+A**
+(**Cmd+A**) all that the list shows. Beside a map, ticked plans lie on it together in place of your tours, each in its
+own colour and with the number in its row, so that you can compare them. For several, a question names them before they go; a single one goes at
 once. Either way you can undo it. The cross, **Back** or **Escape** ends the selection without deleting anything, and the tabs
 are back, with the word you had searched for.
 

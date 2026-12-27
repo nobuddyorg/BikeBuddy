@@ -93,6 +93,12 @@
   opacity: 0;
 }
 
+@media (hover: hover) {
+  .pin-toggle:hover {
+    background: var(--color-surface);
+  }
+}
+
 .pin-toggle:is(:has(input:checked), [aria-pressed='true'], [aria-expanded='true']) {
   border-color: var(--color-primary);
   background: var(--color-chosen);
@@ -101,6 +107,12 @@
 .pin-toggle:has(input:focus-visible) {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
+}
+
+/* As in base.css: its frame is orange already. */
+.pin-toggle:has(input:checked:focus-visible) {
+  outline-color: var(--color-text);
+  outline-offset: -4px;
 }
 
 /* Leaflet gives every image in a marker its natural width; this outranks it. */
@@ -160,7 +172,11 @@
 
 /* Beside the list, which says the same. */
 @media (min-width: 769px) {
-  .app-layout:not(.map-expanded) #map-empty {
+  .app-layout:not(.map-expanded) #map-empty,
+  .app-layout:not(.map-expanded, :has(.collection-panel:not(.hidden))):has(
+      #tours-page:not(.hidden) #done-panel:not(.hidden) #tour-load-error:not(.hidden)
+    )
+    #map-load-error {
     display: none;
   }
 }

@@ -85,6 +85,15 @@ const linesAt = ({ place, marginPx }) =>
     pxPerUnit: pxPerWorldUnit(),
   });
 
+/** The line under the mouse, or whose number is, '' for none. @param {PointerEvent} event */
+export function lineAt(event) {
+  const target = /** @type {Element} */ (event.target);
+  const number = /** @type {HTMLElement | null} */ (target.closest('[data-line-id]'));
+  if (number) return number.dataset.lineId;
+  const place = map.mouseEventToLatLng(event);
+  return linesAt({ place, marginPx: MOUSE_MARGIN_PX })[0]?.id ?? '';
+}
+
 /** For what must not happen when the tap turns out to be the first of a double tap, which zooms. */
 export function unlessDoubleTap(action) {
   clearTimeout(waitingTap);

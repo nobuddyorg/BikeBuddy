@@ -129,11 +129,16 @@ function showProgress() {
   dom.rainStatus.textContent = texts[state]();
 }
 
+function showPlayButton({ icon, label }) {
+  dom.playIcon.setAttribute('href', `icons.svg#${icon}`);
+  dom.playButton.setAttribute('aria-label', label);
+  dom.playButton.title = label;
+}
+
 function pause() {
   clearInterval(playing);
   playing = undefined;
-  dom.playIcon.setAttribute('href', 'icons.svg#play');
-  dom.playButton.setAttribute('aria-label', t('rain.play'));
+  showPlayButton({ icon: 'play', label: t('rain.play') });
 }
 
 function goTo(next) {
@@ -157,8 +162,7 @@ function playOn() {
 function play() {
   if (minute >= Number(dom.timeInput.max)) goTo(0);
   playing = setInterval(playOn, PLAY_STEP_MS);
-  dom.playIcon.setAttribute('href', 'icons.svg#pause');
-  dom.playButton.setAttribute('aria-label', t('rain.pause'));
+  showPlayButton({ icon: 'pause', label: t('rain.pause') });
 }
 
 const lineBounds = ({ points, outline }) => L.latLngBounds(points ?? outline);
@@ -182,7 +186,8 @@ function loadSection() {
   const section = sectionFor(mapBoundsPlain());
   const askedAtMs = Date.now();
   const pictureAt = picturesOfDay({
-    ...{ date, utcOffsetMinutes },
+    date,
+    utcOffsetMinutes,
     nowMs: askedAtMs,
     frame: section,
   });
@@ -194,7 +199,11 @@ function loadSection() {
   const levels = new Map();
   const progressOf = (state) => ({ state, done: levels.size, total: pictures.length });
   loaded = {
-    ...{ ...NOTHING_LOADED, askedAtMs, section, pictureAt, levels },
+    ...NOTHING_LOADED,
+    askedAtMs,
+    section,
+    pictureAt,
+    levels,
     progress: progressOf('loading'),
   };
   loaded.stop = loadPictures({
