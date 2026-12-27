@@ -91,7 +91,7 @@ run "places_are_searched_over_https_under_the_name_of_the_site" {
     error_message = "Riders' searches must reach Nominatim over HTTPS."
   }
   assert {
-    condition     = azurerm_function_app_flex_consumption.main.app_settings["GEOCODING_USER_AGENT"] == "BikeBuddy (+https://nobuddy.org/BikeBuddy/)"
+    condition     = azurerm_function_app_flex_consumption.main.app_settings["GEOCODING_USER_AGENT"] == "BikeBuddy (+https://bike.nobuddy.org/)"
     error_message = "GEOCODING_USER_AGENT must name the app and its site, or the API keeps place search off."
   }
   assert {
@@ -99,12 +99,12 @@ run "places_are_searched_over_https_under_the_name_of_the_site" {
     error_message = "Riders' positions must reach the Overpass server over HTTPS."
   }
   assert {
-    condition     = azurerm_function_app_flex_consumption.main.app_settings["OVERPASS_USER_AGENT"] == "BikeBuddy (+https://nobuddy.org/BikeBuddy/)"
+    condition     = azurerm_function_app_flex_consumption.main.app_settings["OVERPASS_USER_AGENT"] == "BikeBuddy (+https://bike.nobuddy.org/)"
     error_message = "OVERPASS_USER_AGENT must name the app and its site, or the API keeps the search for places on the way off."
   }
 
   assert {
-    condition     = azurerm_function_app_flex_consumption.main.app_settings["ROUTING_CLIENT_ID"] == "nobuddy.org/BikeBuddy"
+    condition     = azurerm_function_app_flex_consumption.main.app_settings["ROUTING_CLIENT_ID"] == "bike.nobuddy.org"
     error_message = "ROUTING_CLIENT_ID must name the app's site, as the public routing server asks published apps to."
   }
 }

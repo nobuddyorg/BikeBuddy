@@ -584,7 +584,7 @@ which the number of tours per rider bounds.
   left: which loads run from the cache is known only to the running worker, so one that the
   browser stopped in between may fetch a later module from a newer deploy; a reload cures it. The
   worker deletes no cache but BikeBuddy's own: cache storage belongs to the whole
-  origin, `nobuddy.org`, not to `/BikeBuddy/`. Cache-first behind a hand-bumped `CACHE_NAME` was
+  origin, which a fork under `github.io` shares with its owner's other sites. Cache-first behind a hand-bumped `CACHE_NAME` was
   dropped after a missed bump left users on stale code (#544); the name now
   changes only to discard an old cache.
 
@@ -1491,7 +1491,7 @@ page can link it. It uses the app's i18n, so every sentence is in all seven
 locales. The help, the sign-in screen and the profile link it. The controller's name and email address
 are not translated: they sit in the page itself and match nobuddy.org's About
 page, which also gives the postal address. That page is also BikeBuddy's legal notice, as
-both are served from nobuddy.org: help, sign-in prompt and profile link it. A change
+both sites have the same owner: help, sign-in prompt and profile link it. A change
 to what the app collects, whom it sends data to, or how long it keeps it updates the
 notice in the same change.
 

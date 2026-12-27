@@ -11,7 +11,7 @@ real paths, numbers and issues live here. Commands are in the
 
 | Playbook piece            | BikeBuddy                                                                                                                                                                       |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Static frontend           | `frontend/src/` on GitHub Pages under `/BikeBuddy/`, service worker `sw.js`                                                                                                     |
+| Static frontend           | `frontend/src/` on GitHub Pages at `bike.nobuddy.org`, service worker `sw.js`                                                                                                   |
 | Serverless API            | Azure Functions (Flex Consumption), one handler per folder in `functions/src/`                                                                                                  |
 | Auth middleware           | `functions/src/middleware/authMiddleware.js`, Entra External ID; `SKIP_AUTH` dev bypass, `ENTRA_OIDC_METADATA_URL` loopback test issuer                                         |
 | Partition-scoped read     | `functions/src/lib/ownedTour.js`, `ownedPlan.js` and `ownedCollection.js`: read the tour, plan or collection from the caller's `/userId` partition                              |
