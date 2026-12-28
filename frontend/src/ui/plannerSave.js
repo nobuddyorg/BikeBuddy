@@ -19,7 +19,7 @@ import {
   replacePlan,
   uploadPlannedRoute,
 } from './planAsRide.js';
-import { openNewRide, openRiddenPlan } from './newRide.js';
+import { openRiddenPlan, openRideOfPlan } from './newRide.js';
 import { openUploadForPlan } from './uploadModal.js';
 import { lazily } from './screens.js';
 import { showTab } from './sidebarTabs.js';
@@ -274,8 +274,8 @@ async function removeShownPlan() {
 
 /** Changes made since `ridden` stay on screen as a plan of their own. */
 async function removeRiddenPlan(ridden, tourIds) {
-  const removed = await replacePlan(ridden, tourIds);
-  if (saved?.id === ridden.id && !hasUnsavedChanges(currentPlan(), ridden)) planner.leavePlan();
+  const removed = await replacePlan(ridden, { tourIds });
+  if (saved?.id === ridden.id && !hasUnsavedChanges(currentPlan(), ridden)) planner.leaveForRide();
   else if (removed) detachPlan(ridden.id);
   return removed;
 }
@@ -314,7 +314,7 @@ async function markDone() {
     return;
   }
   if (removed) toast(t('toast.planDone'), { type: 'success' });
-  if (isAwaited) await openNewRide(tour.id);
+  if (isAwaited) await openRideOfPlan(tour.id);
   else await openRiddenPlan(tour.id);
 }
 
@@ -337,8 +337,9 @@ const downloadGpx = () => saveFile(planGpx(currentPlan()));
 
 /**
  * @param {{ draft: () => object, isCalculating: () => boolean, onSaved: () => void,
- *   leavePlan: () => void, close: () => void }} plannerSide `draft` is the plan on screen without its
- *   name; `leavePlan` drops it and closes the planner
+ *   leavePlan: () => void, leaveForRide: () => void, close: () => void }} plannerSide `draft` is the plan
+ *   on screen without its name; `leavePlan` drops it and closes the planner, `leaveForRide` too, but for
+ *   the ride that takes its place
  */
 export function setupPlannerSave(plannerSide) {
   planner = plannerSide;

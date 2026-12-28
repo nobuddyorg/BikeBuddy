@@ -449,6 +449,7 @@ which the number of tours per rider bounds.
   the tour has the map to itself. A saved plan has such a card too (`ui/planCard.js`), from
   769 px on: looking at one does not load the planner over the list. It has no address of its own,
   and closing it fits all tours again, as the list of plans has no "Show all".
+  A plan that becomes a ride leaves the map where it is, as the ride opens at the same place.
   Photo pin markers persist across renders to avoid flicker.
 - A list has all its rows, without pages: a rider scrolls through a season, and a page of ten hid what a
   sort had moved. A row out of sight costs no layout (`content-visibility: auto` with the height of a row

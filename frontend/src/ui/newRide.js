@@ -21,13 +21,19 @@ export async function listNewRides() {
 // Beside the rail a search is no layer.
 const isSearching = () => toursPage.classList.contains('searching');
 
-/** Unless the rider has gone on, also while the list loads. @param {string} tourId */
-export async function openNewRide(tourId) {
+/** Unless the rider has gone on, also while the list loads. */
+async function openOnceListed({ tourId, listRides }) {
   const [hasLeft, wasSearching] = [followRider(), isSearching()];
-  await loadTours();
+  await listRides();
   const isStillThere = !hasLeft() && (wasSearching || !isSearching());
   if (isStillThere && !state.planning && !currentOpenModal()) await selectTour(tourId);
 }
+
+/** @param {string} tourId */
+export const openNewRide = (tourId) => openOnceListed({ tourId, listRides: loadTours });
+
+/** Of a planned route: it lies where the map is already, so that shows no other tours first. @param {string} tourId */
+export const openRideOfPlan = (tourId) => openOnceListed({ tourId, listRides: listNewRides });
 
 // Another place, ride or collection, a selection.
 const hasGoneOn = () => openLayers().length > 0 || isSearching();
@@ -35,5 +41,5 @@ const hasGoneOn = () => openLayers().length > 0 || isSearching();
 /** Of a planned route, whose planner or card has closed by now. @param {string} tourId */
 export async function openRiddenPlan(tourId) {
   if (hasGoneOn()) await listNewRides();
-  else await openNewRide(tourId);
+  else await openRideOfPlan(tourId);
 }
