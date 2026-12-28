@@ -114,6 +114,15 @@ async function mockCollections(page: Page, collectionApi: CollectionApi) {
     const tripId = new URL(request.url()).pathname.split('/').at(-2) ?? '';
     return json(route, collectionApi.route(tripId, request.postDataJSON() as WantedRoute));
   });
+  await page.route('**/api/v1/collections/*/cover', (route) => {
+    const request = route.request();
+    const collectionId = new URL(request.url()).pathname.split('/').at(-2) ?? '';
+    const isUpload = request.method() === 'POST';
+    return json(
+      route,
+      isUpload ? collectionApi.uploadCover(collectionId) : collectionApi.removeCover(collectionId),
+    );
+  });
 }
 
 /** The dev user, with what a spec changes about them; every other test's is no admin. */

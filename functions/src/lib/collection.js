@@ -160,7 +160,7 @@ function newerFieldsLeftAlone(stored, collection) {
  * @param {{ id: string, userId: string, recentSaveIds: string[], revision: number,
  *   createdAt: string, planIds?: string[], itemOrder?: string[],
  *   rule?: import('./collectionRule').Rule, list?: unknown, costs?: unknown, papers?: unknown,
- *   archived?: boolean, cover?: unknown }} stored
+ *   archived?: boolean, cover?: unknown, ownCoverId?: string }} stored
  * @param {{ collection: Collection, saveId: string, updatedAt: Date }} save
  */
 const savedCollectionDocument = (stored, { collection, saveId, updatedAt }) => ({
@@ -170,6 +170,8 @@ const savedCollectionDocument = (stored, { collection, saveId, updatedAt }) => (
   ...withRuleAfter(stored, collection),
   ...plansLeftAlone(stored, collection),
   ...newerFieldsLeftAlone(stored, collection),
+  // Never sent by the app, which uploads it on its own (lib/ownCover.js).
+  ...(stored.ownCoverId && { ownCoverId: stored.ownCoverId }),
   recentSaveIds: [...stored.recentSaveIds, saveId].slice(-REMEMBERED_SAVES),
   revision: stored.revision + 1,
   createdAt: stored.createdAt,

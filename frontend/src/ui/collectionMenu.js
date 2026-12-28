@@ -17,12 +17,8 @@ const loadRuleDialog = lazily(() => import('./ruleDialog.js'));
 const loadHighlightPicker = lazily(() => import('./highlightPicker.js'));
 
 /** @param {ReturnType<typeof import('./collectionSaving.js').viewOf>} view */
-export function renderCollectionMenu({ collection, tours }) {
+export function renderCollectionMenu({ collection }) {
   const { order, tourIds, planIds, rule } = collection;
-  setVisible(
-    dom.chooseCoverButton,
-    tours.some(({ images }) => images.length > 0),
-  );
   dom.collectionRuleButton.textContent = t(hasConditions(rule) ? 'rule.change' : 'rule.open');
   renderArchiveButton(dom.archiveCollectionButton, collection);
   setVisible(dom.sortCollectionButton, order === 'own' && tourIds.length + planIds.length > 1);

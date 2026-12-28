@@ -4,6 +4,7 @@ import {
   lookBackOfCollection,
   lookBackOfTrip,
   riddenParts,
+  slidesOf,
 } from '../src/lib/lookBack.js';
 import { dayColours } from '../src/lib/tripDays.js';
 import { smallTrip, IDS } from './smallTrip.js';
@@ -40,8 +41,8 @@ const noted = (days) =>
   smallTrip({
     days: smallTrip().days.map((day) => ({ ...day, ...days[day.id] })),
   });
-const ofTrip = ({ days = {}, tours = [], routes = NOTHING_KNOWN, cover } = {}) =>
-  lookBackOfTrip({ trip: { ...noted(days), id: 't1', cover }, routes, tours });
+const ofTrip = ({ days = {}, tours = [], routes = NOTHING_KNOWN, cover, ownCover } = {}) =>
+  lookBackOfTrip({ trip: { ...noted(days), id: 't1', cover }, routes, tours, ownCover });
 
 describe('a trip looked back on', () => {
   it('has a part for each day that counts, with what was ridden in the place of the plan', () => {
@@ -293,6 +294,24 @@ describe('a trip looked back on', () => {
       ...{ lat: 48, lon: 7 },
     });
     expect(photos.map(({ imageId }) => imageId)).toEqual(['p0', 'p2', 'p5', 'p7', 'q0']);
+  });
+
+  it('has the picture of the rider’s own as its cover, and no more photos for it', () => {
+    const ownCover = { tourId: 't1', imageId: 'own', url: 'own.jpg', thumbUrl: 'own_thumb.jpg' };
+    const planned = ofTrip({ ownCover });
+
+    expect(planned.cover).toEqual(ownCover);
+    expect(planned.photos).toEqual([]);
+    expect(slidesOf(planned)).toEqual([ownCover]);
+  });
+
+  it('shows its photos one after the other, before them a cover that is none of them', () => {
+    const [first, second, other] = ['1', '2', '3'].map((imageId) => ({ tourId: 'a', imageId }));
+    const photos = [first, second];
+
+    expect(slidesOf({ photos, cover: other })).toEqual([other, first, second]);
+    expect(slidesOf({ photos, cover: { ...second } })).toEqual(photos);
+    expect(slidesOf({ photos })).toEqual(photos);
   });
 
   it('has the cover that was chosen, also one it does not show otherwise, as long as it is there', () => {

@@ -384,6 +384,7 @@ const PRECACHE_URLS = [
   'ui/offlineStore.js',
   'ui/paceHint.js',
   'ui/panelFrame.js',
+  'ui/ownCover.js',
   'ui/panelMenu.js',
   'ui/panelScroll.js',
   'ui/pasteBooking.js',
@@ -609,32 +610,113 @@ const SLOW_AFTER_MS = 2000;
 // The page itself loads first.
 const REFRESH_AFTER_MS = 5000;
 
+// What the deploy consists of: each file with a hash of its content (functions/scripts/stamp-release.js).
+const RELEASE_URL = 'release.json';
+const RELEASE_META = /<meta name="release" content="([^"]+)"/;
+const NOT_STAMPED = { release: '', files: {} };
+// GitHub Pages refuses an address that asks for too much at once.
+const FILES_AT_ONCE = 10;
+const HASH_LENGTH = 16;
+
+const isPageUrl = (url) => ['./', 'index.html'].includes(url);
+
 // Only the head has arrived with the response, and the network may go before the rest.
 async function inFull(response) {
   await response.clone().arrayBuffer();
   return response;
 }
 
-/** Takes a deploy into the cache as a whole or not at all, so that it never holds files of two. */
-async function keepDeploy(ask) {
-  const files = await Promise.all(
-    PRECACHE_URLS.map(async (url) => ({ url, response: await inFull(await ask(url)) })),
-  );
-  const missing = files.find(({ url, response }) => !response.ok && url !== OPTIONAL_URL);
-  if (missing) throw new Error(`${missing.url} answered ${missing.response.status}`);
-  const cache = await caches.open(CACHE_NAME);
-  // The page last: until it is there, the next load finds the cache old and starts again.
-  for (const { url, response } of files.reverse()) {
-    if (response.ok) await cache.put(url, response);
-  }
+async function hashOf(response) {
+  const digest = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
+  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0'));
+  return hex.join('').slice(0, HASH_LENGTH);
 }
+
+/** The release that a page names, '' for one that no deploy has stamped. */
+const releaseOf = async (page) => RELEASE_META.exec(await page.clone().text())?.[1] ?? '';
 
 // 'reload' skips the HTTP cache, which could hand back the previous deploy's file.
 const fetchAnew = (url) => fetch(new Request(url, { cache: 'reload' }));
 
+async function readRelease() {
+  const response = await fetchAnew(RELEASE_URL);
+  if (response.status === 404) return NOT_STAMPED;
+  if (!response.ok) throw new Error(`${RELEASE_URL} answered ${response.status}`);
+  return response.json();
+}
+
+/** With its hash known, what the page has just loaded is taken from the HTTP cache without a request. */
+async function fetchFile(url, hash) {
+  if (hash) {
+    const response = await fetch(new Request(url, { cache: 'default' }));
+    if (response.ok && (await hashOf(response)) === hash) return response;
+  }
+  const response = await inFull(await fetchAnew(url));
+  if (!response.ok && url !== OPTIONAL_URL) throw new Error(`${url} answered ${response.status}`);
+  if (hash && (await hashOf(response)) !== hash) throw new Error(`${url} is of another deploy`);
+  return response;
+}
+
+async function fetchPage(url, release) {
+  const page = await fetchFile(url);
+  if (release && (await releaseOf(page)) !== release)
+    throw new Error(`${url} is of another deploy`);
+  return page;
+}
+
+/** A few at a time, and none after the first that fails: a server that refuses one is asked no more. */
+async function fetchAll(urls, fetchOne) {
+  const waiting = [...urls];
+  const files = [];
+  const fetchInTurn = async () => {
+    while (waiting.length > 0) {
+      const url = waiting.shift();
+      try {
+        files.push({ url, response: await fetchOne(url) });
+      } catch (error) {
+        waiting.length = 0;
+        throw error;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: FILES_AT_ONCE }, fetchInTurn));
+  return files;
+}
+
+/** The files of the list that differ from the copy, or are not in it. */
+async function filesToFetch(cache, { files }) {
+  const keptRelease = await cache.match(RELEASE_URL);
+  const kept = keptRelease ? (await keptRelease.json()).files : {};
+  const isThere = await Promise.all(
+    PRECACHE_URLS.map(
+      async (url) => files[url] && files[url] === kept[url] && (await cache.match(url)),
+    ),
+  );
+  return PRECACHE_URLS.filter((url, index) => !isPageUrl(url) && !isThere[index]);
+}
+
+/** Takes a deploy into the cache as a whole or not at all, so that it never holds files of two. */
+async function keepDeploy() {
+  const cache = await caches.open(CACHE_NAME);
+  const release = await readRelease();
+  const pages = await fetchAll(PRECACHE_URLS.filter(isPageUrl), (url) =>
+    fetchPage(url, release.release),
+  );
+  const files = await fetchAll(await filesToFetch(cache, release), (url) =>
+    fetchFile(url, release.files[url]),
+  );
+  // Cut short from here on, the next deploy is loaded whole: nothing says what the copy consists of.
+  await cache.delete(RELEASE_URL);
+  // The page last: until it is there, the next load finds the cache old and starts again.
+  for (const { url, response } of [...files, ...pages]) {
+    if (response.ok) await cache.put(url, response);
+  }
+  if (release.release) await cache.put(RELEASE_URL, new Response(JSON.stringify(release)));
+}
+
 self.addEventListener('install', (event) => {
   // The cache may be in use already: the worker before this one has the same.
-  event.waitUntil(keepDeploy(fetchAnew).then(() => self.skipWaiting()));
+  event.waitUntil(keepDeploy().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -674,40 +756,57 @@ function soon(answer) {
   return Promise.race([answer, isSlow]).finally(() => clearTimeout(timer));
 }
 
-// The page loads that met a file without an answer. Were each file to wait for itself, every level of
-// imports would wait again; and what still came would be mixed with the files of an older deploy.
+// The page loads of the very release that is here, and those that met a file without an answer. Were each
+// file to wait for itself, every level of imports would wait again; and what still came would be mixed
+// with the files of an older deploy.
 const loadsFromCache = new Set();
 
-async function answerFile(request, load) {
-  if (loadsFromCache.has(load)) return (await cachedCopy(request)) ?? fetchCurrent(request);
-  const answer = fetchCurrent(request);
-  try {
-    return await soon(answer);
-  } catch {
-    const copy = await cachedCopy(request);
-    // Nothing is here, so all that is left is the network, however slow.
-    if (!copy) return answer;
-    answer.catch(() => {});
-    loadsFromCache.add(load);
-    return copy;
-  }
+// GitHub Pages refuses an address for some minutes, with a page of its own; a server may be out of order.
+const isRefused = ({ status }) => status === 429 || status >= 500;
+
+/** @param {Request} request @param {{ load: string, ask?: (request: Request) => Promise<Response> }} how */
+async function answerFile(request, { load, ask = fetchCurrent }) {
+  if (loadsFromCache.has(load)) return (await cachedCopy(request)) ?? ask(request);
+  const answer = ask(request);
+  const response = await soon(answer).catch(() => undefined);
+  if (response && !isRefused(response)) return response;
+  const copy = await cachedCopy(request);
+  // Nothing is here, so all that is left is the network, however slow.
+  if (!copy) return answer;
+  answer.catch(() => {});
+  loadsFromCache.add(load);
+  return copy;
 }
 
-// GitHub Pages gives every file a new one with each deploy.
-const deployOf = (response) =>
+const keptPage = async () => (await caches.open(CACHE_NAME)).match('index.html');
+
+/** Whether the copy is exactly the release that this page belongs to. */
+async function isKept(page) {
+  const release = await releaseOf(page);
+  const kept = release && (await keptPage());
+  return Boolean(kept) && (await releaseOf(kept)) === release;
+}
+
+// Of a page that no deploy has stamped.
+const tagOf = (response) =>
   response?.headers.get('ETag') ?? response?.headers.get('Last-Modified') ?? '';
+
+const isAsKept = async (page) =>
+  (await releaseOf(page)) ? isKept(page) : tagOf(page) === tagOf(await keptPage());
 
 let isRefreshing = false;
 
 /** After a load that brought another page than the cache holds. */
 async function refreshCache(page, load) {
-  const cache = await caches.open(CACHE_NAME);
-  if (isRefreshing || deployOf(page) === deployOf(await cache.match('index.html'))) return;
+  if (isRefreshing) return;
   isRefreshing = true;
   try {
+    if (await isAsKept(page)) return;
     await new Promise((resolve) => setTimeout(resolve, REFRESH_AFTER_MS));
     if (loadsFromCache.has(load)) return;
-    await keepDeploy(fetchCurrent);
+    // A new worker, of a deploy with other files, fills the same cache.
+    if (self.registration.installing || (await isAsKept(page))) return;
+    await keepDeploy();
   } catch (error) {
     console.warn(error); // a file is missing, or the network has gone: the cache stays the older deploy's
   } finally {
@@ -717,8 +816,13 @@ async function refreshCache(page, load) {
 
 async function answerPage(event) {
   const { request, resultingClientId: load } = event;
-  const page = await answerFile(request, load);
-  if (page.ok && !loadsFromCache.has(load)) event.waitUntil(refreshCache(page.clone(), load));
+  // In full, as it is read here.
+  const ask = async (wanted) => inFull(await fetchCurrent(wanted));
+  const page = await answerFile(request, { load, ask });
+  if (!page.ok || loadsFromCache.has(load)) return page;
+  // One question for the page tells that all the other files are here.
+  if (await isKept(page)) loadsFromCache.add(load);
+  else event.waitUntil(refreshCache(page.clone(), load));
   return page;
 }
 
@@ -770,6 +874,6 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
 
   const load = event.resultingClientId || event.clientId;
-  const answer = isAppPage(request) ? answerPage(event) : answerFile(request, load);
+  const answer = isAppPage(request) ? answerPage(event) : answerFile(request, { load });
   event.respondWith(answer.then(askedForAgain));
 });

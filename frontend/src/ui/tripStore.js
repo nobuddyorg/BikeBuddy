@@ -2,6 +2,7 @@
 // open one read and change. Whatever is asked here is about the trip in `state.openCollectionId`.
 import { remember, undoStep } from '../lib/tripHistory.js';
 import { applyOperations, proposed, tripBody } from '../lib/tripOperations.js';
+import { ownCoverPicture } from '../lib/collectionView.js';
 import { answerOf, summaryOfTrip } from '../lib/offlineTrip.js';
 import { createDayRoutes } from '../lib/tripRoutes.js';
 import { closureAnswers } from './closureAnswers.js';
@@ -21,12 +22,11 @@ import { learnForecast } from './weatherData.js';
 
 const isOpen = (tripId) => tripId === state.openCollectionId;
 
-function showInList({ id, queue, updatedAt, routes: dayRoutes, coverUrl: chosen }) {
+function showInList({ id, queue, updatedAt, routes: dayRoutes, coverUrl: photoUrl, ownCover }) {
   if (isBeingDeleted(id)) return;
   const document = { ...queue.status().document, id, updatedAt };
-  // Which photo it has by itself is known to the API alone.
-  const coverUrl = chosen ?? summaryOf(id)?.coverUrl;
-  showSummary(summaryOfTrip(answerOf(document, dayRoutes.routesOf(document)), coverUrl));
+  const covers = { ownCoverUrl: ownCover?.thumbUrl, photoUrl, listed: summaryOf(id) };
+  showSummary(summaryOfTrip(answerOf(document, dayRoutes.routesOf(document)), covers));
 }
 
 /** What this device has of a trip, together with its weather and closed roads. */
@@ -48,7 +48,7 @@ const holder = createHolder({
   copyOf,
   bodyOf: tripBody,
   applyOperations,
-  partsOf: () => ({}),
+  partsOf: ({ collection, ownCover }) => ({ ownCover: ownCoverPicture(collection.id, ownCover) }),
   learn(entry, { document, answer }) {
     entry.history ??= [];
     entry.routes ??= createDayRoutes();
@@ -157,6 +157,19 @@ export function chooseTripCover(tripId, { tourId, imageId, thumbUrl }) {
   if (!entry) return false;
   entry.coverUrl = thumbUrl;
   return holder.change(tripId, { kind: 'chooseCover', tourId, imageId });
+}
+
+/** The rider's own picture as the cover of the open trip. */
+export const ownCover = () => openEntry()?.ownCover;
+
+/** Once it was uploaded, or taken away. @param {string} tripId @param {{ id: string, url: string, thumbUrl: string }} [answered] */
+export function learnOwnCover(tripId, answered) {
+  const entry = holder.held(tripId);
+  if (!entry) return;
+  entry.ownCover = ownCoverPicture(tripId, answered);
+  // What there is without it, only the list of the API tells.
+  if (answered) showInList(entry);
+  if (isOpen(tripId)) announce(TRIP_CHANGED);
 }
 
 const lastStep = () => undoStep(openEntry()?.history ?? [], { document: trip() });

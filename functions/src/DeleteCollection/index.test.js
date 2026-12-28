@@ -6,6 +6,7 @@ const {
   fakeCollectionRoutesContainer,
   cosmosError,
 } = require('../../test/fakes/cosmosContainer');
+const { fakeImagesContainer } = require('../../test/fakes/blobContainer');
 const { signedInAs, signedOut } = require('../../test/fakes/collaborators');
 const { collectionDocument } = require('../../test/fixtures/collections');
 const { TRIP_ID, tripDocument } = require('../../test/fixtures/trips');
@@ -21,9 +22,12 @@ const ROUTES = [
   { id: `${COLLECTION.id}_a`, userId: 'u1', collectionId: COLLECTION.id },
 ];
 
+const PICTURES = ['u1/covers/a.jpg', 'u1/covers/a_thumb.jpg', 'u1/covers/b.jpg', 'u1/t1/i1.jpg'];
+
 function setUp({ authenticate = signedInAs('u1'), documents = [COLLECTION] } = {}) {
   const collections = fakeCollectionsContainer([...documents, FOREIGN_COLLECTION]);
   const routes = fakeCollectionRoutesContainer(ROUTES);
+  const images = fakeImagesContainer(PICTURES);
   const run = (collectionId = COLLECTION.id) =>
     deleteCollection(
       { params: { collectionId } },
@@ -31,19 +35,21 @@ function setUp({ authenticate = signedInAs('u1'), documents = [COLLECTION] } = {
         authenticate,
         collectionsContainer: () => collections,
         collectionRoutesContainer: () => routes,
+        imagesContainer: async () => images,
       },
     );
-  return { collections, routes, run };
+  return { collections, routes, images, run };
 }
 
 describe('DELETE /api/collections/{collectionId}', () => {
   it("deletes the caller's collection and no other", async () => {
-    const { collections, routes, run } = setUp();
+    const { collections, routes, images, run } = setUp();
 
     expect(await run()).toEqual({ status: 204 });
 
     expect(collections.all().map(({ id }) => id)).toEqual([FOREIGN_COLLECTION.id]);
     expect(routes.calls).toEqual([]);
+    expect(images.calls).toEqual([]);
   });
 
   it('deletes a trip first and then the routes of its days, and no others', async () => {
@@ -54,6 +60,19 @@ describe('DELETE /api/collections/{collectionId}', () => {
 
     expect(routes.all().map(({ id }) => id)).toEqual([`${COLLECTION.id}_a`]);
   });
+
+  it.each([collectionDocument(), tripDocument()])(
+    'deletes the picture of its own after a $kind that has one, and no other',
+    async (document) => {
+      const pictured = { ...document, ownCoverId: 'a' };
+      const { collections, images, run } = setUp({ documents: [pictured] });
+      collections.beforeNext('delete', () => expect(images.names()).toHaveLength(4));
+
+      expect(await run(document.id)).toEqual({ status: 204 });
+
+      expect(images.names()).toEqual(['u1/covers/b.jpg', 'u1/t1/i1.jpg']);
+    },
+  );
 
   it('answers 204 when another request deleted it in between', async () => {
     const { collections, run } = setUp();

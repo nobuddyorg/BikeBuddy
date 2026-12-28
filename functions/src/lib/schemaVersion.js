@@ -50,6 +50,8 @@
  * Collection 8: as 7, with `archived`, whether the rider has put it away, and of a trip its `cover`, a
  * photo of one of its rides. One without them reads as one that is not put away and whose cover nobody
  * chose, so there is no backfill.
+ * Collection 9: as 8, with `ownCoverId`, the picture of the rider's own that is its cover (lib/ownCover.js),
+ * '' once it was taken away again. One without it reads as one that has none, so there is no backfill.
  * Collection route 1: the route of a day (lib/dayRoute.js) under the id of its trip and its
  * `fingerprint`; never changed, only created and deleted.
  * Collection route 2: as 1, with `tolls` and `ferries`: from and to how many kilometres each of them is.
@@ -64,7 +66,7 @@
 const TOUR_SCHEMA_VERSION = 4;
 const TRACK_SCHEMA_VERSION = 1;
 const PLAN_SCHEMA_VERSION = 2;
-const COLLECTION_SCHEMA_VERSION = 8;
+const COLLECTION_SCHEMA_VERSION = 9;
 const COLLECTION_ROUTE_SCHEMA_VERSION = 2;
 const USER_SCHEMA_VERSION = 2;
 const LIMITS_SCHEMA_VERSION = 1;

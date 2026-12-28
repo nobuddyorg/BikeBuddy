@@ -169,7 +169,7 @@ describe('a trip', () => {
     expect(older.status).toBe(200);
     expect((await read(id)).collection).toMatchObject({ name: 'Renamed', ...helpers });
     const { collections } = await rider.api.readJson('/me/export');
-    expect(collections[0]).toMatchObject({ schemaVersion: 8, ...helpers });
+    expect(collections[0]).toMatchObject({ schemaVersion: 9, ...helpers });
 
     const emptied = { list: [], costs: { lines: [] }, papers: [] };
     expect((await save(id, { revision: 2, ...emptied })).status).toBe(200);

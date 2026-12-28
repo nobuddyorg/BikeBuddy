@@ -18,6 +18,7 @@ import { loadStyles } from './styles.js';
 import { tripPanel } from './tripDom.js';
 import { writeNote } from './tripDaySettings.js';
 import { selectedInTrip, selectInTrip } from './tripSelection.js';
+import { ownCover } from './tripStore.js';
 import { goToView, isView, offerView, viewIsDrawing } from './tripView.js';
 
 /** @typedef {import('./tripKnown.js').Known} Known */
@@ -77,6 +78,7 @@ function draw({ markDay, renderStory, showLookBack }) {
     trip: { ...trip, id: state.openCollectionId },
     routes,
     tours: state.tours,
+    ownCover: ownCover(),
   });
   const words = lookBackWords({ t, locale: i18n.intlLocale() });
   const { startDate } = trip;

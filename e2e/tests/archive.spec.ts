@@ -129,16 +129,11 @@ staticTest.describe('a trip nobody has ridden yet', () => {
     },
   });
 
-  staticTest('has no cover to choose, and all rides are listed', async ({ on, page }) => {
-    const { collections, list, places, trip } = on(page);
+  staticTest('leaves all rides in the list', async ({ on, page }) => {
+    const { list } = on(page);
     await page.goto('/');
     await expect(list.locators.count).toHaveText('2');
     await expect(list.locators.ofTrips).toBeHidden();
-    await places.do.showCollections();
-    await collections.do.open(WEEKEND.name);
-    await trip.locators.buttons.menu.click();
-    await expect(trip.locators.buttons.archive).toBeVisible();
-    await expect(trip.locators.buttons.chooseCover).toBeHidden();
   });
 });
 

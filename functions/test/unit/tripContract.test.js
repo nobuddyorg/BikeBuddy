@@ -54,7 +54,7 @@ test('the list names a trip as the app does while it is changed', async () => {
     toursById: new Map([[id(1), { id: id(1), images: [{ id: id(2) }] }]]),
     distanceKm: 5 * 100.1,
   });
-  const summary = summaryOfTrip({ collection: trip, dayRoutes, routes }, 'signed');
+  const summary = summaryOfTrip({ collection: trip, dayRoutes, routes }, { photoUrl: 'signed' });
 
   expect(summary).toStrictEqual(listed);
   // Compared as text there.
@@ -391,7 +391,7 @@ describe('a trip in a file from somebody else', () => {
     expect(problemsOf(COMPLETE)).toEqual([]);
     expect(paths.length).toBeGreaterThan(100);
     expect(differing).toEqual([]);
-  });
+  }, 30_000); // every field with every value: thousands of trips, seconds under a parallel run
 });
 
 test('the limits are the same', async () => {

@@ -110,6 +110,42 @@
   width: min(640px, calc(100vw - 32px));
 }
 
+.own-cover {
+  margin-bottom: 16px;
+}
+
+.own-cover > .highlight-tour-name {
+  margin-inline: 0;
+}
+
+.own-cover-choice {
+  display: flex;
+  gap: 12px;
+}
+
+.own-cover-picture {
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+
+.own-cover-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.own-cover-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 8px;
+}
+
+.own-cover-status:not(:empty) {
+  margin-top: 8px;
+}
+
 /* As far out as what an outline of a photo needs. */
 .highlight-tours {
   margin-inline: -4px;

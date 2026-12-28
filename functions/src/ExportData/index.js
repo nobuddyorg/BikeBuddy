@@ -10,6 +10,7 @@ const { compressedResponse } = require('../lib/compression');
 const { toExportDocument, toExportProfile, toExportTour } = require('../lib/exportDocument');
 const { gpxDownloadDisposition } = require('../lib/tourResponse');
 const { ERROR_KEYS, unauthorized } = require('../lib/http');
+const { signedOwnCover } = require('../lib/ownCover');
 const { refuseOverRate, tooManyRequests } = require('../lib/rateLimit');
 const { exportPlace } = require('../lib/serviceLimits');
 const { readTracksByTour } = require('../lib/tourTrack');
@@ -33,6 +34,11 @@ async function withSignedLinks(tour, { userId, signGpx, signImage }) {
     ),
   ]);
   return toExportTour(tour, { gpxFileUrl, imageUrls });
+}
+
+async function withCoverLink(collection, { userId, signImage }) {
+  const cover = await signedOwnCover(collection, { userId, signUrl: signImage });
+  return { ...toExportDocument(collection), ...(cover && { ownCoverUrl: cover.url }) };
 }
 
 async function wholeAccount({
@@ -78,7 +84,9 @@ async function wholeAccount({
       place,
       tours: await Promise.all(tours.map((tour) => withSignedLinks(tour, signers))),
       plans: plans.map(toExportDocument),
-      collections: collections.map(toExportDocument),
+      collections: await Promise.all(
+        collections.map((collection) => withCoverLink(collection, signers)),
+      ),
       collectionRoutes: collectionRoutes.map(toExportDocument),
     },
   };

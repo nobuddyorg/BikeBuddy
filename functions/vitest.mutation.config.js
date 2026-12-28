@@ -19,6 +19,7 @@ export default defineConfig({
       'test/unit/ownGpx.test.js',
       'test/unit/zapApiSurface.test.js',
       'test/unit/productionCspPage.test.js',
+      'test/unit/releaseStampPage.test.js',
       'test/unit/e2eMockContract.test.js',
       'test/unit/e2eTripMockContract.test.js',
       'test/unit/e2eWeatherMockContract.test.js',

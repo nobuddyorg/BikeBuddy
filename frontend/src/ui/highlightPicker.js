@@ -5,8 +5,9 @@ import * as dom from './collectionDom.js';
 import { createIcon, isHidden, setVisible } from './dom.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
 import { createPhotoButton, photoName } from './collectionHighlights.js';
-import { learnTourPictures, photoActions } from './collectionPhotos.js';
+import { learnTourPictures, ownCoverOf, photoActions } from './collectionPhotos.js';
 import { heldCollection, viewOf, whenCollectionChanges } from './collectionSaving.js';
+import { renderOwnCover } from './ownCover.js';
 
 const t = i18n.t;
 
@@ -107,14 +108,18 @@ function sayWhatIsNotSaved() {
   dom.highlightStatus.textContent = texts[saving] ?? '';
 }
 
-/** @param {{ heldId: string, source: Source, purpose: Purpose }} choice `heldId` of the collection or trip */
-export function openPhotoChoice({ heldId, source, purpose }) {
+/**
+ * @param {{ heldId: string, source: Source, purpose: Purpose, ownCover?: import('./ownCover.js').OwnCover }} choice
+ *   `heldId` of the collection or trip; `ownCover` where a picture of the rider's own can be chosen as well
+ */
+export function openPhotoChoice({ heldId, source, purpose, ownCover }) {
   shownId = heldId;
   sayWhatIsNotSaved();
   dom.highlightTitle.textContent = t(purpose.titleKey);
   const tours = source.rides.map((ride) => createTour({ source, ride, purpose }));
   dom.highlightTours.replaceChildren(...tours.map(({ section }) => section));
-  setVisible(dom.highlightNone, tours.length === 0);
+  renderOwnCover(ownCover);
+  setVisible(dom.highlightNone, tours.length === 0 && !ownCover);
   setVisible(dom.highlightHint, purpose.hasHint && tours.length > 0);
   openModal(dom.highlightModal);
   readWhenSeen({ source, purpose, tours });
@@ -156,13 +161,14 @@ export function openHighlightPicker({ collectionId }) {
 /** Closes with the choice. @param {{ collectionId: string }} choice */
 export function openCoverPicker({ collectionId }) {
   const { isCover: isChosen, useAsCover } = photoActions(collectionId);
-  const choose = (photo) => {
-    useAsCover(photo);
+  const choose = async (photo) => {
+    await useAsCover(photo);
     closePhotoChoice();
   };
   openPhotoChoice({
     heldId: collectionId,
     source: photosOfCollection(collectionId),
+    ownCover: ownCoverOf(collectionId),
     purpose: {
       titleKey: 'memory.cover',
       mark: 'done',

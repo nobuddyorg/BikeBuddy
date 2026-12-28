@@ -99,6 +99,29 @@ function setUp({
 }
 
 describe('GET /api/collections/{collectionId}', () => {
+  it.each([
+    ['collection', { collection: { ...COLLECTION, ownCoverId: 'c1' } }, COLLECTION_ID],
+    ['trip', { trip: tripDocument({ ownCoverId: 'c1' }) }, TRIP_ID],
+  ])("links the rider's own picture of a %s beside it", async (_label, stored, id) => {
+    const { run } = setUp(stored);
+
+    const { ownCover, collection } = (await run(id)).jsonBody;
+
+    expect(ownCover.id).toBe('c1');
+    expect([ownCover.url, ownCover.thumbUrl].map((url) => signedUrlParts(url).path)).toEqual([
+      '/tour-images/u1/covers/c1.jpg',
+      '/tour-images/u1/covers/c1_thumb.jpg',
+    ]);
+    expect(collection).not.toHaveProperty('ownCoverId');
+  });
+
+  it('says nothing of a picture where there is none', async () => {
+    const { run } = setUp();
+
+    expect((await run()).jsonBody).not.toHaveProperty('ownCover');
+    expect((await run(TRIP_ID)).jsonBody).not.toHaveProperty('ownCover');
+  });
+
   it("answers the collection with its tours in its own order, without deleted and others' ones", async () => {
     const { run } = setUp();
 

@@ -165,10 +165,11 @@ const stopsToName = ({ stops, skippedStops }) =>
  *
  * @param {{
  *   trip: Trip & { id: string }, routes: Map<string, import('./tripRoutes.js').DayRoute>, tours: Ride[],
+ *   ownCover?: Photo,
  * }} held `tours`: the rider's; what a ride does not know yet is missing from the figures
  * @returns {LookBack}
  */
-export function lookBackOfTrip({ trip, routes, tours }) {
+export function lookBackOfTrip({ trip, routes, tours, ownCover }) {
   const [numbers, dates] = [dayNumbers(trip), dayDates(trip)];
   const [colours, starts] = [dayColours(trip), startPlaces(trip)];
   const byId = new Map(tours.map((tour) => [tour.id, tour]));
@@ -216,7 +217,7 @@ export function lookBackOfTrip({ trip, routes, tours }) {
   const photos = joined.flatMap(({ pictures }) => pictures);
   const ofTrip = ridesOf(trip.days.flatMap(({ tourIds = [] }) => tourIds)).flatMap(photosOfRide);
   const chosen = trip.cover && photoKey(trip.cover);
-  const cover = ofTrip.find((photo) => photoKey(photo) === chosen) ?? photos[0];
+  const cover = ownCover ?? ofTrip.find((photo) => photoKey(photo) === chosen) ?? photos[0];
   return {
     id: trip.id,
     kind: 'trip',
@@ -292,6 +293,12 @@ export function lookBackOfCollection({ collection, items, highlights }) {
     photos: photosOf.flat(),
     placesFromStart: [],
   };
+}
+
+/** What the slide show runs through: the cover first, unless it comes later among them. @param {LookBack} lookBack */
+export function slidesOf({ cover, photos }) {
+  const isThere = photos.some((photo) => cover && photoKey(photo) === photoKey(cover));
+  return cover && !isThere ? [cover, ...photos] : photos;
 }
 
 /** What is replayed, compared and counted. @param {LookBack} lookBack */

@@ -82,7 +82,7 @@ export const showNextPhoto = () => step(1);
  *   isChosen: (photo: object) => boolean,
  *   isCover: (photo: object) => boolean,
  *   toggleStar: (photo: object) => void,
- *   useAsCover: (photo: object) => void,
+ *   useAsCover: (photo: object) => Promise<void>,
  *   dismiss: (photo: object) => void,
  *   refresh: (photos: object[], shown: object) => Promise<object[]>,
  * }} Memory what a collection does with its photos; `refresh` answers them all, `shown` with a new link
@@ -217,10 +217,11 @@ memoryDom.lightboxStarButton.addEventListener('click', () => {
   memory.toggleStar(currentPhoto());
   renderLightbox();
 });
-memoryDom.lightboxCoverButton.addEventListener('click', () => {
+memoryDom.lightboxCoverButton.addEventListener('click', async () => {
   if (memory.isCover(currentPhoto())) return;
-  memory.useAsCover(currentPhoto());
-  renderLightbox();
+  const shownFor = memory;
+  await memory.useAsCover(currentPhoto());
+  if (memory === shownFor) renderLightbox();
 });
 memoryDom.lightboxDismissButton.addEventListener('click', () => {
   memory.dismiss(currentPhoto());

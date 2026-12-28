@@ -146,6 +146,12 @@ function apiClient({ baseUrl, headers }) {
       body: fileForm({ content: jpeg, type: 'image/jpeg', filename: 'photo.jpg' }),
     });
 
+  const uploadCover = ({ collectionId, jpeg }) =>
+    request(`/collections/${collectionId}/cover`, {
+      method: 'POST',
+      body: fileForm({ content: jpeg, type: 'image/jpeg', filename: 'cover.jpg' }),
+    });
+
   // For calls a test depends on: any other status is a failed precondition, not a result.
   async function expectJson(response, { status, call }) {
     if (response.status !== status) throw new Error(`${call} answered ${response.status}`);
@@ -217,6 +223,7 @@ function apiClient({ baseUrl, headers }) {
     uploadTour,
     uploadTourUnversioned,
     uploadImage,
+    uploadCover,
     readJson,
     createTour,
     addPhoto,

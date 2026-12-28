@@ -4,6 +4,7 @@
 const { imageBlobName, thumbnailBlobName } = require('./blobNames');
 const { toRouteSummary } = require('./dayRoute');
 const { suggestHighlights, coverOf } = require('./highlights');
+const { signedOwnCover } = require('./ownCover');
 const { toPlanOutlineResponse } = require('./plan');
 const { roundToTenth } = require('./plannedRouteResponse');
 const { dayRoutesOf } = require('./routeFingerprint');
@@ -88,6 +89,14 @@ function coverOfRow(row, toursById) {
   });
 }
 
+/** The rider's own picture, else a photo of the rides. @param {any} row @param {Signing & { toursById: Map<string, any> }} known */
+async function coverUrlOf(row, { toursById, userId, signUrl }) {
+  const ownCover = await signedOwnCover(row, { userId, signUrl });
+  if (ownCover) return ownCover.thumbUrl;
+  const cover = coverOfRow(row, toursById);
+  return cover && signUrl(thumbnailBlobName(imageBlobName({ ...cover, userId })));
+}
+
 /**
  * A row of the list.
  *
@@ -95,11 +104,8 @@ function coverOfRow(row, toursById) {
  * @param {Signing & { distanceKm?: number, toursById: Map<string, any> }} known `distanceKm` of a
  *   trip whose routes are all there; `toursById` with the photos of all rides that are in one
  */
-async function toCollectionSummary(row, { distanceKm, toursById, ...signing }) {
-  const cover = coverOfRow(row, toursById);
-  const coverUrl =
-    cover &&
-    (await signing.signUrl(thumbnailBlobName(imageBlobName({ ...cover, userId: signing.userId }))));
+async function toCollectionSummary(row, { distanceKm, ...covers }) {
+  const coverUrl = await coverUrlOf(row, covers);
   if (row.kind === 'trip') return toTripSummary(row, { distanceKm, coverUrl });
   const { id, kind, name, tourIds, planIds = [], updatedAt, rule } = row;
   return {

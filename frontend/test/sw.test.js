@@ -1,7 +1,24 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
+import {
+  SCOPE,
+  CACHE_NAME,
+  SLOW_MS,
+  REFRESH_MS,
+  loadWorker,
+  dispatchLifecycle,
+  startFetch,
+  textOf,
+  offline,
+  hanging,
+  pathOf,
+  notStamped,
+  asset,
+  page,
+} from './serviceWorkerScope.js';
 
 // sw.js is a classic worker script, not a module, so the list is read from its source.
 const here = dirname(fileURLToPath(import.meta.url));
@@ -63,98 +80,6 @@ describe('service worker precache list', () => {
   });
 });
 
-// Runs sw.js against a fake worker scope: its listeners, a Map for each cache, a stubbed network.
-const SCOPE = 'https://nobuddy.org/BikeBuddy/';
-const SHELL = /const CACHE_PREFIX = '([^']+)'[\s\S]*CACHE_PREFIX\}(v\d+)/.exec(swSource);
-const CACHE_NAME = `${SHELL[1]}${SHELL[2]}`;
-const SLOW_MS = 2000;
-const REFRESH_MS = 5000;
-
-function loadWorker(network, { cacheNames = [] } = {}) {
-  const listeners = {};
-  const stored = new Map(cacheNames.map((name) => [name, new Map()]));
-  const keyOf = (request) =>
-    new URL(typeof request === 'string' ? request : request.url, SCOPE).href;
-  const open = (name) => {
-    if (!stored.has(name)) stored.set(name, new Map());
-    const files = stored.get(name);
-    return {
-      put: async (request, response) => files.set(keyOf(request), { response }),
-      match: async (request) => files.get(keyOf(request))?.response?.clone(),
-    };
-  };
-  const caches = {
-    open: async (name) => open(name),
-    keys: async () => [...stored.keys()],
-    delete: async (name) => stored.delete(name),
-  };
-  class ScopedRequest extends Request {
-    constructor(url, init) {
-      super(new URL(url, SCOPE), init);
-    }
-  }
-  const self = {
-    location: new URL('sw.js', SCOPE),
-    addEventListener: (type, listener) => {
-      listeners[type] = listener;
-    },
-    skipWaiting: async () => {},
-    clients: { claim: async () => {} },
-  };
-  new Function('self', 'caches', 'fetch', 'Request', swSource)(
-    self,
-    caches,
-    network,
-    ScopedRequest,
-  );
-  const shell = open(CACHE_NAME);
-  return {
-    listeners,
-    cacheNames: () => [...stored.keys()],
-    keep: (path, body, headers) => shell.put(path, new Response(body, { headers })),
-    kept: async (path) => (await shell.match(path))?.text(),
-    shared: () => open('bikebuddy-shared-file').match('shared-file'),
-  };
-}
-
-// Resolves once what the listener handed to waitUntil() has settled.
-async function dispatchLifecycle(listener) {
-  let done;
-  listener({
-    waitUntil: (promise) => {
-      done = promise;
-    },
-  });
-  await done;
-}
-
-/** `answer` as the browser gets it, `rest` once every waitUntil() has settled. */
-function startFetch({ listeners }, request, { load = 'one' } = {}) {
-  let answer;
-  const extensions = [];
-  const isPage = request.mode === 'navigate';
-  listeners.fetch({
-    request,
-    clientId: isPage ? '' : load,
-    resultingClientId: isPage ? load : '',
-    respondWith: (promise) => {
-      answer = promise;
-    },
-    waitUntil: (promise) => extensions.push(promise),
-  });
-  return { answer, rest: async () => (await answer, await Promise.all(extensions)) };
-}
-
-const textOf = async (worker, request, options) =>
-  (await startFetch(worker, request, options).answer).text();
-
-const offline = async () => {
-  throw new TypeError('Failed to fetch');
-};
-const hanging = () => new Promise(() => {});
-const asset = (path, init) => new Request(new URL(path, SCOPE), init);
-const page = (path = '') => ({ method: 'GET', mode: 'navigate', url: `${SCOPE}${path}` });
-
 describe('service worker fetch strategy (#544)', () => {
   it('serves the network while it answers', async () => {
     const worker = loadWorker(async () => new Response('fresh'));
@@ -187,13 +112,13 @@ describe('service worker fetch strategy (#544)', () => {
   });
 
   it('precaches every file past the HTTP cache, which may still hold the last deploy', async () => {
-    const network = vi.fn(async () => new Response('fresh'));
+    const network = vi.fn(notStamped(async () => new Response('fresh')));
     const worker = loadWorker(network);
     await dispatchLifecycle(worker.listeners.install);
 
     const requests = network.mock.calls.map(([request]) => request);
     expect(requests.map(({ url }) => url)).toEqual(
-      PRECACHE_URLS.map((path) => new URL(path, SCOPE).href),
+      ['release.json', ...PRECACHE_URLS].map((path) => new URL(path, SCOPE).href),
     );
     for (const request of requests) expect(request.cache).toBe('reload');
     for (const url of PRECACHE_URLS) expect(await worker.kept(url)).toBe('fresh');
@@ -304,6 +229,22 @@ describe('a page load on a bad network', () => {
     expect(await textOf(worker, asset('app.js'), { load: 'two' })).toBe('fresh');
   });
 
+  // GitHub Pages refuses an address for some minutes, and answers each file with a page of its own.
+  it.each([429, 500, 503])('comes from this device where the server answers %i', async (status) => {
+    const network = vi.fn(async () => new Response('Rate limit exceeded', { status }));
+    const worker = await shellOn(network);
+    expect(await textOf(worker, page())).toBe('cached');
+    expect(await textOf(worker, asset('app.js'))).toBe('cached');
+    expect(network).toHaveBeenCalledTimes(1);
+    expect((await startFetch(worker, asset('ui/new.js')).answer).status).toBe(status);
+  });
+
+  it('comes from this device where the page breaks off', async () => {
+    const broken = new ReadableStream({ start: (body) => body.error(new TypeError('network')) });
+    const worker = await shellOn(async () => new Response(broken));
+    expect(await textOf(worker, page())).toBe('cached');
+  });
+
   it('waits for what this device does not have, however long', async () => {
     const worker = await shellOn(
       () => new Promise((resolve) => setTimeout(() => resolve(new Response('late')), 30_000)),
@@ -317,7 +258,7 @@ describe('a page load on a bad network', () => {
 });
 
 describe('a new deploy', () => {
-  const deployed = (tag) => async () => new Response(tag, { headers: { ETag: tag } });
+  const deployed = (tag) => notStamped(async () => new Response(tag, { headers: { ETag: tag } }));
   let network;
 
   beforeEach(() => {
@@ -361,7 +302,8 @@ describe('a new deploy', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const worker = await workerWithDeploy('old');
     for (const answerFor of [() => new Response('', { status: 503 }), offline]) {
-      network = async (request) => (request === 'app.js' ? answerFor() : deployed('new')());
+      network = async (request) =>
+        pathOf(request) === 'app.js' ? answerFor() : deployed('new')(request);
       await openPage(worker);
       expect(await everyFile(worker)).toEqual(new Set(['old']));
     }
@@ -379,7 +321,8 @@ describe('a new deploy', () => {
   it('leaves the copy as it was if a file breaks off', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const worker = await workerWithDeploy('old');
-    network = async (request) => (request === 'app.js' ? brokenOff() : deployed('new')());
+    network = async (request) =>
+      pathOf(request) === 'app.js' ? brokenOff() : deployed('new')(request);
     await openPage(worker);
     expect(await everyFile(worker)).toEqual(new Set(['old']));
   });
@@ -390,7 +333,8 @@ describe('a new deploy', () => {
     ['breaks off', brokenOff],
   ])('leaves it as it was if a file for its new worker %s', async (_label, answerFor) => {
     const worker = await workerWithDeploy('old');
-    network = async ({ url }) => (url.endsWith('/app.js') ? answerFor() : deployed('new')());
+    network = async (request) =>
+      pathOf(request) === 'app.js' ? answerFor() : deployed('new')(request);
     await expect(dispatchLifecycle(worker.listeners.install)).rejects.toThrow();
     expect(await everyFile(worker)).toEqual(new Set(['old']));
   });
@@ -398,7 +342,9 @@ describe('a new deploy', () => {
   it('does without config.js, which a checkout may lack', async () => {
     const worker = await workerWithDeploy('old');
     network = async (request) =>
-      request === 'config.js' ? new Response('', { status: 404 }) : deployed('new')();
+      pathOf(request) === 'config.js'
+        ? new Response('', { status: 404 })
+        : deployed('new')(request);
     await openPage(worker);
     expect(await worker.kept('config.js')).toBe('old');
     expect(await worker.kept('app.js')).toBe('new');
@@ -415,6 +361,172 @@ describe('a new deploy', () => {
     await vi.advanceTimersByTimeAsync(REFRESH_MS);
     await rest();
     expect(await everyFile(worker)).toEqual(new Set(['old']));
+  });
+});
+
+describe('a deploy that lists its files', () => {
+  const hashOf = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16);
+  const FILES = PRECACHE_URLS.filter((url) => !['./', 'index.html'].includes(url));
+  const pageOf = (release) => `<meta name="release" content="${release}" />`;
+
+  /** What the server has: `changed` files say the name of the release, the others are as ever. */
+  function release(name, changed = []) {
+    const files = Object.fromEntries(
+      FILES.map((url) => [url, changed.includes(url) ? `${url} of ${name}` : url]),
+    );
+    const hashes = Object.fromEntries(FILES.map((url) => [url, hashOf(files[url])]));
+    return {
+      ...files,
+      ...{ '': pageOf(name), 'index.html': pageOf(name) },
+      'release.json': JSON.stringify({ release: name, files: hashes }),
+    };
+  }
+
+  let server;
+  let network;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    server = release('one');
+    // The servers of GitHub Pages have a tag of their own each for one and the same file.
+    let count = 0;
+    network = vi.fn(async (request) => {
+      count += 1;
+      return new Response(server[pathOf(request)], { headers: { ETag: String(count) } });
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  async function installed() {
+    const worker = loadWorker((...request) => network(...request));
+    await dispatchLifecycle(worker.listeners.install);
+    network.mockClear();
+    return worker;
+  }
+
+  async function openPage(worker, load = 'one') {
+    const { answer, rest } = startFetch(worker, page(), { load });
+    const isDone = rest();
+    await answer;
+    await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    await isDone;
+  }
+
+  const asked = () => network.mock.calls.map(([request]) => pathOf(request) || './');
+
+  it('is asked for its page alone while it is the one on this device', async () => {
+    const worker = await installed();
+    await openPage(worker);
+    expect(await textOf(worker, asset('app.js'))).toBe('app.js');
+    expect(await textOf(worker, asset('ui/map.js'))).toBe('ui/map.js');
+    expect(asked()).toEqual(['./']);
+  });
+
+  it('is asked for what has changed, once there is a new one', async () => {
+    const worker = await installed();
+    server = release('two', ['app.js', 'ui/map.js']);
+    await openPage(worker);
+    expect(asked().sort()).toEqual(
+      ['./', './', 'app.js', 'index.html', 'release.json', 'ui/map.js'].sort(),
+    );
+    expect(await worker.kept('app.js')).toBe('app.js of two');
+    expect(await worker.kept('ui/sidebar.js')).toBe('ui/sidebar.js');
+
+    network.mockClear();
+    await openPage(worker, 'two');
+    expect(await textOf(worker, asset('app.js'), { load: 'two' })).toBe('app.js of two');
+    expect(asked()).toEqual(['./']);
+  });
+
+  it('answers a load that brought it from the network until it is here', async () => {
+    const worker = await installed();
+    server = release('two', ['app.js']);
+    const { rest } = startFetch(worker, page());
+    expect(await textOf(worker, asset('app.js'))).toBe('app.js of two');
+    await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    await rest();
+  });
+
+  it('takes from the HTTP cache what is right there, and asks for the rest', async () => {
+    const worker = await installed();
+    server = release('two', ['app.js', 'ui/map.js']);
+    const current = network;
+    network = vi.fn(async (request) =>
+      request.cache === 'default' && pathOf(request) === 'app.js'
+        ? new Response('app.js of the last deploy')
+        : current(request),
+    );
+    await openPage(worker);
+    const modes = network.mock.calls
+      .filter(([request]) => ['app.js', 'ui/map.js'].includes(pathOf(request)))
+      .map(([request]) => `${pathOf(request)} ${request.cache}`);
+    expect(modes.sort()).toEqual(['app.js default', 'app.js reload', 'ui/map.js default']);
+    expect(await worker.kept('app.js')).toBe('app.js of two');
+  });
+
+  it.each([
+    ['a file', 'app.js', 'app.js of the last deploy'],
+    ['the page', 'index.html', pageOf('one')],
+  ])('is not kept while the server still has %s of the one before', async (_label, path, old) => {
+    const worker = await installed();
+    server = { ...release('two', ['app.js', 'ui/map.js']), [path]: old };
+    await openPage(worker);
+    expect(await worker.kept('index.html')).toBe(pageOf('one'));
+    expect(await worker.kept('ui/map.js')).toBe('ui/map.js');
+
+    server = release('two', ['app.js', 'ui/map.js']);
+    await openPage(worker, 'two');
+    expect(await worker.kept('index.html')).toBe(pageOf('two'));
+    expect(await worker.kept('app.js')).toBe('app.js of two');
+  });
+
+  it('is asked for no more once the server refuses', async () => {
+    const worker = await installed();
+    server = release('two', FILES);
+    const current = network;
+    network = vi.fn(async (request) =>
+      FILES.includes(pathOf(request)) ? new Response('', { status: 429 }) : current(request),
+    );
+    await openPage(worker);
+    expect(network.mock.calls.length).toBeLessThan(30);
+    expect(await worker.kept('app.js')).toBe('app.js');
+  });
+
+  it('is not kept without its list where the server refuses that', async () => {
+    const worker = await installed();
+    server = release('two', ['app.js']);
+    const current = network;
+    network = async (request) =>
+      pathOf(request) === 'release.json' ? new Response('', { status: 429 }) : current(request);
+    await openPage(worker);
+    expect(await worker.kept('index.html')).toBe(pageOf('one'));
+  });
+
+  it('is left to its new worker while that is being installed', async () => {
+    const worker = await installed();
+    server = release('two', ['app.js']);
+    worker.registration.installing = {};
+    await openPage(worker);
+    expect(asked()).toEqual(['./']);
+  });
+
+  it('is loaded once by two tabs', async () => {
+    const worker = await installed();
+    server = release('two', ['app.js']);
+    await Promise.all([openPage(worker, 'one'), openPage(worker, 'two')]);
+    expect(asked().filter((path) => path === 'app.js')).toHaveLength(1);
+  });
+
+  it('takes a file anew that the copy lacks, although its list names it', async () => {
+    const worker = await installed();
+    await worker.forget('ui/map.js');
+    server = release('two');
+    await openPage(worker);
+    expect(await worker.kept('ui/map.js')).toBe('ui/map.js');
   });
 });
 
@@ -477,7 +589,7 @@ describe('a GPX file shared from another app', () => {
 describe('service worker activation', () => {
   it('drops its own old caches, not those of another app or a file that waits', async () => {
     const others = ['another-app-v1', 'shell-v2', 'bikebuddy-shared-file'];
-    const network = async () => new Response('fresh');
+    const network = notStamped(async () => new Response('fresh'));
     const worker = loadWorker(network, { cacheNames: ['bikebuddy-shell-v1', ...others] });
     await dispatchLifecycle(worker.listeners.install);
     await dispatchLifecycle(worker.listeners.activate);

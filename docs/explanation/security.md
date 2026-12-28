@@ -53,7 +53,8 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   via short-lived SAS URLs, not public containers.
 - The page may choose the id of a photo it uploads (`?imageId=`). It has to be a
   UUID, and names a blob only below the caller's own user id and a tour they own;
-  a photo that is recorded already is answered as it is.
+  a photo that is recorded already is answered as it is. The id of a cover of the rider's own is made by the
+  API; its blob is named below the caller's own user id too, and only for a collection or trip they own.
 - Request bodies are limited twice. The API keeps at most 512 KiB of a JSON body
   (`lib/jsonBody.js`), twice the longest plan, and answers a longer one like any
   other invalid body, with or without a `Content-Length`. The Functions host
@@ -198,7 +199,8 @@ and Azurite at `http://127.0.0.1:10000`. The deploy narrows it in the published
 page (#560): `infrastructure tighten-csp` (`functions/scripts/lib/productionCsp.js`)
 replaces each wildcard with this deployment's exact API, storage and Entra
 hosts, and drops Azurite. It fails the deploy if a host is not a bare `https`
-origin, or if the development policy no longer contains what it replaces. The
+origin, or if the development policy no longer contains what it replaces. The same
+step stamps the page with its release (design-decisions.md, "Frontend behaviour"). The
 post-deploy smoke test checks the served page names the API and no development
 host. `style-src 'unsafe-inline'` stays: Leaflet positions its map elements
 with inline styles. `frame-src` allows `'self'` besides Entra: MSAL's hidden

@@ -40,40 +40,42 @@ for a client that accepts brotli or gzip (#578). The admin's routes are newer
 and have no such alias (`versionedRoute`): the Functions host refuses a route
 of its own that starts with `admin`.
 
-| Route                                       | Function                                                                         |
-| ------------------------------------------- | -------------------------------------------------------------------------------- |
-| `GET /health`                               | Health — public liveness probe, no auth                                          |
-| `GET /me`                                   | GetMe — returns/creates the caller's user doc, with their space and `isAdmin`    |
-| `PATCH /me`                                 | UpdateProfile — name, language, `notTrips`                                       |
-| `GET /me/export`                            | ExportData — all of the caller's documents as JSON, with file links              |
-| `DELETE /account`                           | DeleteAccount — the caller's data, then queues the user                          |
-| `GET /tours`                                | GetTours — list (no `heatmapData`); pages with `?limit`                          |
-| `GET /tours/{tourId}`                       | GetTour — detail incl. `heatmapData` + image SAS URLs                            |
-| `GET /map`                                  | GetMapData — all tours' points + geotagged photo pins; `?limit`                  |
-| `POST /tours`                               | UploadTour — parse GPX, downsample, store                                        |
-| `PATCH /tours/{tourId}`                     | EditTour — name, description, date                                               |
-| `DELETE /tours/{tourId}`                    | DeleteTour — the document, then its GPX and photo blobs                          |
-| `POST /tours/{tourId}/images`               | UploadImage — resize, read EXIF, measure, store; once for one `?imageId=`        |
-| `DELETE /tours/{tourId}/images/{imageId}`   | DeleteImage                                                                      |
-| `POST /routes/plan`                         | PlanRoute — a motorbike route through 2–10 stops; stores nothing                 |
-| `POST /routes/alternatives`                 | FindAlternatives — up to three roads between two places; stores nothing          |
-| `POST /routes/reach`                        | FindReach — how far one gets from a place in some minutes; stores nothing        |
-| `GET /plans`                                | GetPlans — the caller's saved plans, last changed first (no stops or points)     |
-| `GET /plans/{planId}`                       | GetPlan — one plan with its stops, settings and route                            |
-| `POST /plans`                               | CreatePlan — save a plan                                                         |
-| `PUT /plans/{planId}`                       | UpdatePlan — replace a plan, unless it changed since it was opened               |
-| `DELETE /plans/{planId}`                    | DeletePlan                                                                       |
-| `GET /collections`                          | GetCollections — the caller's collections and trips, last changed first          |
-| `GET /collections/{collectionId}`           | GetCollection — one collection with its tours, or a trip with its routes         |
-| `POST /collections`                         | CreateCollection — store a new collection or trip                                |
-| `PUT /collections/{collectionId}`           | UpdateCollection — replace a collection, unless it changed meanwhile             |
-| `DELETE /collections/{collectionId}`        | DeleteCollection — the collection, none of its tours; a trip with its routes     |
-| `POST /collections/{collectionId}/routes`   | CalculateDayRoute — the route of a trip's day, calculated and stored once        |
-| `POST /collections/{collectionId}/closures` | CheckClosures — whether a road of a trip's day is closed when the rider is there |
-| `POST /places/lookup`                       | LookUpPlaces — places for a search text, about a position, or its name           |
-| `GET /admin/riders`                         | GetRiders — the limits, and each rider's name and used space; admin only         |
-| `PATCH /admin/limits`                       | UpdateLimits — number of riders, space, pause; admin only                        |
-| `PATCH /admin/riders/{riderId}`             | UpdateRider — more space for one rider, on or off; admin only                    |
+| Route                                       | Function                                                                           |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `GET /health`                               | Health — public liveness probe, no auth                                            |
+| `GET /me`                                   | GetMe — returns/creates the caller's user doc, with their space and `isAdmin`      |
+| `PATCH /me`                                 | UpdateProfile — name, language, `notTrips`                                         |
+| `GET /me/export`                            | ExportData — all of the caller's documents as JSON, with file links                |
+| `DELETE /account`                           | DeleteAccount — the caller's data, then queues the user                            |
+| `GET /tours`                                | GetTours — list (no `heatmapData`); pages with `?limit`                            |
+| `GET /tours/{tourId}`                       | GetTour — detail incl. `heatmapData` + image SAS URLs                              |
+| `GET /map`                                  | GetMapData — all tours' points + geotagged photo pins; `?limit`                    |
+| `POST /tours`                               | UploadTour — parse GPX, downsample, store                                          |
+| `PATCH /tours/{tourId}`                     | EditTour — name, description, date                                                 |
+| `DELETE /tours/{tourId}`                    | DeleteTour — the document, then its GPX and photo blobs                            |
+| `POST /tours/{tourId}/images`               | UploadImage — resize, read EXIF, measure, store; once for one `?imageId=`          |
+| `DELETE /tours/{tourId}/images/{imageId}`   | DeleteImage                                                                        |
+| `POST /routes/plan`                         | PlanRoute — a motorbike route through 2–10 stops; stores nothing                   |
+| `POST /routes/alternatives`                 | FindAlternatives — up to three roads between two places; stores nothing            |
+| `POST /routes/reach`                        | FindReach — how far one gets from a place in some minutes; stores nothing          |
+| `GET /plans`                                | GetPlans — the caller's saved plans, last changed first (no stops or points)       |
+| `GET /plans/{planId}`                       | GetPlan — one plan with its stops, settings and route                              |
+| `POST /plans`                               | CreatePlan — save a plan                                                           |
+| `PUT /plans/{planId}`                       | UpdatePlan — replace a plan, unless it changed since it was opened                 |
+| `DELETE /plans/{planId}`                    | DeletePlan                                                                         |
+| `GET /collections`                          | GetCollections — the caller's collections and trips, last changed first            |
+| `GET /collections/{collectionId}`           | GetCollection — one collection with its tours, or a trip with its routes           |
+| `POST /collections`                         | CreateCollection — store a new collection or trip                                  |
+| `PUT /collections/{collectionId}`           | UpdateCollection — replace a collection, unless it changed meanwhile               |
+| `DELETE /collections/{collectionId}`        | DeleteCollection — the collection, none of its tours; a trip with its routes       |
+| `POST /collections/{collectionId}/cover`    | UploadCover — a picture of the rider's own as its cover, instead of an earlier one |
+| `DELETE /collections/{collectionId}/cover`  | DeleteCover — that picture; the cover is a photo of the rides again                |
+| `POST /collections/{collectionId}/routes`   | CalculateDayRoute — the route of a trip's day, calculated and stored once          |
+| `POST /collections/{collectionId}/closures` | CheckClosures — whether a road of a trip's day is closed when the rider is there   |
+| `POST /places/lookup`                       | LookUpPlaces — places for a search text, about a position, or its name             |
+| `GET /admin/riders`                         | GetRiders — the limits, and each rider's name and used space; admin only           |
+| `PATCH /admin/limits`                       | UpdateLimits — number of riders, space, pause; admin only                          |
+| `PATCH /admin/riders/{riderId}`             | UpdateRider — more space for one rider, on or off; admin only                      |
 
 Every route except `/health` authenticates through `authMiddleware`; the
 tour-scoped ones load the tour through `loadOwnedTour`, the plan-scoped ones the
@@ -194,6 +196,12 @@ admin's load them through `loadAdmin`.
     `{ chosen, suggested, cover? }`, each picture with signed `url` and
     `thumbUrl`. What names a deleted tour, plan or photo, or another
     rider's, is left out.
+  - `POST /collections/{collectionId}/cover` takes a JPEG or PNG in the multipart field `file`, for a
+    collection or a trip, and answers 201 with `{ ownCover: { id, url, thumbUrl } }`. It counts as an upload
+    and refuses what `POST /tours/{tourId}/images` refuses. `GET /collections/{collectionId}` has the same
+    `ownCover` beside `collection`, and the `coverUrl` of the list is its thumbnail before any
+    photo. No save names it or changes it, and neither does it change `revision` or `updatedAt`.
+    `DELETE` takes it away with 204, also where there is none.
   - `DELETE` answers 204. The tours and plans stay.
   - Errors: `400 errors.collectionInvalid` (the body), `404 errors.collectionNotFound`,
     `409 errors.collectionLimit` (100 of them), `409 errors.collectionChanged`

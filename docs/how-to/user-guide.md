@@ -444,7 +444,7 @@ itself. After an upload of several rides, one button adds all that fit.
 Once a day of a trip is ridden, **Look back** beside **Plan** shows what became of it; a trip that is
 over opens there.
 
-- On top is the first of your photos, or the one you take with **Choose cover picture** in the menu of the
+- On top is the first of your photos, or the picture you take with **Choose cover picture** in the menu of the
   trip, which is also on its card; a tap on it starts the **slide show**. Go on with a tap, a swipe or
   an arrow key.
 - The sums count what you rode, and **6 days ridden** only the days with a ride. A day without a ride is there
@@ -577,7 +577,9 @@ change. The sort button also offers the name and the last change alone. With bot
 - **Highlights** are suggested from the photos of the tours. The star keeps a photo;
   opened large, it can also become the cover, or go with **Not this one**.
 - **Cover:** the best of the photos with a star, else the best of all. **Choose cover picture** in the
-  collection's menu takes another one.
+  menu of a collection or a trip takes another one, or a picture of your own with **Upload a picture**,
+  also while nothing of it is ridden yet. A photo you choose afterwards takes the place of your own
+  picture, which is then deleted.
 - **Share** makes one picture of all its tours, and more once something in it is ridden.
 - **Fill automatically** in the collection's menu: choose a year, months, what the map shows at the moment,
   a length or a word of the name. Every ride that fits comes in by itself, later ones as well; what you

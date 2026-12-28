@@ -88,7 +88,7 @@ describe('toTripDetailResponse', () => {
     );
 
     const { userId, schemaVersion, recentSaveIds, ...shown } = tripDocument(TRIP_HELPERS);
-    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 8, []]);
+    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 9, []]);
     expect(collection).toStrictEqual(shown);
     expect(dayRoutes).toEqual(dayRoutesOf(TRIP_BODY));
     expect(routes).toMatchObject([{ routeId, distanceKm: DAY_ROUTE.distanceKm }]);

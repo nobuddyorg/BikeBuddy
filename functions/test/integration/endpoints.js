@@ -154,6 +154,17 @@ const AUTHENTICATED_ENDPOINTS = [
   },
   {
     method: 'POST',
+    route: 'collections/{collectionId}/cover',
+    send: (api, { collectionId, jpeg }) => api.uploadCover({ collectionId, jpeg }),
+  },
+  {
+    method: 'DELETE',
+    route: 'collections/{collectionId}/cover',
+    send: (api, { collectionId }) =>
+      api.request(`/collections/${collectionId}/cover`, { method: 'DELETE' }),
+  },
+  {
+    method: 'POST',
     route: 'collections/{collectionId}/routes',
     // The way home: the specs that calculate a route calculate the way there.
     send: (api, { tripId }) =>

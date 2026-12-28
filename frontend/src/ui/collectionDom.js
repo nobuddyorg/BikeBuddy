@@ -142,6 +142,12 @@ export const highlightTitle = byId('highlight-title');
 export const highlightHint = byId('highlight-hint');
 export const highlightNone = byId('highlight-none');
 export const highlightTours = byId('highlight-tours');
+export const ownCover = byId('own-cover');
+export const ownCoverPicture = byId('own-cover-picture');
+export const uploadCoverButton = byId('btn-upload-cover');
+export const removeCoverButton = byId('btn-remove-cover');
+export const coverFileInput = byId('cover-file');
+export const ownCoverStatus = byId('own-cover-status');
 
 // What the lightbox offers instead of Delete when it was opened from a collection
 export const lightboxMemory = byId('lightbox-memory');
