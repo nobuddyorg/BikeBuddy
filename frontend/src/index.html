@@ -3139,27 +3139,23 @@
         <button
           id="btn-lightbox-star"
           type="button"
-          class="lightbox-icon-btn"
+          class="lightbox-memory-btn"
           aria-pressed="false"
-          data-i18n-aria-label="memory.star"
           data-i18n-title="memory.star"
         >
           <svg aria-hidden="true">
             <use id="lightbox-star-icon" href="icons.svg#star" />
           </svg>
+          <span data-i18n="memory.star"></span>
         </button>
-        <button
-          id="btn-lightbox-cover"
-          type="button"
-          class="btn btn-secondary"
-          data-i18n="memory.useAsCover"
-        ></button>
-        <button
-          id="btn-lightbox-dismiss"
-          type="button"
-          class="btn btn-secondary"
-          data-i18n="memory.dismiss"
-        ></button>
+        <button id="btn-lightbox-cover" type="button" class="lightbox-memory-btn">
+          <svg aria-hidden="true"><use href="icons.svg#picture" /></svg>
+          <span id="lightbox-cover-label" data-i18n="memory.useAsCover"></span>
+        </button>
+        <button id="btn-lightbox-dismiss" type="button" class="lightbox-memory-btn">
+          <svg aria-hidden="true"><use href="icons.svg#hide" /></svg>
+          <span data-i18n="memory.dismiss"></span>
+        </button>
       </div>
       <div id="lightbox-navbar" class="lightbox-navbar">
         <button

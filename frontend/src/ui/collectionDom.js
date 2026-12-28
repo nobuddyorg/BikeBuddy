@@ -141,6 +141,7 @@ export const lightboxMemory = byId('lightbox-memory');
 export const lightboxStarButton = byId('btn-lightbox-star');
 export const lightboxStarIcon = byId('lightbox-star-icon');
 export const lightboxCoverButton = byId('btn-lightbox-cover');
+export const lightboxCoverLabel = byId('lightbox-cover-label');
 export const lightboxDismissButton = byId('btn-lightbox-dismiss');
 
 // Lines on the map
