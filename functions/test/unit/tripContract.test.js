@@ -391,7 +391,7 @@ describe('a trip in a file from somebody else', () => {
     expect(problemsOf(COMPLETE)).toEqual([]);
     expect(paths.length).toBeGreaterThan(100);
     expect(differing).toEqual([]);
-  });
+  }, 30_000); // every field with every value: thousands of trips, seconds under a parallel run
 });
 
 test('the limits are the same', async () => {
