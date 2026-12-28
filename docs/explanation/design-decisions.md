@@ -592,24 +592,32 @@ which the number of tours per rider bounds.
   a typed safety check, identical in every language.
 - Icons are inline SVG from one sprite (`icons.svg`), not emoji, so they render
   the same on every platform.
-- The service worker fetches every same-origin file network-first, so a deploy reaches
-  returning users on their next load. It asks with `no-cache`: GitHub Pages lets the browser
-  reuse each file for ten minutes, which mixed two deploys' modules and left the page a grey
-  skeleton. An unchanged file costs a 304. It hands each file on with `no-cache`, too: with those
-  ten minutes a tab that reloads runs the modules it still has in memory, without asking the
-  worker, under the page of a newer deploy. So every reload asks for all files of the start, as
-  a new tab does (about 195 answers of 304 instead of 3). **It decides once for each load of the
-  page**: after the first file that fails, or takes longer than two seconds, all of that load
-  comes from the cache, as each level of imports would wait again. The cache is only the offline
-  copy, and it is replaced only as a whole, once every file has arrived in full: with a new
-  worker, or a few seconds after a load that brought a new `index.html`. So
-  neither the network nor the cache runs one deploy's HTML with another's modules. One gap is
-  left: which loads run from the cache is known only to the running worker, so one that the
-  browser stopped in between may fetch a later module from a newer deploy; a reload cures it. The
-  worker deletes no cache but BikeBuddy's own: cache storage belongs to the whole
-  origin, which a fork under `github.io` shares with its owner's other sites. Cache-first behind a hand-bumped `CACHE_NAME` was
-  dropped after a missed bump left users on stale code (#544); the name now
-  changes only to discard an old cache.
+- The service worker asks for the page alone, network-first, and takes every other file from this
+  device while the page is of the release that is here. It used to ask for each file on each load, some
+  200 questions for a single reload, and GitHub Pages refused the address with its "Rate limit
+  exceeded" page: its limits are undocumented, but they are there. The page's `ETag` could not say
+  whether there was a new deploy either, as GitHub's servers name the same file differently, so some
+  reloads loaded all 600 files again. Now `tighten-csp`, the last step before the upload, stamps the
+  page with its release and writes `release.json`, a hash of each file (`functions/scripts/stamp-release.js`):
+  a reload is one question, and a deploy the files of the start (about 210, once) and those whose hash
+  has changed. A checkout is not stamped and behaves as before.
+- What the worker loads is of one deploy: each file is held against its hash, at most ten at a time,
+  and the first that fails ends it. The copy is replaced only as a whole, once every file has arrived
+  in full: with a new worker, or a few seconds after a load that brought a new page. A load that brought
+  a new page comes from the network until then, each file asked for with `no-cache`: GitHub Pages lets
+  the browser reuse one for ten minutes, which mixed two deploys' modules and left the page a grey
+  skeleton. It hands each file on with `no-cache`, too: with those ten minutes a tab that reloads runs
+  the modules it still has in memory, without asking the worker, under the page of a newer deploy.
+- **It decides once for each load of the page**: after the first file that fails, is refused (429 or a
+  server error), or takes longer than two seconds, all of that load comes from the cache, as each level
+  of imports would wait again. So neither the network nor the cache runs one deploy's HTML with
+  another's modules. One gap is left: which loads run from the cache is known only to the running
+  worker, so one that the browser stopped in between may fetch a later module from a newer deploy; a
+  reload cures it. The worker deletes no cache but BikeBuddy's own: cache storage belongs to the whole
+  origin, which a fork under `github.io` shares with its owner's other sites. Cache-first behind a
+  hand-bumped `CACHE_NAME` was dropped after a missed bump left users on stale code (#544); the release
+  is stamped by the deploy, so there is nothing to bump, and the name changes only to discard an old
+  cache.
 
 ### One look for every screen
 

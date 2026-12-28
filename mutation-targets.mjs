@@ -127,6 +127,7 @@ export const FUNCTIONS_TARGETS = [
   'scripts/lib/mutationSummary.mjs',
   'scripts/lib/productionCsp.js',
   'scripts/lib/queryItems.js',
+  'scripts/lib/releaseStamp.js',
   'scripts/lib/schemaVersionBackfill.js',
   'scripts/lib/storedBytesBackfill.js',
   'scripts/lib/thumbnailBackfill.js',

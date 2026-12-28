@@ -198,7 +198,8 @@ and Azurite at `http://127.0.0.1:10000`. The deploy narrows it in the published
 page (#560): `infrastructure tighten-csp` (`functions/scripts/lib/productionCsp.js`)
 replaces each wildcard with this deployment's exact API, storage and Entra
 hosts, and drops Azurite. It fails the deploy if a host is not a bare `https`
-origin, or if the development policy no longer contains what it replaces. The
+origin, or if the development policy no longer contains what it replaces. The same
+step stamps the page with its release (design-decisions.md, "Frontend behaviour"). The
 post-deploy smoke test checks the served page names the API and no development
 host. `style-src 'unsafe-inline'` stays: Leaflet positions its map elements
 with inline styles. `frame-src` allows `'self'` besides Entra: MSAL's hidden

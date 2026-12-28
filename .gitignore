@@ -36,6 +36,9 @@ frontend/coverage/
 # Frontend config (contains B2C client IDs — use config.js.example as template)
 frontend/src/config.js
 
+# Written by the deploy (functions/scripts/stamp-release.js)
+frontend/src/release.json
+
 # Environment & secrets
 .env
 .env.local
