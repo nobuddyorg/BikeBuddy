@@ -109,6 +109,18 @@ describe('readExifTags', () => {
     expect(performance.now() - start).toBeLessThan(1000);
   });
 
+  it('looks for the entries of a table no further than the block goes', () => {
+    const block = exifBlock({});
+    block.writeUInt16LE(65_535, 8);
+    const kept = vi.spyOn(Map.prototype, 'set');
+
+    readExifTags(block);
+
+    const { length } = kept.mock.calls;
+    kept.mockRestore();
+    expect(length).toBeLessThan(block.length);
+  });
+
   it('never fails on a block with a header, whatever follows', () => {
     fc.assert(
       fc.property(

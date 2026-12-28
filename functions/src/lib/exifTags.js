@@ -17,6 +17,7 @@ const DATE_TIME_LENGTH = 'YYYY:MM:DD HH:mm:ss'.length;
 // Unsigned and signed.
 const RATIONAL_TYPES = new Set([5, 10]);
 const RATIONAL_BYTES = 8;
+const ENTRY_BYTES = 12;
 const DEGREES_MINUTES_SECONDS = 3;
 
 /** @typedef {{ type: number, count: number, valueAt: number }} Entry */
@@ -28,6 +29,7 @@ function openBlock(exif) {
   if (header !== 'II*\0' && header !== 'MM\0*') throw new Error('no TIFF header');
   const readNumber = header === 'MM\0*' ? block.readUIntBE : block.readUIntLE;
   return {
+    length: block.length,
     /** Past the end everything is 0, so a cut block holds less and is no error. */
     number: (/** @type {number} */ at, /** @type {number} */ bytes) =>
       at + bytes > block.length ? 0 : readNumber.call(block, at, bytes),
@@ -39,11 +41,11 @@ function openBlock(exif) {
 /** @typedef {ReturnType<typeof openBlock>} Block */
 
 /** @param {Block} block @param {number} start @returns {Map<number, Entry>} */
-function readTable({ number }, start) {
+function readTable({ number, length }, start) {
   const entries = new Map();
-  const size = number(start, 2);
-  for (let index = 0; index < size; index++) {
-    const at = start + 2 + index * 12;
+  const first = start + 2;
+  const end = Math.min(first + number(start, 2) * ENTRY_BYTES, length);
+  for (let at = first; at < end; at += ENTRY_BYTES) {
     entries.set(number(at, 2), {
       type: number(at + 2, 2),
       count: number(at + 4, 4),
