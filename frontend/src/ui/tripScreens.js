@@ -1,9 +1,12 @@
 // The dialogs of an open trip that load when they are asked for.
 import { lazily, openOnTap } from './screens.js';
 import { loadStyles } from './styles.js';
+import { readPhotos } from './tripPhotos.js';
+import { trip } from './tripStore.js';
 
 const loadStay = lazily(() => import('./stayDialog.js'));
 const loadMoveNight = lazily(() => import('./moveNight.js'));
+const loadCover = lazily(() => import('./tripCoverPicker.js'));
 const loadExport = lazily(() => import('./tripExport.js'));
 
 /** @param {() => Promise<object>} importScreen @param {Parameters<typeof loadStyles>[0]} styles */
@@ -43,6 +46,17 @@ export const moveNight = ({ dayId, place }) =>
     name: 'moveNight',
     load: loadMoveNight,
     open: ({ moveNightTo }) => moveNightTo({ dayId, place }),
+  });
+
+/** Among the photos of its rides, once their links are read. */
+export const openTripCover = () =>
+  openOnTap({
+    name: 'coverPicker',
+    load: async () => {
+      const [screen] = await Promise.all([loadCover(), readPhotos(trip())]);
+      return screen;
+    },
+    open: ({ openTripCoverPicker }) => openTripCoverPicker(),
   });
 
 /** Calendar, GPX and trip file. */

@@ -239,7 +239,8 @@ export function openCollectionPicker(choice) {
   showProblem(isListMissing ? t('collections.loadError') : '');
   describe();
   // As they are now: a list that sorted itself anew would move the next line from under the finger.
-  const choices = isForAny ? state.collections.map(createChoice) : [];
+  const offered = state.collections.filter(({ archived }) => !archived);
+  const choices = isForAny ? offered.map(createChoice) : [];
   dom.collectionPickerList.replaceChildren(...choices);
   openModal(dom.collectionPickerModal, closeCollectionPicker);
 }

@@ -88,7 +88,7 @@ export function leavePlace() {
  *
  * @param {'tours' | 'collections' | 'map'} place
  */
-function openPlace(place) {
+export function openPlace(place) {
   const isAway = place !== DEFAULT_PLACE;
   closeLayers({ keep: isAway ? leavePlace : undefined });
   // Nor what one of them, on closing, wanted to bring back.

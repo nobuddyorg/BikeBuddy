@@ -73,6 +73,14 @@ describe('a copy of a trip', () => {
     expect(broken(tripBody(copy))).toEqual([]);
   });
 
+  it('has no picture of rides it does not have, and is not in the archive', () => {
+    const cover = { tourId: 'a', imageId: 'p' };
+    const copy = copied({ ...TRIP_BODY, cover, archived: true });
+
+    expect(copy).not.toHaveProperty('cover');
+    expect(copy).not.toHaveProperty('archived');
+  });
+
   it('has no dates and no bookings', () => {
     const copy = copied(tripDocument());
     const { bookedFrom, bookedNights, price, ...hotel } = TRIP_BODY.stays[0];

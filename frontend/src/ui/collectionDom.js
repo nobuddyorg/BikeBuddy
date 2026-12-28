@@ -11,6 +11,9 @@ export const tourCollections = byId('detail-collections');
 
 // The page of all of them (collectionsPage.js), and the ways to a new one
 export const collectionsCount = byId('collections-count');
+export const collectionsTitle = byId('collections-title');
+export const collectionsFilter = byId('collections-filter');
+export const filterButtons = [...collectionsFilter.querySelectorAll('[data-filter]')];
 export const collectionsControls = byId('collections-controls');
 export const collectionsSort = byId('collections-sort');
 export const collectionsSortButton = byId('btn-collections-sort');
@@ -28,6 +31,9 @@ export const yearCards = byId('year-cards');
 export const retryCollectionsButton = byId('btn-retry-collections');
 export const noCollections = byId('no-collections');
 export const collectionCards = byId('collection-cards');
+export const archive = byId('archive');
+export const archiveTitle = byId('archive-title');
+export const archivedCards = byId('archived-cards');
 /** In the menu, and on the page without a collection. */
 export const newCollectionButtons = ['btn-new-collection', 'btn-collection-first'].map(byId);
 export const newTripButton = byId('btn-new-trip');
@@ -49,6 +55,7 @@ export const collectionMenuList = byId('collection-menu-list');
 export const editCollectionButton = byId('btn-edit-collection');
 export const sortCollectionButton = byId('btn-sort-collection');
 export const chooseCoverButton = byId('btn-choose-cover');
+export const archiveCollectionButton = byId('btn-archive-collection');
 export const deleteCollectionButton = byId('btn-delete-collection');
 export const collectionSaveStatus = byId('collection-save-status');
 export const collectionStatus = byId('collection-status');

@@ -87,8 +87,8 @@ function subscribeRenderers() {
     renderListControls();
     renderPlans();
   });
-  // The search goes through them too.
-  whenAnnounced(COLLECTIONS_CHANGED, renderListControls);
+  // The rides of a trip are not in the list, and the search goes through them too.
+  whenAnnounced(COLLECTIONS_CHANGED, renderSidebar);
   whenAnnounced(PHOTO_LOCATIONS_CHANGED, renderPins);
   whenAnnounced(GALLERY_CHANGED, () => {
     const tour = state.tours.find((candidate) => candidate.id === state.selectedTourId);

@@ -45,6 +45,7 @@ import { addDays } from './localDates.js';
  *   kind: string, name: string, description: string, startDate?: string, start: Place,
  *   defaults: TripDefaults, days: Day[], stays: Stay[], ideas: Idea[], calendarSequence: number,
  *   list?: ListItem[], costs?: Costs, papers?: Paper[],
+ *   cover?: { tourId: string, imageId: string }, archived?: boolean,
  * }} Trip
  */
 /** @typedef {{ unknown: true }} Unknown */

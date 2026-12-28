@@ -35,7 +35,7 @@ export const ideaNames = (trip) => trip.ideas.map(({ name }) => name);
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const DATE = /^2\d{3}-\d{2}-\d{2}$/;
 const FIELDS = {
-  trip: 'kind name description startDate start defaults days stays ideas calendarSequence list costs papers',
+  trip: 'kind name description startDate start defaults days stays ideas calendarSequence list costs papers cover archived',
   day: 'id title note stops end departMinute breakMinutes motorwayKm motorwayAt curvy avoidTolls avoidFerries transfer optional skipped avoid planB lineId tourIds done skippedStops',
   variant: 'stops motorwayKm motorwayAt curvy avoid avoidTolls avoidFerries',
   stop: 'id name lat lon countryCode regionCodes visitMinutes through filledUp',

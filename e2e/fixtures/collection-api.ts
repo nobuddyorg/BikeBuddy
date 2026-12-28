@@ -41,6 +41,7 @@ export interface CollectionBody {
   cover?: PhotoReference;
   texts: { tourId: string; title: string; text: string; quote: string }[];
   rule?: CollectionRule;
+  archived?: boolean;
 }
 
 interface Stored {
@@ -131,15 +132,17 @@ const savedAnswer = (stored: MockCollection | MockTrip) => ({
 
 const isGiven = ([, value]: [string, unknown]) => value !== undefined;
 
-/** An older page sends no list, costs or papers, and leaves those there are. */
+/** An older page sends no list, costs, papers, cover or archive, and leaves what there is. */
 function withHelpersAfter(body: TripBody, before?: MockCollection | MockTrip): TripBody {
   if (!before || !isTrip(before)) return body;
-  const { list, costs, papers } = before;
-  const kept = Object.fromEntries(Object.entries({ list, costs, papers }).filter(isGiven));
+  const { list, costs, papers, cover, archived } = before;
+  const kept = Object.fromEntries(
+    Object.entries({ list, costs, papers, cover, archived }).filter(isGiven),
+  );
   return { ...kept, ...Object.fromEntries(Object.entries(body).filter(isGiven)) } as TripBody;
 }
 
-/** A save without a rule comes from a page that knows none, and leaves the one there is. */
+/** A save without a rule or the archive comes from a page that knows none, and leaves what there is. */
 function withKeptAfter<Body extends CollectionBody | TripBody>(
   body: Body,
   before?: MockCollection | MockTrip,
@@ -147,7 +150,12 @@ function withKeptAfter<Body extends CollectionBody | TripBody>(
   if (body.kind === 'trip') return withHelpersAfter(body, before) as Body;
   const { rule: sent, ...collection } = body;
   const rule = sent ?? (before && isCollection(before) ? before.rule : undefined) ?? {};
-  return { ...collection, ...(Object.keys(rule).length > 0 && { rule }) } as Body;
+  const archived = body.archived ?? before?.archived;
+  return {
+    ...collection,
+    ...(Object.keys(rule).length > 0 && { rule }),
+    ...(archived !== undefined && { archived }),
+  } as Body;
 }
 
 const samePhoto = (one: PhotoReference) => (other: PhotoReference) =>
@@ -240,6 +248,7 @@ function collectionDetail(
       ...(chosenCover && { cover }),
       texts: stored.texts.filter(({ tourId }) => tours.some(({ id }) => id === tourId)),
       ...(stored.rule && { rule: stored.rule }),
+      ...(stored.archived && { archived: true }),
     },
     tours: tours.map(collectionTour),
     plans: plans.map(collectionPlan),
@@ -261,7 +270,7 @@ export function createCollectionApi({
     tours.flatMap(photosOf).find(samePhoto(cover))?.thumbUrl ?? 'about:blank';
 
   const summary = (stored: MockCollection) => {
-    const { id, kind, name, tourIds, planIds, updatedAt, rule } = stored;
+    const { id, kind, name, tourIds, planIds, updatedAt, rule, archived } = stored;
     const cover = stored.cover ?? collectionDetail(stored, { tours, plans: [] }).highlights.cover;
     return {
       id,
@@ -271,9 +280,18 @@ export function createCollectionApi({
       tourIds,
       planIds: planIds ?? [],
       updatedAt,
-      ...(cover && { coverUrl: thumbnailOf(cover) }),
       ...(rule && { rule }),
+      ...(archived && { archived: true }),
+      ...(cover && { coverUrl: thumbnailOf(cover) }),
     };
+  };
+
+  /** The chosen photo, else one of its rides, unlike the API the first. */
+  const tripRow = (trip: MockTrip) => {
+    const ids = trip.days.flatMap(({ tourIds = [] }) => tourIds);
+    const photos = existing(ids, tours).flatMap(photosOf);
+    const cover = trip.cover && photos.find(samePhoto(trip.cover));
+    return tripSummary(trip, routes.summaries(trip), (cover ?? photos[0])?.thumbUrl);
   };
 
   return {
@@ -290,7 +308,7 @@ export function createCollectionApi({
       body: {
         collections: [...stored]
           .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
-          .map((one) => (isTrip(one) ? tripSummary(one, routes.summaries(one)) : summary(one))),
+          .map((one) => (isTrip(one) ? tripRow(one) : summary(one))),
       },
     }),
     read: (collectionId: string) => {

@@ -97,6 +97,9 @@ export interface TripBody extends TripHelpers {
   stays: TripStay[];
   ideas: ({ id: string; name: string; note: string } & Partial<Position>)[];
   calendarSequence: number;
+  /** A photo of one of its rides. */
+  cover?: { tourId: string; imageId: string };
+  archived?: boolean;
 }
 
 type Point = [number, number];
@@ -384,6 +387,7 @@ function lengthOf(trip: TripBody, routes: { routeId: string; distanceKm: number 
 export const tripSummary = (
   trip: StoredTrip,
   routes: { routeId: string; distanceKm: number }[],
+  coverUrl?: string,
 ) => ({
   id: trip.id,
   kind: trip.kind,
@@ -396,6 +400,8 @@ export const tripSummary = (
   tourCount: ridesOf(trip.days).length,
   tourIds: ridesOf(trip.days),
   updatedAt: trip.updatedAt,
+  ...(trip.archived && { archived: true }),
+  ...(coverUrl && { coverUrl }),
 });
 
 /** A day without the rides that are gone from the account. */
@@ -419,6 +425,8 @@ export const tripView = (trip: StoredTrip, ownTourIds: string[]) => ({
   list: trip.list,
   costs: trip.costs,
   papers: trip.papers,
+  cover: trip.cover,
+  ...(trip.archived && { archived: true }),
   calendarSequence: trip.calendarSequence,
   revision: trip.revision,
   createdAt: trip.createdAt,

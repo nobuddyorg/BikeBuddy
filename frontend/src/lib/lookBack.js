@@ -214,6 +214,9 @@ export function lookBackOfTrip({ trip, routes, tours }) {
   });
   const joined = withRestsJoined(parts);
   const photos = joined.flatMap(({ pictures }) => pictures);
+  const ofTrip = ridesOf(trip.days.flatMap(({ tourIds = [] }) => tourIds)).flatMap(photosOfRide);
+  const chosen = trip.cover && photoKey(trip.cover);
+  const cover = ofTrip.find((photo) => photoKey(photo) === chosen) ?? photos[0];
   return {
     id: trip.id,
     kind: 'trip',
@@ -222,7 +225,7 @@ export function lookBackOfTrip({ trip, routes, tours }) {
     ...endsOf(parts.map(({ date }) => date)),
     parts: joined,
     totals: totalsOf(joined, ridesOf(parts.flatMap(({ tourIds }) => tourIds))),
-    ...(photos.length > 0 && { cover: photos[0] }),
+    ...(cover && { cover }),
     photos,
     placesFromStart,
   };

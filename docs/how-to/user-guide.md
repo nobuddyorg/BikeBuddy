@@ -88,6 +88,8 @@ them work on both lists, and each tab shows how many entries it has. A list show
 - **Delete several**: click **Select**, tick what should go and click the bin; a question names them first. On a
   phone, you can also hold an entry to start selecting. Swipe a single one to the right and it is
   gone at once.
+- **Rides of a trip** are not in the list, but in their [trip](#put-your-rides-into-a-trip). A line below the list says
+  how many there are, and a tap on it shows your trips. They still count in your statistics, and the search finds them.
 - **Undo a delete**: for six seconds after deleting a tour, plan or photo, click the arrow back (**Undo**)
   or press **Ctrl+Z** (**Cmd+Z** on a Mac). In a text field the keys undo your typing instead.
 
@@ -442,7 +444,8 @@ itself. After an upload of several rides, one button adds all that fit.
 Once a day of a trip is ridden, **Look back** beside **Plan** shows what became of it; a trip that is
 over opens there.
 
-- On top is the first of your photos; a tap on it starts the **slide show**. Go on with a tap, a swipe or
+- On top is the first of your photos, or the one you take with **Choose cover picture** in the menu of the
+  trip, which is also on its card; a tap on it starts the **slide show**. Go on with a tap, a swipe or
   an arrow key.
 - The sums count what you rode, and **6 days ridden** only the days with a ride. A day without a ride is there
   with its plan, dotted on the map and marked as planned, and counts in no sum. Where a ride has no times or
@@ -547,7 +550,8 @@ want to ride. They stay in your lists as they are, and one can be in several col
 
 **Collections** shows all of them and your trips as cards, with how much is ridden: a trip
 you are on comes first, then those ahead, then what is partly ridden, then the rest by its last
-change. The sort button also offers the name and the last change alone.
+change. The sort button also offers the name and the last change alone. With both trips and collections,
+**All**, **Trips** and **Collections** on top choose which are shown.
 
 ![A collection with three ridden tours and a planned one, each in its own colour on the map](../assets/screenshots/collection.png)
 
@@ -579,6 +583,9 @@ change. The sort button also offers the name and the last change alone.
   a length or a word of the name. Every ride that fits comes in by itself, later ones as well; what you
   add by hand stays too. A ride you take out stays out: it is listed below the rule, with **Put back
   in**. **Change the rule** also ends it, and then the rides stay.
+- **Archive** in the menu of a collection or a trip puts it away without deleting anything. A line below the
+  cards says how many are in the archive, and a tap on it shows them. **Take out of the archive** in the
+  same menu brings one back. The search still finds them, and their rides still count.
 - **Rename, describe or delete** the collection in its menu, with **Name and description** and
   **Delete collection**. Deleting it never deletes a tour or a photo, and **Undo** brings it back
   for a few seconds.
@@ -588,7 +595,7 @@ if your session ends, the changes are saved after you sign in again in the same 
 Changes from another device are put together with yours.
 
 **Was that a trip?** After rides on days in a row, away from home, that are in no collection, the page
-offers to make a collection of them. **Not a trip** ends the question for these rides on this device.
+offers to make a collection of them. **Not a trip** ends the question for these rides, on all your devices.
 
 **Your years** below the collections has a card for each year with rides. It opens like a collection,
 with all its rides on the map, the kilometres of each month and the year before beside it. A tap on a line

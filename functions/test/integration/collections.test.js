@@ -328,6 +328,23 @@ describe('the planned routes of a collection', () => {
   }, 60_000);
 });
 
+describe('the archive', () => {
+  test('is listed and read, outlives an older app, and gives a collection back', async () => {
+    const { id } = await rider.api.createCollection();
+    const archivedNow = async () => [
+      (await read(id)).collection.archived,
+      (await readList()).find((row) => row.id === id).archived,
+    ];
+
+    expect((await save(id, { revision: 1, archived: true })).status).toBe(200);
+    expect(await archivedNow()).toEqual([true, true]);
+    expect((await save(id, { revision: 2 })).status).toBe(200);
+    expect(await archivedNow()).toEqual([true, true]);
+    expect((await save(id, { revision: 3, archived: false })).status).toBe(200);
+    expect(await archivedNow()).toEqual([undefined, undefined]);
+  });
+});
+
 describe('the rule of a collection', () => {
   test('is read and listed as it was saved, outlives an older app, and ends with an empty one', async () => {
     const rule = {
@@ -376,7 +393,7 @@ describe('GET /api/me/export', () => {
         ...SAMPLE_COLLECTION,
         id,
         userId: rider.userId,
-        schemaVersion: 7,
+        schemaVersion: 8,
         description: 'Mine',
         ...held,
         recentSaveIds: [],

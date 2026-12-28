@@ -24,6 +24,8 @@ interface CollectionPanel {
     sharePicture(): Promise<void>;
     /** Answers the question as well. */
     delete(): Promise<void>;
+    /** Puts it into the archive, which closes it. */
+    archive(): Promise<void>;
     /** By the grips, with the mouse. */
     dragTour(move: TourMove): Promise<void>;
     /** The same with a finger, which needs `hasTouch`. */
@@ -62,6 +64,7 @@ interface CollectionPanel {
       menu: Locator;
       edit: Locator;
       sortByDate: Locator;
+      archive: Locator;
       delete: Locator;
       retry: Locator;
       chooseHighlights: Locator;
@@ -111,6 +114,7 @@ export function initCollectionPanel(page: Page): CollectionPanel {
       chooseCover: page.locator('#btn-choose-cover'),
       edit: page.locator('#btn-edit-collection'),
       sortByDate: page.locator('#btn-sort-collection'),
+      archive: page.locator('#btn-archive-collection'),
       delete: page.locator('#btn-delete-collection'),
       retry: page.locator('#btn-retry-collection'),
       chooseHighlights: page.locator('#btn-choose-highlights'),
@@ -166,6 +170,10 @@ export function initCollectionPanel(page: Page): CollectionPanel {
       await locators.buttons.menu.click();
       await locators.buttons.delete.click();
       await initConfirmModal(page).do.confirm();
+    },
+    archive: async () => {
+      await locators.buttons.menu.click();
+      await locators.buttons.archive.click();
     },
     dragTour: async (move: TourMove) => {
       await readHeights();

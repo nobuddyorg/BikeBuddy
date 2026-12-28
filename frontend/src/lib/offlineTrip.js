@@ -52,10 +52,14 @@ function lengthOf(trip, { dayRoutes, routes }) {
   return { distanceKm: Math.round(Number(km) * 10) / 10 };
 }
 
-/** How the list of the API names it (functions/src/lib/collectionResponse.js). @param {Answer} answer */
-export function summaryOfTrip(answer) {
+/**
+ * How the list of the API names it (functions/src/lib/collectionResponse.js).
+ *
+ * @param {Answer} answer @param {string} [coverUrl] of a photo of its rides, as far as one is known
+ */
+export function summaryOfTrip(answer, coverUrl) {
   const { collection: trip } = answer;
-  const { id, kind, name, startDate, days, updatedAt } = trip;
+  const { id, kind, name, startDate, days, updatedAt, archived } = trip;
   const tourIds = days.flatMap((day) => day.tourIds ?? []);
   return {
     id,
@@ -71,6 +75,8 @@ export function summaryOfTrip(answer) {
     tourCount: tourIds.length,
     tourIds,
     updatedAt,
+    ...(archived && { archived }),
+    ...(coverUrl && tourIds.length > 0 && { coverUrl }),
   };
 }
 

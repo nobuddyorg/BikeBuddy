@@ -3,7 +3,7 @@
 import { stayIdOf } from './tripDays.js';
 import { plannedLines } from './tripCostLines.js';
 import { EMPTY_HELPERS } from './tripHelperOperations.js';
-import { proposed, tripBody } from './tripOperations.js';
+import { CARD_FIELDS, proposed, tripBody } from './tripOperations.js';
 import { without } from './tripParts.js';
 import { ROAD_FIELDS } from './tripRoadOperations.js';
 
@@ -76,7 +76,7 @@ export function copyTrip(trip, { id, name, newId }) {
     end: stayIdOf(day) ? { kind: 'stay', stayId: newIds.get(stayIdOf(day)) } : day.end,
   }));
   return {
-    ...without(tripBody(trip), ['startDate', ...Object.keys(EMPTY_HELPERS)]),
+    ...without(tripBody(trip), ['startDate', ...CARD_FIELDS, ...Object.keys(EMPTY_HELPERS)]),
     id,
     name,
     days,

@@ -152,6 +152,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/bookingWords.js',
   'src/lib/calendarFile.js',
   'src/lib/closedRoads.js',
+  'src/lib/cardShelves.js',
   'src/lib/collectionItems.js',
   'src/lib/collectionRule.js',
   'src/lib/collectionRuleWords.js',

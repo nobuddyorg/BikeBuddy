@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { mayHaveBeenTrip, suggestTrips } from '../src/lib/tripSuggestion.js';
+import { joinRefused, mayHaveBeenTrip, suggestTrips } from '../src/lib/tripSuggestion.js';
 
 const HOME = [50.1, 8.7];
 const NEAR_HOME = [50.3, 8.7];
@@ -200,6 +200,19 @@ describe('a trip that is suggested', () => {
         }
       }),
     );
+  });
+});
+
+describe('the rides that were no trip', () => {
+  it('are those that any list names, each once', () => {
+    expect(joinRefused(['a', 'b'], ['b', 'c'])).toEqual(['a', 'b', 'c']);
+  });
+
+  it('are as many as the API keeps, without the oldest', () => {
+    const many = Array.from({ length: 500 }, (_, index) => `t${index}`);
+
+    expect(joinRefused(many)).toEqual(many);
+    expect(joinRefused(many, ['new'])).toEqual([...many.slice(1), 'new']);
   });
 });
 

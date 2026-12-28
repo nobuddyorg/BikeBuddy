@@ -44,16 +44,21 @@ test('the trips themselves pass', () => {
 test('the list names a trip as the app does while it is changed', async () => {
   const { summaryOfTrip } = await rules('offlineTrip');
   const [first, ...others] = TRIP_BODY.days;
-  const trip = tripDocument({ days: [{ ...first, title: 'Out', tourIds: [id(1)] }, ...others] });
+  const days = [{ ...first, title: 'Out', tourIds: [id(1)] }, ...others];
+  const trip = tripDocument({ days, archived: true });
   const dayRoutes = dayRoutesOf(trip);
   const routes = dayRoutes.map(({ routeId }) => ({ routeId, distanceKm: 100.1 }));
-  const listed = await toCollectionSummary(trip, { distanceKm: 5 * 100.1 });
+  const listed = await toCollectionSummary(trip, {
+    userId: 'u1',
+    signUrl: async () => 'signed',
+    toursById: new Map([[id(1), { id: id(1), images: [{ id: id(2) }] }]]),
+    distanceKm: 5 * 100.1,
+  });
+  const summary = summaryOfTrip({ collection: trip, dayRoutes, routes }, 'signed');
 
-  expect(summaryOfTrip({ collection: trip, dayRoutes, routes })).toStrictEqual(listed);
+  expect(summary).toStrictEqual(listed);
   // Compared as text there.
-  expect(Object.keys(summaryOfTrip({ collection: trip, dayRoutes, routes }))).toEqual(
-    Object.keys(listed),
-  );
+  expect(Object.keys(summary)).toEqual(Object.keys(listed));
 });
 
 test('a new trip and a copy pass', async () => {

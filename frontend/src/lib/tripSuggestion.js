@@ -18,6 +18,8 @@ const AWAY_KM = 80;
 const MOST_DAYS_APART = 2;
 // Where a rider starts from changes over the years, so only the rides around count.
 const RIDES_AROUND = 25;
+/** As many as the API keeps; the oldest fall off, and may be asked about again. */
+const MAX_REFUSED = 500;
 const CELLS_PER_DEGREE = 10;
 const DAYS_WORTH_ASKING = 30;
 
@@ -121,6 +123,9 @@ function suggestionOf(journey) {
     km: journey.reduce((sum, { tour }) => sum + (tour.distance ?? 0), 0),
   };
 }
+
+/** The rides that were no trip, out of what the account, this device and the last answer say. @param {string[][]} lists the oldest first */
+export const joinRefused = (...lists) => [...new Set(lists.flat())].slice(-MAX_REFUSED);
 
 /** @param {{ taken: string[], refused: string[] }} known */
 function openAmong({ taken, refused }) {

@@ -3,8 +3,12 @@
 const { updateProfile } = require('./index');
 const { cosmosError } = require('../../test/fakes/cosmosContainer');
 const { riderStores, fullHouse, RIDERS_FULL } = require('../../test/fakes/riderStores');
+const { USER_SCHEMA_VERSION } = require('../lib/schemaVersion');
 const { signedInAs, signedOut, fixedClock, NOW } = require('../../test/fakes/collaborators');
 const { jsonRequest } = require('../../test/fakes/jsonRequest');
+
+const ride = (number) => `0000000a-0000-4000-8000-${String(number).padStart(12, '0')}`;
+const rides = (count) => Array.from({ length: count }, (_, number) => ride(number));
 
 const INVALID = 'errors.profileInvalid';
 const STORED = { id: 'u1', name: null, email: 'ada@example.com', createdAt: 'x' };
@@ -67,6 +71,21 @@ describe('PATCH /api/me', () => {
     expect(users.stored('u1', 'u1')).toMatchObject({ name: 'New Name', language: 'de' });
   });
 
+  it('stores which rides were no trip in place of those before, and nothing else of it', async () => {
+    const { users, run, withBody } = setUp({
+      profiles: [{ ...STORED, name: 'Ada', notTrips: [ride(1)] }],
+    });
+
+    const response = await run(withBody({ notTrips: rides(500) }));
+
+    expect(response.jsonBody).toMatchObject({ name: 'Ada', notTrips: rides(500) });
+    expect(users.stored('u1', 'u1')).toMatchObject({
+      name: 'Ada',
+      notTrips: rides(500),
+      schemaVersion: USER_SCHEMA_VERSION,
+    });
+  });
+
   it('creates the profile when GET /api/me has not run yet', async () => {
     const { users, run, withBody } = setUp({
       profiles: [],
@@ -111,7 +130,10 @@ describe('PATCH /api/me', () => {
     const response = await run(withBody({ name: 'Ada', role: 'owner', isAdmin: true }));
 
     expect(users.stored('u1', 'u1').role).toBe(role);
-    expect(users.calls.at(-1).operations).toEqual([{ op: 'set', path: '/name', value: 'Ada' }]);
+    expect(users.calls.at(-1).operations).toEqual([
+      { op: 'set', path: '/name', value: 'Ada' },
+      { op: 'set', path: '/schemaVersion', value: USER_SCHEMA_VERSION },
+    ]);
     expect(Object.keys(response.jsonBody)).not.toContain('role');
   });
 
@@ -135,7 +157,9 @@ describe('PATCH /api/me', () => {
   it.each([
     ['an empty name', { name: '   ' }],
     ['an unsupported language', { language: 'xx' }],
-    ['neither name nor language', {}],
+    ['none of the fields', {}],
+    ['more rides than are kept', { notTrips: rides(501) }],
+    ['a ride that has no id', { notTrips: ['t1'] }],
     ['a JSON null', null],
   ])('returns 400 for %s, writing nothing', async (_label, body) => {
     const { run, withBody, writes } = setUp();

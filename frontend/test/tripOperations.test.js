@@ -134,6 +134,36 @@ describe('the trip itself', () => {
   });
 });
 
+describe('where a trip is listed', () => {
+  const [first, ...others] = TRIP_BODY.days;
+  const ridden = { ...TRIP_BODY, days: [{ ...first, tourIds: ['a'] }, ...others] };
+  const chooseCover = (tourId) => ({ kind: 'chooseCover', tourId, imageId: 'p' });
+
+  it('may be the archive, and no longer', () => {
+    const archived = applied(TRIP_BODY, { kind: 'archive', archived: true });
+
+    expect(tripBody(archived).archived).toBe(true);
+    expect(tripBody(applied(archived, { kind: 'archive', archived: false })).archived).toBe(false);
+  });
+
+  it('has a photo of one of its rides', () => {
+    const chosen = applied(ridden, chooseCover('a'));
+
+    expect(tripBody(chosen).cover).toEqual({ tourId: 'a', imageId: 'p' });
+    expectSkipped(ridden, chooseCover('b'));
+  });
+
+  it('stays as it is when a change of the trip is taken back', () => {
+    const listed = { cover: { tourId: 'a', imageId: 'p' }, archived: true };
+    const restore = (trip) => ({ kind: 'restore', trip, loadedRevision: 12 });
+    const restored = (document, trip) =>
+      applyOperations(tripDocument(document), [restore({ ...TRIP_BODY, ...trip })]).document;
+
+    expect(restored({ name: 'Alps', ...listed }, {})).toEqual(tripDocument(listed));
+    expect(restored({ name: 'Alps' }, listed)).toEqual(tripDocument());
+  });
+});
+
 describe('several operations', () => {
   it('leave out what is no longer possible, and keep what the document holds besides', () => {
     const gone = { kind: 'changeStop', stopId: 'nobody', changes: { visitMinutes: 5 } };

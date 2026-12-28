@@ -28,7 +28,13 @@ import { forgetDevice } from './offlineStore.js';
 import { showRefusal } from './refusal.js';
 import { toast } from './toast.js';
 import { commitAllPending, discardAllPending } from './undoableAction.js';
-import { announce, whenAnnounced, PLANS_CHANGED, SESSION_EXPIRED } from './events.js';
+import {
+  announce,
+  whenAnnounced,
+  PLANS_CHANGED,
+  PROFILE_LOADED,
+  SESSION_EXPIRED,
+} from './events.js';
 
 const REFUSED = 403;
 const NO_PLACE_ERRORS = ['errors.ridersFull', 'errors.ridersPaused'];
@@ -229,4 +235,5 @@ export async function refreshUser() {
   state.user = { ...state.user, ...profile };
   renderNav();
   applyProfile(state.user);
+  announce(PROFILE_LOADED);
 }

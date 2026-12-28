@@ -6,7 +6,7 @@ const db = require('../lib/db');
 const blobStorage = require('../lib/blobStorage');
 const system = require('../lib/system');
 const { isKnownKind } = require('../lib/collection');
-const { toCollectionSummary } = require('../lib/collectionResponse');
+const { ridesOfRow, toCollectionSummary } = require('../lib/collectionResponse');
 const { readTripDistances } = require('../lib/dayRouteStore');
 const { ERROR_KEYS, unauthorized } = require('../lib/http');
 const { refuseOverRate } = require('../lib/rateLimit');
@@ -15,7 +15,7 @@ const { refuseOverRate } = require('../lib/rateLimit');
 // them; of a trip, what tells its days and their routes (lib/routeFingerprint.js).
 const LIST_QUERY =
   'SELECT c.id, c.kind, c.name, c.updatedAt, c.cover, c.highlights, c.dismissedImages, c.tourIds, ' +
-  'c.planIds, c.rule, c.startDate, c.start, c.defaults, c.days, c.stays ' +
+  'c.planIds, c.rule, c.archived, c.startDate, c.start, c.defaults, c.days, c.stays ' +
   'FROM c WHERE c.userId = @userId ORDER BY c.updatedAt DESC';
 
 // Of each photo only what lib/highlights.js judges it by.
@@ -26,10 +26,9 @@ const PHOTOS_QUERY =
 // Rows this narrow fit one round trip.
 const PHOTO_ROWS_PER_REQUEST = 1000;
 
-/** The rides with photos among which the covers of all collections are found, in one query. */
+/** The rides with photos among which the covers of all collections and trips are found, in one query. */
 async function readToursForCovers(container, { userId, rows }) {
-  const collections = rows.filter(({ kind }) => kind === 'collection');
-  const tourIds = [...new Set(collections.flatMap((row) => row.tourIds))];
+  const tourIds = [...new Set(rows.flatMap(ridesOfRow))];
   if (tourIds.length === 0) return new Map();
   const tours = await db.queryUserItems(container(), {
     userId,

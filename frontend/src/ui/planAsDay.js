@@ -17,7 +17,8 @@ const t = i18n.t;
 const NEW_TRIP = 'new';
 
 function chooseTrip() {
-  const trips = state.trips.map(({ id, name, dayCount }) => ({
+  const offered = state.trips.filter(({ archived }) => !archived);
+  const trips = offered.map(({ id, name, dayCount }) => ({
     value: id,
     label: name,
     meta: t('collection.days', { count: dayCount }),

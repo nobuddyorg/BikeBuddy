@@ -496,6 +496,7 @@
               </button>
             </div>
             <ul id="tour-list" class="tour-list hidden"></ul>
+            <button id="btn-tours-of-trips" type="button" class="tours-of-trips hidden"></button>
 
             <button id="btn-show-all" class="show-all-btn hidden" data-i18n="tours.fitAll"></button>
 
@@ -530,6 +531,38 @@
               <span data-i18n="nav.collections"></span>
               <span id="collections-count" class="badge hidden"></span>
             </h2>
+            <!-- In the place of the title, for a rider with trips and collections. -->
+            <div
+              id="collections-filter"
+              class="sidebar-tabs hidden"
+              role="group"
+              data-i18n-aria-label="collections.filter"
+            >
+              <button
+                id="btn-filter-all"
+                type="button"
+                class="sidebar-tab"
+                data-filter="all"
+                aria-pressed="true"
+                data-i18n="collections.all"
+              ></button>
+              <button
+                id="btn-filter-trips"
+                type="button"
+                class="sidebar-tab"
+                data-filter="trip"
+                aria-pressed="false"
+                data-i18n="trip.heading"
+              ></button>
+              <button
+                id="btn-filter-collections"
+                type="button"
+                class="sidebar-tab"
+                data-filter="collection"
+                aria-pressed="false"
+                data-i18n="nav.collections"
+              ></button>
+            </div>
             <button
               id="btn-search-collections"
               type="button"
@@ -603,6 +636,10 @@
             </div>
           </div>
           <ul id="collection-cards" class="collection-cards"></ul>
+          <details id="archive" class="archive hidden">
+            <summary id="archive-title"></summary>
+            <ul id="archived-cards" class="collection-cards"></ul>
+          </details>
           <section id="years" class="years hidden" aria-labelledby="years-title">
             <h3 id="years-title" class="section-title" data-i18n="year.heading"></h3>
             <ul id="year-cards" class="collection-cards"></ul>
@@ -983,6 +1020,9 @@
                 <button id="btn-collection-rule" type="button" class="sort-menu-option"></button>
               </li>
               <li>
+                <button id="btn-archive-collection" type="button" class="sort-menu-option"></button>
+              </li>
+              <li>
                 <button
                   id="btn-delete-collection"
                   type="button"
@@ -1262,6 +1302,14 @@
                 </li>
                 <li>
                   <button
+                    id="btn-choose-trip-cover"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="memory.chooseCover"
+                  ></button>
+                </li>
+                <li>
+                  <button
                     id="btn-trip-start"
                     type="button"
                     class="sort-menu-option"
@@ -1350,6 +1398,9 @@
                   ></button>
                 </li>
                 <li class="menu-group">
+                  <button id="btn-archive-trip" type="button" class="sort-menu-option"></button>
+                </li>
+                <li>
                   <button
                     id="btn-delete-trip"
                     type="button"

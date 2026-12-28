@@ -501,7 +501,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
 
     function bothSides() {
       const stored = fakeCollectionsContainer(
-        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 7 })),
+        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 8 })),
       );
       const shared = {
         ...asRider(),

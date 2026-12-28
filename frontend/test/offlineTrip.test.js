@@ -70,6 +70,19 @@ describe('a trip in the list', () => {
     });
   });
 
+  it('has a picture only as long as it has rides, and says only that it is archived', () => {
+    const { days } = smallTrip();
+    const ridden = [{ ...days[0], tourIds: ['a'] }, ...days.slice(1)];
+    const listed = (changes, coverUrl) =>
+      summaryOfTrip({ collection: stored(changes), dayRoutes: [], routes: [] }, coverUrl);
+
+    expect(listed({ days: ridden }, 'p.jpg').coverUrl).toBe('p.jpg');
+    expect(listed({ days: ridden })).not.toHaveProperty('coverUrl');
+    expect(listed({}, 'p.jpg')).not.toHaveProperty('coverUrl');
+    expect(listed({ archived: true }).archived).toBe(true);
+    expect(listed({ archived: false })).not.toHaveProperty('archived');
+  });
+
   it('has no date of its own while the trip has none', () => {
     const trip = stored({ startDate: undefined });
     expect(summaryOfTrip({ collection: trip, dayRoutes: [], routes: [] })).not.toHaveProperty(

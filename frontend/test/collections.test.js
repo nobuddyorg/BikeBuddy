@@ -144,6 +144,17 @@ describe('applyOperations', () => {
   });
 });
 
+describe('the archive', () => {
+  it('takes a collection in and gives it back, which a save says', () => {
+    const archived = after({ kind: 'archive', archived: true });
+    const back = after({ kind: 'archive', archived: false }, { archived: true });
+
+    expect(collectionBody(archived).archived).toBe(true);
+    expect(collectionBody(back).archived).toBe(false);
+    expect(collectionBody(collection())).not.toHaveProperty('archived');
+  });
+});
+
 describe('the order of a collection', () => {
   it('goes back to the dates, and keeps the rider’s own for later', () => {
     const sorted = after({ kind: 'sortByDate' }, { order: 'own', tourIds: ['c', 'a'] });

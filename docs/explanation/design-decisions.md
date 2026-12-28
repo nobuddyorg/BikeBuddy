@@ -898,7 +898,17 @@ downloads as GPX and can be saved as a plan.
 - **Trips and collections share a page** (`ui/collectionsPage.js`). To a rider both are "the Alps
   this summer": things to look forward to, and then to look back on. In two groups above two lists they
   pushed the tours down and hid one behind the other's tab. A trip is a collection with days, so nothing
-  nests: neither goes into the other.
+  nests: neither goes into the other. A rider who has both can show only one kind (`lib/cardShelves.js`,
+  #835): a filter over one list, not a place of its own, which a phone's bar has no room for. It shows
+  everything again with each visit, or a card would seem lost.
+- **The archive is a mark on the document** (`archived`), of either kind, so it is the same on every device.
+  What lies in it is listed under one line below the cards, and is left out where the rider picks a
+  collection or a trip to add to. It is still found by the search and still counts everywhere, as nothing
+  about the rides changed. Nothing goes there by itself. A save that does not name it leaves it, as a page
+  from before the archive does not; the same goes for the cover of a trip.
+- **The rides of a trip are not in the list of tours**, which says below it how many there are. To a rider
+  they are parts of one journey, and ten of them bury the round of last Sunday. Statistics, years, map and
+  search have them all, as they were ridden. A collection only groups rides, so its rides stay listed.
 - **A ride takes the place of a plan** (`frontend/src/lib/collectionItems.js`) in one operation that names
   both ids, never a position, so it survives a conflict and Undo is one step. It asks first:
   a ride can start where a plan starts and be another. The plan itself stays saved, as it can be ridden again.
@@ -1275,8 +1285,11 @@ A trip that runs, or starts within a week, opens on the road where there is no n
 - **A rule takes rides in when its collection is drawn** (`ui/ruleBox.js`), as a change like the rider's
   own, saved with the revision it was made on. The server never fills a collection: it would need every
   ride's line. A card counts what will come in, except by a region, which needs the lines.
-- **"Not a trip" and "hide for today" stay on the device** (`ui/offlineStore.js`): the ids of at most 1,000
-  rides and one date, which go when the rider signs out.
+- **"Not a trip" is kept with the account** (`notTrips` of the user, at most the last 500 rides): kept on the
+  device alone it was forgotten with each sign-out, and the same trip was suggested again. The device keeps
+  it too, for an answer without a network, which the next visit sends. Nothing is suggested before the
+  account has been read.
+- **"Hide for today" stays on the device** (`ui/offlineStore.js`): one date, which goes when the rider signs out.
 - **A replay takes 45 seconds, whether it is one day or thirty** (`lib/replayTimeline.js`). A ride has time
   by the root of its kilometres, so that a short one is seen too. It stands still for 1.5 seconds at a
   photo, so at most 18 are played, the first of each ride before a second one: all of 300 would leave no

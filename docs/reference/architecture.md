@@ -44,7 +44,7 @@ of its own that starts with `admin`.
 | ------------------------------------------- | -------------------------------------------------------------------------------- |
 | `GET /health`                               | Health — public liveness probe, no auth                                          |
 | `GET /me`                                   | GetMe — returns/creates the caller's user doc, with their space and `isAdmin`    |
-| `PATCH /me`                                 | UpdateProfile — the caller's display name                                        |
+| `PATCH /me`                                 | UpdateProfile — name, language, `notTrips`                                       |
 | `GET /me/export`                            | ExportData — all of the caller's documents as JSON, with file links              |
 | `DELETE /account`                           | DeleteAccount — the caller's data, then queues the user                          |
 | `GET /tours`                                | GetTours — list (no `heatmapData`); pages with `?limit`                          |
@@ -182,7 +182,9 @@ admin's load them through `loadAdmin`.
     `name`, `tourCount`, `tourIds`, `planIds`, `updatedAt`, the `rule` if it has one and
     the signed `coverUrl` of its cover: the chosen one, else the best of its highlights, for which one
     more query reads the caller's tours. The link of a deleted photo reads nothing. `tourCount`,
-    `tourIds` and `planIds` include what was deleted until the next save.
+    `tourIds` and `planIds` include what was deleted until the next save. A trip has a `coverUrl` in the
+    same way, chosen or found among the photos of its rides. `archived: true` marks one that the rider put
+    away; a save without `archived` leaves it as it is, and `false` takes it out again.
   - `GET /collections/{collectionId}` answers `{ collection, tours, plans, highlights }`:
     the fields with `id`, `revision`, `createdAt` and `updatedAt`; its tours in
     the order of `tourIds`, with their figures and `images` (`id`, and where known

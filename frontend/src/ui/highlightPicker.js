@@ -1,4 +1,4 @@
-// The dialog with all photos of a collection: which of them are highlights, or which one is the cover.
+// The dialog with all photos of a collection or a trip: which of them are highlights, or which one is the cover.
 import { photoKey } from '../lib/collectionView.js';
 import * as i18n from './i18n.js';
 import * as dom from './collectionDom.js';
@@ -20,7 +20,16 @@ let shownId = '';
  *   what a tap on a photo does; `mark` is the icon on a chosen one
  */
 
-const closeHighlightPicker = () => closeModal(dom.highlightModal);
+/**
+ * @typedef {{
+ *   rides: { tour: { id: string, images: { id: string }[] }, heading: string, colour: string }[],
+ *   photoOf: (reference: object) => object, nameOf: (reference: object) => string,
+ *   readLinks: (tour: object) => Promise<boolean>,
+ * }} Source where the photos are from, those rides that have some; `photoOf` a photo with its links once these
+ *   are there, and `readLinks` whether they came
+ */
+
+export const closePhotoChoice = () => closeModal(dom.highlightModal);
 
 const showChosen = ({ button, photo, purpose: { isChosen } }) =>
   button.setAttribute('aria-pressed', String(isChosen(photo)));
@@ -41,43 +50,42 @@ function createChoice({ photo, name, colour, purpose }) {
   return button;
 }
 
-function createPhotos({ entry, tour, colour, purpose }) {
-  const view = viewOf(entry);
+function createPhotos({ source, tour, colour, purpose }) {
   return tour.images.map(({ id: imageId }) => {
     const reference = { tourId: tour.id, imageId };
-    const photo = entry.pictures.get(photoKey(reference)) ?? reference;
+    const photo = source.photoOf(reference);
     const item = document.createElement('li');
-    item.append(createChoice({ photo, name: photoName(view, reference), colour, purpose }));
+    item.append(createChoice({ photo, name: source.nameOf(reference), colour, purpose }));
     return item;
   });
 }
 
-function createTour({ entry, ride: { tour, number, colour }, purpose }) {
+function createTour({ source, ride: { tour, heading: text, colour }, purpose }) {
   const heading = document.createElement('h3');
   heading.className = 'highlight-tour-name';
-  heading.textContent = `${t('collection.tourNumber', { number })} · ${tour.name}`;
+  heading.textContent = text;
   const list = document.createElement('ul');
   list.className = 'collection-highlight-list';
-  list.append(...createPhotos({ entry, tour, colour, purpose }));
+  list.append(...createPhotos({ source, tour, colour, purpose }));
   const section = document.createElement('section');
   section.append(heading, list);
   return { section, list, tour, colour };
 }
 
-const hasEveryLink = (entry, { id: tourId, images }) =>
-  images.every(({ id: imageId }) => entry.pictures.get(photoKey({ tourId, imageId }))?.thumbUrl);
+const hasEveryLink = (source, { id: tourId, images }) =>
+  images.every(({ id: imageId }) => source.photoOf({ tourId, imageId }).thumbUrl);
 
 /** Puts the photos in once their links are there; the button that has the focus keeps it. */
-async function readLinks({ entry, list, tour, colour, purpose }) {
-  if (hasEveryLink(entry, tour) || !(await learnTourPictures(entry, tour.id))) return;
+async function readLinks({ source, list, tour, colour, purpose }) {
+  if (hasEveryLink(source, tour) || !(await source.readLinks(tour))) return;
   const focused = [...list.querySelectorAll('button')].indexOf(document.activeElement);
-  list.replaceChildren(...createPhotos({ entry, tour, colour, purpose }));
+  list.replaceChildren(...createPhotos({ source, tour, colour, purpose }));
   if (focused !== -1) list.querySelectorAll('button')[focused]?.focus({ preventScroll: true });
 }
 
 let watching;
 
-function readWhenSeen({ entry, purpose, tours }) {
+function readWhenSeen({ source, purpose, tours }) {
   watching?.disconnect();
   watching = new IntersectionObserver(
     (seen) => {
@@ -85,7 +93,7 @@ function readWhenSeen({ entry, purpose, tours }) {
         if (!isIntersecting) continue;
         watching.unobserve(target);
         const shown = tours.find(({ section }) => section === target);
-        readLinks({ entry, purpose, ...shown });
+        readLinks({ source, purpose, ...shown });
       }
     },
     { root: dom.highlightTours, rootMargin: READ_AHEAD },
@@ -99,30 +107,49 @@ function sayWhatIsNotSaved() {
   dom.highlightStatus.textContent = texts[saving] ?? '';
 }
 
-/** @param {string} collectionId one that is held @param {Purpose} purpose */
-function openPicker(collectionId, purpose) {
-  const entry = heldCollection(collectionId);
-  shownId = collectionId;
+/** @param {{ heldId: string, source: Source, purpose: Purpose }} choice `heldId` of the collection or trip */
+export function openPhotoChoice({ heldId, source, purpose }) {
+  shownId = heldId;
   sayWhatIsNotSaved();
   dom.highlightTitle.textContent = t(purpose.titleKey);
-  const withPhotos = viewOf(entry).rides.filter(({ tour }) => tour.images.length > 0);
-  const tours = withPhotos.map((ride) => createTour({ entry, ride, purpose }));
+  const tours = source.rides.map((ride) => createTour({ source, ride, purpose }));
   dom.highlightTours.replaceChildren(...tours.map(({ section }) => section));
   setVisible(dom.highlightNone, tours.length === 0);
   setVisible(dom.highlightHint, purpose.hasHint && tours.length > 0);
   openModal(dom.highlightModal);
-  readWhenSeen({ entry, purpose, tours });
+  readWhenSeen({ source, purpose, tours });
+}
+
+/** @returns {Source} */
+function photosOfCollection(collectionId) {
+  const entry = heldCollection(collectionId);
+  return {
+    rides: viewOf(entry)
+      .rides.filter(({ tour }) => tour.images.length > 0)
+      .map(({ tour, number, colour }) => ({
+        tour,
+        heading: `${t('collection.tourNumber', { number })} · ${tour.name}`,
+        colour,
+      })),
+    photoOf: (reference) => entry.pictures.get(photoKey(reference)) ?? reference,
+    nameOf: (reference) => photoName(viewOf(entry), reference),
+    readLinks: (tour) => learnTourPictures(entry, tour.id),
+  };
 }
 
 /** Each star saves by itself. @param {{ collectionId: string }} choice */
 export function openHighlightPicker({ collectionId }) {
   const { isChosen, toggleStar: choose } = photoActions(collectionId);
-  openPicker(collectionId, {
-    titleKey: 'memory.highlights',
-    mark: 'star-filled',
-    hasHint: true,
-    isChosen,
-    choose,
+  openPhotoChoice({
+    heldId: collectionId,
+    source: photosOfCollection(collectionId),
+    purpose: {
+      titleKey: 'memory.highlights',
+      mark: 'star-filled',
+      hasHint: true,
+      isChosen,
+      choose,
+    },
   });
 }
 
@@ -131,14 +158,18 @@ export function openCoverPicker({ collectionId }) {
   const { isCover: isChosen, useAsCover } = photoActions(collectionId);
   const choose = (photo) => {
     useAsCover(photo);
-    closeHighlightPicker();
+    closePhotoChoice();
   };
-  openPicker(collectionId, {
-    titleKey: 'memory.cover',
-    mark: 'done',
-    hasHint: false,
-    isChosen,
-    choose,
+  openPhotoChoice({
+    heldId: collectionId,
+    source: photosOfCollection(collectionId),
+    purpose: {
+      titleKey: 'memory.cover',
+      mark: 'done',
+      hasHint: false,
+      isChosen,
+      choose,
+    },
   });
 }
 
@@ -149,5 +180,5 @@ whenCollectionChanges((collectionId) => {
 wireModalClose({
   modal: dom.highlightModal,
   closeButton: dom.closeHighlightsButton,
-  onClose: closeHighlightPicker,
+  onClose: closePhotoChoice,
 });

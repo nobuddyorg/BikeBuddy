@@ -40,8 +40,8 @@ const noted = (days) =>
   smallTrip({
     days: smallTrip().days.map((day) => ({ ...day, ...days[day.id] })),
   });
-const ofTrip = ({ days = {}, tours = [], routes = NOTHING_KNOWN } = {}) =>
-  lookBackOfTrip({ trip: { ...noted(days), id: 't1' }, routes, tours });
+const ofTrip = ({ days = {}, tours = [], routes = NOTHING_KNOWN, cover } = {}) =>
+  lookBackOfTrip({ trip: { ...noted(days), id: 't1', cover }, routes, tours });
 
 describe('a trip looked back on', () => {
   it('has a part for each day that counts, with what was ridden in the place of the plan', () => {
@@ -293,6 +293,20 @@ describe('a trip looked back on', () => {
       ...{ lat: 48, lon: 7 },
     });
     expect(photos.map(({ imageId }) => imageId)).toEqual(['p0', 'p2', 'p5', 'p7', 'q0']);
+  });
+
+  it('has the cover that was chosen, also one it does not show otherwise, as long as it is there', () => {
+    const images = Array.from({ length: 10 }, (_, index) => photo(`p${index}`));
+    const coverOf = (cover) =>
+      ofTrip({
+        days: { [IDS.RIDE_OUT]: { tourIds: ['a'] } },
+        tours: [ride('a', { images }), ride('b', { images: [photo('q')] })],
+        cover,
+      }).cover.imageId;
+
+    expect(coverOf({ tourId: 'a', imageId: 'p3' })).toBe('p3');
+    expect(coverOf({ tourId: 'a', imageId: 'gone' })).toBe('p0');
+    expect(coverOf({ tourId: 'b', imageId: 'q' })).toBe('p0');
   });
 
   it('replays, compares and counts only what was ridden', () => {

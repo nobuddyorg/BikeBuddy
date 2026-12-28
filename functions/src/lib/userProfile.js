@@ -57,6 +57,7 @@ const toUserResponse = (document) => ({
   email: document.email,
   createdAt: document.createdAt,
   language: document.language,
+  ...(document.notTrips && { notTrips: document.notTrips }),
 });
 
 module.exports = {

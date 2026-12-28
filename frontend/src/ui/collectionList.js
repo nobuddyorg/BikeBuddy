@@ -6,6 +6,7 @@ import {
   LISTS_REDRAWN,
   OFFLINE_CHANGED,
   PLACE_CHANGED,
+  PROFILE_LOADED,
   TRIP_WANTED,
   whenAnnounced,
 } from './events.js';
@@ -25,7 +26,7 @@ let openPlan;
 let opening = '';
 
 // What a card says comes from all lists, which are redrawn once they have loaded, too.
-const PAGE_CHANGES = [LISTS_REDRAWN, OFFLINE_CHANGED, PLACE_CHANGED];
+const PAGE_CHANGES = [LISTS_REDRAWN, OFFLINE_CHANGED, PLACE_CHANGED, PROFILE_LOADED];
 
 // The cards are painted by then.
 const PRELOAD_DELAY_MS = 300;
@@ -230,6 +231,7 @@ export function setupCollections(planner) {
   whenAnnounced(PLACE_CHANGED, stopOpening);
   whenAnnounced(TRIP_WANTED, reopen);
   dom.collectionCards.addEventListener('click', openPressed);
+  dom.archivedCards.addEventListener('click', openPressed);
   dom.yearCards.addEventListener('click', openPressed);
   dom.tourCollections.addEventListener('click', openPressed);
   dom.retryCollectionButton.addEventListener('click', reopen);

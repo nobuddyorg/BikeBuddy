@@ -153,6 +153,18 @@ describe('GET /api/collections', () => {
     });
   });
 
+  it('shows a photo of its rides for a trip', async () => {
+    const [first, ...others] = tripDocument().days;
+    const { run } = setUp({
+      documents: [tripDocument({ days: [{ ...first, tourIds: [TOUR_ID] }, ...others] })],
+      tours: [rideWith(TOUR_ID, 'u1', IMAGE_ID)],
+    });
+
+    const [{ coverUrl }] = (await run()).jsonBody.collections;
+
+    expect(signedUrlParts(coverUrl).path).toBe(`/tour-images/u1/${TOUR_ID}/${IMAGE_ID}_thumb.jpg`);
+  });
+
   it('says nothing of the length of a trip whose routes are not all there', async () => {
     const [, ...allButOne] = routesOf();
     const elsewhere = routesOf({ userId: 'u2' });
@@ -239,7 +251,7 @@ describe('GET /api/collections', () => {
       expect(pathOf(await run())).toContain(OTHER_IMAGE_ID);
     });
 
-    it('reads the rides of all collections at once, in one page, and none for trips alone', async () => {
+    it('reads the rides of all collections at once, in one page, and none for trips nobody has ridden', async () => {
       const { rides, run } = setUp({
         documents: [NEWER, { ...WITHOUT_COVER, id: 'c5' }, WITHOUT_COVER, TRIP],
       });
