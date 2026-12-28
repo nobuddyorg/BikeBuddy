@@ -97,9 +97,9 @@ describe('dayRoutesOf', () => {
     expect(routesOf(changed)).toEqual(routesOf(TRIP_BODY));
   });
 
-  it('names 28 different routes for four weeks of riding', () => {
+  it('names 31 different routes for a month of riding', () => {
     const ids = dayRoutesOf(fullTripBody()).map(({ routeId }) => routeId);
 
-    expect(new Set(ids).size).toBe(28);
+    expect(new Set(ids).size).toBe(31);
   });
 });

@@ -425,7 +425,7 @@
   "trip.hintDo.showDay": "Tag {number} zeigen",
   "trip.hintDo.order": "Reihenfolge ändern",
   "trip.refused.lastDay": "Eine Reise hat mindestens einen Tag.",
-  "trip.refused.tooManyDays": "Eine Reise fasst bis zu 42 Tage, davon 28 mit einer Route.",
+  "trip.refused.tooManyDays": "Eine Reise fasst bis zu 42 Tage, davon 31 mit einer Route.",
   "trip.refused.tooManyStays": "Eine Reise fasst bis zu 60 Hotels.",
   "trip.refused.tooManyIdeas": "Eine Reise fasst bis zu 60 Ideen.",
   "trip.refused.exactLine": "Das geht nicht mit einer genauen Linie. Mache sie erst verschiebbar.",

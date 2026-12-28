@@ -200,7 +200,7 @@ admin's load them through `loadAdmin`.
     design-decisions.md, "Collections".
 - **Trips** (`/collections` with `kind: 'trip'`): days of riding. Every field of
   the body, with its limits, is in `functions/src/lib/tripSchema.js`: `name`,
-  `description`, `startDate?`, `start`, `defaults`, `days` (1 to 42, at most 28 of
+  `description`, `startDate?`, `start`, `defaults`, `days` (1 to 42, at most 31 of
   them with a route) with their stops (at most 8) and their `end`, `stays`,
   `ideas`, `calendarSequence`, and what helps to plan it: `list?` (at most 100
   lines), `costs?` (at most 100 lines, money as `{ amount, currency }`) and `papers?`

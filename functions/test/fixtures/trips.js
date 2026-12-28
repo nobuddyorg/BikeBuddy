@@ -194,17 +194,17 @@ const placeAt = (step) => ({
   lon: Number((7 + step * 0.04).toFixed(5)),
 });
 
-const FULL_TRIP_DAYS = 28;
+const FULL_TRIP_DAYS = 31;
 const FULL_DAY_STOPS = 8;
 const FULL_TRIP_STAYS = 60;
 const PLACES_A_DAY = FULL_DAY_STOPS + 1;
 
-/** 28 days that each ride over 8 stops to another booked hotel, with every list at its limit. */
+/** 31 days that each ride over 8 stops to another booked hotel, with every list at its limit. */
 function fullTripBody() {
   const nights = FULL_TRIP_DAYS - 1;
   return {
     ...TRIP_BODY,
-    name: 'Four weeks',
+    name: 'A month',
     start: { name: 'Start', ...placeAt(0) },
     days: numbersTo(FULL_TRIP_DAYS).map((day) => ({
       id: idOf(5, day),

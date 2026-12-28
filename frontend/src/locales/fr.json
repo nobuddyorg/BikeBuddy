@@ -425,7 +425,7 @@
   "trip.hintDo.showDay": "Voir le jour {number}",
   "trip.hintDo.order": "Changer l'ordre",
   "trip.refused.lastDay": "Un voyage a au moins un jour.",
-  "trip.refused.tooManyDays": "Un voyage compte jusqu'à 42 jours, dont 28 avec un itinéraire.",
+  "trip.refused.tooManyDays": "Un voyage compte jusqu'à 42 jours, dont 31 avec un itinéraire.",
   "trip.refused.tooManyStays": "Un voyage compte jusqu'à 60 hôtels.",
   "trip.refused.tooManyIdeas": "Un voyage compte jusqu'à 60 idées.",
   "trip.refused.exactLine": "Impossible avec un tracé exact. Rends-le d'abord modifiable.",

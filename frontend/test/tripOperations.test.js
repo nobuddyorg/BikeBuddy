@@ -244,7 +244,7 @@ describe('the limits', () => {
     expect(applied(roomy, addStay(roomy, { stay })).stays).toHaveLength(60);
   });
 
-  it('refuse the 29th day with a route and the 43rd day', () => {
+  it('refuse the 32nd day with a route and the 43rd day', () => {
     const empty = (count) =>
       Array.from({ length: count }, (_, index) => ({
         id: `0000000a-0000-4000-8000-${String(index).padStart(12, '0')}`,
@@ -257,8 +257,8 @@ describe('the limits', () => {
       proposed(full, { kind: 'insertDays', afterDayId: full.days.at(-1).id, days, stays: [] });
     const elsewhere = { kind: 'place', ...START };
 
-    expect(applied(full, added(empty(14))).days).toHaveLength(42);
-    expect(added(empty(15))).toEqual({ refused: 'tooManyDays' });
+    expect(applied(full, added(empty(11))).days).toHaveLength(42);
+    expect(added(empty(12))).toEqual({ refused: 'tooManyDays' });
     expect(added([{ ...empty(1)[0], end: elsewhere }])).toEqual({ refused: 'tooManyDays' });
   });
 

@@ -425,7 +425,7 @@
   "trip.hintDo.showDay": "Dag {number} tonen",
   "trip.hintDo.order": "Volgorde wijzigen",
   "trip.refused.lastDay": "Een reis heeft minstens één dag.",
-  "trip.refused.tooManyDays": "Een reis heeft hoogstens 42 dagen, waarvan 28 met een route.",
+  "trip.refused.tooManyDays": "Een reis heeft hoogstens 42 dagen, waarvan 31 met een route.",
   "trip.refused.tooManyStays": "Een reis heeft hoogstens 60 hotels.",
   "trip.refused.tooManyIdeas": "Een reis heeft hoogstens 60 ideeën.",
   "trip.refused.exactLine": "Dit kan niet met een exacte lijn. Maak die eerst verplaatsbaar.",

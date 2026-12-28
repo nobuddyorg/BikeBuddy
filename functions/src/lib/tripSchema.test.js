@@ -238,7 +238,7 @@ describe('the limits of a trip', () => {
   it('are those the app goes by', () => {
     const lists = [MAX_TRIP_DAYS, MAX_ROUTE_DAYS, MAX_DAY_STOPS, MAX_TRIP_STAYS, MAX_TRIP_IDEAS];
 
-    expect([...lists, MAX_AVOIDED, MAX_DAY_TOURS]).toEqual([42, 28, 8, 60, 60, 5, 5]);
+    expect([...lists, MAX_AVOIDED, MAX_DAY_TOURS]).toEqual([42, 31, 8, 60, 60, 5, 5]);
     expect(FUEL_RANGE_KM).toEqual({ min: 50, max: 1000 });
   });
 

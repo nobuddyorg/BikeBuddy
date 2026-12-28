@@ -36,7 +36,7 @@ const deleteRoutes = (container, { userId, ids }) =>
   );
 
 /**
- * The routes of a trip that are stored, without their points: one query over at most 28 items.
+ * The routes of a trip that are stored, without their points: one query over at most 31 items.
  *
  * @param {any} container
  * @param {{ userId: string, collectionId: string, routeIds: string[] }} trip

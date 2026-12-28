@@ -211,7 +211,7 @@ const HARBOUR = { name: 'Harbour', lat: 43.1, lon: 5.9 };
 
 test.each([
   ['the example', TRIP_BODY],
-  ['28 days', fullTripBody()],
+  ['31 days', fullTripBody()],
   ['a trip without a date', { ...TRIP_BODY, startDate: undefined }],
   ['a skipped day', withDays(TRIP_BODY, { [d3]: { skipped: true } })],
   ['a skipped first day', withDays(TRIP_BODY, { [d1]: { skipped: true } })],

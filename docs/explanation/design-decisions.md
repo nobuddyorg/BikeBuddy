@@ -980,7 +980,8 @@ downloads as GPX and can be saved as a plan.
 - **Routes are stored apart**, one item for each different route of a trip
   (`collectionRoutes`), as tracks are apart from tours. The document stays small to
   save, and opening a trip reads the routes without their points: one point read and one
-  query, 360 KB for 28 long days, where the points would add 2.6 MB.
+  query, 400 KB for 31 long days, where the points would add 2.9 MB. So many days of a trip can have a
+  route, a month of riding; 11 more can be without one.
 - **A fingerprint tells which route a day needs** (`lib/routeFingerprint.js`): a hash of
   the places, the motorway, the kind of road and what to avoid, and of nothing else; tolls and
   ferries only where they are avoided, which left the routes from before that valid. So

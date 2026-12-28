@@ -205,7 +205,7 @@ describe('days from tracks', () => {
   });
 
   it('refuses more tracks than a trip has days with a route', () => {
-    const tracks = Array(29).fill(trackAlong(3));
+    const tracks = Array(32).fill(trackAlong(3));
     expect(lineDaysFromTracks(tracks, context())).toEqual({ refused: 'tooManyDays' });
     expect(movableDaysFromTracks(tracks, context())).toEqual({ refused: 'tooManyDays' });
   });

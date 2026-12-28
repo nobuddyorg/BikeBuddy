@@ -25,7 +25,7 @@ const stopsOf = ({ days }) => days.flatMap(({ stops }) => stops);
 
 describe.each([
   ['the example', TRIP_BODY],
-  ['28 days', fullTripBody()],
+  ['31 days', fullTripBody()],
 ])('the trip of %s', (_name, trip) => {
   test('names each of its parts by an id of its own', () => {
     const ids = idsOf([...trip.days, ...stopsOf(trip), ...trip.stays, ...trip.ideas]);
@@ -81,10 +81,10 @@ describe('the example', () => {
   });
 });
 
-test('28 days with 8 stops, 60 stays and 60 ideas fit into one save', () => {
+test('31 days with 8 stops, 60 stays and 60 ideas fit into one save', () => {
   const trip = fullTripBody();
 
-  expect(trip.days.map(({ stops }) => stops.length)).toEqual(Array(28).fill(MAX_ROUTE_STOPS - 2));
+  expect(trip.days.map(({ stops }) => stops.length)).toEqual(Array(31).fill(MAX_ROUTE_STOPS - 2));
   expect([trip.stays.length, trip.ideas.length]).toEqual([60, 60]);
   expect(Buffer.byteLength(JSON.stringify(trip))).toBeLessThan(MAX_JSON_BYTES / 2);
 });

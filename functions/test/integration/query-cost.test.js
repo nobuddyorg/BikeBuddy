@@ -65,7 +65,7 @@ const users = database.container('users');
 const seededIds = [];
 const COLLECTION_ID = randomUUID();
 const PHOTO_ID = randomUUID();
-// Four weeks with every list at its limit, and for each day the largest route there can be.
+// A month with every list at its limit, and for each day the largest route there can be.
 const TRIP = tripDocument({ ...fullTripBody(), userId: USER_ID });
 const TRIP_ROUTES = dayRoutesOf(TRIP).map(({ routeId }) =>
   newDayRouteDocument({
@@ -218,7 +218,7 @@ describe('hot query guards', () => {
           tourIds: seededIds,
           coverUrl: expect.stringContaining(`${seededIds.at(-1)}/${PHOTO_ID}_thumb.jpg`),
         }),
-        expect.objectContaining({ id: TRIP_ID, dayCount: 28 }),
+        expect.objectContaining({ id: TRIP_ID, dayCount: 31 }),
       ]),
     );
     const queries = requests.filter((request) => !request.queryPlan);
@@ -242,19 +242,19 @@ describe('hot query guards', () => {
     expectOnlyPartition(requests, USER_ID);
   });
 
-  // Without the points: 28 routes with them are 3 MB.
-  it('a trip of four weeks is one point read and one query, under 400 kB in all', async () => {
+  // Without the points: 31 routes with them are over 3 MB.
+  it('a trip of a month is one point read and one query, under 440 kB in all', async () => {
     requests.length = 0;
     const response = await getCollection(
       { params: { collectionId: TRIP_ID } },
       handlerCollaborators,
     );
 
-    expect(response.jsonBody.routes).toHaveLength(28);
+    expect(response.jsonBody.routes).toHaveLength(31);
     const dataRequests = requests.filter((request) => !request.queryPlan);
     expect(dataRequests.map(({ operation }) => operation)).toEqual(['read', 'query']);
     expectOnlyPartition(requests, USER_ID);
-    expect(Buffer.byteLength(JSON.stringify(response.jsonBody))).toBeLessThan(400_000);
+    expect(Buffer.byteLength(JSON.stringify(response.jsonBody))).toBeLessThan(440_000);
   });
 
   it('the stored route of a day is two point reads, the trip and the route, and no query', async () => {

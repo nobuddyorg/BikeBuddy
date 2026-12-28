@@ -4,7 +4,7 @@
 
 export const MAX_TRIP_DAYS = 42;
 /** Of the days that have a route. */
-export const MAX_ROUTE_DAYS = 28;
+export const MAX_ROUTE_DAYS = 31;
 export const MAX_DAY_STOPS = 8;
 /** Recorded rides. */
 export const MAX_DAY_TOURS = 5;

@@ -105,7 +105,7 @@ export function broken(trip) {
       (day) =>
         !day.lineId || (day.stops.length === 0 && !ROAD_FIELDS.some((field) => field in day)),
     ),
-    'days with a route': routedDays(trip).length <= 28,
+    'days with a route': routedDays(trip).length <= 31,
     'the lists': trip.days.length >= 1 && trip.days.length <= 42,
     'stays and ideas': trip.stays.length <= 60 && trip.ideas.length <= 60,
     'the list, costs and papers':

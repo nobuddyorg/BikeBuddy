@@ -425,7 +425,7 @@
   "trip.hintDo.showDay": "Show day {number}",
   "trip.hintDo.order": "Change the order",
   "trip.refused.lastDay": "A trip has at least one day.",
-  "trip.refused.tooManyDays": "A trip holds up to 42 days, 28 of them with a route.",
+  "trip.refused.tooManyDays": "A trip holds up to 42 days, 31 of them with a route.",
   "trip.refused.tooManyStays": "A trip holds up to 60 hotels.",
   "trip.refused.tooManyIdeas": "A trip holds up to 60 ideas.",
   "trip.refused.exactLine": "This does not work with an exact line. Make it movable first.",

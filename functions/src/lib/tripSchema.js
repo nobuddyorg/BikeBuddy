@@ -17,7 +17,7 @@ const { flagSchema, moneySchema, phoneSchema, websiteSchema } = require('./tripV
 
 // frontend/src/lib/tripLimits.js names the same limits.
 const MAX_TRIP_DAYS = 42;
-const MAX_ROUTE_DAYS = 28;
+const MAX_ROUTE_DAYS = 31;
 // With both ends as many places as the routing server takes in one request.
 const MAX_DAY_STOPS = 8;
 const MAX_DAY_TOURS = 5;
