@@ -184,6 +184,20 @@ describe('GET /api/me/export', () => {
     });
   });
 
+  it('links the own picture of a collection as well', async () => {
+    const { collections, run } = setUp();
+    const operations = [{ op: 'set', path: '/ownCoverId', value: 'c1' }];
+    await collections.item('c2', 'u1').patch(operations);
+
+    const exported = (await run()).jsonBody.collections;
+
+    expect(exported.map(({ ownCoverUrl }) => ownCoverUrl && signedUrlParts(ownCoverUrl))).toEqual([
+      undefined,
+      { path: '/tour-images/u1/covers/c1.jpg', sp: 'r', sr: 'b', se: LINKS_EXPIRE_AT },
+      undefined,
+    ]);
+  });
+
   it('names the blobs from the token user, never from the stored references', async () => {
     const tampered = {
       ...TOUR,

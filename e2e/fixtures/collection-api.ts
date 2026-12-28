@@ -1,6 +1,6 @@
 // The static suite's collections and trips: /api/v1/collections over what is kept in memory; trip-api.ts
 // has what is particular to trips. No Playwright here: functions/test/unit/e2eMockContract.test.js sends the same requests to the real handlers (#574).
-import { planSummary, type MockPlan, type MockTour } from './api-responses';
+import { mockPhoto, planSummary, type MockPlan, type MockTour } from './api-responses';
 import {
   createRouteStore,
   dayRoutesOf,
@@ -46,6 +46,8 @@ export interface CollectionBody {
 
 interface Stored {
   id: string;
+  /** The picture of the rider's own, '' once it was taken away; no save sends it. */
+  ownCoverId?: string;
   recentSaveIds: string[];
   revision: number;
   createdAt: string;
@@ -74,6 +76,9 @@ interface CollectionStore {
 
 const SAVED_AT = '2026-07-01T00:00:00.000Z';
 const MOST_HIGHLIGHTS = 24;
+
+/** Which own cover each upload gives. */
+export const OWN_COVER_ID = '0c0c0c0c-0c0c-4c0c-8c0c-0c0c0c0c0c0c';
 
 const COLLECTION_NOT_FOUND = { error: 'errors.collectionNotFound' };
 const COLLECTION_CHANGED = { error: 'errors.collectionChanged' };
@@ -129,6 +134,9 @@ const savedAnswer = (stored: MockCollection | MockTrip) => ({
   updatedAt: stored.updatedAt,
   ...(isTrip(stored) && { dayRoutes: dayRoutesOf(stored) }),
 });
+
+const ownCoverOf = ({ ownCoverId }: Stored) =>
+  ownCoverId ? { ownCover: mockPhoto({ id: ownCoverId }) } : {};
 
 const isGiven = ([, value]: [string, unknown]) => value !== undefined;
 
@@ -269,9 +277,16 @@ export function createCollectionApi({
   const thumbnailOf = (cover: PhotoReference) =>
     tours.flatMap(photosOf).find(samePhoto(cover))?.thumbUrl ?? 'about:blank';
 
+  const nameOwnCover = (collectionId: string, ownCoverId: string) => {
+    stored = stored.map((one) => (one.id === collectionId ? { ...one, ownCoverId } : one));
+    return find(collectionId);
+  };
+
   const summary = (stored: MockCollection) => {
     const { id, kind, name, tourIds, planIds, updatedAt, rule, archived } = stored;
     const cover = stored.cover ?? collectionDetail(stored, { tours, plans: [] }).highlights.cover;
+    const { ownCover } = ownCoverOf(stored);
+    const coverUrl = ownCover?.thumbUrl ?? (cover && thumbnailOf(cover));
     return {
       id,
       kind,
@@ -282,7 +297,7 @@ export function createCollectionApi({
       updatedAt,
       ...(rule && { rule }),
       ...(archived && { archived: true }),
-      ...(cover && { coverUrl: thumbnailOf(cover) }),
+      ...(coverUrl && { coverUrl }),
     };
   };
 
@@ -291,7 +306,8 @@ export function createCollectionApi({
     const ids = trip.days.flatMap(({ tourIds = [] }) => tourIds);
     const photos = existing(ids, tours).flatMap(photosOf);
     const cover = trip.cover && photos.find(samePhoto(trip.cover));
-    return tripSummary(trip, routes.summaries(trip), (cover ?? photos[0])?.thumbUrl);
+    const { ownCover } = ownCoverOf(trip);
+    return tripSummary(trip, routes.summaries(trip), (ownCover ?? cover ?? photos[0])?.thumbUrl);
   };
 
   return {
@@ -315,7 +331,10 @@ export function createCollectionApi({
       const found = find(collectionId);
       if (!found) return { status: 404, body: COLLECTION_NOT_FOUND };
       if (isCollection(found))
-        return { status: 200, body: collectionDetail(found, { tours, plans: plans() }) };
+        return {
+          status: 200,
+          body: { ...collectionDetail(found, { tours, plans: plans() }), ...ownCoverOf(found) },
+        };
       const collection = tripView(
         found,
         tours.map(({ id }) => id),
@@ -323,7 +342,7 @@ export function createCollectionApi({
       const dayRoutes = dayRoutesOf(found);
       return {
         status: 200,
-        body: { collection, dayRoutes, routes: routes.summaries(found) },
+        body: { collection, dayRoutes, routes: routes.summaries(found), ...ownCoverOf(found) },
       };
     },
     /** The route of a day, or a line of the rider's own to be stored. */
@@ -357,6 +376,7 @@ export function createCollectionApi({
       if (before.revision !== revision) return { status: 409, body: COLLECTION_CHANGED };
       const collection = {
         ...withKeptAfter(body, before),
+        ...(before.ownCoverId && { ownCoverId: before.ownCoverId }),
         id: before.id,
         recentSaveIds: [...before.recentSaveIds, saveId],
         revision: revision + 1,
@@ -366,6 +386,15 @@ export function createCollectionApi({
       stored = stored.map((other) => (other.id === collectionId ? collection : other));
       return { status: 200, body: savedAnswer(collection) };
     },
+    uploadCover: (collectionId: string) => {
+      const found = nameOwnCover(collectionId, OWN_COVER_ID);
+      if (!found) return { status: 404, body: COLLECTION_NOT_FOUND };
+      return { status: 201, body: ownCoverOf(found) };
+    },
+    removeCover: (collectionId: string) =>
+      nameOwnCover(collectionId, '')
+        ? { status: 204, body: undefined }
+        : { status: 404, body: COLLECTION_NOT_FOUND },
     remove: (collectionId: string) => {
       if (!find(collectionId)) return { status: 404, body: COLLECTION_NOT_FOUND };
       stored = stored.filter(({ id }) => id !== collectionId);

@@ -5,8 +5,15 @@ import { photoKey } from '../lib/collectionView.js';
 import { markStale } from '../lib/sasCache.js';
 import * as i18n from './i18n.js';
 import { state } from './state.js';
-import { changeCollection, heldCollection, learnPictures, viewOf } from './collectionSaving.js';
+import {
+  changeCollection,
+  heldCollection,
+  learnOwnCover,
+  learnPictures,
+  viewOf,
+} from './collectionSaving.js';
 import { openLightbox } from './lightbox.js';
+import { takeOwnCoverAway } from './ownCover.js';
 import { toast } from './toast.js';
 import { ensureDetail } from './tourData.js';
 import { scheduleUndoable } from './undoableAction.js';
@@ -30,6 +37,16 @@ export async function learnTourPictures(entry, tourId) {
   return true;
 }
 
+/** @param {string} collectionId one that is held @returns {import('./ownCover.js').OwnCover} */
+export const ownCoverOf = (collectionId) => ({
+  heldId: collectionId,
+  picture: () => heldCollection(collectionId)?.ownCover,
+  learn: (answered) => {
+    const entry = heldCollection(collectionId);
+    if (entry) learnOwnCover(entry, answered);
+  },
+});
+
 /** @param {string} collectionId one that is held @returns {import('./lightbox.js').Memory} */
 export function photoActions(collectionId) {
   const entry = () => heldCollection(collectionId);
@@ -52,8 +69,10 @@ export function photoActions(collectionId) {
       if (change(isChosen(photo) ? 'unstar' : 'star', photo)) return;
       toast(t('memory.full', { count: MAX_HIGHLIGHTS }), { type: 'error' });
     },
-    useAsCover: (photo) => {
-      if (change('chooseCover', photo)) toast(t('memory.coverChosen'), { type: 'success' });
+    useAsCover: async (photo) => {
+      const problem = await takeOwnCoverAway(ownCoverOf(collectionId));
+      if (problem) toast(problem, { type: 'error' });
+      else if (change('chooseCover', photo)) toast(t('memory.coverChosen'), { type: 'success' });
     },
     dismiss: (photo) => {
       const before = view().collection;

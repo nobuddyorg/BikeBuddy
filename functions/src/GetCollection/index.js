@@ -9,6 +9,7 @@ const { toCollectionDetailResponse, toTripDetailResponse } = require('../lib/col
 const { readRouteSummaries } = require('../lib/dayRouteStore');
 const { ERROR_KEYS } = require('../lib/http');
 const { loadOwnedCollection } = require('../lib/ownedCollection');
+const { signedOwnCover } = require('../lib/ownCover');
 const { refuseOverRate } = require('../lib/rateLimit');
 const { dayRoutesOf } = require('../lib/routeFingerprint');
 
@@ -97,22 +98,24 @@ async function getCollection(
   if (throttled) return throttled;
 
   const { collection: document } = guard;
+  const signUrl = blobStorage.readUrlSigner({ container: imagesContainer, now: requestTime });
+  const ownCover = await signedOwnCover(document, { userId, signUrl });
+  const withOwnCover = (detail) => ({
+    status: 200,
+    jsonBody: { ...detail, ...(ownCover && { ownCover }) },
+  });
   if (document.kind === 'trip') {
-    const jsonBody = await readTrip(
-      { userId, document },
-      { collectionRoutesContainer, toursContainer },
+    return withOwnCover(
+      await readTrip({ userId, document }, { collectionRoutesContainer, toursContainer }),
     );
-    return { status: 200, jsonBody };
   }
   const [tours, plans] = await Promise.all([
     readTours(toursContainer(), { userId, tourIds: document.tourIds }),
     readPlans(plansContainer, { userId, planIds: document.planIds }),
   ]);
-  const signUrl = blobStorage.readUrlSigner({ container: imagesContainer, now: requestTime });
-  return {
-    status: 200,
-    jsonBody: await toCollectionDetailResponse({ document, tours, plans }, { userId, signUrl }),
-  };
+  return withOwnCover(
+    await toCollectionDetailResponse({ document, tours, plans }, { userId, signUrl }),
+  );
 }
 
 apiRoute('GetCollection', {

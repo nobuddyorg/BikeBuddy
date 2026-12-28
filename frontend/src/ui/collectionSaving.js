@@ -4,6 +4,7 @@ import { applyOperations, collectionBody } from '../lib/collections.js';
 import { collectionItems } from '../lib/collectionItems.js';
 import {
   highlightsOf,
+  ownCoverPicture,
   picturesByPhoto,
   plansOnScreen,
   toursOnScreen,
@@ -41,12 +42,13 @@ function followPlans(plans) {
   if (state.plansLoaded && !plans.every(isListed)) loadPlans();
 }
 
-function answeredParts({ tours, plans, highlights }) {
+function answeredParts({ collection, tours, plans, highlights, ownCover }) {
   followPlans(plans);
   return {
     tours,
     plans,
     unlistedIds: unlistedIds(tours),
+    ownCover: ownCoverPicture(collection.id, ownCover),
     highlights,
     pictures: picturesByPhoto(
       [highlights.chosen, highlights.suggested, highlights.cover ?? []].flat(),
@@ -100,6 +102,12 @@ export function learnPictures(entry, pictures) {
   entry.pictures = picturesByPhoto([...entry.pictures.values(), ...pictures]);
 }
 
+/** The rider's own picture as the cover, once it was uploaded or taken away. @param {{ id: string, url: string, thumbUrl: string }} [answered] */
+export function learnOwnCover(entry, answered) {
+  entry.ownCover = ownCoverPicture(entry.id, answered);
+  publish(entry);
+}
+
 /** What the screens show of a collection, with every change, saved or not: `rides` are the items with a tour. */
 export function viewOf(entry) {
   const { document: collection } = entry.queue.status();
@@ -117,13 +125,13 @@ export function viewOf(entry) {
   // They keep the number and the line they have among all it holds.
   const rides = items.filter(({ tour }) => tour);
   const tours = rides.map(({ tour }) => tour);
-  const { highlights: answered, pictures } = entry;
+  const { highlights: answered, pictures, ownCover } = entry;
   return {
     collection,
     items,
     rides,
     tours,
-    highlights: highlightsOf({ answered, collection, tours, pictures }),
+    highlights: highlightsOf({ answered, collection, tours, pictures, ownCover }),
   };
 }
 

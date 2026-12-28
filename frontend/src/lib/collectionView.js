@@ -16,6 +16,20 @@ export const uniquePhotos = (photos) => [
   ...new Map(photos.map((photo) => [photoKey(photo), photo])).values(),
 ];
 
+/**
+ * The rider's own picture as a photo of no ride; undefined without one.
+ *
+ * @param {string} id of the collection or trip @param {{ id: string, url: string, thumbUrl: string }} [ownCover] as the API answers it
+ * @returns {Picture | undefined}
+ */
+export const ownCoverPicture = (id, ownCover) =>
+  ownCover && {
+    tourId: id,
+    imageId: ownCover.id,
+    url: ownCover.url,
+    thumbUrl: ownCover.thumbUrl,
+  };
+
 /** The pictures by photo, a later link for the same one in place of an earlier. @param {Picture[]} pictures */
 export const picturesByPhoto = (pictures) =>
   new Map(pictures.map((picture) => [photoKey(picture), picture]));
@@ -56,10 +70,10 @@ export function plansOnScreen({ answered, listed, isListed }) {
  * The highlights with every change since the answer: a photo that lost its star is suggested first.
  *
  * @param {{ answered: Highlights, collection: Collection, tours: RideTour[],
- *   pictures: Map<string, Picture> }} held `tours`: those of the collection
+ *   pictures: Map<string, Picture>, ownCover?: Picture }} held `tours`: those of the collection
  * @returns {Highlights}
  */
-export function highlightsOf({ answered, collection, tours, pictures }) {
+export function highlightsOf({ answered, collection, tours, pictures, ownCover }) {
   const existing = new Set(
     tours.flatMap(({ id: tourId, images }) =>
       images.map(({ id: imageId }) => photoKey({ tourId, imageId })),
@@ -74,13 +88,13 @@ export function highlightsOf({ answered, collection, tours, pictures }) {
   const suggested = [...answered.chosen, ...answered.suggested]
     .flatMap(pictureOf)
     .filter((picture) => isWanted(picture) && !starred.has(photoKey(picture)));
-  // The rider's choice, else among the stars, else among the suggestions, where the API knows the sharpest.
+  // The rider's own picture or choice, else among the stars, else among the suggestions, where the API knows the sharpest.
   const own = collection.cover ? [collection.cover].flatMap(pictureOf).filter(isWanted) : [];
   const offered = chosen.length > 0 ? chosen : suggested;
   const sharpest = offered.filter(
     (photo) => answered.cover && photoKey(photo) === photoKey(answered.cover),
   );
-  const [cover] = [...own, ...sharpest, ...offered];
+  const [cover] = [ownCover ?? [], own, sharpest, offered].flat();
   return { chosen, suggested, ...(cover && { cover }) };
 }
 

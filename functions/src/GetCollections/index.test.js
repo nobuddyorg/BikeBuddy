@@ -209,6 +209,19 @@ describe('GET /api/collections', () => {
     });
   });
 
+  it("shows the rider's own picture before any photo, of a planned trip as well", async () => {
+    const { run } = setUp({
+      documents: [NEWER, TRIP].map((document, index) => ({ ...document, ownCoverId: `c${index}` })),
+    });
+
+    const { collections } = (await run()).jsonBody;
+
+    expect(collections.map(({ coverUrl }) => signedUrlParts(coverUrl).path).sort()).toEqual([
+      '/tour-images/u1/covers/c0_thumb.jpg',
+      '/tour-images/u1/covers/c1_thumb.jpg',
+    ]);
+  });
+
   describe('without a chosen cover', () => {
     const pathOf = ({ jsonBody }) => {
       const [{ coverUrl }] = jsonBody.collections;

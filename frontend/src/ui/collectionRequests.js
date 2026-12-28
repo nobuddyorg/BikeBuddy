@@ -57,12 +57,14 @@ export const createCollection = (collection) =>
 export const saveCollection = (collectionId, save) =>
   send(`/api/v1/collections/${collectionId}`, { method: 'PUT', body: save, signal: inTime() });
 
-export async function deleteCollection(collectionId) {
-  const { response, networkError } = await apiRequest(`/api/v1/collections/${collectionId}`, {
-    method: 'DELETE',
-    keepalive: true,
-  });
+async function remove(path) {
+  const { response, networkError } = await apiRequest(path, { method: 'DELETE', keepalive: true });
   if (networkError) return { problem: t('errors.network') };
   if (isDeleted(response)) return {};
   return { problem: i18n.tApi(parseErrorMessage(await response.text(), t('errors.unexpected'))) };
 }
+
+export const deleteCollection = (collectionId) => remove(`/api/v1/collections/${collectionId}`);
+
+/** The picture of the rider's own, not a photo of a ride. */
+export const deleteOwnCover = (collectionId) => remove(`/api/v1/collections/${collectionId}/cover`);

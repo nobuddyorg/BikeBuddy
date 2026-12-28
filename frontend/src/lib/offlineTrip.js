@@ -53,11 +53,26 @@ function lengthOf(trip, { dayRoutes, routes }) {
 }
 
 /**
+ * Which photo a trip has by itself is known to the API alone, so the listed one stays while there are rides;
+ * that of a trip without rides can only be the rider's own.
+ *
+ * @param {string[]} tourIds @param {{ ownCoverUrl?: string, photoUrl?: string, listed?: { tourCount: number, coverUrl?: string } }} covers
+ */
+function coverOf(tourIds, { ownCoverUrl, photoUrl, listed }) {
+  const isListedOwn = listed?.tourCount === 0;
+  const ofPhoto = tourIds.length > 0 || isListedOwn ? (photoUrl ?? listed?.coverUrl) : undefined;
+  const coverUrl = ownCoverUrl ?? ofPhoto;
+  return coverUrl ? { coverUrl } : {};
+}
+
+/**
  * How the list of the API names it (functions/src/lib/collectionResponse.js).
  *
- * @param {Answer} answer @param {string} [coverUrl] of a photo of its rides, as far as one is known
+ * @param {Answer} answer
+ * @param {{ ownCoverUrl?: string, photoUrl?: string, listed?: { tourCount: number, coverUrl?: string } }} [covers]
+ *   the rider's own picture, the photo of a ride they have just chosen, and the trip as it is listed so far
  */
-export function summaryOfTrip(answer, coverUrl) {
+export function summaryOfTrip(answer, covers = {}) {
   const { collection: trip } = answer;
   const { id, kind, name, startDate, days, updatedAt, archived } = trip;
   const tourIds = days.flatMap((day) => day.tourIds ?? []);
@@ -76,7 +91,7 @@ export function summaryOfTrip(answer, coverUrl) {
     tourIds,
     updatedAt,
     ...(archived && { archived }),
-    ...(coverUrl && tourIds.length > 0 && { coverUrl }),
+    ...coverOf(tourIds, covers),
   };
 }
 

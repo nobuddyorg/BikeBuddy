@@ -20,6 +20,7 @@ async function seedAccount(user, jpeg) {
   const collection = await user.api.createCollection({ tourIds: [tourId], planIds: [plan.id] });
   const trip = await user.api.createTrip();
   await user.api.createRoute(trip.id, { dayId: SAMPLE_TRIP.days[0].id });
+  await user.api.uploadCover({ collectionId: trip.id, jpeg });
   return { tourId, planId: plan.id, collectionId: collection.id, tripId: trip.id };
 }
 
@@ -30,7 +31,11 @@ beforeAll(async () => {
   const jpeg = await geotaggedJpeg();
   alice.target = await seedAccount(alice, jpeg);
   bob.target = await seedAccount(bob, jpeg);
-  alice.urls = signedUrlsOf(await alice.api.readJson(`/tours/${alice.target.tourId}`));
+  const { ownCover } = await alice.api.readJson(`/collections/${alice.target.tripId}`);
+  alice.urls = [
+    ...signedUrlsOf(await alice.api.readJson(`/tours/${alice.target.tourId}`)),
+    ...[ownCover.url, ownCover.thumbUrl],
+  ];
   alice.before = await ownerView(alice.api, alice.target);
   bob.before = await ownerView(bob.api, bob.target);
 }, 60_000);
@@ -47,7 +52,7 @@ describe('DELETE /api/account', () => {
     expect(alice.before.exportedPlans).toHaveLength(1);
     expect(alice.before.exportedCollections).toHaveLength(2);
     expect(alice.before.exportedRoutes).toHaveLength(1);
-    expect(alice.urls).toHaveLength(3);
+    expect(alice.urls).toHaveLength(5);
     for (const url of alice.urls) expect(await statusOf(url)).toBe(200);
     expect(bob.before.blobStatuses).toEqual([200, 200, 200]);
 

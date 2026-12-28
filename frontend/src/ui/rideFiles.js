@@ -57,10 +57,9 @@ export async function readInTurn({ sources, signal, read }) {
   return readAll(failed);
 }
 
-function linkOf({ tourId, imageId }) {
-  const ride = rideOf(tourId);
-  return imageId ? ride?.images?.find(({ id }) => id === imageId)?.url : ride?.gpxFileUrl;
-}
+/** Of a cover that is no photo of a ride, the link it came with. @param {Source} source */
+const linkOf = (source) =>
+  source.imageId ? withNewestLinks(source).url : rideOf(source.tourId)?.gpxFileUrl;
 
 /** Of a ride that is read in full (readRides). @param {Source} source @param {AbortSignal} signal */
 export async function fetchFile(source, signal) {

@@ -40,6 +40,12 @@ interface CollectionDialogs {
     (): Locator;
     /** `marks`: the stars and ticks in sight. */
     locators: { photos: Locator; marks: Locator; status: Locator; none: Locator; close: Locator };
+    /** The part for a picture of the rider's own, only where a cover is chosen. */
+    own: {
+      (): Locator;
+      locators: { picture: Locator; upload: Locator; remove: Locator; status: Locator };
+      do: { upload: (file: string) => Promise<void> };
+    };
   };
 }
 
@@ -102,6 +108,21 @@ export function initCollectionDialogs(page: Page): CollectionDialogs {
         none: page.locator('#highlight-none'),
         close: page.locator('#btn-close-highlights'),
       },
+      own: Object.assign(() => page.locator('#own-cover'), {
+        locators: {
+          picture: page.locator('#own-cover-picture img'),
+          upload: page.locator('#btn-upload-cover'),
+          remove: page.locator('#btn-remove-cover'),
+          status: page.locator('#own-cover-status'),
+        },
+        do: {
+          upload: async (file: string) => {
+            const chooser = page.waitForEvent('filechooser');
+            await page.locator('#btn-upload-cover').click();
+            await (await chooser).setFiles(file);
+          },
+        },
+      }),
     }),
   };
 }

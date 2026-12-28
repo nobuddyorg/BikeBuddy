@@ -3,6 +3,7 @@ import { newCollection } from '../src/lib/collections.js';
 import {
   figureRuns,
   highlightsOf,
+  ownCoverPicture,
   panelPhotos,
   picturesByPhoto,
   plansOnScreen,
@@ -126,6 +127,21 @@ describe('highlightsOf', () => {
       suggested: [one, three],
       cover: two,
     });
+  });
+
+  it('have the picture of the rider’s own as the cover before any photo', () => {
+    const own = ownCoverPicture('c1', { id: 'own', url: 'own.jpg', thumbUrl: 'own_thumb.jpg' });
+
+    expect(own).toEqual({
+      tourId: 'c1',
+      imageId: 'own',
+      url: 'own.jpg',
+      thumbUrl: 'own_thumb.jpg',
+    });
+    expect(ownCoverPicture('c1', undefined)).toBeUndefined();
+    const { cover, chosen, suggested } = shown({ cover: reference(four) }, { ownCover: own });
+    expect(cover).toEqual(own);
+    expect([...chosen, ...suggested]).toEqual([one, two, three]);
   });
 
   it('have the rider’s cover, else the API’s, else the first one shown', () => {

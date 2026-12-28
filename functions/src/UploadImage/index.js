@@ -7,74 +7,30 @@ const blobStorage = require('../lib/blobStorage');
 const system = require('../lib/system');
 const { loadOwnedTour } = require('../lib/ownedTour');
 const { parseMultipart } = require('../lib/parseMultipart');
-const { UnreadableImageError } = require('../lib/decodeImage');
+const {
+  readPicture,
+  decodedOrRefused,
+  deleteVariants,
+  storeVariants,
+} = require('../lib/pictureUpload');
 const { resizeVariants } = require('../lib/resizeImage');
 const { extractExif } = require('../lib/extractExif');
 const { imageFacts } = require('../lib/imageFacts');
-const { imageBlobName, thumbnailBlobName } = require('../lib/blobNames');
-const { isJpegOrPng } = require('../lib/fileSignatures');
-const { isImageContentType } = require('../lib/validation');
+const { imageBlobName } = require('../lib/blobNames');
 const { toSignedImage } = require('../lib/tourImages');
-const { settleAll, withRollback } = require('../lib/settle');
+const { withRollback } = require('../lib/settle');
 const { ERROR_KEYS, error } = require('../lib/http');
 const { refuseOverRate } = require('../lib/rateLimit');
 const { refuseUpload } = require('../lib/riderAllowance');
 
 const MAX_TOUR_IMAGES = 20;
 
-async function readImageUpload(request, parseFile) {
-  let file;
-  try {
-    file = await parseFile(request);
-  } catch (parseError) {
-    if (parseError.status !== 400) throw parseError;
-    return { response: error(400, parseError.message) };
-  }
-  // The declared type and the actual bytes.
-  if (!isImageContentType(file.mimeType) || !isJpegOrPng(file.buffer)) {
-    return { response: error(400, ERROR_KEYS.imageType) };
-  }
-  return { file };
-}
-
 // Only the original still has EXIF; nothing mutates the buffer, so both read it at once.
-async function decodePhoto(buffer, { readExif, resize, readFacts }) {
-  try {
+const decodePhoto = (buffer, { readExif, resize, readFacts }) =>
+  decodedOrRefused(async () => {
     const [exif, variants] = await Promise.all([readExif(buffer), resize(buffer)]);
     return { exif, variants, facts: await readFacts(variants.full) };
-  } catch (decodeError) {
-    if (!(decodeError instanceof UnreadableImageError)) throw decodeError;
-    console.warn(`upload: unreadable photo (${decodeError.message})`);
-    return { response: error(400, ERROR_KEYS.imageUnreadable) };
-  }
-}
-
-const deleteVariants = (container, blobName) =>
-  settleAll(
-    [blobName, thumbnailBlobName(blobName)].map((name) =>
-      blobStorage.deleteBlobIfExists(container, name),
-    ),
-    `Deleting the blobs of ${blobName} failed`,
-  );
-
-// Both uploads settle before a failure is reported, so the rollback races no upload.
-async function storeVariants(container, { blobName, variants, rollback }) {
-  const upload = (name, data) =>
-    blobStorage.uploadBlob(container, {
-      blobName: name,
-      data,
-      contentType: 'image/jpeg',
-      cacheControl: blobStorage.IMMUTABLE_CACHE_CONTROL,
-    });
-  await withRollback(
-    () =>
-      settleAll(
-        [upload(blobName, variants.full), upload(thumbnailBlobName(blobName), variants.thumbnail)],
-        `Uploading the blobs of ${blobName} failed`,
-      ),
-    rollback,
-  );
-}
+  });
 
 const findImage = (tour, imageId) => tour?.images?.find(({ id }) => id === imageId);
 
@@ -182,12 +138,12 @@ async function uploadImage(
   if (stored) return answerWith(stored, created);
 
   if (tour.images?.length >= MAX_TOUR_IMAGES) return error(400, ERROR_KEYS.tourImageLimit);
-  const upload = await readImageUpload(request, parseFile);
+  const upload = await readPicture(request, parseFile);
   if (upload.response) return upload.response;
 
-  const photo = await decodePhoto(upload.file.buffer, { readExif, resize, readFacts });
+  const photo = await decodePhoto(upload.buffer, { readExif, resize, readFacts });
   if (photo.response) return photo.response;
-  const { exif, variants, facts } = photo;
+  const { exif, variants, facts } = photo.decoded;
   // What is stored, not what was sent: the original is never kept.
   const bytes = variants.full.length + variants.thumbnail.length;
   const overAllowance = await refuseUpload({

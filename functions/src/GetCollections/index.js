@@ -14,7 +14,7 @@ const { refuseOverRate } = require('../lib/rateLimit');
 // The list projection: of what a collection holds, only which tours and plans, for the app to mark
 // them; of a trip, what tells its days and their routes (lib/routeFingerprint.js).
 const LIST_QUERY =
-  'SELECT c.id, c.kind, c.name, c.updatedAt, c.cover, c.highlights, c.dismissedImages, c.tourIds, ' +
+  'SELECT c.id, c.kind, c.name, c.updatedAt, c.cover, c.ownCoverId, c.highlights, c.dismissedImages, c.tourIds, ' +
   'c.planIds, c.rule, c.archived, c.startDate, c.start, c.defaults, c.days, c.stays ' +
   'FROM c WHERE c.userId = @userId ORDER BY c.updatedAt DESC';
 

@@ -20,6 +20,8 @@ const { getCollection } = require('../../src/GetCollection');
 const { createCollection } = require('../../src/CreateCollection');
 const { updateCollection } = require('../../src/UpdateCollection');
 const { deleteCollection } = require('../../src/DeleteCollection');
+const { uploadCover } = require('../../src/UploadCover');
+const { deleteCover } = require('../../src/DeleteCover');
 const { lookUpPlaces } = require('../../src/LookUpPlaces');
 const { withFailureResponse } = require('../../src/lib/failureResponse');
 const { createHeatmapCache } = require('../../src/lib/heatmapCache');
@@ -499,9 +501,10 @@ describe('the static e2e mocks answer as the handlers do', () => {
       }),
     ];
 
+    const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
     function bothSides() {
       const stored = fakeCollectionsContainer(
-        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 8 })),
+        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 9 })),
       );
       const shared = {
         ...asRider(),
@@ -529,6 +532,18 @@ describe('the static e2e mocks answer as the handlers do', () => {
           create: (sent) => send(createCollection)(undefined, sent),
           save: send(updateCollection),
           remove: send(deleteCollection),
+          uploadCover: (collectionId) =>
+            uploadCover(
+              { params: { collectionId } },
+              {
+                ...shared,
+                parseFile: async () => ({ mimeType: 'image/jpeg', buffer: JPEG }),
+                resize: async () => ({ full: JPEG, thumbnail: JPEG }),
+                byteLimiters: { full: shared.rateLimiter, small: shared.rateLimiter },
+                newId: () => collectionMocks.OWN_COVER_ID,
+              },
+            ),
+          removeCover: send(deleteCover),
         },
         mock,
       };
@@ -584,6 +599,10 @@ describe('the static e2e mocks answer as the handlers do', () => {
       ['PUT sent again', 200, (api) => api.save(ALPS, save({ saveId: LAST_SAVE, revision: 2 }))],
       ['PUT over a newer version', 409, (api) => api.save(ALPS, save({ revision: 2 }))],
       ['PUT of a missing collection', 404, (api) => api.save(MISSING, save())],
+      ['POST of a cover', 201, (api) => api.uploadCover(EMPTY)],
+      ['POST of a cover to a missing collection', 404, (api) => api.uploadCover(MISSING)],
+      ['DELETE of a cover', 204, (api) => api.removeCover(ALPS)],
+      ['DELETE of a cover of a missing collection', 404, (api) => api.removeCover(MISSING)],
       ['DELETE', 204, (api) => api.remove(ALPS)],
       ['DELETE of a missing collection', 404, (api) => api.remove(MISSING)],
     ])('%s, and what is stored after it', async (_request, status, send) => {

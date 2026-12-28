@@ -384,6 +384,7 @@ const PRECACHE_URLS = [
   'ui/offlineStore.js',
   'ui/paceHint.js',
   'ui/panelFrame.js',
+  'ui/ownCover.js',
   'ui/panelMenu.js',
   'ui/panelScroll.js',
   'ui/pasteBooking.js',

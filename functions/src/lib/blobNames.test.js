@@ -1,6 +1,12 @@
 'use strict';
 
-const { userBlobPrefix, gpxBlobName, imageBlobName, thumbnailBlobName } = require('./blobNames');
+const {
+  userBlobPrefix,
+  gpxBlobName,
+  imageBlobName,
+  coverBlobName,
+  thumbnailBlobName,
+} = require('./blobNames');
 
 describe('blob names', () => {
   it('puts every blob of a user under the user id', () => {
@@ -8,6 +14,9 @@ describe('blob names', () => {
     expect(gpxBlobName({ userId: 'user-1', tourId: 'tour-1' })).toBe('user-1/tour-1.gpx');
     expect(imageBlobName({ userId: 'user-1', tourId: 'tour-1', imageId: 'image-1' })).toBe(
       'user-1/tour-1/image-1.jpg',
+    );
+    expect(coverBlobName({ userId: 'user-1', coverId: 'cover-1' })).toBe(
+      'user-1/covers/cover-1.jpg',
     );
   });
 

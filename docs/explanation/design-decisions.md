@@ -984,6 +984,16 @@ downloads as GPX and can be saved as a plan.
   ones: the sharpest wide one, else the first. The list finds it by the same rule, so the card shows
   the picture of the open collection, also after the chosen photo was deleted, with one more query for the
   photos of the rides in all collections: only what the rule judges a photo by, and only of rides that have any.
+- **A cover of the rider's own** (`lib/ownCover.js`) is a picture uploaded for a collection or a trip, as
+  one that is only planned has no photo to choose from. It comes before every photo of a ride.
+  - It is stored like a photo, in two sizes under `<userId>/covers/`, so the deletion of an account finds
+    it by the same prefix. There is one at most: the next one replaces it, and a photo of a ride chosen as the
+    cover deletes it first, so no picture lies there that nobody sees.
+  - The API alone writes `ownCoverId`, with a patch that leaves `revision` as it is: an upload is no conflict
+    for a page that is just saving something else, and a save cannot name a picture that is not there.
+  - It does not count in the used space, which is summed from the tours alone. It is bounded by the
+    100 collections of a rider with one each, and by the limits for uploads, which count it. A rider
+    without space left cannot upload one either.
 - **Links for the highlights and the cover only**, not for every photo of up to
   200 tours; the rest come with `GET /tours/{tourId}` when a ride is opened.
 

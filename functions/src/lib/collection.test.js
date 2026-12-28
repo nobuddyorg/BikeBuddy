@@ -305,6 +305,21 @@ describe('savedCollectionDocument', () => {
     expect(Object.keys(saved).filter((key) => key.startsWith('_'))).toEqual([]);
   });
 
+  it('keeps the own picture, which no save sends', () => {
+    const saveOver = (stored) =>
+      savedCollectionDocument(stored, {
+        collection: COLLECTION_BODY,
+        saveId: SAVE_ID,
+        updatedAt: NOW,
+      });
+
+    expect(saveOver(collectionDocument({ ownCoverId: 'c1' })).ownCoverId).toBe('c1');
+    expect(saveOver(collectionDocument())).not.toHaveProperty('ownCoverId');
+    expect(collectionSchema.safeParse({ ...COLLECTION_BODY, ownCoverId: 'c1' }).success).toBe(
+      false,
+    );
+  });
+
   describe('of a page from before planned routes were held', () => {
     const { planIds, itemOrder, ...collection } = COLLECTION_BODY;
     const saveOver = (stored) =>

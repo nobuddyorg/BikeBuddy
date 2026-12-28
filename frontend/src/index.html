@@ -3763,6 +3763,28 @@
           <p id="highlight-hint" class="collection-picker-count" data-i18n="memory.hint"></p>
           <p id="highlight-none" class="hidden" data-i18n="memory.none"></p>
           <p id="highlight-status" class="collection-save-status" role="status"></p>
+          <section id="own-cover" class="own-cover hidden" aria-labelledby="own-cover-title">
+            <h3 id="own-cover-title" class="highlight-tour-name" data-i18n="memory.ownCover"></h3>
+            <div class="own-cover-choice">
+              <div id="own-cover-picture" class="own-cover-picture hidden"></div>
+              <div class="own-cover-buttons">
+                <button
+                  id="btn-upload-cover"
+                  type="button"
+                  class="btn btn-secondary"
+                  data-i18n="memory.ownCoverUpload"
+                ></button>
+                <button
+                  id="btn-remove-cover"
+                  type="button"
+                  class="btn btn-secondary hidden"
+                  data-i18n="memory.ownCoverRemove"
+                ></button>
+              </div>
+            </div>
+            <input id="cover-file" type="file" accept="image/jpeg,image/png" hidden />
+            <p id="own-cover-status" class="own-cover-status" role="status"></p>
+          </section>
           <!-- Per tour a heading and its photos. -->
           <div id="highlight-tours" class="highlight-tours"></div>
         </div>

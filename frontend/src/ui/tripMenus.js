@@ -9,7 +9,6 @@ import { editCollection } from './collectionForms.js';
 import { askToDelete } from './collectionRemoval.js';
 import { areAllToursKnown } from './knownRides.js';
 import { localToday } from './localToday.js';
-import { ridesWithPhotos } from './tripPhotos.js';
 import { wirePanelMenu } from './panelMenu.js';
 import { createRowMenu } from './rowMenu.js';
 import * as rides from './ridesDom.js';
@@ -165,7 +164,6 @@ const turnTrip = () => applyChange(reverseTrip(trip()), { label: t('trip.did.rev
 
 function renderTripMenu() {
   setVisible(dom.riddenRoadsButton, state.tours.length > 0 || !areAllToursKnown());
-  setVisible(dom.chooseTripCoverButton, ridesWithPhotos(trip()).length > 0);
   renderArchiveButton(dom.archiveTripButton, trip());
 }
 
