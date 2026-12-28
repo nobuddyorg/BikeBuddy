@@ -21,6 +21,14 @@ describe('planRoute', () => {
     expect(server.requests).toEqual([{ stops: TRIP.stops, motorways: true, alternatives: false }]);
   });
 
+  it('avoids tolls and ferries on both ways of a round trip', async () => {
+    const server = motorwayWithJunctions([]);
+
+    await planRoute({ ...TRIP, motorwayKm: 0, roundTrip: true, avoidTolls: true }, server);
+
+    expect(server.requests.map(({ avoidTolls }) => avoidTolls)).toEqual([true, true]);
+  });
+
   it('takes a fast route that uses up the allowance exactly', async () => {
     const fast = { stretches: [stretchBetween({ fromKm: 0, toKm: 20, motorway: true })] };
     const server = scriptedServer([[[fast]]]);

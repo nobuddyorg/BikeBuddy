@@ -1,7 +1,7 @@
 // The way to the next place where the plan has none, as after "Straight to the hotel": asked of the API
 // like a route of the planner, kept for the session, and never saved in the trip.
 import { askInTurn } from '../lib/askInTurn.js';
-import { inheritedSettings } from '../lib/tripDays.js';
+import { avoidedOn, inheritedSettings } from '../lib/tripDays.js';
 import { pause } from './dialogTalk.js';
 import { announce, WEATHER_CHANGED } from './events.js';
 import { offline } from './offlineState.js';
@@ -63,6 +63,7 @@ export async function askForWay(today, known) {
         motorwayKm: motorwayKmOf(known.trip, dayId),
         curvy: false,
         roundTrip: false,
+        ...avoidedOn(known.trip, dayId),
       }),
     learn: (_, answer) => ways.set(key, answer),
     pause,

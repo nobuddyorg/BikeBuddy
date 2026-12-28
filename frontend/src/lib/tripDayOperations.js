@@ -27,10 +27,14 @@ import { listed, settling, stayGone, withStays } from './tripStayOperations.js';
 /** @typedef {import('./tripParts.js').Rule} Rule */
 /** @typedef {import('./tripDays.js').Variant} Variant */
 
+const AVOIDED_FIELDS = ['avoid', 'avoidTolls', 'avoidFerries'];
 /** What a plan B has of its own; the rest of the day holds for both. */
-const VARIANT_FIELDS = ['stops', 'motorwayKm', 'motorwayAt', 'curvy', 'avoid'];
+const VARIANT_FIELDS = ['stops', 'motorwayKm', 'motorwayAt', 'curvy', ...AVOIDED_FIELDS];
 /** What a day hands on to the one split off from it; a closed road is somewhere on either. */
-const SHARED_FIELDS = ['breakMinutes', 'curvy', 'avoid', 'transfer', 'optional', 'skipped'];
+const SHARED_FIELDS = [
+  ...['breakMinutes', 'curvy', 'transfer', 'optional', 'skipped'],
+  ...AVOIDED_FIELDS,
+];
 
 /** @param {Record<string, any>} item @param {string[]} fields */
 const only = (item, fields) =>

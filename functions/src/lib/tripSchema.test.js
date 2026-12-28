@@ -54,6 +54,8 @@ describe('the schema of a trip', () => {
       motorwayKm: 5.5,
       motorwayAt: 'both',
       curvy: false,
+      avoidTolls: true,
+      avoidFerries: false,
       avoid: [POSITION],
     };
     const trip = tripWith({
@@ -432,6 +434,8 @@ describe('what the parts of a trip say of each other', () => {
       { motorwayKm: 0 },
       { motorwayAt: 'start' },
       { avoid: [POSITION] },
+      { avoidTolls: false },
+      { avoidFerries: true },
     ]) {
       expect(accepts(withDay({ ...line, ...setting }))).toBe(false);
     }

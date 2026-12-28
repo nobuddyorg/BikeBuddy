@@ -204,7 +204,14 @@ function tripRouteStore({
     return undefined;
   }
 
-  return { read, findSame, isFull, makeRoom, store, takeBackOverLimit };
+  /** Stores a route in the place of what is there. @param {Parameters<typeof store>[0]} made */
+  async function renew(made) {
+    const id = dayRouteId({ collectionId, fingerprint: made.fingerprint });
+    await db.deleteItemIfExists(container, { id, partitionKey: userId });
+    return store(made);
+  }
+
+  return { read, findSame, isFull, makeRoom, store, renew, takeBackOverLimit };
 }
 
 module.exports = {

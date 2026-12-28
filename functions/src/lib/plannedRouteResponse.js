@@ -1,6 +1,7 @@
 // @ts-check
 'use strict';
 
+const { stretchesOf } = require('./motorwayAllowance');
 const { curviness } = require('./routeGeometry');
 const { heightFigures } = require('./routeProfile');
 const { indicesToKeep, simplifyToTarget } = require('./simplify');
@@ -35,7 +36,7 @@ function paceOf({ legs, durationSeconds }) {
   let [km, seconds, namedSeconds] = [0, 0, 0];
   /** @type {[number, number][]} */
   const pace = [[0, 0]];
-  const stretches = legs.flatMap((leg) => leg.stretches);
+  const stretches = stretchesOf(legs);
   stretches.forEach((stretch, index) => {
     km += stretch.km;
     seconds += stretch.seconds;
@@ -46,12 +47,35 @@ function paceOf({ legs, durationSeconds }) {
   return pace;
 }
 
+/** @typedef {[number, number]} RoadPart from and to how many kilometres from the start */
+
+/** @param {import('./motorwayAllowance').Leg[]} legs @param {'toll' | 'ferry'} kind @returns {RoadPart[]} */
+function partsWith(legs, kind) {
+  let km = 0;
+  /** @type {RoadPart[]} */
+  const parts = [];
+  for (const stretch of stretchesOf(legs)) {
+    const fromKm = km;
+    km += stretch.km;
+    const last = parts[parts.length - 1];
+    if (stretch[kind] && last?.[1] === fromKm) last[1] = km;
+    else if (stretch[kind]) parts.push([fromKm, km]);
+  }
+  return parts.map(([from, to]) => [roundToTenth(from), roundToTenth(to)]);
+}
+
+/** @param {import('./motorwayAllowance').Leg[]} legs */
+function tollsAndFerries(legs) {
+  const [tolls, ferries] = [partsWith(legs, 'toll'), partsWith(legs, 'ferry')];
+  return { hasToll: tolls.length > 0, hasFerry: ferries.length > 0, tolls, ferries };
+}
+
 /** @param {import('./planRoute').PlannedRoute} route */
 const toPlannedRouteResponse = (route) => ({
   ...toRouteLine(route),
   motorwayKm: roundToTenth(route.motorwayKm),
   withinMotorwayLimit: route.withinMotorwayLimit,
-  hasFerry: route.legs.some(({ stretches }) => stretches.some(({ ferry }) => ferry)),
+  ...tollsAndFerries(route.legs),
   pace: paceOf(route),
 });
 
@@ -59,8 +83,8 @@ const toPlannedRouteResponse = (route) => ({
  * @typedef {{ pointIndex: number, km: number, seconds: number }} Checkpoint one place of a day's
  *   ride: how far and how long it is until there
  * @typedef {{ distanceKm: number, durationSeconds: number, motorwayKm?: number,
- *   withinMotorwayLimit?: boolean, hasToll?: boolean, hasFerry?: boolean,
- *   hasTimeRestrictions?: boolean, isLine?: true, climbMetres?: number, highestMetres?: number,
+ *   withinMotorwayLimit?: boolean, hasToll?: boolean, hasFerry?: boolean, tolls?: RoadPart[],
+ *   ferries?: RoadPart[], hasTimeRestrictions?: boolean, isLine?: true, climbMetres?: number, highestMetres?: number,
  *   curviness: number, checkpoints: Checkpoint[], profile: [number, number][],
  *   outline: [number, number][], points: [number, number][] }} DayRoute what is absent is unknown
  */
@@ -71,7 +95,8 @@ const toPlannedRouteResponse = (route) => ({
  * @param {{ points: [number, number][], checkpoints: Checkpoint[],
  *   heights: import('./motorwayAllowance').Height[] }} ride the last checkpoint is the whole of it
  * @param {{ motorwayKm?: number, withinMotorwayLimit?: boolean, hasToll?: boolean,
- *   hasFerry?: boolean, hasTimeRestrictions?: boolean, isLine?: true }} facts
+ *   hasFerry?: boolean, tolls?: RoadPart[], ferries?: RoadPart[], hasTimeRestrictions?: boolean,
+ *   isLine?: true }} facts
  * @returns {DayRoute}
  */
 function toDayRoute({ points, checkpoints, heights }, facts) {
@@ -104,6 +129,7 @@ module.exports = {
   MAX_ROUTE_POINTS,
   roundPoint,
   roundToTenth,
+  tollsAndFerries,
   toRouteLine,
   toPlannedRouteResponse,
   toDayRoute,

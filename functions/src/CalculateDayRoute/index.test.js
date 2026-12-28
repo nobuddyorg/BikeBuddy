@@ -49,8 +49,10 @@ const WISH = { dayId: DAY_IDS.d2 };
 const WISH_ROUTE_ID = dayRoutesOf(TRIP).find(({ dayId }) => dayId === DAY_IDS.d2).routeId;
 const PLACES = TRIP_DAYS[1].wish.places;
 
-const routeItem = (fingerprint, { userId = 'u1', collectionId = TRIP_ID, createdAt = NOW } = {}) =>
-  newDayRouteDocument({ userId, collectionId, fingerprint, route: DAY_ROUTE, createdAt });
+const routeItem = (
+  fingerprint,
+  { userId = 'u1', collectionId = TRIP_ID, createdAt = NOW, route = DAY_ROUTE } = {},
+) => newDayRouteDocument({ userId, collectionId, fingerprint, route, createdAt });
 const newRoutes = (count) => Array.from({ length: count }, (_, index) => routeItem(`r${index}`));
 const oneLegPerStage = async ({ stops }) => [
   stops.slice(1).map((_, index) => ({
@@ -142,6 +144,54 @@ describe('POST /api/collections/{collectionId}/routes', () => {
       }
       expect(findRoutes).not.toHaveBeenCalled();
       expect(written()).toEqual([]);
+    });
+
+    describe('with a toll, stored before it was kept where that is', () => {
+      const older = Object.entries(DAY_ROUTE).filter(
+        ([field]) => !['tolls', 'ferries'].includes(field),
+      );
+      const route = { ...Object.fromEntries(older), hasToll: true };
+      const asItWas = { status: 200, jsonBody: { routeId: WISH_ROUTE_ID, ...route } };
+      const setUpOlder = (options) =>
+        setUp({ routes: [routeItem(WISH_ROUTE_ID, { route })], ...options });
+
+      it('calculates it once more, in the place of the old one', async () => {
+        const { findRoutes, run, stored } = setUpOlder();
+
+        const { status, jsonBody } = await run();
+
+        expect(status).toBe(200);
+        expect(jsonBody).toMatchObject({ routeId: WISH_ROUTE_ID, distanceKm: 90, tolls: [] });
+        expect(stored.all()).toHaveLength(1);
+        expect(await run()).toEqual({ status, jsonBody });
+        expect(findRoutes).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ['the routing server is down', new RoutingUnavailableError('502')],
+        ['there is no road any more', new NoRouteError('442')],
+      ])('answers it as it was while %s', async (_title, failure) => {
+        const { run, stored } = setUpOlder({
+          answer: async () => {
+            throw failure;
+          },
+        });
+
+        expect(await run()).toStrictEqual(asItWas);
+        expect(stored.all()).toHaveLength(1);
+      });
+
+      it('answers it as it was once the trip is gone, and keeps nothing', async () => {
+        const { collections, run, stored } = setUpOlder({
+          answer: async (request) => {
+            await collections.item(TRIP_ID, 'u1').delete();
+            return oneLegPerStage(request);
+          },
+        });
+
+        expect(await run()).toStrictEqual(asItWas);
+        expect(stored.all()).toEqual([]);
+      });
     });
 
     it('takes it from another trip of the rider, such as the one this is a copy of', async () => {

@@ -4,7 +4,7 @@ const { z } = require('zod');
 const { apiRoute } = require('../lib/functionsApp');
 const authMiddleware = require('../middleware/authMiddleware');
 const db = require('../lib/db');
-const { toFullRoute, dayRouteIn } = require('../lib/dayRoute');
+const { toFullRoute, dayRouteIn, lacksRoadParts } = require('../lib/dayRoute');
 const { tripRouteStore } = require('../lib/dayRouteStore');
 const { ERROR_KEYS, error } = require('../lib/http');
 const { readJsonBody } = require('../lib/jsonBody');
@@ -81,6 +81,16 @@ function answerKnownRoute(store, { saveRateLimiter, ...route }) {
   );
 }
 
+/** Calculated once more, it says where its tolls and ferries are; until that succeeds it is as it was. */
+async function answerRenewedRoute(store, { stored, askRouting, make }) {
+  const { fingerprint } = stored;
+  const answer = await askRouting(async () => {
+    const renewed = await store.renew({ fingerprint, route: await make() });
+    return routeResponse(renewed ?? stored);
+  });
+  return answer.status === 200 ? answer : routeResponse(stored);
+}
+
 /**
  * The route of one day, from the server's own copy of the trip, so the browser cannot store an
  * invented one for a calculated day; or a line of the rider's own, which is never calculated.
@@ -125,7 +135,11 @@ async function calculateDayRoute(
     now,
   });
   const stored = await store.read(fingerprint);
-  if (stored) return routeResponse(stored);
+  if (stored && !lacksRoadParts(stored)) return routeResponse(stored);
+  const askRouting = (work) =>
+    answerFromRouting(userId, { planSlots, rateLimiter, now, warn, work });
+  const calculated = () => planDay(wish, routing);
+  if (stored) return answerRenewedRoute(store, { stored, askRouting, make: calculated });
   const same = await store.findSame(fingerprint);
   const route = { userId, fingerprint, readRateLimiter, now };
   if (same || line) {
@@ -133,13 +147,7 @@ async function calculateDayRoute(
     return answerKnownRoute(store, { ...route, make, saveRateLimiter });
   }
   if (!wish) return error(400, ERROR_KEYS.dayLineMissing);
-  return answerFromRouting(userId, {
-    planSlots,
-    rateLimiter,
-    now,
-    warn,
-    work: () => answerNewRoute(store, { ...route, make: () => planDay(wish, routing) }),
-  });
+  return askRouting(() => answerNewRoute(store, { ...route, make: calculated }));
 }
 
 apiRoute('CalculateDayRoute', {

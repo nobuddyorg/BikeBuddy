@@ -1,7 +1,7 @@
 // What belongs to the selected day, inside its card: note, times and places, what is particular about its
 // route, plan B and its roads.
 import { formatElevation } from '../lib/format.js';
-import { dayNumbers, inheritedSettings } from '../lib/tripDays.js';
+import { avoidedOn, dayNumbers, inheritedSettings } from '../lib/tripDays.js';
 import { endPlace } from '../lib/tripNames.js';
 import { fuelNotes } from './fuelLine.js';
 import { holidayNotes } from './holidayNote.js';
@@ -95,15 +95,16 @@ const addStop = (dayId) => ({
 });
 
 /** What the figures do not say: climb, toll, ferry, roads that are not always open. */
-function routeNotes({ day }, { routes }) {
+function routeNotes({ day }, { trip, routes }) {
   const route = routes.get(day.id)?.route;
   if (!route) return [];
   const { climbMetres, hasToll, hasFerry, hasTimeRestrictions } = route;
+  const { avoidTolls, avoidFerries } = avoidedOn(trip, day.id);
   const texts = [
     climbMetres > 0 &&
       t('collection.climb', { height: formatElevation(climbMetres, i18n.intlLocale()) }),
-    hasToll && t('trip.hasToll'),
-    hasFerry && t('trip.hasFerry'),
+    hasToll && t(avoidTolls ? 'planner.tollNeeded' : 'trip.hasToll'),
+    hasFerry && t(avoidFerries ? 'planner.ferryNeeded' : 'trip.hasFerry'),
     hasTimeRestrictions && t('trip.hasTimeRestrictions'),
   ].filter(Boolean);
   if (texts.length === 0) return [];

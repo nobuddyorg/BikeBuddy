@@ -37,6 +37,8 @@ async function startTripWith({ plan, isShown, close }) {
       plan.motorwayKm,
       plan.curvy,
       plan.roundTrip,
+      plan.avoidTolls,
+      plan.avoidFerries,
     ]),
     make: () => {
       const read = daysFromPlans([plan], { newId });

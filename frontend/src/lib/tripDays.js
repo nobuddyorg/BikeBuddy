@@ -7,7 +7,7 @@ import { addDays } from './localDates.js';
 /** @typedef {Position & { name: string } & import('./placeArea.js').Area} Place */
 /** @typedef {{ kind: 'stay' | 'start' | 'place' | 'open', stayId?: string } & Partial<Place>} End */
 /** @typedef {Place & { id: string, visitMinutes?: number, through?: true, filledUp?: true }} Stop */
-/** @typedef {{ motorwayKm?: number, motorwayAt?: 'start' | 'end' | 'both', curvy?: boolean, avoid?: Position[] }} RouteSettings */
+/** @typedef {{ motorwayKm?: number, motorwayAt?: 'start' | 'end' | 'both', curvy?: boolean, avoidTolls?: boolean, avoidFerries?: boolean, avoid?: Position[] }} RouteSettings */
 /** @typedef {RouteSettings & { stops: Stop[] }} Variant */
 /**
  * @typedef {Variant & {
@@ -28,7 +28,7 @@ import { addDays } from './localDates.js';
 /**
  * @typedef {{
  *   departMinute: number, breakMinutes: number, motorwayKm: number, curvy: boolean, longDayHours: number,
- *   fuelRangeKm?: number,
+ *   fuelRangeKm?: number, avoidTolls?: boolean, avoidFerries?: boolean,
  * }} TripDefaults `fuelRangeKm`: how far a full tank lasts
  */
 /** @typedef {{ amount: number, currency: string }} Money */
@@ -214,6 +214,7 @@ function motorwaySide({ isFirst, isLast }) {
  */
 export function inheritedSettings(trip, dayId) {
   const { departMinute, breakMinutes, motorwayKm, curvy } = trip.defaults;
+  const { avoidTolls = false, avoidFerries = false } = trip.defaults;
   const routed = routedDays(trip).map(({ id }) => id);
   const place = routed.indexOf(dayId);
   const isFirst = place === 0;
@@ -222,6 +223,8 @@ export function inheritedSettings(trip, dayId) {
     departMinute,
     breakMinutes,
     curvy,
+    avoidTolls,
+    avoidFerries,
     avoid: [],
     transfer: false,
     optional: false,
@@ -233,4 +236,11 @@ export function inheritedSettings(trip, dayId) {
     motorwayKm: isFirst || isLast ? motorwayKm : 0,
     motorwayAt: motorwaySide({ isFirst, isLast }),
   };
+}
+
+/** What the roads of a day are to be without. @param {Trip} trip @param {string} dayId */
+export function avoidedOn(trip, dayId) {
+  const day = trip.days.find(({ id }) => id === dayId);
+  const { avoidTolls, avoidFerries } = { ...inheritedSettings(trip, dayId), ...day };
+  return { avoidTolls, avoidFerries };
 }

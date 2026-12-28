@@ -70,6 +70,8 @@ describe('the settings of a day', () => {
     const settings = [
       ...[{ curvy: true }, { motorwayKm: 5 }, { motorwayAt: 'both' }, { transfer: true }],
       { avoid: [{ lat: 1, lon: 1 }] },
+      { avoidTolls: true },
+      { avoidFerries: true },
     ];
 
     expect(set('nobody', { title: 'x' })).toEqual(gone);
@@ -144,7 +146,10 @@ describe('a removed day', () => {
 });
 
 describe('plan B', () => {
-  const settings = { motorwayKm: 5, motorwayAt: 'end', curvy: false, avoid: [{ lat: 1, lon: 1 }] };
+  const settings = {
+    ...{ motorwayKm: 5, motorwayAt: 'end', curvy: false, avoid: [{ lat: 1, lon: 1 }] },
+    ...{ avoidTolls: true, avoidFerries: false },
+  };
 
   it('changes places with the day, whose end and times stay', () => {
     const before = withDays({ [d1]: { ...settings, departMinute: 500, title: 'Up' } });
@@ -459,6 +464,8 @@ describe('a day split in two', () => {
     const shared = {
       ...{ breakMinutes: 5, curvy: true, transfer: true, optional: true, skipped: true },
       avoid: [{ lat: 48.2, lon: 7.1 }],
+      avoidTolls: true,
+      avoidFerries: true,
     };
     const own = { departMinute: 400, motorwayKm: 3, title: 'Up', note: 'Go', planB };
     const trip = withDays({ [d2]: { ...shared, ...own } });

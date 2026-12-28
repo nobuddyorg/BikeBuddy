@@ -29,7 +29,7 @@ export const calculateDayRoute = (tripId, wanted) => askForRoute(routesPath(trip
  * Other roads between two places, the present one perhaps among them.
  *
  * @param {{ from: import('../lib/tripDays.js').Position, to: import('../lib/tripDays.js').Position,
- *   motorways: boolean }} wanted
+ *   motorways: boolean, avoidTolls: boolean, avoidFerries: boolean }} wanted
  * @returns {Promise<{ answer?: { alternatives: import('../lib/otherRoads.js').Road[] }, problem?: string }>}
  */
 export async function requestRoads(wanted) {

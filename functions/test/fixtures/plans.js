@@ -11,6 +11,8 @@ const PLAN_WITHOUT_ROUTE = Object.freeze({
   motorwayKm: 10,
   curvy: true,
   roundTrip: false,
+  avoidTolls: false,
+  avoidFerries: false,
 });
 const PLAN_POINTS = [
   [50.1109, 8.6821],
@@ -32,7 +34,7 @@ const planDocumentWithoutRoute = (overrides = {}) => ({
   ...PLAN_WITHOUT_ROUTE,
   id: '11111111-1111-4111-8111-111111111111',
   userId: 'u1',
-  schemaVersion: 1,
+  schemaVersion: 2,
   createdAt: '2026-01-01T10:00:00.000Z',
   updatedAt: '2026-01-02T10:00:00.000Z',
   ...overrides,

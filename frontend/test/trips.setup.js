@@ -36,8 +36,8 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const DATE = /^2\d{3}-\d{2}-\d{2}$/;
 const FIELDS = {
   trip: 'kind name description startDate start defaults days stays ideas calendarSequence list costs papers',
-  day: 'id title note stops end departMinute breakMinutes motorwayKm motorwayAt curvy transfer optional skipped avoid planB lineId tourIds done skippedStops',
-  variant: 'stops motorwayKm motorwayAt curvy avoid',
+  day: 'id title note stops end departMinute breakMinutes motorwayKm motorwayAt curvy avoidTolls avoidFerries transfer optional skipped avoid planB lineId tourIds done skippedStops',
+  variant: 'stops motorwayKm motorwayAt curvy avoid avoidTolls avoidFerries',
   stop: 'id name lat lon countryCode regionCodes visitMinutes through filledUp',
   stay: 'id name address lat lon countryCode regionCodes note status bookedFrom bookedNights phone website checkInFromMinute checkInUntilMinute checkOutUntilMinute price alternativeTo wakeUpAt',
   idea: 'id name note lat lon',
@@ -46,6 +46,10 @@ const FIELDS = {
   cost: 'id name stayId isFuel planned paid',
   paper: 'id name url',
 };
+const ROAD_FIELDS = [
+  ...['transfer', 'curvy', 'motorwayKm', 'motorwayAt'],
+  ...['avoid', 'avoidTolls', 'avoidFerries'],
+];
 const END_FIELDS = {
   stay: 'kind stayId',
   start: 'kind',
@@ -99,9 +103,7 @@ export function broken(trip) {
     'half a position': trip.ideas.every((idea) => has(idea, 'lat') === has(idea, 'lon')),
     'a line and stops': trip.days.every(
       (day) =>
-        !day.lineId ||
-        (day.stops.length === 0 &&
-          !['transfer', 'curvy', 'motorwayKm', 'motorwayAt', 'avoid'].some((f) => f in day)),
+        !day.lineId || (day.stops.length === 0 && !ROAD_FIELDS.some((field) => field in day)),
     ),
     'days with a route': routedDays(trip).length <= 28,
     'the lists': trip.days.length >= 1 && trip.days.length <= 42,

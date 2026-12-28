@@ -698,6 +698,18 @@ downloads as GPX and can be saved as a plan.
   city streets). It applies to the way out. Valhalla offers alternatives
   between two locations only, so with stops in between the rider picks the
   curves by placing them.
+- **Tolls and ferries** (`lib/roadsToAvoid.js`) are avoided like motorways, by a strong
+  preference (`use_tolls` and `use_ferry` at 0), not by a ban: Valhalla's `exclude_tolls` and
+  `exclude_ferries` count only where the server's operator allows them, are ignored elsewhere,
+  and would leave an island without any route. An alternative that has one all the same is
+  dropped as long as another has none. Where every route has one, the app says so. In a trip
+  they hold for every day or for one, on a transfer day too.
+- **Seen on the map** (`frontend/src/lib/roadMarks.js`). A route keeps from and to which kilometre
+  each toll and ferry is, not positions: so they fit the line in full as well as its outline.
+  Valhalla tells it for a whole manoeuvre, so a toll can look longer than it is. A route stored
+  before that is calculated once more when its day is opened, and answered as it was where that
+  fails; the others were left alone, as a new fingerprint for all would have cost the shared
+  server every day of every trip.
 - **How much slower.** Either choice, curvy or least repeated, is made among the
   routes within the motorway limit that take at most 1.35 times as long as the
   quickest of them.
@@ -970,7 +982,8 @@ downloads as GPX and can be saved as a plan.
   save, and opening a trip reads the routes without their points: one point read and one
   query, 360 KB for 28 long days, where the points would add 2.6 MB.
 - **A fingerprint tells which route a day needs** (`lib/routeFingerprint.js`): a hash of
-  the places, the motorway, the kind of road and what to avoid, and of nothing else. So
+  the places, the motorway, the kind of road and what to avoid, and of nothing else; tolls and
+  ferries only where they are avoided, which left the routes from before that valid. So
   renaming, moving a date or putting in a rest day calculates nothing, taking a change
   back finds the old route, and days that ask for the same share it. Only the server
   works it out: every save answers which route each day is to have, and the app asks for
@@ -1403,8 +1416,8 @@ A trip that runs, or starts within a week, opens on the road where there is no n
   the rider said, over nights and rest days, until a stop marked as filled up. Where the
   route of a day is not known, nothing is said until the next full tank. A petrol
   station added in the dialog counts as one, or the hint would stay after its own
-  button had settled it. The way on a ferry counts too, as a route does not say how long
-  it is, and the opened day says so. Where to look is a distance along the day, not a position: on a
+  button had settled it. The way on a ferry counts too, which is
+  on the safe side, and the opened day says so. Where to look is a distance along the day, not a position: on a
   road ridden there and back a position would stand for two.
 - **Written by strangers** (`frontend/src/lib/nearbyPlaces.js`). Names and hours are
   shown as text, without control characters and those that turn the direction of

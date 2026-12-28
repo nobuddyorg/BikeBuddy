@@ -92,10 +92,10 @@ export const requestReach = ({ at: { lat, lon }, minutes }, waiting) =>
  * and no round trip.
  *
  * @param {{ stops: (Position & { through?: true })[], motorwayKm: number, curvy: boolean,
- *   roundTrip: boolean }} wish
+ *   roundTrip: boolean, avoidTolls?: boolean, avoidFerries?: boolean }} wish
  * @param {Waiting} [waiting]
  * @returns {Promise<Outcome>} `answer`: `{ points, distanceKm, durationSeconds, motorwayKm,
- *   withinMotorwayLimit, hasFerry, pace }`, where `pace` says after how many kilometres how many seconds
+ *   withinMotorwayLimit, hasToll, hasFerry, pace }`, where `pace` says after how many kilometres how many seconds
  *   have gone, in steps from the start to the end
  */
 export const requestRoute = (wish, waiting) => askForRoute('/api/v1/routes/plan', wish, waiting);

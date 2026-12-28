@@ -1,6 +1,7 @@
 // The places of the open trip as markers on top of its lines: start, hotels, ideas, and of the open day
-// its stops and closed roads. The list has all of them for the keyboard.
+// its stops and closed roads; and where the way is a ferry or costs a toll. The list has all of them for the keyboard.
 import { crowdedSpots } from '../lib/lineDiscs.js';
+import { roadMarks } from '../lib/roadMarks.js';
 import { dayColours, nightsAt, readDays } from '../lib/tripDays.js';
 import * as i18n from './i18n.js';
 import { createIcon, createTextSpan } from './dom.js';
@@ -8,8 +9,9 @@ import { fuelPins } from './fuelLine.js';
 import { pxPerWorldUnit, worldPoints } from './linePicker.js';
 import { keepNumbersFrom, numberPlaces } from './lineSelection.js';
 import { map, positionOf } from './map.js';
+import { clearRoadBands, createRoadSign, drawRoadBands, roadSignName } from './roadBands.js';
 import { selectedInTrip } from './tripSelection.js';
-import { trip } from './tripStore.js';
+import { routes, trip } from './tripStore.js';
 
 const t = i18n.t;
 const L = window.L;
@@ -17,8 +19,8 @@ const L = window.L;
 // Above the numbers of the lines; the selected line's number is at 1000.
 const ABOVE_NUMBERS = 500;
 const ABOVE_ALL = 2000;
-// Closer to a number or to each other, hotels are only dots until the map is.
-const HOTEL_ROOM_PX = 30;
+// Closer to a number or to each other, hotels are only dots until the map is, and signs not there.
+const PIN_ROOM_PX = 30;
 
 const pins = L.layerGroup();
 
@@ -153,7 +155,7 @@ function shrinkCrowded() {
   const crowded = crowdedSpots({
     spots: spotsOf(shrinking),
     taken: [...numberPlaces(), ...spotsOf(drawn.filter(({ canShrink }) => !canShrink))],
-    room: HOTEL_ROOM_PX / pxPerWorldUnit(),
+    room: PIN_ROOM_PX / pxPerWorldUnit(),
   });
   shrinking.forEach(({ face }, index) => face.classList.toggle('small', crowded[index]));
 }
@@ -181,6 +183,25 @@ function addIdeas() {
   }
 }
 
+/** The ferries and toll roads of every day, faint beside an open one. */
+function addRoadMarks(opened) {
+  const marks = [...routes()].flatMap(([dayId, { route }]) => {
+    const isDimmed = Boolean(opened) && dayId !== opened.day.id;
+    return route ? roadMarks(route).map((mark) => ({ ...mark, isDimmed })) : [];
+  });
+  drawRoadBands(marks);
+  for (const { kind, middle, isDimmed } of marks) {
+    addPin({
+      kind,
+      name: roadSignName(kind),
+      place: middle,
+      content: [createRoadSign(kind)],
+      isDimmed,
+      canShrink: true,
+    });
+  }
+}
+
 /**
  * Draws them all, as many times as something changes: they are few. Only the places of the open day
  * can be dragged, so that a finger that moves the map moves no hotel.
@@ -201,6 +222,7 @@ export function drawTripPins(listening) {
   addIdeas();
   addHotels({ opened, morningOf: days[index - 1]?.day.id });
   if (opened) addStops(opened.day);
+  addRoadMarks(opened);
   keepNumbersFrom(drawn.map(({ place: { lat, lon } }) => [lat, lon]));
   shrinkCrowded();
 }
@@ -210,4 +232,5 @@ export function clearTripPins() {
   drawn = [];
   pins.clearLayers();
   pins.remove();
+  clearRoadBands();
 }

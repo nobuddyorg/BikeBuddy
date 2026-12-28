@@ -36,16 +36,27 @@ export interface MockTour extends Partial<TourStats> {
   gpxFileUrl?: string;
 }
 
+/** From and to how many kilometres from the start. */
+export type RoadPart = [number, number];
+
 interface PlannedRoute {
   points: [number, number][];
   distanceKm: number;
   durationSeconds: number;
   motorwayKm: number;
   withinMotorwayLimit: boolean;
+  /** Absent in a plan from before they were kept. */
+  hasToll?: boolean;
+  hasFerry?: boolean;
+  tolls?: RoadPart[];
+  ferries?: RoadPart[];
 }
 
 interface RouteAnswer extends PlannedRoute {
+  hasToll: boolean;
   hasFerry: boolean;
+  tolls: RoadPart[];
+  ferries: RoadPart[];
   /** After how many kilometres how many seconds have gone. */
   pace: [number, number][];
 }
@@ -87,6 +98,8 @@ export interface MockPlan {
   motorwayKm: number;
   curvy: boolean;
   roundTrip: boolean;
+  avoidTolls: boolean;
+  avoidFerries: boolean;
   /** Absent when no route was found by the time the plan was saved. */
   route?: PlannedRoute;
   createdAt: string;
@@ -170,7 +183,10 @@ export const PLANNED_ROUTE: PlannedRoute = {
 /** What the API calculates; a saved plan keeps the first part of it. */
 export const ROUTE_ANSWER: RouteAnswer = {
   ...PLANNED_ROUTE,
+  hasToll: false,
   hasFerry: false,
+  tolls: [],
+  ferries: [],
   pace: [
     [0, 0],
     [8.2, 300],
@@ -190,6 +206,8 @@ export const mockPlan = (plan: Pick<MockPlan, 'id' | 'name'> & Partial<MockPlan>
   motorwayKm: 20,
   curvy: true,
   roundTrip: false,
+  avoidTolls: false,
+  avoidFerries: false,
   route: PLANNED_ROUTE,
   createdAt: SAVED_AT,
   updatedAt: SAVED_AT,
@@ -211,12 +229,20 @@ export const storedRoute = ({
   durationSeconds,
   motorwayKm,
   withinMotorwayLimit,
+  hasToll,
+  hasFerry,
+  tolls,
+  ferries,
 }: PlannedRoute): PlannedRoute => ({
   points,
   distanceKm,
   durationSeconds,
   motorwayKm,
   withinMotorwayLimit,
+  ...(hasToll !== undefined && { hasToll }),
+  ...(hasFerry !== undefined && { hasFerry }),
+  ...(tolls && { tolls }),
+  ...(ferries && { ferries }),
 });
 
 export const planDetail = (plan: MockPlan) => ({ ...plan });

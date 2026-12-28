@@ -73,6 +73,9 @@ const routeWishSchema = z.object({
   motorwayKm: z.number().min(0).max(MAX_MOTORWAY_KM),
   curvy: z.boolean(),
   roundTrip: z.boolean(),
+  // A page or a plan from before there were these two says nothing of them.
+  avoidTolls: z.boolean().default(false),
+  avoidFerries: z.boolean().default(false),
 });
 
 // `through`: the line passes about there, and nobody stops.

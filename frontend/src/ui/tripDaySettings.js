@@ -27,6 +27,8 @@ const VALUES = {
   motorwayKm: ({ value }) => Number(value),
   motorwayAt: ({ value }) => value,
   curvy: ({ checked }) => checked,
+  avoidTolls: ({ checked }) => checked,
+  avoidFerries: ({ checked }) => checked,
 };
 
 /** @param {HTMLInputElement | HTMLSelectElement} input with the `data-field` and the `data-day-id` it is for */

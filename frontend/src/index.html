@@ -841,9 +841,27 @@
               data-i18n="planner.curvyHint"
             ></p>
           </div>
+          <label class="planner-check">
+            <input id="planner-avoid-tolls" type="checkbox" />
+            <span data-i18n="planner.avoidTolls"></span>
+          </label>
+          <label class="planner-check">
+            <input id="planner-avoid-ferries" type="checkbox" />
+            <span data-i18n="planner.avoidFerries"></span>
+          </label>
         </details>
         <div role="status">
           <p id="planner-over-limit" class="planner-hint hidden" data-i18n="planner.overLimit"></p>
+          <p
+            id="planner-toll-needed"
+            class="planner-hint hidden"
+            data-i18n="planner.tollNeeded"
+          ></p>
+          <p
+            id="planner-ferry-needed"
+            class="planner-hint hidden"
+            data-i18n="planner.ferryNeeded"
+          ></p>
         </div>
         <p class="planner-credit">
           <span data-i18n="planner.credit"></span>
@@ -3882,6 +3900,16 @@
                 aria-describedby="trip-default-curvy-hint" /><span data-i18n="planner.curvy"></span
             ></label>
             <p id="trip-default-curvy-hint" class="planner-hint" data-i18n="planner.curvyHint"></p>
+            <label class="planner-check"
+              ><input id="trip-default-avoid-tolls" type="checkbox" /><span
+                data-i18n="planner.avoidTolls"
+              ></span
+            ></label>
+            <label class="planner-check"
+              ><input id="trip-default-avoid-ferries" type="checkbox" /><span
+                data-i18n="planner.avoidFerries"
+              ></span
+            ></label>
             <label class="field"
               ><span data-i18n="trip.longDay"></span
               ><select id="trip-default-long-day"></select

@@ -107,7 +107,7 @@ function tripAnswer(response) {
 /** The same trips on both sides, the API's in its database. */
 function bothSides() {
   const collections = fakeCollectionsContainer(
-    everyTrip().map((trip) => ({ ...trip, userId: USER_ID, schemaVersion: 6 })),
+    everyTrip().map((trip) => ({ ...trip, userId: USER_ID, schemaVersion: 7 })),
   );
   const routes = fakeCollectionRoutesContainer();
   const shared = {
@@ -214,6 +214,8 @@ describe('trips', () => {
     ['a motorway at the start', { motorwayKm: 30 }],
     ['a motorway at the end', { motorwayKm: 30, motorwayAt: 'end' }],
     ['no motorway, wherever', { motorwayKm: 0, motorwayAt: 'end' }],
+    ['tolls and ferries to avoid', { avoidTolls: true, avoidFerries: true }],
+    ['a transfer without ferries', { transfer: true, avoidFerries: true }],
     ['closed roads in any order', { avoid: [48.5, 48.4].map((lat) => ({ lat, lon: 7.4 })) }],
     ['a day left out', { skipped: true }],
     ['a night at a place', { end: { kind: 'place', name: 'Camp', lat: 48.123456, lon: 7.4 } }],

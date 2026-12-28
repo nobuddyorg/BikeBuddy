@@ -134,6 +134,8 @@ const wishFor = (places, changes = {}) => ({
   curvy: false,
   transfer: false,
   avoid: [],
+  avoidTolls: false,
+  avoidFerries: false,
   ...changes,
 });
 
@@ -234,7 +236,7 @@ const tripDocument = (overrides = {}) => ({
   ...TRIP_BODY,
   id: TRIP_ID,
   userId: 'u1',
-  schemaVersion: 6,
+  schemaVersion: 7,
   recentSaveIds: [],
   revision: 12,
   createdAt: '2027-01-01T10:00:00.000Z',
@@ -250,6 +252,8 @@ const DAY_ROUTE = {
   withinMotorwayLimit: true,
   hasToll: false,
   hasFerry: false,
+  tolls: [],
+  ferries: [],
   hasTimeRestrictions: false,
   climbMetres: 640,
   highestMetres: 498,

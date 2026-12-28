@@ -36,6 +36,22 @@ describe('fingerprintOf', () => {
     );
   });
 
+  it('adds tolls and ferries only where they are avoided, so that older routes are still found', () => {
+    const avoided = [
+      {},
+      { avoidTolls: true },
+      { avoidFerries: true },
+      { avoidTolls: true, avoidFerries: true },
+    ];
+    const places = '[[50.1109,8.6821],[49.4618,8.1724],[49.037,7.946]]';
+
+    expect(avoided.map((changes) => fingerprintOf({ wish: { ...wish, ...changes } }))).toEqual(
+      ['', ',"noTolls"', ',"noFerries"', ',"noTolls","noFerries"'].map((added) =>
+        sha256(`[1,${places},20,"start",false,false,[]${added}]`),
+      ),
+    );
+  });
+
   it('tells a line by its id alone', () => {
     expect(lineFingerprint(TRIP_LINE_ID)).toBe(sha256(`["line","${TRIP_LINE_ID}"]`));
     expect(fingerprintOf({ lineId: TRIP_LINE_ID })).toBe(lineFingerprint(TRIP_LINE_ID));

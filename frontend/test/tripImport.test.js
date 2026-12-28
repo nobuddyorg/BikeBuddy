@@ -44,6 +44,16 @@ describe('daysFromPlans', () => {
     ]);
   });
 
+  it('takes over what a plan avoids, and leaves the rest to the trip', () => {
+    const settingsOf = (changes) => {
+      const [day] = daysFromPlans([plan(changes)], context()).days;
+      return [day.avoidTolls, day.avoidFerries];
+    };
+
+    expect(settingsOf({ avoidTolls: true, avoidFerries: false })).toEqual([true, undefined]);
+    expect(settingsOf({ avoidTolls: false, avoidFerries: true })).toEqual([undefined, true]);
+  });
+
   it('leads a round trip back, with its motorway at both ends', () => {
     const { days } = daysFromPlans([plan({ roundTrip: true })], context());
     expect(days[0]).toMatchObject({ stops: [METZ], end: { kind: 'start' }, motorwayAt: 'both' });

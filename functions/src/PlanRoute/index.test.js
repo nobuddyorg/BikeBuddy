@@ -81,7 +81,12 @@ describe('POST /api/routes/plan', () => {
     await run(withBody({ ...WISH, stops, curvy: true, userId: 'u1' }));
 
     expect(findRoutes.mock.calls).toEqual([
-      [{ stops: STOPS, motorways: false, alternatives: true }],
+      [
+        {
+          ...{ stops: STOPS, motorways: false, alternatives: true },
+          ...{ avoidTolls: false, avoidFerries: false },
+        },
+      ],
     ]);
   });
 

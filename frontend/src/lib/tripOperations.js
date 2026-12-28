@@ -46,7 +46,10 @@ const TEXT_FIELDS = [
   ...['text', 'group', 'url'],
 ];
 /** What a line that is kept exactly leaves no room for. */
-const ROUTE_FIELDS = ['transfer', 'curvy', 'motorwayKm', 'motorwayAt', 'avoid'];
+const ROUTE_FIELDS = [
+  ...['transfer', 'curvy', 'motorwayKm', 'motorwayAt'],
+  ...['avoid', 'avoidTolls', 'avoidFerries'],
+];
 
 /** @param {{ id: string, name: string, start: Place, startDate?: string, firstDayId: string }} trip */
 export const newTrip = ({ id, name, start, startDate, firstDayId }) => ({

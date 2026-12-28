@@ -83,7 +83,7 @@ const draft = () => ({ stops: currentStops(), route, ...plannerSettings() });
 function showRoute(planned) {
   route = planned;
   if (calculating) fadePlannedRoute();
-  else drawPlannedRoute(planned?.points ?? []);
+  else drawPlannedRoute(planned ?? { points: [] });
   showFigures({ route, calculating });
   renderSaveControls();
 }
@@ -93,12 +93,11 @@ const plan = debounce(async () => {
   if (awaitingAnswer || !calculating || !state.planning) return;
   const requested = revision;
   awaitingAnswer = true;
-  const { curvy, motorwayKm, roundTrip } = plannerSettings();
+  const { curvy, ...settings } = plannerSettings();
   const { answer: planned = null, problem = '' } = await requestRoute({
     stops: currentStops().map(({ lat, lon }) => ({ lat, lon })),
-    motorwayKm,
+    ...settings,
     curvy: curvesOffered() && curvy,
-    roundTrip,
   });
   awaitingAnswer = false;
   if (revision !== requested) {

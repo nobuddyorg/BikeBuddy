@@ -18,6 +18,8 @@ export interface Wish {
   motorwayKm: number;
   curvy: boolean;
   roundTrip: boolean;
+  avoidTolls: boolean;
+  avoidFerries: boolean;
 }
 
 /** A search by text, or a position to name. */

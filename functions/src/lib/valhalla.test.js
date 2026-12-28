@@ -99,6 +99,20 @@ describe('the request to Valhalla', () => {
     expect(sent().body.costing_options).toEqual({ motorcycle: { use_highways: 0 } });
   });
 
+  it('avoids tolls and ferries where the rider does, and else says nothing of them', async () => {
+    const { findRoutes, sent } = setUp();
+    const costingFor = async (avoided) => {
+      await findRoutes({ ...REQUEST, ...avoided });
+      return sent().body.costing_options.motorcycle;
+    };
+
+    expect(await costingFor({ avoidTolls: true })).toEqual({ use_highways: 1, use_tolls: 0 });
+    expect(await costingFor({ avoidFerries: true })).toEqual({ use_highways: 1, use_ferry: 0 });
+    expect(await costingFor({ avoidTolls: false, avoidFerries: false })).toEqual({
+      use_highways: 1,
+    });
+  });
+
   it.each([0, 135])('sends a heading of %i degrees with its tolerance', async (heading) => {
     const { findRoutes, sent } = setUp();
 

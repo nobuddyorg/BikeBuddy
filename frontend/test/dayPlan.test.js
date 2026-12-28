@@ -13,6 +13,8 @@ const ROUTE = {
   durationSeconds: 14_400,
   motorwayKm: 0,
   withinMotorwayLimit: true,
+  hasToll: true,
+  hasFerry: false,
   curviness: 3,
 };
 const { routeId, curviness, ...PLANNED } = ROUTE;
@@ -34,6 +36,8 @@ describe('planFromDay', () => {
       ],
       motorwayKm: 0,
       curvy: true,
+      avoidTolls: false,
+      avoidFerries: false,
       roundTrip: false,
       route: PLANNED,
     });
@@ -42,6 +46,8 @@ describe('planFromDay', () => {
   it('takes what the day sets for itself', () => {
     const plan = planOf([{ ...RIDE_OUT, motorwayKm: 35, curvy: false }]);
     expect([plan.motorwayKm, plan.curvy]).toEqual([35, false]);
+    const { avoidTolls, avoidFerries } = planOf([{ ...RIDE_OUT, avoidFerries: true }]);
+    expect([avoidTolls, avoidFerries]).toEqual([false, true]);
   });
 
   it('takes any motorway on a transfer day', () => {

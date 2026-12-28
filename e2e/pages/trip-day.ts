@@ -75,6 +75,8 @@ interface TripDay {
     motorway: Locator;
     motorwayAt: Locator;
     curvy: Locator;
+    avoidTolls: Locator;
+    avoidFerries: Locator;
     breaks: Locator;
     /** How much longer this rider usually needs, and the button that plans for it. */
     pace: { root: Locator; apply: Locator };
@@ -112,6 +114,8 @@ export function initTripDay(page: Page, number: number): TripDay {
     motorway: root.getByTestId('trip-field-motorwayKm'),
     motorwayAt: root.getByTestId('trip-field-motorwayAt'),
     curvy: root.getByTestId('trip-field-curvy'),
+    avoidTolls: root.getByTestId('trip-field-avoidTolls'),
+    avoidFerries: root.getByTestId('trip-field-avoidFerries'),
     breaks: root.getByTestId('trip-field-breakMinutes'),
     pace: {
       root: root.getByTestId('trip-pace'),

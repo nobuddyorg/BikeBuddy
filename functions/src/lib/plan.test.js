@@ -23,11 +23,30 @@ const { route: ROUTE } = PLAN_BODY;
 const [START, DESTINATION] = PLAN_BODY.stops;
 const accepts = (plan) => planSchema.safeParse(plan).success;
 const acceptsRoute = (change) => accepts({ ...PLAN_BODY, route: { ...ROUTE, ...change } });
+const without = (item, fields) =>
+  Object.fromEntries(Object.entries(item).filter(([field]) => !fields.includes(field)));
+const AVOIDED = ['avoidTolls', 'avoidFerries'];
 const pointsOf = (count) => Array.from({ length: count }, () => [50, 8]);
 
 describe('planSchema', () => {
   it('keeps a complete plan as it is', () => {
     expect(planSchema.parse(PLAN_BODY)).toStrictEqual(PLAN_BODY);
+  });
+
+  it('avoids neither tolls nor ferries where an older page says nothing of them', () => {
+    const older = without(PLAN_BODY, AVOIDED);
+
+    expect(planSchema.parse(older)).toStrictEqual(PLAN_BODY);
+    expect(planSchema.parse({ ...older, avoidTolls: true, avoidFerries: true })).toMatchObject({
+      avoidTolls: true,
+      avoidFerries: true,
+    });
+  });
+
+  it('keeps whether and where the route has a toll or a ferry, once that is known', () => {
+    const route = { ...ROUTE, hasToll: true, hasFerry: false, tolls: [[0, 5.5]], ferries: [] };
+
+    expect(planSchema.parse({ ...PLAN_BODY, route }).route).toStrictEqual(route);
   });
 
   it('accepts a plan no route was found for', () => {
@@ -68,6 +87,8 @@ describe('planSchema', () => {
     ['a stop name over 200 characters', { stops: [START, { ...START, name: 'x'.repeat(201) }] }],
     ['a motorway allowance over 100 km', { motorwayKm: 101 }],
     ['curvy that is not a boolean', { curvy: 'yes' }],
+    ['tolls to avoid that are not a boolean', { avoidTolls: 'yes' }],
+    ['ferries to avoid that are not a boolean', { avoidFerries: 1 }],
     ['no round trip choice', { roundTrip: undefined }],
     ['a route that is null', { route: null }],
   ])('refuses %s', (_title, change) => {
@@ -104,6 +125,8 @@ describe('planSchema', () => {
     ['a negative distance', { distanceKm: -1 }],
     ['a negative duration', { durationSeconds: -1 }],
     ['negative motorway kilometres', { motorwayKm: -1 }],
+    ['a toll that ends nowhere', { tolls: [[3]] }],
+    ['a ferry before the start', { ferries: [[-1, 3]] }],
     ['no word on the motorway limit', { withinMotorwayLimit: undefined }],
   ])('refuses a route with %s', (_title, change) => {
     expect(acceptsRoute(change)).toBe(false);
@@ -140,7 +163,7 @@ describe('newPlanDocument', () => {
       ...PLAN_WITHOUT_ROUTE,
       id: 'p1',
       userId: 'u1',
-      schemaVersion: 1,
+      schemaVersion: 2,
       route: PLAN_FIGURES,
       points: PLAN_POINTS,
       createdAt: '2026-03-01T12:00:00.000Z',
@@ -185,6 +208,14 @@ describe('the plan responses', () => {
 
   it('put the points back into the route', () => {
     expect(toPlanResponse(stored)).toStrictEqual({ ...PLAN_BODY, id, createdAt, updatedAt });
+  });
+
+  it('say of a plan from before that it avoids neither tolls nor ferries', () => {
+    const older = without(stored, AVOIDED);
+
+    expect(toPlanResponse(older)).toStrictEqual(toPlanResponse(stored));
+    const avoiding = { avoidTolls: true, avoidFerries: true };
+    expect(toPlanResponse({ ...stored, ...avoiding })).toMatchObject(avoiding);
   });
 
   it('have no route where none was found', () => {

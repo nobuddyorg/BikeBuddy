@@ -36,6 +36,7 @@ interface TripPanel {
     /** What applies to every day, by the options of its lists. */
     setMotorwayForAll(km: number): Promise<void>;
     setLongDay(hours: number): Promise<void>;
+    avoidForAll(kinds: ('tolls' | 'ferries')[]): Promise<void>;
     writeDay(texts: { title: string; note: string }): Promise<void>;
     addIdea(idea: { name: string; note: string }): Promise<void>;
   };
@@ -200,6 +201,11 @@ export function initTripPanel(page: Page): TripPanel {
     openDefaults,
     setMotorwayForAll: (km: number) => setForAll(page.locator('#trip-default-motorway'), km),
     setLongDay: (hours: number) => setForAll(page.locator('#trip-default-long-day'), hours),
+    avoidForAll: async (kinds: ('tolls' | 'ferries')[]) => {
+      await openDefaults();
+      for (const kind of kinds) await page.locator(`#trip-default-avoid-${kind}`).check();
+      await page.locator('#btn-save-trip-defaults').click();
+    },
     writeDay: async ({ title, note }: { title: string; note: string }) => {
       await page.locator('#trip-day-title-input').fill(title);
       await page.locator('#trip-day-note').fill(note);

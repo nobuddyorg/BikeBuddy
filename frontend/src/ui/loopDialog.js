@@ -10,6 +10,7 @@ import {
 } from '../lib/loopSuggestion.js';
 import { routePointSets } from '../lib/routes.js';
 import { scaledLines } from '../lib/shareLayout.js';
+import { inheritedSettings } from '../lib/tripDays.js';
 import { endPlace } from '../lib/tripNames.js';
 import { createDrawing, createTextSpan } from './dom.js';
 import * as dom from './helperDom.js';
@@ -79,7 +80,9 @@ async function findLoops(hours, waiting) {
   const routes = [];
   for (const wish of loopWishes(reach.answer?.ring ?? [], hotel)) {
     if (!waiting.isWanted()) break;
-    const settings = { motorwayKm: 0, curvy: false, roundTrip: false };
+    // As the day will be planned: takeLoop leaves it no roads of its own.
+    const { avoidTolls, avoidFerries } = inheritedSettings(trip(), rest.dayId);
+    const settings = { motorwayKm: 0, curvy: false, roundTrip: false, avoidTolls, avoidFerries };
     const outcome = await askOnce(`${hours} ${wish.bearing}`, () =>
       requestRoute({ stops: wish.stops, ...settings }, waiting),
     );

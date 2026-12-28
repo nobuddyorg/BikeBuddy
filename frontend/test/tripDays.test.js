@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   activeDays,
+  avoidedOn,
   dayColours,
   dayDates,
   dayEnds,
@@ -213,6 +214,8 @@ describe('what a day inherits', () => {
     departMinute: 540,
     breakMinutes: 20,
     curvy: false,
+    avoidTolls: false,
+    avoidFerries: false,
     avoid: [],
     transfer: false,
     optional: false,
@@ -233,6 +236,19 @@ describe('what a day inherits', () => {
 
     expect(inheritedSettings(trip, d1)).toEqual({ ...always, motorwayKm: 20, motorwayAt: 'both' });
   });
+});
+
+it('what a day avoids is its own wish, or else that of the trip', () => {
+  const avoided = (day, defaults) => {
+    const trip = withDays({ [d2]: day });
+    return avoidedOn({ ...trip, defaults: { ...trip.defaults, ...defaults } }, d2);
+  };
+  const both = { avoidTolls: true, avoidFerries: true };
+
+  expect(avoided({}, {})).toEqual({ avoidTolls: false, avoidFerries: false });
+  expect(avoided({}, both)).toEqual(both);
+  expect(avoided({ avoidTolls: false }, both)).toEqual({ avoidTolls: false, avoidFerries: true });
+  expect(avoided({ avoidFerries: true }, {})).toEqual({ avoidTolls: false, avoidFerries: true });
 });
 
 it.each([

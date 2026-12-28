@@ -227,3 +227,31 @@
 .leaflet-left .leaflet-control-zoom {
   margin: 12px 0 0 12px;
 }
+
+/* A ferry or a toll road, in the colour of its band (ui/roadBands.js). */
+.road-sign {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.road-sign svg {
+  width: 16px;
+  height: 16px;
+}
+
+.road-sign-ferry {
+  background: #0369a1;
+  color: #fff;
+}
+
+.road-sign-toll {
+  background: #f59e0b;
+  color: #111827;
+}

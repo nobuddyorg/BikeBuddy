@@ -119,12 +119,13 @@ admin's load them through `loadAdmin`.
   ordered newest first; a tour added or deleted between two requests shifts
   the rest by one. A map page is budgeted on its own and never cached.
 - **Route planning** (`POST /routes/plan`): the JSON body is
-  `{ stops: [{ lat, lon }], motorwayKm, curvy, roundTrip }` with 2 to 10 stops
-  and `motorwayKm` from 0 to 100; `roundTrip` adds a way home from the last
+  `{ stops: [{ lat, lon }], motorwayKm, curvy, roundTrip, avoidTolls?, avoidFerries? }`
+  with 2 to 10 stops and `motorwayKm` from 0 to 100; the last two count as false where they
+  are absent, and a route that needs a toll road or a ferry has it all the same; `roundTrip` adds a way home from the last
   stop to the first. A stop with `through: true` is passed without a halt; the first
   and the last cannot be one. The answer is
-  `{ points, distanceKm, durationSeconds, motorwayKm, withinMotorwayLimit, hasFerry, pace }`,
-  at most 5,000 `[lat, lon]` points. `pace` is about a hundred `[km, seconds]`
+  `{ points, distanceKm, durationSeconds, motorwayKm, withinMotorwayLimit, hasToll, hasFerry, tolls, ferries, pace }`,
+  at most 5,000 `[lat, lon]` points. `tolls` and `ferries` are `[fromKm, toKm]` of each such part. `pace` is about a hundred `[km, seconds]`
   from the start to the end: after how many kilometres how much time has gone. The limit holds per direction, so a round
   trip's `motorwayKm` can be twice the limit; `withinMotorwayLimit` is false
   only where a direction found no route within it. Errors:
@@ -133,8 +134,8 @@ admin's load them through `loadAdmin`.
   and `503 errors.routingUnavailable` with `Retry-After: 30`. See
   design-decisions.md, "Route planner".
 - **Roads between two places** (`POST /routes/alternatives`): the JSON body is
-  `{ from: { lat, lon }, to: { lat, lon }, motorways }`, where `motorways` says
-  whether to prefer or to avoid them. The answer is
+  `{ from: { lat, lon }, to: { lat, lon }, motorways, avoidTolls?, avoidFerries? }`, where
+  `motorways` says whether to prefer or to avoid them. The answer is
   `{ alternatives: [{ points, distanceKm, durationSeconds }] }`, one to three, the
   server's best first. Limits and errors are those of `POST /routes/plan`.
 - **How far one gets** (`POST /routes/reach`): the JSON body is
@@ -142,7 +143,7 @@ admin's load them through `loadAdmin`.
   `{ ring }`, at most 500 `[lat, lon]` points around what can be reached without a
   motorway. Limits and errors are those of `POST /routes/plan`.
 - **Saved plans** (`/plans`): the body of `POST` and `PUT` is
-  `{ name, stops: [{ lat, lon, name? }], motorwayKm, curvy, roundTrip, route? }`,
+  `{ name, stops: [{ lat, lon, name? }], motorwayKm, curvy, roundTrip, avoidTolls?, avoidFerries?, route? }`,
   with the limits of `POST /routes/plan`, names of 1 to 200 characters, and as
   `route` that endpoint's answer. `POST` adds the `id` (a UUID) the plan is to have,
   `PUT` the `updatedAt` it was opened with. Both answer the list's summary,
@@ -228,7 +229,7 @@ admin's load them through `loadAdmin`.
     and a height for each or none). It answers
     `{ routeId, distanceKm, durationSeconds, checkpoints, profile, outline, points }`
     and where known `motorwayKm`, `withinMotorwayLimit`, `hasToll`, `hasFerry`,
-    `hasTimeRestrictions`, `climbMetres`, `highestMetres` and `curviness`; `isLine`
+    `tolls`, `ferries` (each `[fromKm, toKm]`), `hasTimeRestrictions`, `climbMetres`, `highestMetres` and `curviness`; `isLine`
     marks a line, of which only the length, the heights and an estimated time are
     known. `checkpoints` has one `{ pointIndex, km, seconds }` for the start, each
     stop and the end; `profile` is at most 200 `[km, metres]`, `outline` at most 400

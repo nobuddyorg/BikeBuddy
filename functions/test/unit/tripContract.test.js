@@ -140,7 +140,10 @@ test('what every builder makes of the example passes', async () => {
     ['chooseAlternative', { stayId: id(1) }, withStay({ alternativeTo: W })],
     [
       'setDaySettings',
-      { dayId: d2, settings: { curvy: true, motorwayKm: 5, avoid: [{ lat: 1, lon: 1 }] } },
+      {
+        dayId: d2,
+        settings: { curvy: true, motorwayKm: 5, avoidTolls: true, avoid: [{ lat: 1, lon: 1 }] },
+      },
     ],
     ['skipDay', day(d2)],
     ['restoreDay', day(d2), withDay(1, { skipped: true })],
@@ -268,6 +271,9 @@ test('a route that the app takes for known is the one the API names', async () =
     { motorwayKm: 30 },
     { motorwayKm: 30, motorwayAt: 'end' },
     { avoid: [PLACE] },
+    { avoidTolls: true },
+    { avoidFerries: true },
+    { transfer: true, avoidFerries: true },
     { stops: [] },
     { stops: [], lineId: TRIP_LINE_ID },
     { stops: [], lineId: id(3) },
@@ -278,6 +284,7 @@ test('a route that the app takes for known is the one the API names', async () =
     TRIP_BODY,
     { ...TRIP_BODY, startDate: undefined },
     { ...TRIP_BODY, start: PLACE },
+    { ...TRIP_BODY, defaults: { ...TRIP_BODY.defaults, avoidTolls: true } },
     { ...TRIP_BODY, stays: TRIP_BODY.stays.map((stay) => ({ ...stay, wakeUpAt: HARBOUR })) },
     { ...TRIP_BODY, days: [second, first, ...TRIP_BODY.days.slice(2)] },
     ...changes.map((change) => withDays(TRIP_BODY, { [d2]: change })),
@@ -297,7 +304,11 @@ test('a route that the app takes for known is the one the API names', async () =
 describe('a trip in a file from somebody else', () => {
   const area = { countryCode: 'FR', regionCodes: ['FR-68'] };
   const stop = { id: id(10), ...PLACE, ...area, visitMinutes: 5, through: true, filledUp: true };
-  const roads = { motorwayKm: 5, motorwayAt: 'both', curvy: true, avoid: [{ lat: 1, lon: 1 }] };
+  const avoided = { avoidTolls: true, avoidFerries: false };
+  const roads = {
+    ...{ motorwayKm: 5, motorwayAt: 'both', curvy: true, avoid: [{ lat: 1, lon: 1 }] },
+    ...avoided,
+  };
   const stay = { id: id(11), ...PLACE, address: 'Lane 1', note: 'Ring', status: 'booked' };
   const day = { id: id(12), title: 'One', note: 'Coat', end: { kind: 'stay', stayId: id(11) } };
   // Every field there is, so that each is tried with every value.
@@ -305,7 +316,7 @@ describe('a trip in a file from somebody else', () => {
     ...TRIP_BODY,
     ...TRIP_HELPERS,
     start: { ...TRIP_BODY.start, ...area },
-    defaults: { ...TRIP_BODY.defaults, fuelRangeKm: 280 },
+    defaults: { ...TRIP_BODY.defaults, fuelRangeKm: 280, ...avoided },
     days: [
       {
         ...day,

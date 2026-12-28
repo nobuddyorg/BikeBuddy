@@ -14,6 +14,8 @@ const WISH = {
   curvy: false,
   transfer: false,
   avoid: [],
+  avoidTolls: false,
+  avoidFerries: false,
 };
 const lineOf = (fromKm, toKm) => stretchBetween({ fromKm, toKm }).points;
 const RIDERS_ROAD = lineOf(5000, 5100);
@@ -52,10 +54,13 @@ const NOT_CHECKED = { closed: false, unchecked: true };
 describe('checkClosures', () => {
   it('asks for the same ride twice, the second time with date and hour', async () => {
     const avoid = [stopAt(5010)];
-    const { findRoutes, answer } = check({ wish: { avoid, curvy: true, motorwayKm: 20 } });
+    const { findRoutes, answer } = check({
+      wish: { avoid, avoidTolls: true, curvy: true, motorwayKm: 20 },
+    });
     await answer;
 
-    const ride = { stops: PLACES, avoid, motorways: false, alternatives: false };
+    const roads = { avoid, avoidTolls: true, avoidFerries: false, motorways: false };
+    const ride = { stops: PLACES, ...roads, alternatives: false };
     expect(findRoutes.mock.calls).toStrictEqual([[ride], [{ ...ride, departAt: DEPART_AT }]]);
   });
 

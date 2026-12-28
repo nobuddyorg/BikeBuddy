@@ -163,6 +163,8 @@ describe('hasUnsavedChanges', () => {
     ['the motorway limit', { motorwayKm: 25 }],
     ['curvy roads', { curvy: false }],
     ['a round trip', { roundTrip: true }],
+    ['tolls to avoid', { avoidTolls: true }],
+    ['ferries to avoid', { avoidFerries: true }],
   ])('is true once %s changed', (_, change) => {
     expect(hasUnsavedChanges({ ...PLAN, ...change }, SAVED)).toBe(true);
   });

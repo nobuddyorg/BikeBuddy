@@ -11,7 +11,7 @@ const stylesheets = readdirSync(cssDir).filter((name) => name.endsWith('.css'));
 const CIRCLES = [
   ...['.trip-pin-fuel', '.trip-pin-stop', '.trip-pin-through', '.trip-pin-end', '.trip-pin-idea'],
   ...['.trip-pin-closure', '.trip-pin-found', '.replay-rider', '.rain-rider', '.profile-avatar'],
-  ...['.spinner', '.image-progress-ring'],
+  ...['.spinner', '.image-progress-ring', '.road-sign'],
 ];
 
 /** Each rule that sets a property, as its selector and the value. */

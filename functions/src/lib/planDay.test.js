@@ -17,6 +17,8 @@ const RIDE = {
   curvy: false,
   transfer: false,
   avoid: [],
+  avoidTolls: false,
+  avoidFerries: false,
 };
 const LOOP = { ...RIDE, places: [HOTEL, PASS, HOTEL] };
 
@@ -30,7 +32,7 @@ describe('a day without motorway', () => {
     const server = motorwayWithJunctions(JUNCTIONS);
     const closed = { lat: latitudeAt(20), lon: 0 };
 
-    const day = await planDay({ ...RIDE, avoid: [closed] }, server);
+    const day = await planDay({ ...RIDE, avoid: [closed], avoidFerries: true }, server);
 
     expect(server.requests).toEqual([
       {
@@ -38,6 +40,8 @@ describe('a day without motorway', () => {
         motorways: false,
         alternatives: false,
         avoid: [closed],
+        avoidTolls: false,
+        avoidFerries: true,
         heights: true,
       },
     ]);
@@ -271,6 +275,25 @@ describe('what the ride leads over', () => {
       [field]: true,
     });
     expect(await planDay(RIDE, answering(PLAIN))).toMatchObject(flags);
+  });
+
+  it('says from and to which kilometre tolls and ferries are, two in a row as one', async () => {
+    const [toll, ferry] = [
+      { ...PLAIN, toll: true },
+      { ...PLAIN, ferry: true },
+    ];
+
+    const day = await planDay(RIDE, answering(toll, PLAIN, toll, toll, ferry, PLAIN, ferry));
+
+    expect(day.tolls).toEqual([
+      [0, 10],
+      [20, 40],
+    ]);
+    expect(day.ferries).toEqual([
+      [40, 50],
+      [60, 70],
+    ]);
+    expect(await planDay(RIDE, answering(PLAIN))).toMatchObject({ tolls: [], ferries: [] });
   });
 
   it('says how high it is, each height so far from the start', async () => {

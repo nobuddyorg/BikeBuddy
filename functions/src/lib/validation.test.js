@@ -142,6 +142,7 @@ describe('validation helpers', () => {
 
   describe('routeWishSchema', () => {
     const STOP = { lat: 50.11, lon: 8.68 };
+    const NOTHING_AVOIDED = { avoidTolls: false, avoidFerries: false };
     const WISH = { stops: [STOP, STOP], motorwayKm: 20, curvy: true, roundTrip: false };
     const accepts = (change) => routeWishSchema.safeParse({ ...WISH, ...change }).success;
     const acceptsStop = (stop) => accepts({ stops: [STOP, stop] });
@@ -193,13 +194,23 @@ describe('validation helpers', () => {
         ...WISH,
         stops: [{ ...STOP, name: 'Home', heading: 90 }, STOP],
       });
-      expect(data).toStrictEqual(WISH);
+      expect(data).toStrictEqual({ ...WISH, ...NOTHING_AVOIDED });
+    });
+
+    it('takes what to avoid, tolls and ferries, as yes or no', () => {
+      const avoided = { avoidTolls: true, avoidFerries: true };
+      expect(routeWishSchema.parse({ ...WISH, ...avoided })).toStrictEqual({ ...WISH, ...avoided });
+      expect(accepts({ avoidTolls: 'yes' })).toBe(false);
+      expect(accepts({ avoidFerries: null })).toBe(false);
     });
   });
 
   describe('routeRequestSchema', () => {
     const STOP = { lat: 50.11, lon: 8.68 };
-    const PLAIN = { stops: [STOP, STOP], motorwayKm: 0, curvy: false, roundTrip: false };
+    const PLAIN = {
+      ...{ stops: [STOP, STOP], motorwayKm: 0, curvy: false, roundTrip: false },
+      ...{ avoidTolls: false, avoidFerries: true },
+    };
     const takes = (body) => routeRequestSchema.safeParse(body).success;
 
     it('takes a wish as it is stored, with 2 to 10 stops', () => {

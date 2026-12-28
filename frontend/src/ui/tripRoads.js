@@ -22,7 +22,14 @@ const MOTORWAY_SIDES = {
 };
 
 /** What "Same as the whole trip" takes back. */
-export const ROAD_FIELDS = ['breakMinutes', 'motorwayKm', 'motorwayAt', 'curvy'];
+export const ROAD_FIELDS = [
+  'breakMinutes',
+  'motorwayKm',
+  'motorwayAt',
+  'curvy',
+  'avoidTolls',
+  'avoidFerries',
+];
 
 /** The day whose roads are unfolded, also after they were drawn anew. */
 let unfoldedDayId = '';
@@ -38,15 +45,27 @@ export function motorwayOptions(value) {
   return choicesWith(MOTORWAY_KM, value).map((km) => ({ value: km, label: wholeKm.format(km) }));
 }
 
-function createCurvy({ dayId, curvy }) {
+function createCheck({ field, dayId, isOn, text }) {
   const check = document.createElement('input');
   check.type = 'checkbox';
-  check.checked = curvy;
-  Object.assign(check.dataset, { field: 'curvy', dayId, testid: 'trip-field-curvy' });
+  check.checked = isOn;
+  Object.assign(check.dataset, { field, dayId, testid: `trip-field-${field}` });
   const label = document.createElement('label');
   label.className = 'planner-check trip-check';
-  label.append(check, createTextSpan('', t('planner.curvy')));
+  label.append(check, createTextSpan('', text));
   return label;
+}
+
+/** Curves are the rider's own with a stop, and no matter on a transfer; a toll or a ferry always is. */
+function createChecks({ dayId, transfer, hasStops, curvy, avoidTolls, avoidFerries }) {
+  const checks = [
+    { field: 'avoidTolls', isOn: avoidTolls, text: t('planner.avoidTolls') },
+    { field: 'avoidFerries', isOn: avoidFerries, text: t('planner.avoidFerries') },
+  ];
+  if (!transfer && !hasStops) {
+    checks.unshift({ field: 'curvy', isOn: curvy, text: t('planner.curvy') });
+  }
+  return checks.map((check) => createCheck({ dayId, ...check }));
 }
 
 /** A day without a route has none yet: which one it will be decides that. */
@@ -72,7 +91,7 @@ function motorwaySettings({ dayId, motorwayKm, motorwayAt }) {
 
 /** @param {Record<string, any>} settings @param {import('./tripKnown.js').Known} known */
 function createRoads(settings, known) {
-  const { dayId, breakMinutes, transfer, hasStops, avoided, isOwn, pace, isRidden } = settings;
+  const { dayId, breakMinutes, transfer, avoided, isOwn, pace, isRidden } = settings;
   const roads = document.createElement('details');
   roads.className = 'trip-roads';
   roads.dataset.testid = 'trip-roads';
@@ -87,6 +106,10 @@ function createRoads(settings, known) {
   });
   const summary = document.createElement('summary');
   summary.append(createTextSpan('', t('trip.settings')), createIcon('chevron-right'));
+  // Its `toggle` comes later, when a change made right away has drawn the day anew already.
+  summary.addEventListener('click', () => {
+    unfoldedDayId = roads.open ? '' : dayId;
+  });
   const fields = [
     createSetting({
       field: 'breakMinutes',
@@ -98,7 +121,7 @@ function createRoads(settings, known) {
     ...createPaceHints(dayId, pace),
     // A transfer day takes any motorway.
     ...(transfer ? [] : motorwaySettings(settings)),
-    ...(transfer || hasStops ? [] : [createCurvy(settings)]),
+    ...createChecks(settings),
   ];
   if (avoided > 0) {
     const label = t('trip.openRoads');
@@ -120,7 +143,7 @@ function createRoads(settings, known) {
 /** @param {import('../lib/tripDays.js').Day} day @param {import('./tripKnown.js').Known} known */
 export function roadSettings(day, known) {
   const { trip } = known;
-  const { breakMinutes, motorwayKm, motorwayAt, curvy } = {
+  const { breakMinutes, motorwayKm, motorwayAt, curvy, avoidTolls, avoidFerries } = {
     ...inheritedSettings(trip, day.id),
     ...day,
   };
@@ -132,6 +155,8 @@ export function roadSettings(day, known) {
     motorwayKm,
     motorwayAt,
     curvy,
+    avoidTolls,
+    avoidFerries,
     transfer: day.transfer === true,
     hasStops: day.stops.length > 0,
     avoided: day.avoid?.length ?? 0,

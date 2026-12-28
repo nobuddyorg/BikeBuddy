@@ -155,7 +155,11 @@ the road can still be closed, so ask locally before you leave.
 5. Leave **Prefer curvy roads** on for the more winding of the possible routes.
    It applies to the way out, and only without stops in between; with them, you
    choose the curves by where you place them.
-6. Click **Save** at the lower edge to keep it in your account; it is there as long as
+6. Turn on **Avoid toll roads** or **Avoid ferries** to leave these out. Where no route does without
+   one, as to an island, you get it all the same and the panel says so. On the map, a ferry has a
+   blue band with a ship beneath the route, and a toll road a yellow one with a banknote; in a
+   trip too.
+7. Click **Save** at the lower edge to keep it in your account; it is there as long as
    something is not saved. Without a name of your own, in the field below the stops, the plan
    gets the suggested one, which follows the stops when you change them.
    **Download GPX** in the menu at the top (**⋯**) gives you the file for your satnav,
@@ -285,7 +289,7 @@ coordinates stand there, and you can create the trip all the same.
 
 An open trip lists its days with the nights between them. **Tap a day** to open it:
 when you leave and when you are where, its stops, and under **Roads** the breaks and
-how much motorway it may take. **For all days** in the menu of the trip sets the same
+how much motorway it may take, and whether it avoids toll roads or ferries. **For all days** in the menu of the trip sets the same
 for every day that has nothing of its own.
 
 - **Menu of a day (⋯):** move it, split it, join it with the next, turn it round,

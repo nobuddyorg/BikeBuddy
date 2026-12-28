@@ -58,10 +58,12 @@ const stop = shape(
   { ...area, visitMinutes: whole(0, 1440), through: flag, filledUp: flag },
 );
 const stops = list(stop, MAX_DAY_STOPS);
+const avoided = { avoidTolls: isTrueOrFalse, avoidFerries: isTrueOrFalse };
 const roads = {
   motorwayKm,
   motorwayAt: oneOf('start', 'end', 'both'),
   curvy: isTrueOrFalse,
+  ...avoided,
   avoid: list(shape(position), MAX_AVOIDED, 1),
 };
 const day = shape(
@@ -115,7 +117,7 @@ const isTrip = shape(
         curvy: isTrueOrFalse,
         longDayHours: number(1, 24),
       },
-      { fuelRangeKm: whole(FUEL_RANGE_KM.min, FUEL_RANGE_KM.max) },
+      { ...avoided, fuelRangeKm: whole(FUEL_RANGE_KM.min, FUEL_RANGE_KM.max) },
     ),
     days: list(day, MAX_TRIP_DAYS, 1),
     stays: list(stay, MAX_TRIP_STAYS),

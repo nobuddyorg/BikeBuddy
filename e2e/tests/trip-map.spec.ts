@@ -3,7 +3,7 @@ import { expect, json, staticTest } from '../fixtures/api-mocks';
 import { english, message } from '../fixtures/collection-journeys';
 import { gate } from '../fixtures/planner-journeys';
 import { accountWith, dayOf, openTrip, storedTrip } from '../fixtures/trip-journeys';
-import { FOUR_WEEKS, OVER, TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
+import { FOUR_WEEKS, OVER, OVER_A_LAKE, TWELVE_DAYS, WEEKEND } from '../fixtures/trips';
 import { boxOf } from '../geometry';
 
 // An open trip on the map: what a tap or a drag there does, and what is drawn while routes are missing.
@@ -405,6 +405,28 @@ staticTest.describe('without its route', () => {
     }
     await expect(tripMap.locators.routeStatus).toHaveText(english['trip.routesDown']);
     expect(asked).toEqual(Array(3).fill(dayOf(FOUR_WEEKS, 1).id));
+  });
+});
+
+staticTest.describe('a trip over a lake', () => {
+  staticTest.use({ mockAccount: accountWith(OVER_A_LAKE) });
+
+  staticTest('shows where its way is a ferry, faint beside another day', async ({ on, page }) => {
+    await openTrip(page, { on, trip: OVER_A_LAKE });
+    const { map, trip, tripMap } = on(page);
+    const { ferries, tolls } = tripMap.locators;
+
+    await expect(ferries).toBeVisible();
+    await expect(ferries).not.toContainClass('dimmed');
+    await expect(tolls).toHaveCount(0);
+    await expect(map()).toHaveAttribute('data-road-bands', 'ferry');
+
+    await tripMap.do.clickDay(2);
+
+    await expect(ferries).toContainClass('dimmed');
+    await trip.do.close();
+    await expect(ferries).toHaveCount(0);
+    await expect(map()).not.toHaveAttribute('data-road-bands');
   });
 });
 

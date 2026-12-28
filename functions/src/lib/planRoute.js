@@ -10,6 +10,7 @@ const {
   durationOf,
   chooseRoute,
 } = require('./motorwayAllowance');
+const { avoiding } = require('./roadsToAvoid');
 const { curviness, placesAlong, sharedPart } = require('./routeGeometry');
 
 // Each try costs a request to the shared routing server.
@@ -22,7 +23,8 @@ const JUNCTION_MARGIN_KM = 2;
  * @typedef {import('./motorwayAllowance').Route} Route
  * @typedef {{ lat: number, lon: number, heading?: number, through?: true }} Stop
  * @typedef {{ stops: Stop[], motorways: boolean, alternatives: boolean, avoid?: Stop[],
- *   heights?: boolean, departAt?: string }} RouteRequest no route leads over a position to `avoid`;
+ *   avoidTolls?: boolean, avoidFerries?: boolean, heights?: boolean, departAt?: string }} RouteRequest
+ *   no route leads over a position to `avoid`, but one may need a toll road or a ferry all the same;
  *   `departAt` is '2027-06-03T09:00' where the ride starts, without it a road that is open at certain
  *   times counts as open
  * @typedef {(request: RouteRequest) => Promise<Leg[][]>} FindRoutes the best route first; at least one
@@ -144,12 +146,14 @@ async function planThereAndBack({ stops, motorwayOutKm, motorwayHomeKm, curvy },
 }
 
 /**
- * @param {{ stops: Stop[], motorwayKm: number, curvy: boolean, roundTrip: boolean }} wish
- * @param {{ findRoutes: FindRoutes }} collaborators
+ * @param {{ stops: Stop[], motorwayKm: number, curvy: boolean, roundTrip: boolean }
+ *   & import('./roadsToAvoid').Avoided} wish
+ * @param {{ findRoutes: FindRoutes }} routing
  * @returns {Promise<PlannedRoute>}
  */
-const planRoute = ({ stops, motorwayKm, curvy, roundTrip }, collaborators) =>
-  roundTrip
+function planRoute({ stops, motorwayKm, curvy, roundTrip, ...avoided }, { findRoutes }) {
+  const collaborators = { findRoutes: avoiding(findRoutes, avoided) };
+  return roundTrip
     ? planThereAndBack(
         { stops, motorwayOutKm: motorwayKm, motorwayHomeKm: motorwayKm, curvy },
         collaborators,
@@ -158,5 +162,6 @@ const planRoute = ({ stops, motorwayKm, curvy, roundTrip }, collaborators) =>
         { stops, motorwayKm, motorwayAt: 'start', costOf: costOfWay(curvy) },
         collaborators,
       );
+}
 
 module.exports = { planRoute, planOneWay, planThereAndBack, costOfWay };

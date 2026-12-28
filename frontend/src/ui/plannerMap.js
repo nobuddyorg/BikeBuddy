@@ -1,6 +1,9 @@
+import { crowdedSpots } from '../lib/lineDiscs.js';
+import { roadMarks } from '../lib/roadMarks.js';
 import { insertionIndex } from '../lib/routeSection.js';
 import { state } from './state.js';
 import { map, positionOf, whenCameraFree } from './map.js';
+import { clearRoadBands, createRoadSign, drawRoadBands, roadSignName } from './roadBands.js';
 import { ALL_TOURS_PADDING_PX, fitToPoints } from './routes.js';
 
 const L = window.L;
@@ -14,6 +17,10 @@ const ROUTE_TOLERANCE_PX = 16;
 // Of the line's own opacity: still a guide for the next stop, no longer the answer.
 const OUTDATED_OPACITY = 0.35;
 
+// Closer to a stop or to each other, there is no sign until the map is closer.
+const SIGN_ROOM_PX = 30;
+// Below the stops, which are dragged.
+const SIGN_Z_OFFSET = -1000;
 // Above every other pin.
 const POINTED_Z_OFFSET = 1000;
 
@@ -21,6 +28,9 @@ let stopLayer = null;
 // One for each stop, in the order of the list.
 let pins = [];
 let routeLine = null;
+/** The ferries and toll roads of the route, and the sign of each. */
+let shownMarks = [];
+let signs = [];
 
 function stopIcon({ index, selected }) {
   const badge = document.createElement('span');
@@ -105,7 +115,47 @@ export function showPoints(points) {
   whenCameraFree((moveOptions) => map.setView(points[0], SINGLE_STOP_ZOOM, moveOptions));
 }
 
-export function drawPlannedRoute(points) {
+function createSignMarker({ kind, middle: { lat, lon } }) {
+  return L.marker([lat, lon], {
+    icon: L.divIcon({
+      className: 'planner-road-sign',
+      html: createRoadSign(kind),
+      iconSize: [STOP_SIZE_PX, STOP_SIZE_PX],
+    }),
+    keyboard: false,
+    interactive: false,
+    title: roadSignName(kind),
+    zIndexOffset: SIGN_Z_OFFSET,
+  });
+}
+
+// How much room there is depends on the zoom.
+function hideCrowdedSigns() {
+  const onScreen = (marker) => map.latLngToLayerPoint(marker.getLatLng());
+  const crowded = crowdedSpots({
+    spots: signs.map(onScreen),
+    taken: pins.map(onScreen),
+    room: SIGN_ROOM_PX,
+  });
+  signs.forEach((sign, index) => sign.getElement().classList.toggle('hidden', crowded[index]));
+}
+map.on('zoomend', hideCrowdedSigns);
+
+function clearRoadMarks() {
+  // The bands may be those of a trip by now.
+  if (shownMarks.length > 0) clearRoadBands();
+  signs.forEach((sign) => sign.remove());
+  signs = [];
+  shownMarks = [];
+}
+
+/** @param {{ points: [number, number][] } & Record<string, any>} route without points for none */
+export function drawPlannedRoute({ points, ...route }) {
+  clearRoadMarks();
+  shownMarks = roadMarks({ points, ...route });
+  drawRoadBands(shownMarks);
+  signs = shownMarks.map((mark) => createSignMarker(mark).addTo(map));
+  hideCrowdedSigns();
   routeLine?.remove();
   routeLine = L.polyline(points, {
     ...state.lineStyle,
@@ -124,6 +174,7 @@ export function placeOnLine(containerPoint, tolerancePx) {
 /** While its successor is calculated. */
 export function fadePlannedRoute() {
   routeLine?.setStyle({ opacity: state.lineStyle.opacity * OUTDATED_OPACITY });
+  drawRoadBands(shownMarks.map((mark) => ({ ...mark, isDimmed: true })));
 }
 
 /** Keeps the tapped place under the finger, as Leaflet's own double-tap zoom does. */
@@ -134,6 +185,7 @@ export function zoomInAt(position) {
 export function clearPlannerMap() {
   stopLayer?.remove();
   pins = [];
+  clearRoadMarks();
   routeLine?.remove();
   routeLine = null;
   delete map.getContainer().dataset.plannedPoints;

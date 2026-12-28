@@ -36,6 +36,9 @@ interface TripMap {
     ends: Locator;
     ideas: Locator;
     closures: Locator;
+    /** The signs on the parts of the way that are a ferry, or cost a toll. */
+    ferries: Locator;
+    tolls: Locator;
     /** What a dialog beside the map lists. */
     found: Locator;
     /** The dialog of a hotel, which its marker opens. */
@@ -70,6 +73,8 @@ export function initTripMap(page: Page): TripMap {
     ends: root.getByTestId('trip-pin-end'),
     ideas: root.getByTestId('trip-pin-idea'),
     closures: root.getByTestId('trip-pin-closure'),
+    ferries: root.getByTestId('trip-pin-ferry'),
+    tolls: root.getByTestId('trip-pin-toll'),
     found: root.getByTestId('trip-pin-found'),
     stay: page.locator('#stay-modal'),
     routeStatus: page.locator('#trip-route-status'),
