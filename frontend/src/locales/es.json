@@ -321,6 +321,8 @@
   "trip.chooseNight": "Elegir",
   "trip.moveNight": "Cambiar",
   "trip.moveNightTitle": "Cambiar el alojamiento",
+  "trip.startOfDay": "inicio del día {number}",
+  "trip.endOfDay": "final del día {number}",
   "trip.endAtStart": "De vuelta en la salida",
   "trip.leaveOpen": "Dejar abierto",
   "stay.nights.one": "{count} noche",

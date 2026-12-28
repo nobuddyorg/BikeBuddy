@@ -321,6 +321,8 @@
   "trip.chooseNight": "Kiezen",
   "trip.moveNight": "Verplaatsen",
   "trip.moveNightTitle": "Overnachting verplaatsen",
+  "trip.startOfDay": "begin van dag {number}",
+  "trip.endOfDay": "einde van dag {number}",
   "trip.endAtStart": "Terug bij het begin",
   "trip.leaveOpen": "Open laten",
   "stay.nights.one": "{count} nacht",

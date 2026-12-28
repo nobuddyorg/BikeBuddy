@@ -601,8 +601,10 @@ for its rest days, **Details** and **Move**; on the map, tap its bed. At first i
 only the place where the day ends. Where the trip ends there is no night; add a day
 and there is one.
 
-To sleep elsewhere, choose **Move** (**Choose** while a night is open) and take
-one of these ways:
+To sleep elsewhere, choose **Move** (**Choose** while a night is open). An opened day has
+**Move** too, beside the places where it starts and ends: a day starts where the one before
+ends, so both days change. On the first day it changes where the trip starts. Take one of
+these ways:
 
 - Type a hotel, a place or an address. Each result says about how many
   kilometres the days before and after get longer or shorter.

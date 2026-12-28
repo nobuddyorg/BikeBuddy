@@ -63,7 +63,10 @@ interface TripDay {
     stops: Locator;
     departAt: Locator;
     addStop: Locator;
-    /** Only at a place without a hotel, or at the start. */
+    /** The places where the day begins and ends, each with its button. */
+    start: Locator;
+    end: Locator;
+    moveStart: Locator;
     moveEnd: Locator;
     retryRoute: Locator;
     swapPlanB: Locator;
@@ -89,6 +92,7 @@ export function initTripDay(page: Page, number: number): TripDay {
     .nth(number - 1);
   const list = page.locator('#trip-days');
   const stops = root.getByTestId('trip-select-stop');
+  const [start, end] = ['start', 'end'].map((name) => root.getByTestId(`trip-day-${name}`));
   const locators = {
     head: root.getByTestId('trip-day-head'),
     menuButton: root.getByTestId('trip-day-menu'),
@@ -97,7 +101,10 @@ export function initTripDay(page: Page, number: number): TripDay {
     stops,
     departAt: root.getByTestId('trip-field-departMinute'),
     addStop: root.getByTestId('trip-add-stop'),
-    moveEnd: root.getByTestId('trip-move-night'),
+    start,
+    end,
+    moveStart: start.getByRole('button'),
+    moveEnd: end.getByRole('button'),
     retryRoute: root.getByTestId('trip-retry-route'),
     swapPlanB: root.getByTestId('trip-swap-plan-b'),
     removePlanB: root.getByTestId('trip-remove-plan-b'),
