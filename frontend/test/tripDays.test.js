@@ -7,6 +7,7 @@ import {
   dayKind,
   dayNumbers,
   inheritedSettings,
+  isBeforeTheEnd,
   nightsAt,
   restDayIds,
   routedDays,
@@ -232,6 +233,17 @@ describe('what a day inherits', () => {
 
     expect(inheritedSettings(trip, d1)).toEqual({ ...always, motorwayKm: 20, motorwayAt: 'both' });
   });
+});
+
+it.each([
+  ['a stop still ahead', d2, 1, true],
+  ['every stop done', d2, 2, false],
+  ['no stop at all', d5, 0, false],
+  ['a loop, which leads back to its hotel', d4, 1, true],
+  ['the way home', d6, 1, true],
+  ['a day that is not there', 'nobody', 0, false],
+])('a night splits the day or not: %s', (_name, dayId, leg, expected) => {
+  expect(isBeforeTheEnd(TRIP_BODY, { dayId, leg })).toBe(expected);
 });
 
 it('a loop needs a stop', () => {

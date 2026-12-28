@@ -425,6 +425,17 @@ describe('a day split in two', () => {
     expect(stayStates(trip)[1]).toBe('C booked');
   });
 
+  it('at a hotel, with what was found of it', () => {
+    const inn = { name: 'Inn', lat: 48.5, lon: 7.4, detail: 'Pass Road 3', phone: '+33 1' };
+    const trip = applied(TRIP_BODY, split(d2, { beforeId: c, place: inn }));
+
+    expect(trip.stays.at(-1)).toMatchObject({
+      name: 'Inn',
+      address: 'Pass Road 3',
+      phone: '+33 1',
+    });
+  });
+
   it('at a place between two stops, or behind the last one', () => {
     const place = { name: 'Inn', lat: 48.5, lon: 7.4 };
     const between = applied(TRIP_BODY, split(d2, { beforeId: c, place }));

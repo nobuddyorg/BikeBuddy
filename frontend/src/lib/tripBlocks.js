@@ -1,6 +1,6 @@
 // @ts-check
 
-import { areaOf } from './placeArea.js';
+import { stayFrom } from './nightMoves.js';
 import { inheritedSettings, nightRuns, restDayIds, runDayIds } from './tripDays.js';
 import { dayAfter, variantOf } from './tripDayOperations.js';
 import { proposed } from './tripOperations.js';
@@ -213,7 +213,7 @@ export function moveDayOut(trip, { dayId, toIndex, as }) {
  *
  * @param {Trip} trip
  * @param {{
- *   dayId: string, at: { stopId?: string, beforeId?: string, place?: Place },
+ *   dayId: string, at: { stopId?: string, beforeId?: string, place?: import('./nightMoves.js').FoundPlace },
  *   newDayId: string, newStayId: string,
  * }} split
  */
@@ -227,16 +227,7 @@ export function splitDay(trip, { dayId, at, newDayId, newStayId }) {
   if ((stopId || beforeId) && following === -1) return GONE;
   const moved = following === -1 ? [] : stops.slice(following).filter((stop) => stop !== night);
   const place = night ?? at.place;
-  const stay = place && {
-    id: newStayId,
-    name: place.name,
-    address: '',
-    lat: place.lat,
-    lon: place.lon,
-    ...areaOf(place),
-    note: '',
-    status: 'idea',
-  };
+  const stay = place && stayFrom(place, newStayId);
   return proposed(trip, {
     kind: 'splitDay',
     dayId,

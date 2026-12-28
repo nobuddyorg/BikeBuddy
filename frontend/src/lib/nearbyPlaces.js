@@ -3,12 +3,16 @@
 import { placeOnLine } from './dayLine.js';
 import { distanceKm } from './earthDistance.js';
 import { phoneLink } from './navigationLinks.js';
+import { AREA_FIELDS } from './placeArea.js';
 import { isSafeLink } from './safeLink.js';
 
 /** @typedef {import('./tripDays.js').Position} Position */
 /** @typedef {import('./dayLine.js').DayLine} DayLine */
-/** @typedef {'fuel' | 'food' | 'viewpoint' | 'pass' | 'motorcycleShop' | 'campSite'} NearbyKind */
-/** @typedef {{ kind: NearbyKind, name: string, lat: number, lon: number, hours?: string, phone?: string, website?: string }} NearbyPlace as `lookUpNearby` answers it */
+/** @typedef {'fuel' | 'food' | 'viewpoint' | 'sight' | 'pass' | 'motorcycleShop' | 'campSite' | 'hotel'} NearbyKind */
+/**
+ * @typedef {import('./nightMoves.js').FoundPlace & { kind: NearbyKind, name: string, hours?: string }} NearbyPlace
+ *   as `lookUpNearby` answers it; only a hotel has more than hours, phone and website
+ */
 /**
  * @typedef {NearbyPlace & { distanceKm: number, fromRouteKm?: number, stopIndex: number }} FoundPlace
  *   `distanceKm` as the crow flies from where the rider asked; `stopIndex` its place among the stops
@@ -19,7 +23,30 @@ import { isSafeLink } from './safeLink.js';
  */
 
 /** @type {NearbyKind[]} in the order they are offered */
-export const NEARBY_KINDS = ['fuel', 'food', 'viewpoint', 'pass', 'motorcycleShop', 'campSite'];
+export const NEARBY_KINDS = [
+  'fuel',
+  'food',
+  'viewpoint',
+  'sight',
+  'pass',
+  'motorcycleShop',
+  'campSite',
+  'hotel',
+];
+
+/** @type {NearbyKind[]} */
+const TO_SLEEP_AT = ['campSite', 'hotel'];
+
+/** @param {{ kind: NearbyKind }} place */
+export const isToSleepAt = ({ kind }) => TO_SLEEP_AT.includes(kind);
+
+/** What a night takes over from a hotel, besides what every place can have. */
+const HOTEL_FACTS = /** @type {const} */ ([
+  'checkInFromMinute',
+  'checkInUntilMinute',
+  'checkOutUntilMinute',
+  ...AREA_FIELDS,
+]);
 
 const METRES_PER_KM = 1000;
 const MOST_PLACES = 12;
@@ -39,18 +66,32 @@ function plainText(text) {
 }
 
 /** Only what can be shown and opened without harm. @param {NearbyPlace} place @returns {NearbyPlace} */
-function withoutTricks({ kind, name, lat, lon, hours = '', phone, website }) {
-  const hoursText = plainText(hours);
+function withoutTricks({ kind, name, lat, lon, ...found }) {
+  const { detail = '', hours = '', phone, website } = found;
+  const [detailText, hoursText] = [detail, hours].map(plainText);
+  const facts = HOTEL_FACTS.filter((field) => found[field] !== undefined);
   return {
     kind,
     name: plainText(name),
     lat,
     lon,
+    ...Object.fromEntries(facts.map((field) => [field, found[field]])),
+    ...(detailText && { detail: detailText }),
     ...(hoursText && { hours: hoursText }),
     ...(phone && phoneLink(phone) && { phone: phone.trim() }),
     ...(website && isSafeLink(website) && { website }),
   };
 }
+
+/**
+ * Hotels come from another search, which answers the twelve nearest and not whether there are more.
+ *
+ * @param {{ places: Omit<NearbyPlace, 'kind'>[] }} answer
+ */
+export const hotelsNearby = ({ places }) => ({
+  places: places.map((place) => ({ ...place, kind: /** @type {const} */ ('hotel') })),
+  isCut: places.length >= MOST_PLACES,
+});
 
 /** @param {Position} place @param {Asked} asked */
 function besideWay(place, { leg, way }) {

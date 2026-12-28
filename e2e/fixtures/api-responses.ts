@@ -50,7 +50,8 @@ interface RouteAnswer extends PlannedRoute {
   pace: [number, number][];
 }
 
-export type NearbyKind = 'fuel' | 'food' | 'viewpoint' | 'pass' | 'motorcycleShop' | 'campSite';
+export type NearbyKind =
+  'fuel' | 'food' | 'viewpoint' | 'sight' | 'pass' | 'motorcycleShop' | 'campSite';
 
 interface NearbyPlace {
   kind: NearbyKind;
@@ -285,6 +286,7 @@ const NAMES_NEARBY: Record<NearbyKind, string> = {
   fuel: 'Station at the Bridge',
   food: 'Café Vista',
   viewpoint: 'Rocher du Loup',
+  sight: 'Castle on the Rock',
   pass: 'Col du Loup',
   motorcycleShop: 'Moto Valley',
   campSite: 'Camping Meadow',

@@ -78,7 +78,7 @@ cross-user data access, file-upload handling, and SAS URL exposure.
   error message.
 - Places on the way of a trip (petrol, food, passes and the like) come from an
   Overpass server that a private person runs, in the same way: from the API, without
-  whose they are, and with HTTP redirects refused. It gets one of six fixed queries
+  whose they are, and with HTTP redirects refused. It gets one of seven fixed queries
   and a position rounded to two decimals (about a kilometre), never a text of the
   rider's. The server is the operator's setting (`OVERPASS_URL`, `https:` or loopback
   only), never the request's. Its answer is cut off at 500 KB, and what it says of a

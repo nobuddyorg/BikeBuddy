@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearestPlaces, NEARBY_KINDS } from '../src/lib/nearbyPlaces.js';
+import { hotelsNearby, isToSleepAt, nearestPlaces, NEARBY_KINDS } from '../src/lib/nearbyPlaces.js';
 
 const AT = { lat: 47, lon: 8 };
 // Of latitude, near enough.
@@ -13,15 +13,21 @@ const nearest = (places, asked) =>
 const namesOf = (places) => places.map(({ name }) => name);
 
 describe('places on the way', () => {
-  it('are of six kinds', () => {
+  it('are of eight kinds', () => {
     expect(NEARBY_KINDS).toEqual([
       'fuel',
       'food',
       'viewpoint',
+      'sight',
       'pass',
       'motorcycleShop',
       'campSite',
+      'hotel',
     ]);
+  });
+
+  it('are to sleep at where that is what they are for', () => {
+    expect(NEARBY_KINDS.filter((kind) => isToSleepAt({ kind }))).toEqual(['campSite', 'hotel']);
   });
 
   it('are none where nothing was found', () => {
@@ -45,6 +51,37 @@ describe('places on the way', () => {
     expect(places.at(-1).distanceKm).toBeCloseTo(11, 3);
     expect(nearestPlaces(answer(many.slice(1)), { at: AT, leg: 0 }).isMore).toBe(false);
     expect(nearestPlaces(answer([], true), { at: AT, leg: 0 }).isMore).toBe(true);
+  });
+});
+
+describe('hotels', () => {
+  const found = { name: 'Inn', detail: 'Pass Road 3', ...AT };
+
+  it('are a kind of their own', () => {
+    expect(hotelsNearby({ places: [found] })).toEqual({
+      places: [{ ...found, kind: 'hotel' }],
+      isCut: false,
+    });
+  });
+
+  it('may be more than the twelve that are answered', () => {
+    const some = (length) => hotelsNearby({ places: Array.from({ length }, () => found) });
+
+    expect(some(11).isCut).toBe(false);
+    expect(some(12).isCut).toBe(true);
+  });
+
+  it('keep what the night takes over from them', () => {
+    const facts = {
+      checkInFromMinute: 0,
+      checkInUntilMinute: 1200,
+      checkOutUntilMinute: 600,
+      countryCode: 'FR',
+      regionCodes: ['FR-88'],
+    };
+    const [inn] = nearest([{ ...found, ...facts, detail: ' Pass\nRoad\u202E 3 ', kind: 'hotel' }]);
+
+    expect(inn).toMatchObject({ ...facts, detail: 'Pass Road 3' });
   });
 });
 

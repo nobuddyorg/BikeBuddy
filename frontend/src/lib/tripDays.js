@@ -114,6 +114,18 @@ export const dayEnds = (trip) =>
 export const dayKind = (trip, dayId) =>
   readDays(trip).find(({ day }) => day.id === dayId)?.kind ?? '';
 
+/**
+ * Whether a night there can only split the day: a stop is still ahead, or the day leads back, and its
+ * night is elsewhere on purpose.
+ *
+ * @param {Trip} trip @param {{ dayId: string, leg: number }} spot `leg` counts the stops of the day before it
+ */
+export const isBeforeTheEnd = (trip, { dayId, leg }) =>
+  readDays(trip).some(
+    ({ day, kind }) =>
+      day.id === dayId && (leg < day.stops.length || day.end.kind === 'start' || kind === 'loop'),
+  );
+
 /** The days that have a route. @param {Trip} trip */
 export const routedDays = (trip) =>
   readDays(trip).flatMap(({ day, kind }) => (kind === 'ride' || kind === 'loop' ? [day] : []));

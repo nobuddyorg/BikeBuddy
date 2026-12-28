@@ -1375,11 +1375,18 @@ A trip that runs, or starts within a week, opens on the road where there is no n
   `ovp.dresel.systems` allows them, covers Europe with the data of the day before, and
   is run by one person, who warns against building anything on it that an outage would
   harm. So the app must be whole without it: it is one setting (`OVERPASS_URL`), off
-  unless configured, and nothing but these places depends on it. Hotels nearby stay
-  with Nominatim.
-- **Fixed questions** (`lib/overpassPlaces.js`). Six kinds with their tags and radius
-  are in the code; the request names one of them and a position. A free query would let
-  a rider run anything there in our name.
+  unless configured, and nothing but these places depends on it. Hotels stay with
+  Nominatim, also those that are looked for on the way.
+- **Fixed questions** (`lib/overpassPlaces.js`). Seven kinds with their tags and
+  radius are in the code; the request names one of them and a position. A free query would
+  let a rider run anything there in our name. A sight is an attraction, castle, monastery,
+  monument or ruin with a name: without one it is mostly a wall or a board, and
+  `historic=memorial` is left out, as it is on every village square.
+- **A place to sleep ends the day** (`sleepOnTheWay` in `ui/stayMoves.js`). A stop at a
+  hotel leaves the day's destination where it was, so hotels and camp sites have **Sleep
+  here** first. Behind the last stop the night moves there. With stops still ahead, or on
+  the way home, the day is split, as on its line on the map: nothing is taken out, and the
+  notice says which day has the rest.
 - **Pace** (`lib/overpass.js`): one request at a time for all riders of an instance, and
   the fourth who would wait is told that it is not available. After "too many
   requests" the server is left alone for a minute to an hour, as it asks. The last 300

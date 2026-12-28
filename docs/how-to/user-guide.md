@@ -373,10 +373,12 @@ the evening before.
 - **Find a station** searches shortly before that spot. A petrol station you add there
   counts as filled up. For any other stop, choose **Filled up here** in its **⋯** menu.
 - **Places on the way** is in the **⋯** menu of a day, and in the menu of its line on the
-  map. Choose what you are looking for (petrol station, café or restaurant, viewpoint,
-  mountain pass, motorcycle shop or camp site) and where on the day, then **Search here**.
+  map. Choose what you are looking for (petrol station, café or restaurant, viewpoint, sight,
+  mountain pass, motorcycle shop, camp site or hotel) and where on the day, then **Search here**.
 - You see up to twelve places, the nearest first, with their distance from the route.
   **Add as a stop** puts one between the right stops; **Undo** takes it back.
+- **Sleep here** at a hotel or a camp site makes it the end of the day. If stops of that day
+  come after it, they move to a new day behind it, and the trip gets a day longer.
 - The places come from OpenStreetMap, where anybody can write. BikeBuddy does not know
   whether one is still there or open, so call before you rely on it.
 

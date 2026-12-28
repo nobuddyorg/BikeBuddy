@@ -7,8 +7,16 @@ import {
   nightChanges,
   nightOf,
 } from '../lib/nightMoves.js';
+import { splitDay } from '../lib/tripBlocks.js';
 import { chooseAlternative, setEnd } from '../lib/tripChanges.js';
-import { dayDates, dayNumbers, nightsAt, runDayIds, stayIdOf } from '../lib/tripDays.js';
+import {
+  dayDates,
+  dayNumbers,
+  isBeforeTheEnd,
+  nightsAt,
+  runDayIds,
+  stayIdOf,
+} from '../lib/tripDays.js';
 import { formatDay } from '../lib/format.js';
 import * as i18n from './i18n.js';
 import { askChoice } from './tripChoice.js';
@@ -109,6 +117,35 @@ export async function moveNightTo({ dayId, place }) {
   const label = t(nightStay(dayId) ? 'trip.did.nightMoved' : 'trip.did.nightChosen');
   const operation = moveNight(trip(), { dayId, place, scope, newStayId });
   return applyMove({ dayId, scope, place, operation, label });
+}
+
+/** What is still ahead goes to a new day. @param {Parameters<typeof sleepOnTheWay>[0]} night */
+function endDayAt({ dayId, leg, place }) {
+  const { stops } = trip().days.find(({ id }) => id === dayId);
+  const operation = splitDay(trip(), {
+    dayId,
+    at: { beforeId: stops[leg]?.id ?? '', place },
+    newDayId: crypto.randomUUID(),
+    newStayId: crypto.randomUUID(),
+  });
+  const number = dayNumbers(trip()).get(dayId);
+  const label = t('trip.did.daySplit', { number });
+  if (!applyChange(operation, { label })) return false;
+  const sentences = [t('nearby.dayEnds', { number, name: place.name, next: number + 1 })];
+  showNotice({ sentences, label });
+  return true;
+}
+
+/**
+ * Makes a place on the way of a day the place where it ends.
+ *
+ * @param {{ dayId: string, leg: number, place: import('../lib/nightMoves.js').FoundPlace }} night `leg`
+ *   counts the stops of the day before it
+ * @returns {Promise<boolean>} whether it was done
+ */
+export async function sleepOnTheWay({ dayId, leg, place }) {
+  if (isBeforeTheEnd(trip(), { dayId, leg })) return endDayAt({ dayId, leg, place });
+  return moveNightTo({ dayId, place });
 }
 
 /** Ends the day back at the start. @param {string} dayId @returns {Promise<boolean>} */

@@ -1,5 +1,6 @@
 // The map services behind the API: places and routes. Everything that asks one of them does it here, so
 // that each of them has one request of this page at a time, and places a typed search beside it.
+import { hotelsNearby } from '../lib/nearbyPlaces.js';
 import { createLane } from '../lib/requestLane.js';
 import { send } from './collectionRequests.js';
 import * as i18n from './i18n.js';
@@ -60,8 +61,13 @@ export const lookUpPlaces = (lookup) => {
  * @param {Waiting} [waiting]
  * @returns {Promise<Outcome>} `answer`: `{ places, isCut }`, in any order; `isCut` where there are more
  */
-export const lookUpNearby = ({ kind, at: { lat, lon } }, waiting) =>
-  askForPlaces({ kind, at: { lat, lon } }, waiting);
+export async function lookUpNearby({ kind, at: { lat, lon } }, waiting) {
+  const at = { lat, lon };
+  if (kind !== 'hotel') return askForPlaces({ kind, at }, waiting);
+  const lookup = { stays: true, at, language: i18n.getLocale() };
+  const { answer, ...failure } = await askForPlaces(lookup, waiting);
+  return answer ? { answer: hotelsNearby(answer) } : failure;
+}
 
 /**
  * The town nearest to a position.

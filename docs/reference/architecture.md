@@ -281,8 +281,8 @@ admin's load them through `loadAdmin`.
   `checkOutUntilMinute`, each only as a trip can store it. `kind` is `castle`,
   `mountain`, `pass` or `viewpoint`, only for a text and only where one of them
   fits. `{ kind, at: { lat, lon } }` asks for what a rider stops for, where `kind` is
-  `fuel`, `food`, `viewpoint`, `pass`, `motorcycleShop` or `campSite`, within 10 km
-  (food 3 km, viewpoints 5.5 km). It answers
+  `fuel`, `food`, `viewpoint`, `sight`, `pass`, `motorcycleShop` or `campSite`, within
+  10 km (food 3 km, viewpoints and sights 5.5 km). It answers
   `{ places: [{ kind, name, lat, lon, hours?, phone?, website? }], isCut }` in no
   order; `name` is empty where the map has none, and `isCut` says that there are more.
   Errors: `400 errors.placeInvalid`,
