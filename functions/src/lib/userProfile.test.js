@@ -86,7 +86,7 @@ describe('newUserDocument', () => {
       }),
     ).toEqual({
       id: 'u1',
-      schemaVersion: 1,
+      schemaVersion: 2,
       name: 'Ada',
       email: null,
       createdAt: '2026-03-01T12:00:00.000Z',
@@ -95,6 +95,10 @@ describe('newUserDocument', () => {
 });
 
 describe('toUserResponse', () => {
+  it('names the rides that were no trip once there are some', () => {
+    expect(toUserResponse({ id: 'u1', notTrips: ['t1'] }).notTrips).toEqual(['t1']);
+  });
+
   it('projects the profile fields and nothing else', () => {
     const stored = {
       id: 'u1',

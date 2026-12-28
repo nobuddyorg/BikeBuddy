@@ -8,6 +8,7 @@ const { loadRider } = require('../lib/admittedRider');
 const { readJsonBody } = require('../lib/jsonBody');
 const { routeOf } = require('../lib/motorwayAllowance');
 const { toRouteLine } = require('../lib/plannedRouteResponse');
+const { avoiding } = require('../lib/roadsToAvoid');
 const { answerFromRouting } = require('../lib/routePlanning');
 const system = require('../lib/system');
 const { stopSchema } = require('../lib/validation');
@@ -18,13 +19,18 @@ const roadsBetweenSchema = z.strictObject({
   from: positionSchema,
   to: positionSchema,
   motorways: z.boolean(),
+  avoidTolls: z.boolean().optional(),
+  avoidFerries: z.boolean().optional(),
 });
 
 async function answerRoads(request, { findRoutes }) {
   const wish = roadsBetweenSchema.safeParse(await readJsonBody(request));
   if (!wish.success) return error(400, ERROR_KEYS.routeInvalid);
-  const { from, to, motorways } = wish.data;
-  const routes = await findRoutes({ stops: [from, to], motorways, alternatives: true });
+  const { from, to, motorways, ...avoided } = wish.data;
+  const routes = await avoiding(
+    findRoutes,
+    avoided,
+  )({ stops: [from, to], motorways, alternatives: true });
   const alternatives = routes.map((legs) => toRouteLine(routeOf(legs)));
   return { status: 200, jsonBody: { alternatives } };
 }

@@ -88,7 +88,7 @@ describe('toTripDetailResponse', () => {
     );
 
     const { userId, schemaVersion, recentSaveIds, ...shown } = tripDocument(TRIP_HELPERS);
-    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 6, []]);
+    expect([userId, schemaVersion, recentSaveIds]).toEqual(['u1', 8, []]);
     expect(collection).toStrictEqual(shown);
     expect(dayRoutes).toEqual(dayRoutesOf(TRIP_BODY));
     expect(routes).toMatchObject([{ routeId, distanceKm: DAY_ROUTE.distanceKm }]);
@@ -205,11 +205,44 @@ describe('toCollectionSummary', () => {
     const days = TRIP_BODY.days.map((day) =>
       [d3, d4].includes(day.id) ? { ...day, tourIds: [day.id] } : day,
     );
-    const trip = await toCollectionSummary(tripDocument({ days }), SIGNING);
+    const trip = await toCollectionSummary(tripDocument({ days }), known);
 
     expect(trip.ridesByDay).toEqual([[], [], [d4], [], []]);
     expect(trip.tourIds).toEqual([d3, d4]);
     expect(trip.dayCount).toBe(6);
+  });
+
+  describe('of a trip', () => {
+    const [first, ...others] = TRIP_BODY.days;
+    const ridden = { days: [{ ...first, tourIds: [TOUR_ID] }, ...others] };
+
+    it('links a photo of its rides, the one that was chosen before any other', async () => {
+      const cover = { tourId: TOUR_ID, imageId: OTHER_IMAGE_ID };
+
+      const found = await toCollectionSummary(tripDocument(ridden), withPhotos);
+      const chosen = await toCollectionSummary(tripDocument({ ...ridden, cover }), withPhotos);
+
+      expect(found.coverUrl).toBe(thumbnailOf(IMAGE_ID));
+      expect(chosen.coverUrl).toBe(thumbnailOf(OTHER_IMAGE_ID));
+    });
+
+    it('links none of a ride that is in it no more', async () => {
+      const cover = { tourId: TOUR_ID, imageId: IMAGE_ID };
+
+      expect(await toCollectionSummary(tripDocument({ cover }), withPhotos)).not.toHaveProperty(
+        'coverUrl',
+      );
+    });
+  });
+
+  it.each([
+    ['a collection', () => coverless],
+    ['a trip', () => tripDocument()],
+  ])('says of %s only that it is archived', async (_kind, document) => {
+    const archivedAs = async (archived) => toCollectionSummary({ ...document(), archived }, known);
+
+    expect((await archivedAs(true)).archived).toBe(true);
+    expect(await archivedAs(false)).not.toHaveProperty('archived');
   });
 
   it('names what a rider may look for in a trip, each once and none empty', async () => {
@@ -369,6 +402,14 @@ describe('toCollectionDetailResponse', () => {
 
     expect(filled.collection.rule).toEqual(rule);
     expect(plain.collection).not.toHaveProperty('rule');
+  });
+
+  it('says that it is archived, and nothing where it is not', async () => {
+    const archivedAs = async (archived) =>
+      (await detailOf(collectionDocument({ archived }), [TOUR])).collection;
+
+    expect((await archivedAs(true)).archived).toBe(true);
+    expect(await archivedAs(false)).not.toHaveProperty('archived');
   });
 
   it('names no order where none was made', async () => {

@@ -3,6 +3,7 @@
 const {
   dayRouteId,
   dayRouteIn,
+  lacksRoadParts,
   newDayRouteDocument,
   toFullRoute,
   toRouteSummary,
@@ -24,7 +25,7 @@ describe('the stored route of a day', () => {
     expect(STORED).toStrictEqual({
       id: `${TRIP_ID}_abc`,
       userId: 'u1',
-      schemaVersion: 1,
+      schemaVersion: 2,
       collectionId: TRIP_ID,
       fingerprint: 'abc',
       ...DAY_ROUTE,
@@ -38,6 +39,16 @@ describe('the stored route of a day', () => {
     expect(toRouteSummary(stored)).toStrictEqual({ routeId: 'abc', ...FIGURES });
     expect(toFullRoute(stored)).toStrictEqual({ routeId: 'abc', ...FIGURES, points });
     expect(dayRouteIn(stored)).toStrictEqual(DAY_ROUTE);
+  });
+
+  it.each([
+    ['a toll from before that was kept', { hasToll: true, hasFerry: false }, true],
+    ['a ferry from before that was kept', { hasToll: false, hasFerry: true }, true],
+    ['neither', { hasToll: false, hasFerry: false }, false],
+    ['a line, of which neither is known', {}, false],
+    ['a toll and where it is', { hasToll: true, tolls: [[1, 2]], ferries: [] }, false],
+  ])('lacks where its tolls and ferries are, or not: %s', (_title, stored, lacks) => {
+    expect(lacksRoadParts(stored)).toBe(lacks);
   });
 
   it('leaves out what was not known, as of a line of the rider', () => {

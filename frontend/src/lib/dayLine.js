@@ -62,6 +62,12 @@ function roadKmAt(marks, { along, reached }) {
   return from.km + share * (to.km - from.km);
 }
 
+/** How far along the road each point of the line is. @param {Pick<DayLine, 'points' | 'marks'>} line */
+export function roadKms({ points, marks }) {
+  const along = kilometresAlong(points);
+  return along.map((reached) => roadKmAt(marks, { along, reached }));
+}
+
 /**
  * The place on the line of a day that was meant with a tap beside it.
  *

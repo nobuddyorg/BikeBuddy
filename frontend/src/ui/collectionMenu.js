@@ -1,12 +1,13 @@
-// The menu of an open collection: edit it, sort it, delete it.
+// The menu of an open collection: edit it, sort it, archive it, delete it.
 import * as i18n from './i18n.js';
 import { hasConditions } from '../lib/collectionRule.js';
+import { renderArchiveButton, toggleArchived } from './archiving.js';
 import { setVisible } from './dom.js';
 import * as dom from './collectionDom.js';
 import { editCollection } from './collectionForms.js';
 import { askToDelete } from './collectionRemoval.js';
 import { focusCard } from './collectionsPage.js';
-import { dropCollection } from './collectionSaving.js';
+import { changeCollection, dropCollection } from './collectionSaving.js';
 import { wirePanelMenu } from './panelMenu.js';
 import { lazily, openOnTap } from './screens.js';
 
@@ -23,6 +24,7 @@ export function renderCollectionMenu({ collection, tours }) {
     tours.some(({ images }) => images.length > 0),
   );
   dom.collectionRuleButton.textContent = t(hasConditions(rule) ? 'rule.change' : 'rule.open');
+  renderArchiveButton(dom.archiveCollectionButton, collection);
   setVisible(dom.sortCollectionButton, order === 'own' && tourIds.length + planIds.length > 1);
 }
 
@@ -55,6 +57,10 @@ export function setupCollectionMenu({ view, change, close }) {
           }),
       ],
       [dom.sortCollectionButton, () => change({ kind: 'sortByDate' })],
+      [
+        dom.archiveCollectionButton,
+        () => toggleArchived({ document: view().collection, change: changeCollection, close }),
+      ],
       [
         dom.deleteCollectionButton,
         () =>

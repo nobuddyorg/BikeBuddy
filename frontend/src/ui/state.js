@@ -10,9 +10,9 @@ export const state = {
   plans: [],
   plansLoaded: false,
   plansLoadFailed: false,
-  // As the API lists them: { id, name, tourIds, planIds, coverUrl?, updatedAt }, the newest change first.
+  // As the API lists them: { id, name, tourIds, planIds, coverUrl?, archived?, updatedAt }, the newest change first.
   collections: [],
-  // From the same answer, kept apart: { id, kind, name, startDate?, dayCount, ridesByDay, distanceKm?, places, updatedAt }.
+  // From the same answer, kept apart: { id, kind, name, startDate?, dayCount, ridesByDay, distanceKm?, places, coverUrl?, archived?, updatedAt }.
   trips: [],
   collectionsLoaded: false,
   collectionsLoadFailed: false,
@@ -26,6 +26,8 @@ export const state = {
   place: DEFAULT_PLACE,
   // View state only: neither stored nor in the URL.
   sidebarTab: DEFAULT_TAB,
+  // Of the cards on the page of collections: 'all', 'trip' or 'collection' (lib/cardShelves.js); likewise.
+  cardFilter: 'all',
   selectedTourId: null,
   // The saved plan whose card is open beside the lists, with its line once that is there (planCard.js).
   openPlan: { id: '', points: [] },

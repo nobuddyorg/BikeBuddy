@@ -119,6 +119,23 @@
   font-size: var(--text-s);
 }
 
+/* The rides of trips are not in the list, which says so below it. */
+.tours-of-trips {
+  flex: none;
+  width: 100%;
+  min-height: var(--row);
+  padding: 8px 16px;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-s);
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .show-all-btn {
   width: 100%;
   min-height: var(--row);

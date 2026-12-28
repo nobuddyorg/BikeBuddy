@@ -26,7 +26,10 @@ describe('toPlannedRouteResponse', () => {
       durationSeconds: 3601,
       motorwayKm: 19.9,
       withinMotorwayLimit: true,
+      hasToll: false,
       hasFerry: false,
+      tolls: [],
+      ferries: [],
       pace: [
         [0, 0],
         [20, 1200],
@@ -44,12 +47,13 @@ describe('toPlannedRouteResponse', () => {
     expect(toPlannedRouteResponse(ROUTE)).not.toHaveProperty('legs');
   });
 
-  it('says that a ferry is on the way', () => {
-    const crossing = roads({ km: 1, seconds: 60 }, { km: 9, seconds: 900, ferry: true });
+  it.each([
+    ['toll', { hasToll: true, hasFerry: false, tolls: [[21, 30]], ferries: [] }],
+    ['ferry', { hasToll: false, hasFerry: true, tolls: [], ferries: [[21, 30]] }],
+  ])('says that a %s is on the way', (fact, said) => {
+    const onward = roads({ km: 1, seconds: 60 }, { km: 9, seconds: 900, [fact]: true });
 
-    expect(toPlannedRouteResponse({ ...ROUTE, legs: [ROUTE.legs[0], crossing] }).hasFerry).toBe(
-      true,
-    );
+    expect(toPlannedRouteResponse({ ...ROUTE, legs: [ROUTE.legs[0], onward] })).toMatchObject(said);
   });
 
   it('names the pace in at most a hundred steps, the last one at the end', () => {

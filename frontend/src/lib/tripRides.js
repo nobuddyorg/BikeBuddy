@@ -16,7 +16,8 @@ import {
 /**
  * @typedef {{
  *   title: string, places: Place[], isRest?: boolean,
- *   settings?: { lineId?: string, motorwayKm?: number, motorwayAt?: string, curvy?: boolean },
+ *   settings?: { lineId?: string, motorwayKm?: number, motorwayAt?: string, curvy?: boolean,
+ *     avoidTolls?: boolean, avoidFerries?: boolean },
  * }} Ride a day from elsewhere: its start first, one place alone is where it ends
  */
 /** @typedef {{ place: Place, end: End }} Reached */

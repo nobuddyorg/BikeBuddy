@@ -60,7 +60,7 @@ function renderMemory(photo) {
   memoryDom.lightboxStarButton.setAttribute('aria-pressed', String(isChosen));
   memoryDom.lightboxStarButton.title = t(isChosen ? 'memory.unstar' : 'memory.star');
   memoryDom.lightboxStarIcon.setAttribute('href', `icons.svg#${isChosen ? 'star-filled' : 'star'}`);
-  memoryDom.lightboxCoverButton.textContent = t(isCover ? 'memory.cover' : 'memory.useAsCover');
+  memoryDom.lightboxCoverLabel.textContent = t(isCover ? 'memory.cover' : 'memory.useAsCover');
   // `disabled` would take the focus off the button just pressed.
   memoryDom.lightboxCoverButton.setAttribute('aria-disabled', String(isCover));
 }

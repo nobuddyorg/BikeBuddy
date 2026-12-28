@@ -134,6 +134,36 @@ describe('the trip itself', () => {
   });
 });
 
+describe('where a trip is listed', () => {
+  const [first, ...others] = TRIP_BODY.days;
+  const ridden = { ...TRIP_BODY, days: [{ ...first, tourIds: ['a'] }, ...others] };
+  const chooseCover = (tourId) => ({ kind: 'chooseCover', tourId, imageId: 'p' });
+
+  it('may be the archive, and no longer', () => {
+    const archived = applied(TRIP_BODY, { kind: 'archive', archived: true });
+
+    expect(tripBody(archived).archived).toBe(true);
+    expect(tripBody(applied(archived, { kind: 'archive', archived: false })).archived).toBe(false);
+  });
+
+  it('has a photo of one of its rides', () => {
+    const chosen = applied(ridden, chooseCover('a'));
+
+    expect(tripBody(chosen).cover).toEqual({ tourId: 'a', imageId: 'p' });
+    expectSkipped(ridden, chooseCover('b'));
+  });
+
+  it('stays as it is when a change of the trip is taken back', () => {
+    const listed = { cover: { tourId: 'a', imageId: 'p' }, archived: true };
+    const restore = (trip) => ({ kind: 'restore', trip, loadedRevision: 12 });
+    const restored = (document, trip) =>
+      applyOperations(tripDocument(document), [restore({ ...TRIP_BODY, ...trip })]).document;
+
+    expect(restored({ name: 'Alps', ...listed }, {})).toEqual(tripDocument(listed));
+    expect(restored({ name: 'Alps' }, listed)).toEqual(tripDocument());
+  });
+});
+
 describe('several operations', () => {
   it('leave out what is no longer possible, and keep what the document holds besides', () => {
     const gone = { kind: 'changeStop', stopId: 'nobody', changes: { visitMinutes: 5 } };
@@ -244,7 +274,7 @@ describe('the limits', () => {
     expect(applied(roomy, addStay(roomy, { stay })).stays).toHaveLength(60);
   });
 
-  it('refuse the 29th day with a route and the 43rd day', () => {
+  it('refuse the 32nd day with a route and the 43rd day', () => {
     const empty = (count) =>
       Array.from({ length: count }, (_, index) => ({
         id: `0000000a-0000-4000-8000-${String(index).padStart(12, '0')}`,
@@ -257,8 +287,8 @@ describe('the limits', () => {
       proposed(full, { kind: 'insertDays', afterDayId: full.days.at(-1).id, days, stays: [] });
     const elsewhere = { kind: 'place', ...START };
 
-    expect(applied(full, added(empty(14))).days).toHaveLength(42);
-    expect(added(empty(15))).toEqual({ refused: 'tooManyDays' });
+    expect(applied(full, added(empty(11))).days).toHaveLength(42);
+    expect(added(empty(12))).toEqual({ refused: 'tooManyDays' });
     expect(added([{ ...empty(1)[0], end: elsewhere }])).toEqual({ refused: 'tooManyDays' });
   });
 

@@ -5,7 +5,7 @@ import { positionKey } from './planner.js';
 import { inOrder } from './tours.js';
 
 /** @typedef {import('./planner.js').Stop} Stop */
-/** @typedef {{ name: string, stops: Stop[], motorwayKm: number, curvy: boolean, roundTrip: boolean }} Plan */
+/** @typedef {{ name: string, stops: Stop[], motorwayKm: number, curvy: boolean, roundTrip: boolean, avoidTolls: boolean, avoidFerries: boolean }} Plan */
 /** @typedef {{ id: string, name: string, updatedAt: string, places: string[], distanceKm?: number, durationSeconds?: number }} PlanSummary `places` are the names of its stops */
 /** @typedef {{ distanceKm: number, durationSeconds: number }} Route */
 
@@ -58,8 +58,12 @@ export const planBody = ({ route, ...plan }) => (route ? { ...plan, route } : pl
 
 // Names of places that arrive late are no change of the rider's.
 /** What two versions of a plan are compared by. @param {Plan} plan */
-export const planContent = ({ name, stops, motorwayKm, curvy, roundTrip }) =>
-  JSON.stringify([name, stops.map(positionKey), motorwayKm, curvy, roundTrip]);
+export const planContent = ({ name, stops, motorwayKm, curvy, roundTrip, ...avoided }) =>
+  JSON.stringify([
+    name,
+    stops.map(positionKey),
+    ...[motorwayKm, curvy, roundTrip, avoided.avoidTolls, avoided.avoidFerries],
+  ]);
 
 /** @param {Plan} plan @param {Plan | null} saved as opened or last saved, null for a new plan */
 export function hasUnsavedChanges(plan, saved) {

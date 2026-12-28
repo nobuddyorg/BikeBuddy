@@ -18,7 +18,7 @@ import { makeDayMovable } from './tripDayFiles.js';
 import { readTrip } from './tripKnown.js';
 import { nightRow } from './tripNightRow.js';
 import { openDayMenu, openStopMenu } from './tripMenus.js';
-import { addStopTo } from './tripPlaces.js';
+import { addStopTo, changeStart } from './tripPlaces.js';
 import { retryRoute } from './tripRoutes.js';
 import { openMoveNight, openPlacesOnTheWay, openStay } from './tripScreens.js';
 import { selectedInTrip, selectInTrip } from './tripSelection.js';
@@ -74,6 +74,7 @@ const ACTIONS = {
   'retry-route': ({ dataset: { dayId } }) => retryRoute(dayId),
   'open-stay': ({ dataset: { stayId } }) => openStay({ stayId }),
   'move-night': ({ dataset: { dayId } }) => openMoveNight({ dayId }),
+  'change-start': changeStart,
   'fewer-rests': stepRests(-1),
   'more-rests': stepRests(1),
   'add-stop': ({ dataset: { dayId } }) => addStopTo(dayId),

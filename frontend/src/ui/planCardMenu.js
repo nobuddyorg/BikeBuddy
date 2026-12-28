@@ -24,12 +24,15 @@ const t = i18n.t;
 
 const loadPlanAsDay = lazily(() => import('./planAsDay.js'));
 
+// The card's side: setupPlanCardMenu sets it.
+let card;
 // The upload of a planned route on its way, which a second press must not repeat.
 let isMarking = false;
 
 /** The planner may hold the same plan: what is left of it there is a plan of its own. */
 async function giveWayToRide(plan, tourIds) {
-  const isGone = !isSavedSince(plan) && (await replacePlan(plan, tourIds));
+  const onGone = () => card.giveWay(plan.id);
+  const isGone = !isSavedSince(plan) && (await replacePlan(plan, { tourIds, onGone }));
   if (isGone) detachPlan(plan.id);
   // Another tab would end a selection of plans.
   if (!state.selectMode) showTab('done');
@@ -78,8 +81,13 @@ export function renderPlanCardMenu({ hasRoute }) {
     dom.setVisible(button, hasRoute);
 }
 
-/** @param {{ plan: () => import('./planAsRide.js').Plan, close: () => void }} card `plan` as stored, while it is shown */
-export function setupPlanCardMenu({ plan, close }) {
+/**
+ * @param {{ plan: () => import('./planAsRide.js').Plan, close: () => void, giveWay: (planId: string) => void }} cardSide
+ *   `plan` as stored, while it is shown; `giveWay` closes it for the ride that takes its place
+ */
+export function setupPlanCardMenu(cardSide) {
+  card = cardSide;
+  const { plan, close } = card;
   const useAsDay = async (shown) => {
     const { offerPlanAsDay } = await loadPlanAsDay();
     await offerPlanAsDay({ plan: shown, isShown: () => state.openPlan.id === shown.id, close });

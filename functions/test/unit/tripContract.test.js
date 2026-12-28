@@ -44,16 +44,21 @@ test('the trips themselves pass', () => {
 test('the list names a trip as the app does while it is changed', async () => {
   const { summaryOfTrip } = await rules('offlineTrip');
   const [first, ...others] = TRIP_BODY.days;
-  const trip = tripDocument({ days: [{ ...first, title: 'Out', tourIds: [id(1)] }, ...others] });
+  const days = [{ ...first, title: 'Out', tourIds: [id(1)] }, ...others];
+  const trip = tripDocument({ days, archived: true });
   const dayRoutes = dayRoutesOf(trip);
   const routes = dayRoutes.map(({ routeId }) => ({ routeId, distanceKm: 100.1 }));
-  const listed = await toCollectionSummary(trip, { distanceKm: 5 * 100.1 });
+  const listed = await toCollectionSummary(trip, {
+    userId: 'u1',
+    signUrl: async () => 'signed',
+    toursById: new Map([[id(1), { id: id(1), images: [{ id: id(2) }] }]]),
+    distanceKm: 5 * 100.1,
+  });
+  const summary = summaryOfTrip({ collection: trip, dayRoutes, routes }, 'signed');
 
-  expect(summaryOfTrip({ collection: trip, dayRoutes, routes })).toStrictEqual(listed);
+  expect(summary).toStrictEqual(listed);
   // Compared as text there.
-  expect(Object.keys(summaryOfTrip({ collection: trip, dayRoutes, routes }))).toEqual(
-    Object.keys(listed),
-  );
+  expect(Object.keys(summary)).toEqual(Object.keys(listed));
 });
 
 test('a new trip and a copy pass', async () => {
@@ -140,7 +145,10 @@ test('what every builder makes of the example passes', async () => {
     ['chooseAlternative', { stayId: id(1) }, withStay({ alternativeTo: W })],
     [
       'setDaySettings',
-      { dayId: d2, settings: { curvy: true, motorwayKm: 5, avoid: [{ lat: 1, lon: 1 }] } },
+      {
+        dayId: d2,
+        settings: { curvy: true, motorwayKm: 5, avoidTolls: true, avoid: [{ lat: 1, lon: 1 }] },
+      },
     ],
     ['skipDay', day(d2)],
     ['restoreDay', day(d2), withDay(1, { skipped: true })],
@@ -208,7 +216,7 @@ const HARBOUR = { name: 'Harbour', lat: 43.1, lon: 5.9 };
 
 test.each([
   ['the example', TRIP_BODY],
-  ['28 days', fullTripBody()],
+  ['31 days', fullTripBody()],
   ['a trip without a date', { ...TRIP_BODY, startDate: undefined }],
   ['a skipped day', withDays(TRIP_BODY, { [d3]: { skipped: true } })],
   ['a skipped first day', withDays(TRIP_BODY, { [d1]: { skipped: true } })],
@@ -268,6 +276,9 @@ test('a route that the app takes for known is the one the API names', async () =
     { motorwayKm: 30 },
     { motorwayKm: 30, motorwayAt: 'end' },
     { avoid: [PLACE] },
+    { avoidTolls: true },
+    { avoidFerries: true },
+    { transfer: true, avoidFerries: true },
     { stops: [] },
     { stops: [], lineId: TRIP_LINE_ID },
     { stops: [], lineId: id(3) },
@@ -278,6 +289,7 @@ test('a route that the app takes for known is the one the API names', async () =
     TRIP_BODY,
     { ...TRIP_BODY, startDate: undefined },
     { ...TRIP_BODY, start: PLACE },
+    { ...TRIP_BODY, defaults: { ...TRIP_BODY.defaults, avoidTolls: true } },
     { ...TRIP_BODY, stays: TRIP_BODY.stays.map((stay) => ({ ...stay, wakeUpAt: HARBOUR })) },
     { ...TRIP_BODY, days: [second, first, ...TRIP_BODY.days.slice(2)] },
     ...changes.map((change) => withDays(TRIP_BODY, { [d2]: change })),
@@ -297,7 +309,11 @@ test('a route that the app takes for known is the one the API names', async () =
 describe('a trip in a file from somebody else', () => {
   const area = { countryCode: 'FR', regionCodes: ['FR-68'] };
   const stop = { id: id(10), ...PLACE, ...area, visitMinutes: 5, through: true, filledUp: true };
-  const roads = { motorwayKm: 5, motorwayAt: 'both', curvy: true, avoid: [{ lat: 1, lon: 1 }] };
+  const avoided = { avoidTolls: true, avoidFerries: false };
+  const roads = {
+    ...{ motorwayKm: 5, motorwayAt: 'both', curvy: true, avoid: [{ lat: 1, lon: 1 }] },
+    ...avoided,
+  };
   const stay = { id: id(11), ...PLACE, address: 'Lane 1', note: 'Ring', status: 'booked' };
   const day = { id: id(12), title: 'One', note: 'Coat', end: { kind: 'stay', stayId: id(11) } };
   // Every field there is, so that each is tried with every value.
@@ -305,7 +321,7 @@ describe('a trip in a file from somebody else', () => {
     ...TRIP_BODY,
     ...TRIP_HELPERS,
     start: { ...TRIP_BODY.start, ...area },
-    defaults: { ...TRIP_BODY.defaults, fuelRangeKm: 280 },
+    defaults: { ...TRIP_BODY.defaults, fuelRangeKm: 280, ...avoided },
     days: [
       {
         ...day,

@@ -51,11 +51,19 @@ const toLocation = ({ lat, lon, heading, through }) => ({
 });
 
 /** @param {import('./planRoute').RouteRequest} request */
-function requestBody({ stops, motorways, alternatives, avoid = [], heights = false, departAt }) {
+const costingOf = ({ motorways, avoidTolls, avoidFerries }) => ({
+  use_highways: motorways ? 1 : 0,
+  ...(avoidTolls && { use_tolls: 0 }),
+  ...(avoidFerries && { use_ferry: 0 }),
+});
+
+/** @param {import('./planRoute').RouteRequest} request */
+function requestBody(request) {
+  const { stops, alternatives, avoid = [], heights = false, departAt } = request;
   return {
     locations: stops.map(toLocation),
     costing: 'motorcycle',
-    costing_options: { motorcycle: { use_highways: motorways ? 1 : 0 } },
+    costing_options: { motorcycle: costingOf(request) },
     directions_type: 'maneuvers',
     // Valhalla offers alternatives between two locations only.
     ...(alternatives && stops.length === 2 && { alternates: ALTERNATIVES }),

@@ -129,19 +129,28 @@ export const departRow = ({ dayId, departMinute }) => ({
   },
 });
 
-/** Where the day begins or ends. `movedDayId` for an end that is moved from here. */
-export const placeRow = ({ key, name, minute, sky, movedDayId = '' }) => ({
+function createMoveButton({ action, dayId, about }) {
+  const button = createTextAction({ action, ids: { dayId }, label: t('trip.moveNight') });
+  button.append(createTextSpan('visually-hidden', `: ${about}`));
+  return button;
+}
+
+/**
+ * Where the day begins or ends, and the button that changes it.
+ *
+ * @param {{ key: 'start' | 'end', name: string, minute?: number, sky?: object,
+ *   move: { action: string, dayId: string, about: string } }} place
+ */
+export const placeRow = ({ key, name, minute, sky, move }) => ({
   key,
-  look: [name, minute, sky, movedDayId],
+  look: [name, minute, sky, move],
   create() {
     const row = createGroup({ className: 'trip-place' }, [
       createTime({ minute, sky }),
       createTextSpan('trip-stop-name', name),
     ]);
-    if (movedDayId) {
-      const ids = { dayId: movedDayId };
-      row.append(createTextAction({ action: 'move-night', ids, label: t('trip.moveNight') }));
-    }
+    row.dataset.testid = `trip-day-${key}`;
+    row.append(createMoveButton(move));
     return row;
   },
 });

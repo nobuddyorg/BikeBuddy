@@ -8,7 +8,7 @@ import { closureAnswers } from './closureAnswers.js';
 import { state } from './state.js';
 import { announce, TRIP_CHANGED } from './events.js';
 import { keptTrips } from './collectionKept.js';
-import { removeSummary, showSummary } from './collectionSummaries.js';
+import { removeSummary, showSummary, summaryOf } from './collectionSummaries.js';
 import { createHolder, isBeingDeleted } from './heldDocuments.js';
 import { offlineStore } from './offlineStore.js';
 import { riderId } from './rider.js';
@@ -21,10 +21,12 @@ import { learnForecast } from './weatherData.js';
 
 const isOpen = (tripId) => tripId === state.openCollectionId;
 
-function showInList({ id, queue, updatedAt, routes: dayRoutes }) {
+function showInList({ id, queue, updatedAt, routes: dayRoutes, coverUrl: chosen }) {
   if (isBeingDeleted(id)) return;
   const document = { ...queue.status().document, id, updatedAt };
-  showSummary(summaryOfTrip(answerOf(document, dayRoutes.routesOf(document))));
+  // Which photo it has by itself is known to the API alone.
+  const coverUrl = chosen ?? summaryOf(id)?.coverUrl;
+  showSummary(summaryOfTrip(answerOf(document, dayRoutes.routesOf(document)), coverUrl));
 }
 
 /** What this device has of a trip, together with its weather and closed roads. */
@@ -144,6 +146,17 @@ export function change(operation, { label, group = '' }) {
 export function changeQuietly(operation) {
   const entry = openEntry();
   if (entry && !('refused' in operation)) holder.change(entry.id, operation);
+}
+
+/** For where a trip is listed, which is no step for Undo either, and goes on once it is closed. @returns {boolean} */
+export const changeTrip = holder.change;
+
+/** @param {string} tripId @param {{ tourId: string, imageId: string, thumbUrl: string }} photo @returns {boolean} */
+export function chooseTripCover(tripId, { tourId, imageId, thumbUrl }) {
+  const entry = holder.held(tripId);
+  if (!entry) return false;
+  entry.coverUrl = thumbUrl;
+  return holder.change(tripId, { kind: 'chooseCover', tourId, imageId });
 }
 
 const lastStep = () => undoStep(openEntry()?.history ?? [], { document: trip() });

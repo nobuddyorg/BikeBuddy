@@ -40,13 +40,19 @@ export const TRIP_DEFAULTS = {
 const BODY_FIELDS = [
   ...['kind', 'name', 'description', 'startDate', 'start', 'defaults'],
   ...['days', 'stays', 'ideas', 'calendarSequence', 'list', 'costs', 'papers'],
+  ...['cover', 'archived'],
 ];
+/** Where it is listed, and its picture there: no change of the trip itself, so Undo leaves them. */
+export const CARD_FIELDS = ['cover', 'archived'];
 const TEXT_FIELDS = [
   ...['name', 'title', 'description', 'note', 'address', 'phone', 'website'],
   ...['text', 'group', 'url'],
 ];
 /** What a line that is kept exactly leaves no room for. */
-const ROUTE_FIELDS = ['transfer', 'curvy', 'motorwayKm', 'motorwayAt', 'avoid'];
+const ROUTE_FIELDS = [
+  ...['transfer', 'curvy', 'motorwayKm', 'motorwayAt'],
+  ...['avoid', 'avoidTolls', 'avoidFerries'],
+];
 
 /** @param {{ id: string, name: string, start: Place, startDate?: string, firstDayId: string }} trip */
 export const newTrip = ({ id, name, start, startDate, firstDayId }) => ({
@@ -172,14 +178,27 @@ const TRIP_OPERATIONS = {
     }),
   },
 
+  /** `{ archived }` */
+  archive: { change: (trip, { archived }) => ({ ...trip, archived }) },
+
+  /** `{ tourId, imageId }`: a photo of one of its rides */
+  chooseCover: {
+    obstacle: ({ days }, { tourId }) =>
+      days.some(({ tourIds }) => tourIds?.includes(tourId)) ? '' : 'gone',
+    change: (trip, { tourId, imageId }) => ({ ...trip, cover: { tourId, imageId } }),
+  },
+
   /** `{ trip, loadedRevision }`: the trip as it was, unless another device has changed it since */
   restore: {
     obstacle: (/** @type {any} */ { revision }, { loadedRevision }) =>
       revision === loadedRevision ? '' : 'changedElsewhere',
     change: (document, { trip }) => ({
-      ...without(document, BODY_FIELDS),
+      ...without(
+        document,
+        BODY_FIELDS.filter((field) => !CARD_FIELDS.includes(field)),
+      ),
       ...emptiedHelpers(document),
-      ...trip,
+      ...without(trip, CARD_FIELDS),
       calendarSequence: Math.max(document.calendarSequence, trip.calendarSequence),
     }),
   },

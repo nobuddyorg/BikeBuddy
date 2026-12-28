@@ -26,6 +26,8 @@ const SAMPLE_PLAN = Object.freeze({
   motorwayKm: 10,
   curvy: false,
   roundTrip: false,
+  avoidTolls: true,
+  avoidFerries: false,
   route: {
     points: [
       [48.1351, 11.582],

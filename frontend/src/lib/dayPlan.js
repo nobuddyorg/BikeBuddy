@@ -2,7 +2,7 @@
 
 import { shapeIndexes } from './lineShape.js';
 import { MAX_STOPS } from './planner.js';
-import { inheritedSettings } from './tripDays.js';
+import { avoidedOn, inheritedSettings } from './tripDays.js';
 import { endPlace, startPlaces } from './tripNames.js';
 
 /** @typedef {import('./tripDays.js').Trip} Trip */
@@ -15,9 +15,11 @@ const ANY_MOTORWAY_KM = 100;
 const stopAt = ({ name, lat, lon }) => ({ lat, lon, ...(name && { name }) });
 
 /** What the API stores of a route that it calculated; a line of the rider's own is none. @param {Route} route */
-function calculated({ points, distanceKm, durationSeconds, motorwayKm, withinMotorwayLimit }) {
+function calculated({ points, distanceKm, durationSeconds, motorwayKm, ...facts }) {
+  const { withinMotorwayLimit, hasToll, hasFerry, tolls, ferries } = facts;
   const route = { points, distanceKm, durationSeconds, motorwayKm, withinMotorwayLimit };
-  return Object.values(route).includes(undefined) ? {} : { route };
+  if (Object.values(route).includes(undefined)) return {};
+  return { route: { ...route, hasToll, hasFerry, tolls, ferries } };
 }
 
 /**
@@ -29,6 +31,7 @@ function calculated({ points, distanceKm, durationSeconds, motorwayKm, withinMot
 export function planFromDay(trip, { dayId, name, route }) {
   const day = /** @type {import('./tripDays.js').Day} */ (trip.days.find(({ id }) => id === dayId));
   const { motorwayKm: limitKm = 0, curvy } = { ...inheritedSettings(trip, dayId), ...day };
+  const settings = { curvy, ...avoidedOn(trip, dayId) };
   const motorwayKm = day.transfer ? ANY_MOTORWAY_KM : limitKm;
   if (day.lineId) {
     const { points } = route;
@@ -36,7 +39,7 @@ export function planFromDay(trip, { dayId, name, route }) {
       const [lat, lon] = points[index];
       return { lat, lon };
     });
-    return { name, stops, motorwayKm, curvy, roundTrip: false };
+    return { name, stops, motorwayKm, ...settings, roundTrip: false };
   }
   const places = [startPlaces(trip).get(dayId), ...day.stops, endPlace(trip, day.end)];
   const stops = places.map((place) => stopAt(/** @type {any} */ (place)));
@@ -46,7 +49,7 @@ export function planFromDay(trip, { dayId, name, route }) {
     name,
     stops: roundTrip ? stops.slice(0, -1) : stops,
     motorwayKm,
-    curvy,
+    ...settings,
     roundTrip,
     ...calculated(route),
   };

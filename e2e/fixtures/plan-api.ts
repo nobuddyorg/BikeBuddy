@@ -20,12 +20,14 @@ interface PlanStore {
 export function createPlanApi({ plans, now = () => new Date() }: PlanStore) {
   let stored = [...plans];
   const find = (planId: string) => stored.find(({ id }) => id === planId);
-  const storedFields = ({ name, stops, motorwayKm, curvy, roundTrip, route }: PlanBody) => ({
-    name,
-    stops,
-    motorwayKm,
-    curvy,
-    roundTrip,
+  const storedFields = ({ route, ...plan }: PlanBody) => ({
+    name: plan.name,
+    stops: plan.stops,
+    motorwayKm: plan.motorwayKm,
+    curvy: plan.curvy,
+    roundTrip: plan.roundTrip,
+    avoidTolls: plan.avoidTolls,
+    avoidFerries: plan.avoidFerries,
     ...(route && { route: storedRoute(route) }),
   });
 

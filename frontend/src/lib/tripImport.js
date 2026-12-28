@@ -25,11 +25,18 @@ const MOST_TRACK_PLACES = 9;
  */
 export const daysFromPlans = (plans, context) =>
   daysFromRides(
-    plans.map(({ name, stops, motorwayKm, curvy, roundTrip }) => ({
+    plans.map(({ name, stops, motorwayKm, curvy, roundTrip, avoidTolls, avoidFerries }) => ({
       title: name,
       places: roundTrip ? [...stops, stops[0]] : stops,
       // The planner allows a round trip its motorway in both directions.
-      settings: { motorwayKm, curvy, ...(roundTrip && { motorwayAt: 'both' }) },
+      settings: {
+        motorwayKm,
+        curvy,
+        ...(roundTrip && { motorwayAt: 'both' }),
+        // Where the plan avoids nothing, the trip it goes into has its say.
+        ...(avoidTolls && { avoidTolls }),
+        ...(avoidFerries && { avoidFerries }),
+      },
     })),
     context,
   );

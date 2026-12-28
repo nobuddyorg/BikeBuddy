@@ -10,6 +10,8 @@ const { PLAN_SCHEMA_VERSION } = require('./schemaVersion');
 const MAX_PLANS_PER_USER = 100;
 
 const pointSchema = z.tuple([stopSchema.shape.lat, stopSchema.shape.lon]);
+const kilometreSchema = z.number().min(0);
+const roadPartsSchema = z.array(z.tuple([kilometreSchema, kilometreSchema])).max(MAX_ROUTE_POINTS);
 // What POST /routes/plan answers (plannedRouteResponse.js), sent back to be stored.
 const calculatedRouteSchema = z.object({
   points: z.array(pointSchema).min(1).max(MAX_ROUTE_POINTS),
@@ -17,6 +19,10 @@ const calculatedRouteSchema = z.object({
   durationSeconds: z.number().min(0),
   motorwayKm: z.number().min(0),
   withinMotorwayLimit: z.boolean(),
+  hasToll: z.boolean().optional(),
+  hasFerry: z.boolean().optional(),
+  tolls: roadPartsSchema.optional(),
+  ferries: roadPartsSchema.optional(),
 });
 const planSchema = routeWishSchema.extend({
   name: nameSchema,
@@ -35,8 +41,9 @@ const planChangeSchema = planSchema.extend({ updatedAt: z.iso.datetime() });
 
 // The points lie beside `route`, so the list reads its figures without them.
 /** @param {Plan} plan */
-function storedFields({ name, stops, motorwayKm, curvy, roundTrip, route }) {
-  const fields = { name, stops, motorwayKm, curvy, roundTrip };
+function storedFields({ route, ...plan }) {
+  const { name, stops, motorwayKm, curvy, roundTrip, avoidTolls, avoidFerries } = plan;
+  const fields = { name, stops, motorwayKm, curvy, roundTrip, avoidTolls, avoidFerries };
   if (!route) return fields;
   const { points, ...figures } = route;
   return { ...fields, route: figures, points };
@@ -75,6 +82,8 @@ const toPlanResponse = (document) => ({
   motorwayKm: document.motorwayKm,
   curvy: document.curvy,
   roundTrip: document.roundTrip,
+  avoidTolls: document.avoidTolls ?? false,
+  avoidFerries: document.avoidFerries ?? false,
   ...(document.route && { route: { ...document.route, points: document.points } }),
   createdAt: document.createdAt,
   updatedAt: document.updatedAt,

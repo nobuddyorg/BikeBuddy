@@ -6,6 +6,7 @@ import {
   mockPhoto,
   mockTour,
   PLANNED_ROUTE,
+  ROUTE_ANSWER,
   ROUTE_NOT_FOUND,
   staticTest,
 } from '../fixtures/api-mocks';
@@ -29,6 +30,7 @@ import { boxOf } from '../geometry';
 const PAST_PLAN_DELAY_MS = 1000;
 // How long the planner waits for a route.
 const ROUTE_LIMIT_MS = 60_000;
+const NOTHING_AVOIDED = { avoidTolls: false, avoidFerries: false };
 const TOUR_ID = '11111111-1111-4111-8111-111111111111';
 
 const german = messagesIn('de');
@@ -82,7 +84,12 @@ staticTest.describe('planning a route', () => {
 
     expect(wishes).toHaveLength(1);
     const [{ stops, ...preferences }] = wishes;
-    expect(preferences).toEqual({ motorwayKm: 20, curvy: true, roundTrip: false });
+    expect(preferences).toEqual({
+      ...NOTHING_AVOIDED,
+      motorwayKm: 20,
+      curvy: true,
+      roundTrip: false,
+    });
     expect(stops).toHaveLength(2);
     // The destination was tapped to the right of the start and below it.
     expect(stops[1].lon).toBeGreaterThan(stops[0].lon);
@@ -92,12 +99,12 @@ staticTest.describe('planning a route', () => {
     await expect(on(page).planner.locators.motorwayLimitLabel).toHaveText('45 km');
     await expect
       .poll(() => wishes.at(-1))
-      .toEqual({ stops, motorwayKm: 45, curvy: true, roundTrip: false });
+      .toEqual({ ...NOTHING_AVOIDED, stops, motorwayKm: 45, curvy: true, roundTrip: false });
 
     await on(page).planner.do.allowAnyRoad();
     await expect
       .poll(() => wishes.at(-1))
-      .toEqual({ stops, motorwayKm: 45, curvy: false, roundTrip: false });
+      .toEqual({ ...NOTHING_AVOIDED, stops, motorwayKm: 45, curvy: false, roundTrip: false });
   });
 
   staticTest('says where to report an error in the map', async ({ on, page }) => {
@@ -122,6 +129,54 @@ staticTest.describe('planning a route', () => {
     await expect(result.overLimit).toHaveText('No route with less motorway.');
     await expect(result.motorway).toHaveText('8.2 km');
   });
+
+  staticTest(
+    'avoids tolls and ferries, and says where that is not possible',
+    async ({ on, page }) => {
+      const wishes = sentWishes(page);
+      await page.route(PLAN_URL, (route) =>
+        json(route, { body: { ...ROUTE_ANSWER, hasToll: true } }),
+      );
+      await planRoute(page, on);
+      const { do: act, locators } = on(page).planner;
+      await expect(locators.result.distance).toHaveText('86 km');
+      await expect(locators.result.tollNeeded).toBeHidden();
+
+      await act.avoid('tolls');
+      await expect
+        .poll(() => wishes.at(-1))
+        .toMatchObject({ avoidTolls: true, avoidFerries: false });
+      await expect(locators.result.tollNeeded).toHaveText('No route without a toll.');
+
+      await act.avoid('ferries');
+      await expect
+        .poll(() => wishes.at(-1))
+        .toMatchObject({ avoidTolls: true, avoidFerries: true });
+      await expect(locators.result.tollNeeded).toBeVisible();
+      await expect(locators.result.ferryNeeded).toBeHidden();
+      await expect(locators.options.locator('summary')).toContainText('no tolls · no ferries');
+      // All of it in view: a list that is scrolled has a button half under its edge.
+      await page.setViewportSize({ width: 1280, height: 1100 });
+      await on(page).a11y.check('route planner without tolls and ferries');
+    },
+  );
+
+  staticTest(
+    'shows on the map where the route is a ferry or costs a toll',
+    async ({ on, page }) => {
+      const answer = { ...ROUTE_ANSWER, hasToll: true, tolls: [[2, 40]] };
+      await page.route(PLAN_URL, (route) => json(route, { body: answer }));
+      await planRoute(page, on);
+      const { map, planner } = on(page);
+
+      await expect(map()).toHaveAttribute('data-road-bands', 'toll');
+      await expect(planner.locators.roadSigns).toBeVisible();
+
+      await planner.do.close();
+      await expect(planner.locators.roadSigns).toHaveCount(0);
+      await expect(map()).not.toHaveAttribute('data-road-bands');
+    },
+  );
 
   staticTest('downloads the route as a GPX track', async ({ on, page }) => {
     await planRoute(page, on);
@@ -288,7 +343,7 @@ staticTest.describe('a round trip', () => {
     await expect(locators.curvy).toBeEnabled();
     await expect
       .poll(() => wishes.at(-1))
-      .toEqual({ stops, motorwayKm: 20, curvy: true, roundTrip: true });
+      .toEqual({ ...NOTHING_AVOIDED, stops, motorwayKm: 20, curvy: true, roundTrip: true });
     await expect(locators.result.root).toBeVisible();
     await on(page).a11y.check('route planner with a round trip');
   });

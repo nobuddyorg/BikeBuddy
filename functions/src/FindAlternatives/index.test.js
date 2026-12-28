@@ -66,6 +66,19 @@ describe('POST /api/routes/alternatives', () => {
     ]);
   });
 
+  it('leaves out a road with a toll where the rider avoids them', async () => {
+    const [leg] = roadOf(1500);
+    const tollRoad = [{ stretches: leg.stretches.map((stretch) => ({ ...stretch, toll: true })) }];
+    const { findRoutes, run } = setUp({ answer: async () => [tollRoad, roadOf(1700)] });
+
+    const { jsonBody } = await run({ ...WISH, avoidTolls: true, avoidFerries: false });
+
+    expect(jsonBody.alternatives.map(({ durationSeconds }) => durationSeconds)).toEqual([1700]);
+    expect(findRoutes.mock.lastCall[0]).toMatchObject({ avoidTolls: true, avoidFerries: false });
+    expect(await run({ ...WISH, avoidTolls: 'yes' })).toEqual(INVALID);
+    expect(await run({ ...WISH, avoidFerries: 1 })).toEqual(INVALID);
+  });
+
   it('asks for motorways where the rider wants them', async () => {
     const { findRoutes, run } = setUp();
 

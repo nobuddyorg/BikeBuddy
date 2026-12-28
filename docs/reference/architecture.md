@@ -44,7 +44,7 @@ of its own that starts with `admin`.
 | ------------------------------------------- | -------------------------------------------------------------------------------- |
 | `GET /health`                               | Health — public liveness probe, no auth                                          |
 | `GET /me`                                   | GetMe — returns/creates the caller's user doc, with their space and `isAdmin`    |
-| `PATCH /me`                                 | UpdateProfile — the caller's display name                                        |
+| `PATCH /me`                                 | UpdateProfile — name, language, `notTrips`                                       |
 | `GET /me/export`                            | ExportData — all of the caller's documents as JSON, with file links              |
 | `DELETE /account`                           | DeleteAccount — the caller's data, then queues the user                          |
 | `GET /tours`                                | GetTours — list (no `heatmapData`); pages with `?limit`                          |
@@ -119,12 +119,13 @@ admin's load them through `loadAdmin`.
   ordered newest first; a tour added or deleted between two requests shifts
   the rest by one. A map page is budgeted on its own and never cached.
 - **Route planning** (`POST /routes/plan`): the JSON body is
-  `{ stops: [{ lat, lon }], motorwayKm, curvy, roundTrip }` with 2 to 10 stops
-  and `motorwayKm` from 0 to 100; `roundTrip` adds a way home from the last
+  `{ stops: [{ lat, lon }], motorwayKm, curvy, roundTrip, avoidTolls?, avoidFerries? }`
+  with 2 to 10 stops and `motorwayKm` from 0 to 100; the last two count as false where they
+  are absent, and a route that needs a toll road or a ferry has it all the same; `roundTrip` adds a way home from the last
   stop to the first. A stop with `through: true` is passed without a halt; the first
   and the last cannot be one. The answer is
-  `{ points, distanceKm, durationSeconds, motorwayKm, withinMotorwayLimit, hasFerry, pace }`,
-  at most 5,000 `[lat, lon]` points. `pace` is about a hundred `[km, seconds]`
+  `{ points, distanceKm, durationSeconds, motorwayKm, withinMotorwayLimit, hasToll, hasFerry, tolls, ferries, pace }`,
+  at most 5,000 `[lat, lon]` points. `tolls` and `ferries` are `[fromKm, toKm]` of each such part. `pace` is about a hundred `[km, seconds]`
   from the start to the end: after how many kilometres how much time has gone. The limit holds per direction, so a round
   trip's `motorwayKm` can be twice the limit; `withinMotorwayLimit` is false
   only where a direction found no route within it. Errors:
@@ -133,8 +134,8 @@ admin's load them through `loadAdmin`.
   and `503 errors.routingUnavailable` with `Retry-After: 30`. See
   design-decisions.md, "Route planner".
 - **Roads between two places** (`POST /routes/alternatives`): the JSON body is
-  `{ from: { lat, lon }, to: { lat, lon }, motorways }`, where `motorways` says
-  whether to prefer or to avoid them. The answer is
+  `{ from: { lat, lon }, to: { lat, lon }, motorways, avoidTolls?, avoidFerries? }`, where
+  `motorways` says whether to prefer or to avoid them. The answer is
   `{ alternatives: [{ points, distanceKm, durationSeconds }] }`, one to three, the
   server's best first. Limits and errors are those of `POST /routes/plan`.
 - **How far one gets** (`POST /routes/reach`): the JSON body is
@@ -142,7 +143,7 @@ admin's load them through `loadAdmin`.
   `{ ring }`, at most 500 `[lat, lon]` points around what can be reached without a
   motorway. Limits and errors are those of `POST /routes/plan`.
 - **Saved plans** (`/plans`): the body of `POST` and `PUT` is
-  `{ name, stops: [{ lat, lon, name? }], motorwayKm, curvy, roundTrip, route? }`,
+  `{ name, stops: [{ lat, lon, name? }], motorwayKm, curvy, roundTrip, avoidTolls?, avoidFerries?, route? }`,
   with the limits of `POST /routes/plan`, names of 1 to 200 characters, and as
   `route` that endpoint's answer. `POST` adds the `id` (a UUID) the plan is to have,
   `PUT` the `updatedAt` it was opened with. Both answer the list's summary,
@@ -181,7 +182,9 @@ admin's load them through `loadAdmin`.
     `name`, `tourCount`, `tourIds`, `planIds`, `updatedAt`, the `rule` if it has one and
     the signed `coverUrl` of its cover: the chosen one, else the best of its highlights, for which one
     more query reads the caller's tours. The link of a deleted photo reads nothing. `tourCount`,
-    `tourIds` and `planIds` include what was deleted until the next save.
+    `tourIds` and `planIds` include what was deleted until the next save. A trip has a `coverUrl` in the
+    same way, chosen or found among the photos of its rides. `archived: true` marks one that the rider put
+    away; a save without `archived` leaves it as it is, and `false` takes it out again.
   - `GET /collections/{collectionId}` answers `{ collection, tours, plans, highlights }`:
     the fields with `id`, `revision`, `createdAt` and `updatedAt`; its tours in
     the order of `tourIds`, with their figures and `images` (`id`, and where known
@@ -199,7 +202,7 @@ admin's load them through `loadAdmin`.
     design-decisions.md, "Collections".
 - **Trips** (`/collections` with `kind: 'trip'`): days of riding. Every field of
   the body, with its limits, is in `functions/src/lib/tripSchema.js`: `name`,
-  `description`, `startDate?`, `start`, `defaults`, `days` (1 to 42, at most 28 of
+  `description`, `startDate?`, `start`, `defaults`, `days` (1 to 42, at most 31 of
   them with a route) with their stops (at most 8) and their `end`, `stays`,
   `ideas`, `calendarSequence`, and what helps to plan it: `list?` (at most 100
   lines), `costs?` (at most 100 lines, money as `{ amount, currency }`) and `papers?`
@@ -228,7 +231,7 @@ admin's load them through `loadAdmin`.
     and a height for each or none). It answers
     `{ routeId, distanceKm, durationSeconds, checkpoints, profile, outline, points }`
     and where known `motorwayKm`, `withinMotorwayLimit`, `hasToll`, `hasFerry`,
-    `hasTimeRestrictions`, `climbMetres`, `highestMetres` and `curviness`; `isLine`
+    `tolls`, `ferries` (each `[fromKm, toKm]`), `hasTimeRestrictions`, `climbMetres`, `highestMetres` and `curviness`; `isLine`
     marks a line, of which only the length, the heights and an estimated time are
     known. `checkpoints` has one `{ pointIndex, km, seconds }` for the start, each
     stop and the end; `profile` is at most 200 `[km, metres]`, `outline` at most 400
@@ -281,8 +284,8 @@ admin's load them through `loadAdmin`.
   `checkOutUntilMinute`, each only as a trip can store it. `kind` is `castle`,
   `mountain`, `pass` or `viewpoint`, only for a text and only where one of them
   fits. `{ kind, at: { lat, lon } }` asks for what a rider stops for, where `kind` is
-  `fuel`, `food`, `viewpoint`, `pass`, `motorcycleShop` or `campSite`, within 10 km
-  (food 3 km, viewpoints 5.5 km). It answers
+  `fuel`, `food`, `viewpoint`, `sight`, `pass`, `motorcycleShop` or `campSite`, within
+  10 km (food 3 km, viewpoints and sights 5.5 km). It answers
   `{ places: [{ kind, name, lat, lon, hours?, phone?, website? }], isCut }` in no
   order; `name` is empty where the map has none, and `isCut` says that there are more.
   Errors: `400 errors.placeInvalid`,

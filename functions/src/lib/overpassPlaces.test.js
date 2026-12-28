@@ -38,6 +38,18 @@ describe('nearbyQuery', () => {
   });
 });
 
+it('asks only for sights with a name, whatever they are', () => {
+  const kinds = [
+    '"tourism"="attraction"',
+    ...['castle', 'monastery', 'monument', 'ruins'].map((kind) => `"historic"="${kind}"`),
+  ];
+  const wanted = kinds.map((tag) => `nwr[${tag}]["name"](around:5500,48.07,6.88);`);
+
+  expect(nearbyQuery({ kind: 'sight', at: AT })).toContain(
+    `(${wanted.join('')});out tags center 60;`,
+  );
+});
+
 describe('toNearbyPlaces', () => {
   it('reads places and buildings with what is known of them', () => {
     const { places, isCut } = toNearbyPlaces(FUEL, 'fuel');

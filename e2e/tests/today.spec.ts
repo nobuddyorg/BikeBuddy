@@ -122,6 +122,8 @@ roadTest.describe('a trip that runs', () => {
       motorwayKm: 0,
       curvy: false,
       roundTrip: false,
+      avoidTolls: false,
+      avoidFerries: false,
     });
     await expect(next.label).toHaveText('Where today ends');
     await expect(next.name).toHaveText(HOTEL);

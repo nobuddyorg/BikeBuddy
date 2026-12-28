@@ -26,10 +26,13 @@ describe('POST /api/routes/plan', () => {
     expect(Object.keys(route).sort()).toEqual([
       'distanceKm',
       'durationSeconds',
+      'ferries',
       'hasFerry',
+      'hasToll',
       'motorwayKm',
       'pace',
       'points',
+      'tolls',
       'withinMotorwayLimit',
     ]);
     expect(route.withinMotorwayLimit).toBe(true);

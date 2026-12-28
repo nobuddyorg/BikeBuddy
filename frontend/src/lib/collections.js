@@ -18,7 +18,7 @@ import { hasConditions, withRoom } from './collectionRule.js';
  *   kind: string, name: string, description: string, order: 'date' | 'own', tourIds: string[],
  *   planIds: string[], itemOrder?: string[],
  *   highlights: Photo[], dismissedImages: string[], cover?: Photo, texts: RideText[],
- *   rule?: import('./collectionRule.js').Rule,
+ *   rule?: import('./collectionRule.js').Rule, archived?: boolean,
  * }} Collection
  */
 /**
@@ -64,6 +64,7 @@ export const collectionBody = ({
   cover,
   texts,
   rule,
+  archived,
 }) => ({
   kind,
   name,
@@ -79,6 +80,8 @@ export const collectionBody = ({
   texts,
   // An empty one ends it.
   ...(rule && { rule }),
+  // Named once it was in the archive, or the API would leave it there.
+  ...(archived !== undefined && { archived }),
 });
 
 /** @param {number} one @param {number} other */
@@ -163,6 +166,12 @@ const OPERATIONS = {
   describe: {
     isPossible: always,
     change: (collection, { description }) => ({ ...collection, description }),
+  },
+
+  /** `{ archived }` */
+  archive: {
+    isPossible: always,
+    change: (collection, { archived }) => ({ ...collection, archived }),
   },
 
   sortByDate: {

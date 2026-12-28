@@ -132,7 +132,7 @@ const collaborators = (tours) => {
 
 // The points lie beside the route's figures.
 function storedPlan({ route, ...plan }) {
-  const document = { ...plan, userId: USER_ID, schemaVersion: 1 };
+  const document = { ...plan, userId: USER_ID, schemaVersion: 2 };
   if (!route) return document;
   const { points, ...figures } = route;
   return { ...document, route: figures, points };
@@ -382,6 +382,8 @@ describe('the static e2e mocks answer as the handlers do', () => {
       motorwayKm: 5,
       curvy: false,
       roundTrip: true,
+      avoidTolls: true,
+      avoidFerries: false,
     };
     const withRoute = () => ({ ...withoutRoute, route: mocks.ROUTE_ANSWER });
     const opened = (index) => plans()[index].updatedAt;
@@ -499,7 +501,7 @@ describe('the static e2e mocks answer as the handlers do', () => {
 
     function bothSides() {
       const stored = fakeCollectionsContainer(
-        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 6 })),
+        collections().map((document) => ({ ...document, userId: USER_ID, schemaVersion: 8 })),
       );
       const shared = {
         ...asRider(),

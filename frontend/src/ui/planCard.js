@@ -89,7 +89,7 @@ export async function openPlanCard(planId) {
   if (status === 404) await loadPlans();
 }
 
-export function closePlanCard() {
+function closeCard({ showTours }) {
   const { id } = state.openPlan;
   if (id === '') return;
   const focusWasInCard = dom.planCard.contains(document.activeElement);
@@ -100,11 +100,21 @@ export function closePlanCard() {
   refreshMapSize();
   // Else the map is somebody else's by now, or nobody's.
   if (!state.user || state.planning || state.selectedTourId) return;
-  // The list of plans has no button that fits the map to all tours again.
-  if (listFollowsMap()) redrawSelectedToursInPlace();
-  else renderSelectedToursRoutes();
+  showTours();
   if (focusWasInCard) focusTourRow(id);
   announce(TOUR_CLOSED);
+}
+
+export function closePlanCard() {
+  // The list of plans has no button that fits the map to all tours again.
+  closeCard({
+    showTours: listFollowsMap() ? redrawSelectedToursInPlace : renderSelectedToursRoutes,
+  });
+}
+
+/** The ride opens where the plan lies, so the map stays there. @param {string} planId */
+function giveWayToRide(planId) {
+  if (state.openPlan.id === planId) closeCard({ showTours: redrawSelectedToursInPlace });
 }
 
 // Whatever else opens over the lists, the planner or a tour, takes the card's place.
@@ -118,7 +128,7 @@ function makeWay() {
 export function setup() {
   dom.closePlanCardButton.addEventListener('click', closePlanCard);
   dom.planCardEditButton.addEventListener('click', () => openPlan(state.openPlan.id));
-  setupPlanCardMenu({ plan: () => shownPlan, close: closePlanCard });
+  setupPlanCardMenu({ plan: () => shownPlan, close: closePlanCard, giveWay: giveWayToRide });
   dom.showAllButton.addEventListener('click', closePlanCard);
   whenLayersChange(makeWay);
   whenLayoutChanges(() => isMobileLayout() && closePlanCard());

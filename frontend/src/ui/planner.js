@@ -8,6 +8,7 @@ import {
   clearRouteLayer,
   fitAllTours,
   loadMapData,
+  redrawSelectedToursInPlace,
   renderSelectedToursRoutes,
   toursAfterPlanning,
 } from './routes.js';
@@ -82,7 +83,7 @@ const draft = () => ({ stops: currentStops(), route, ...plannerSettings() });
 function showRoute(planned) {
   route = planned;
   if (calculating) fadePlannedRoute();
-  else drawPlannedRoute(planned?.points ?? []);
+  else drawPlannedRoute(planned ?? { points: [] });
   showFigures({ route, calculating });
   renderSaveControls();
 }
@@ -92,12 +93,11 @@ const plan = debounce(async () => {
   if (awaitingAnswer || !calculating || !state.planning) return;
   const requested = revision;
   awaitingAnswer = true;
-  const { curvy, motorwayKm, roundTrip } = plannerSettings();
+  const { curvy, ...settings } = plannerSettings();
   const { answer: planned = null, problem = '' } = await requestRoute({
     stops: currentStops().map(({ lat, lon }) => ({ lat, lon })),
-    motorwayKm,
+    ...settings,
     curvy: curvesOffered() && curvy,
-    roundTrip,
   });
   awaitingAnswer = false;
   if (revision !== requested) {
@@ -332,6 +332,12 @@ function leavePlan() {
   if (currentOpenModal()) focused.focus();
 }
 
+/** For the ride that takes the plan's place on the map, which stays where it is. */
+function leaveForRide() {
+  showToursAgain = redrawSelectedToursInPlace;
+  leavePlan();
+}
+
 /** @param {{ showPlan: (planId: string) => Promise<void> }} lists */
 export function setup(lists) {
   showPlan = lists.showPlan;
@@ -347,6 +353,7 @@ export function setup(lists) {
     isCalculating: () => calculating,
     onSaved: keepOnlyUnsaved,
     leavePlan,
+    leaveForRide,
     close: closePlanner,
   });
   setupStopEditing({

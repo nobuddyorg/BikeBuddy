@@ -117,9 +117,15 @@ staticTest('what the rider puts away stays away', async ({ on, page }) => {
   await expect(yearAgo.root).toBeHidden();
 
   await places.do.showCollections();
+  const kept = page.waitForResponse(
+    (response) => response.request().method() === 'PATCH' && response.url().endsWith('/me'),
+  );
   await suggestion.refuse.click();
   await expect(suggestion.root).toBeHidden();
+  await kept;
 
+  // As on another device, or after signing out: only the account knows the answer.
+  await page.evaluate(() => localStorage.removeItem('bb-not-a-trip'));
   await page.reload();
   await expect(collections.locators.years).toHaveCount(3);
   await expect(suggestion.root).toBeHidden();

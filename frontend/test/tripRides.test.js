@@ -168,27 +168,27 @@ describe('daysFromRides', () => {
     expect(read([], joined)).toEqual({ refused: 'noPlace' });
   });
 
-  it('refuses more than 42 days, or more than 28 with a route', () => {
+  it('refuses more than 42 days, or more than 31 with a route', () => {
     const rest = { ...ride(at(0)), isRest: true };
     const there = ride(at(0), at(100));
     const loop = ride(at(0), at(50), at(0));
     const line = { ...ride(at(0), at(0)), settings: { lineId: 'x' } };
     const days = (count, day) => Array(count).fill(day);
     const refused = { refused: 'tooManyDays' };
-    const outAndHome = Array.from({ length: 30 }, (_, index) =>
+    const outAndHome = Array.from({ length: 33 }, (_, index) =>
       index % 2 ? ride(at(100), at(0)) : there,
     );
-    expect(read(outAndHome.slice(0, 28)).days).toHaveLength(28);
-    expect(read(outAndHome.slice(0, 29))).toEqual(refused);
+    expect(read(outAndHome.slice(0, 31)).days).toHaveLength(31);
+    expect(read(outAndHome.slice(0, 32))).toEqual(refused);
     expect(read(days(42, rest)).days).toHaveLength(42);
     expect(read(days(43, rest))).toEqual(refused);
     for (const ridden of [loop, line]) {
-      expect(read([...days(28, ridden), ...days(14, rest)]).days).toHaveLength(42);
-      expect(read(days(29, ridden))).toEqual(refused);
+      expect(read([...days(31, ridden), ...days(11, rest)]).days).toHaveLength(42);
+      expect(read(days(32, ridden))).toEqual(refused);
     }
     const stay = { ...ride(at(100)), isRest: true };
-    expect(read([...days(28, there), stay]).days).toHaveLength(29);
+    expect(read([...days(31, there), stay]).days).toHaveLength(32);
     // Without a night nobody knows a way.
-    expect(read([...days(28, loop), ride(), ride(at(0), at(100))]).days).toHaveLength(30);
+    expect(read([...days(31, loop), ride(), ride(at(0), at(100))]).days).toHaveLength(33);
   });
 });

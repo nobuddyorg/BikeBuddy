@@ -449,6 +449,7 @@ which the number of tours per rider bounds.
   the tour has the map to itself. A saved plan has such a card too (`ui/planCard.js`), from
   769 px on: looking at one does not load the planner over the list. It has no address of its own,
   and closing it fits all tours again, as the list of plans has no "Show all".
+  A plan that becomes a ride leaves the map where it is, as the ride opens at the same place.
   Photo pin markers persist across renders to avoid flicker.
 - A list has all its rows, without pages: a rider scrolls through a season, and a page of ten hid what a
   sort had moved. A row out of sight costs no layout (`content-visibility: auto` with the height of a row
@@ -697,6 +698,18 @@ downloads as GPX and can be saved as a plan.
   city streets). It applies to the way out. Valhalla offers alternatives
   between two locations only, so with stops in between the rider picks the
   curves by placing them.
+- **Tolls and ferries** (`lib/roadsToAvoid.js`) are avoided like motorways, by a strong
+  preference (`use_tolls` and `use_ferry` at 0), not by a ban: Valhalla's `exclude_tolls` and
+  `exclude_ferries` count only where the server's operator allows them, are ignored elsewhere,
+  and would leave an island without any route. An alternative that has one all the same is
+  dropped as long as another has none. Where every route has one, the app says so. In a trip
+  they hold for every day or for one, on a transfer day too.
+- **Seen on the map** (`frontend/src/lib/roadMarks.js`). A route keeps from and to which kilometre
+  each toll and ferry is, not positions: so they fit the line in full as well as its outline.
+  Valhalla tells it for a whole manoeuvre, so a toll can look longer than it is. A route stored
+  before that is calculated once more when its day is opened, and answered as it was where that
+  fails; the others were left alone, as a new fingerprint for all would have cost the shared
+  server every day of every trip.
 - **How much slower.** Either choice, curvy or least repeated, is made among the
   routes within the motorway limit that take at most 1.35 times as long as the
   quickest of them.
@@ -885,7 +898,17 @@ downloads as GPX and can be saved as a plan.
 - **Trips and collections share a page** (`ui/collectionsPage.js`). To a rider both are "the Alps
   this summer": things to look forward to, and then to look back on. In two groups above two lists they
   pushed the tours down and hid one behind the other's tab. A trip is a collection with days, so nothing
-  nests: neither goes into the other.
+  nests: neither goes into the other. A rider who has both can show only one kind (`lib/cardShelves.js`,
+  #835): a filter over one list, not a place of its own, which a phone's bar has no room for. It shows
+  everything again with each visit, or a card would seem lost.
+- **The archive is a mark on the document** (`archived`), of either kind, so it is the same on every device.
+  What lies in it is listed under one line below the cards, and is left out where the rider picks a
+  collection or a trip to add to. It is still found by the search and still counts everywhere, as nothing
+  about the rides changed. Nothing goes there by itself. A save that does not name it leaves it, as a page
+  from before the archive does not; the same goes for the cover of a trip.
+- **The rides of a trip are not in the list of tours**, which says below it how many there are. To a rider
+  they are parts of one journey, and ten of them bury the round of last Sunday. Statistics, years, map and
+  search have them all, as they were ridden. A collection only groups rides, so its rides stay listed.
 - **A ride takes the place of a plan** (`frontend/src/lib/collectionItems.js`) in one operation that names
   both ids, never a position, so it survives a conflict and Undo is one step. It asks first:
   a ride can start where a plan starts and be another. The plan itself stays saved, as it can be ridden again.
@@ -967,9 +990,11 @@ downloads as GPX and can be saved as a plan.
 - **Routes are stored apart**, one item for each different route of a trip
   (`collectionRoutes`), as tracks are apart from tours. The document stays small to
   save, and opening a trip reads the routes without their points: one point read and one
-  query, 360 KB for 28 long days, where the points would add 2.6 MB.
+  query, 400 KB for 31 long days, where the points would add 2.9 MB. So many days of a trip can have a
+  route, a month of riding; 11 more can be without one.
 - **A fingerprint tells which route a day needs** (`lib/routeFingerprint.js`): a hash of
-  the places, the motorway, the kind of road and what to avoid, and of nothing else. So
+  the places, the motorway, the kind of road and what to avoid, and of nothing else; tolls and
+  ferries only where they are avoided, which left the routes from before that valid. So
   renaming, moving a date or putting in a rest day calculates nothing, taking a change
   back finds the old route, and days that ask for the same share it. Only the server
   works it out: every save answers which route each day is to have, and the app asks for
@@ -1260,8 +1285,11 @@ A trip that runs, or starts within a week, opens on the road where there is no n
 - **A rule takes rides in when its collection is drawn** (`ui/ruleBox.js`), as a change like the rider's
   own, saved with the revision it was made on. The server never fills a collection: it would need every
   ride's line. A card counts what will come in, except by a region, which needs the lines.
-- **"Not a trip" and "hide for today" stay on the device** (`ui/offlineStore.js`): the ids of at most 1,000
-  rides and one date, which go when the rider signs out.
+- **"Not a trip" is kept with the account** (`notTrips` of the user, at most the last 500 rides): kept on the
+  device alone it was forgotten with each sign-out, and the same trip was suggested again. The device keeps
+  it too, for an answer without a network, which the next visit sends. Nothing is suggested before the
+  account has been read.
+- **"Hide for today" stays on the device** (`ui/offlineStore.js`): one date, which goes when the rider signs out.
 - **A replay takes 45 seconds, whether it is one day or thirty** (`lib/replayTimeline.js`). A ride has time
   by the root of its kilometres, so that a short one is seen too. It stands still for 1.5 seconds at a
   photo, so at most 18 are played, the first of each ride before a second one: all of 300 would leave no
@@ -1374,11 +1402,18 @@ A trip that runs, or starts within a week, opens on the road where there is no n
   `ovp.dresel.systems` allows them, covers Europe with the data of the day before, and
   is run by one person, who warns against building anything on it that an outage would
   harm. So the app must be whole without it: it is one setting (`OVERPASS_URL`), off
-  unless configured, and nothing but these places depends on it. Hotels nearby stay
-  with Nominatim.
-- **Fixed questions** (`lib/overpassPlaces.js`). Six kinds with their tags and radius
-  are in the code; the request names one of them and a position. A free query would let
-  a rider run anything there in our name.
+  unless configured, and nothing but these places depends on it. Hotels stay with
+  Nominatim, also those that are looked for on the way.
+- **Fixed questions** (`lib/overpassPlaces.js`). Seven kinds with their tags and
+  radius are in the code; the request names one of them and a position. A free query would
+  let a rider run anything there in our name. A sight is an attraction, castle, monastery,
+  monument or ruin with a name: without one it is mostly a wall or a board, and
+  `historic=memorial` is left out, as it is on every village square.
+- **A place to sleep ends the day** (`sleepOnTheWay` in `ui/stayMoves.js`). A stop at a
+  hotel leaves the day's destination where it was, so hotels and camp sites have **Sleep
+  here** first. Behind the last stop the night moves there. With stops still ahead, or on
+  the way home, the day is split, as on its line on the map: nothing is taken out, and the
+  notice says which day has the rest.
 - **Pace** (`lib/overpass.js`): one request at a time for all riders of an instance, and
   the fourth who would wait is told that it is not available. After "too many
   requests" the server is left alone for a minute to an hour, as it asks. The last 300
@@ -1395,8 +1430,8 @@ A trip that runs, or starts within a week, opens on the road where there is no n
   the rider said, over nights and rest days, until a stop marked as filled up. Where the
   route of a day is not known, nothing is said until the next full tank. A petrol
   station added in the dialog counts as one, or the hint would stay after its own
-  button had settled it. The way on a ferry counts too, as a route does not say how long
-  it is, and the opened day says so. Where to look is a distance along the day, not a position: on a
+  button had settled it. The way on a ferry counts too, which is
+  on the safe side, and the opened day says so. Where to look is a distance along the day, not a position: on a
   road ridden there and back a position would stand for two.
 - **Written by strangers** (`frontend/src/lib/nearbyPlaces.js`). Names and hours are
   shown as text, without control characters and those that turn the direction of

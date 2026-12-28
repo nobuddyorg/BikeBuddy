@@ -61,6 +61,36 @@ staticTest.describe('photos of a collection', () => {
     await expect(collection()).toBeVisible();
   });
 
+  for (const { locale, width } of [
+    { locale: 'de-DE', width: 360 },
+    { locale: 'fr-FR', width: 320 },
+  ]) {
+    staticTest.describe(`on a phone ${width} px wide, in ${locale}`, () => {
+      staticTest.use({ locale, viewport: { width, height: 780 }, hasTouch: true });
+
+      staticTest(
+        'have what is offered in one row, below a centred number',
+        async ({ on, page }) => {
+          await openAlps(page, on);
+          const { a11y, collection, modal } = on(page);
+          const { buttons, counter } = modal.lightbox.locators;
+          // The first one is the cover already, whose words are shorter.
+          await collection.locators.photos.nth(1).click();
+          const boxes = await Promise.all(
+            [buttons.star, buttons.useAsCover, buttons.dismiss].map(boxOf),
+          );
+          for (const { y, width: buttonWidth } of boxes) {
+            expect(y).toBeCloseTo(boxes[0].y, 0);
+            expect(buttonWidth).toBeCloseTo(boxes[0].width, 0);
+          }
+          const number = await boxOf(counter);
+          expect(number.x + number.width / 2).toBeCloseTo(width / 2, 0);
+          await a11y.check('a photo of a collection');
+        },
+      );
+    });
+  }
+
   staticTest('stay out once dismissed, until Undo', async ({ on, page, collectionApi }) => {
     await openAlps(page, on);
     const { collection, main, modal } = on(page);

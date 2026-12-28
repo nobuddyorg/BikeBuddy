@@ -496,6 +496,7 @@
               </button>
             </div>
             <ul id="tour-list" class="tour-list hidden"></ul>
+            <button id="btn-tours-of-trips" type="button" class="tours-of-trips hidden"></button>
 
             <button id="btn-show-all" class="show-all-btn hidden" data-i18n="tours.fitAll"></button>
 
@@ -530,6 +531,38 @@
               <span data-i18n="nav.collections"></span>
               <span id="collections-count" class="badge hidden"></span>
             </h2>
+            <!-- In the place of the title, for a rider with trips and collections. -->
+            <div
+              id="collections-filter"
+              class="sidebar-tabs hidden"
+              role="group"
+              data-i18n-aria-label="collections.filter"
+            >
+              <button
+                id="btn-filter-all"
+                type="button"
+                class="sidebar-tab"
+                data-filter="all"
+                aria-pressed="true"
+                data-i18n="collections.all"
+              ></button>
+              <button
+                id="btn-filter-trips"
+                type="button"
+                class="sidebar-tab"
+                data-filter="trip"
+                aria-pressed="false"
+                data-i18n="trip.heading"
+              ></button>
+              <button
+                id="btn-filter-collections"
+                type="button"
+                class="sidebar-tab"
+                data-filter="collection"
+                aria-pressed="false"
+                data-i18n="nav.collections"
+              ></button>
+            </div>
             <button
               id="btn-search-collections"
               type="button"
@@ -603,6 +636,10 @@
             </div>
           </div>
           <ul id="collection-cards" class="collection-cards"></ul>
+          <details id="archive" class="archive hidden">
+            <summary id="archive-title"></summary>
+            <ul id="archived-cards" class="collection-cards"></ul>
+          </details>
           <section id="years" class="years hidden" aria-labelledby="years-title">
             <h3 id="years-title" class="section-title" data-i18n="year.heading"></h3>
             <ul id="year-cards" class="collection-cards"></ul>
@@ -841,9 +878,27 @@
               data-i18n="planner.curvyHint"
             ></p>
           </div>
+          <label class="planner-check">
+            <input id="planner-avoid-tolls" type="checkbox" />
+            <span data-i18n="planner.avoidTolls"></span>
+          </label>
+          <label class="planner-check">
+            <input id="planner-avoid-ferries" type="checkbox" />
+            <span data-i18n="planner.avoidFerries"></span>
+          </label>
         </details>
         <div role="status">
           <p id="planner-over-limit" class="planner-hint hidden" data-i18n="planner.overLimit"></p>
+          <p
+            id="planner-toll-needed"
+            class="planner-hint hidden"
+            data-i18n="planner.tollNeeded"
+          ></p>
+          <p
+            id="planner-ferry-needed"
+            class="planner-hint hidden"
+            data-i18n="planner.ferryNeeded"
+          ></p>
         </div>
         <p class="planner-credit">
           <span data-i18n="planner.credit"></span>
@@ -963,6 +1018,9 @@
               </li>
               <li>
                 <button id="btn-collection-rule" type="button" class="sort-menu-option"></button>
+              </li>
+              <li>
+                <button id="btn-archive-collection" type="button" class="sort-menu-option"></button>
               </li>
               <li>
                 <button
@@ -1244,6 +1302,14 @@
                 </li>
                 <li>
                   <button
+                    id="btn-choose-trip-cover"
+                    type="button"
+                    class="sort-menu-option"
+                    data-i18n="memory.chooseCover"
+                  ></button>
+                </li>
+                <li>
+                  <button
                     id="btn-trip-start"
                     type="button"
                     class="sort-menu-option"
@@ -1332,6 +1398,9 @@
                   ></button>
                 </li>
                 <li class="menu-group">
+                  <button id="btn-archive-trip" type="button" class="sort-menu-option"></button>
+                </li>
+                <li>
                   <button
                     id="btn-delete-trip"
                     type="button"
@@ -3139,27 +3208,23 @@
         <button
           id="btn-lightbox-star"
           type="button"
-          class="lightbox-icon-btn"
+          class="lightbox-memory-btn"
           aria-pressed="false"
-          data-i18n-aria-label="memory.star"
           data-i18n-title="memory.star"
         >
           <svg aria-hidden="true">
             <use id="lightbox-star-icon" href="icons.svg#star" />
           </svg>
+          <span data-i18n="memory.star"></span>
         </button>
-        <button
-          id="btn-lightbox-cover"
-          type="button"
-          class="btn btn-secondary"
-          data-i18n="memory.useAsCover"
-        ></button>
-        <button
-          id="btn-lightbox-dismiss"
-          type="button"
-          class="btn btn-secondary"
-          data-i18n="memory.dismiss"
-        ></button>
+        <button id="btn-lightbox-cover" type="button" class="lightbox-memory-btn">
+          <svg aria-hidden="true"><use href="icons.svg#picture" /></svg>
+          <span id="lightbox-cover-label" data-i18n="memory.useAsCover"></span>
+        </button>
+        <button id="btn-lightbox-dismiss" type="button" class="lightbox-memory-btn">
+          <svg aria-hidden="true"><use href="icons.svg#hide" /></svg>
+          <span data-i18n="memory.dismiss"></span>
+        </button>
       </div>
       <div id="lightbox-navbar" class="lightbox-navbar">
         <button
@@ -3886,6 +3951,16 @@
                 aria-describedby="trip-default-curvy-hint" /><span data-i18n="planner.curvy"></span
             ></label>
             <p id="trip-default-curvy-hint" class="planner-hint" data-i18n="planner.curvyHint"></p>
+            <label class="planner-check"
+              ><input id="trip-default-avoid-tolls" type="checkbox" /><span
+                data-i18n="planner.avoidTolls"
+              ></span
+            ></label>
+            <label class="planner-check"
+              ><input id="trip-default-avoid-ferries" type="checkbox" /><span
+                data-i18n="planner.avoidFerries"
+              ></span
+            ></label>
             <label class="field"
               ><span data-i18n="trip.longDay"></span
               ><select id="trip-default-long-day"></select

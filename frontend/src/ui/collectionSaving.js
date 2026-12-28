@@ -58,7 +58,7 @@ function publish(entry) {
   const { id, updatedAt } = entry;
   if (!isBeingDeleted(id)) {
     const { collection, highlights } = viewOf(entry);
-    const { kind, name, tourIds, planIds, rule } = collection;
+    const { kind, name, tourIds, planIds, rule, archived } = collection;
     const coverUrl = highlights.cover?.thumbUrl;
     const held = { tourCount: tourIds.length, tourIds, planIds };
     showSummary({
@@ -68,6 +68,7 @@ function publish(entry) {
       ...held,
       updatedAt,
       ...(hasConditions(rule) && { rule }),
+      ...(archived && { archived }),
       ...(coverUrl && { coverUrl }),
     });
   }

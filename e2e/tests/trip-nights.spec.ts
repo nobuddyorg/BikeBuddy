@@ -13,6 +13,7 @@ staticTest.use({ mockAccount: accountWith(WEEKEND, TWELVE_DAYS) });
 
 const [GATE, CANAL] = WEEKEND.stays;
 const FOUND = 'Rüdesheim am Rhein';
+const OTHER_FOUND = 'Rüdesheim';
 
 const stayNamed = (trip: { stays: { name: string }[] }, name: string) =>
   trip.stays.find((stay) => stay.name === name);
@@ -57,6 +58,40 @@ staticTest(
     await expect
       .poll(() => stayNamed(storedTrip(collectionApi, WEEKEND), GATE.name))
       .toMatchObject({ status: 'booked' });
+  },
+);
+
+staticTest(
+  'an opened day has where it begins and ends to change, and the days beside it follow',
+  async ({ on, page, collectionApi }) => {
+    await openTrip(page, { on, trip: WEEKEND });
+    const { moveNight, trip } = on(page);
+    const [first, second, third] = [1, 2, 3].map((number) => on(page).tripDay(number));
+    await second.do.toggle();
+    await second.locators.moveStart.click();
+    await expect(moveNight.locators.now).toHaveText(`Day 1 · Fri 2 Jun · ${GATE.name}`);
+    await moveNight.do.searchFor('Rüdesheim');
+    await moveNight.locators.places.filter({ hasText: FOUND }).click();
+    await expect(second.locators.start).toContainText(FOUND);
+
+    await second.locators.moveEnd.click();
+    await expect(moveNight.locators.now).toHaveText(`Day 2 · Sat 3 Jun · ${CANAL.name}`);
+    await moveNight.do.searchFor('Rüdesheim');
+    await moveNight.locators.places.filter({ hasNotText: FOUND }).click();
+    await expect(second.locators.end).toContainText(OTHER_FOUND);
+    await third.do.toggle();
+    await expect(third.locators.start).toContainText(OTHER_FOUND);
+    await expect
+      .poll(() => sleptAt(storedTrip(collectionApi, WEEKEND)))
+      .toEqual([FOUND, OTHER_FOUND, 'start']);
+
+    // Before the first day there is no night: it is the trip that begins there.
+    await first.do.toggle();
+    await expect(first.locators.end).toContainText(FOUND);
+    await first.locators.moveStart.click();
+    await trip.do.findPlace('Rüdesheim');
+    await expect(first.locators.start).toContainText(OTHER_FOUND);
+    await expect.poll(() => storedTrip(collectionApi, WEEKEND).start.name).toBe(OTHER_FOUND);
   },
 );
 

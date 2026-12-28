@@ -196,9 +196,12 @@
 }
 
 .lightbox-counter {
-  flex: 1;
+  /* In the middle of the page, whatever buttons stand beside it. */
+  position: absolute;
+  inset-inline: 0;
   font-weight: 600;
   text-align: center;
+  pointer-events: none;
   font-variant-numeric: tabular-nums;
 }
 
@@ -263,7 +266,6 @@
   cursor: default;
 }
 
-.lightbox-icon-btn,
 .lightbox-nav-btn {
   width: var(--control);
   height: var(--control);
@@ -277,12 +279,10 @@
   cursor: pointer;
 }
 
-.lightbox-icon-btn:hover,
 .lightbox-nav-btn:hover {
   background: var(--color-surface-2);
 }
 
-.lightbox-icon-btn svg,
 .lightbox-nav-btn svg {
   width: var(--icon-m);
   height: var(--icon-m);

@@ -55,7 +55,11 @@ staticTest.describe('photos on their way', () => {
     });
     await page.goto('/');
     await on(page).list.row('Alpine Loop').do.click();
-    await on(page).detail.do.addPhotos([photo('pass.jpg'), photo('lake.jpg')]);
+    // One after the other: sent together, either can arrive first.
+    const first = page.waitForRequest(/\/images\?/);
+    await on(page).detail.do.addPhotos([photo('pass.jpg')]);
+    await first;
+    await on(page).detail.do.addPhotos([photo('lake.jpg')]);
     await expect(on(page).detail.locators.photos.pendingTiles).toHaveCount(2);
   });
 

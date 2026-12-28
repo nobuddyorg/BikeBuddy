@@ -5,6 +5,7 @@ import {
   toursInView,
   withUpdatedDate,
   tourListView,
+  toursOutsideTrips,
   matchRuns,
   toDateInputValue,
   buildTourPatch,
@@ -366,6 +367,19 @@ describe('SORT_OPTIONS', () => {
   });
 });
 
+describe('toursOutsideTrips', () => {
+  it('leaves the rides of trips out, and counts those that are there', () => {
+    const [first, second, third] = ['a', 'b', 'c'].map((id) => ({ id }));
+    const trips = [{ tourIds: ['a', 'gone'] }, { tourIds: ['c'] }];
+
+    expect(toursOutsideTrips([first, second, third], trips)).toEqual({
+      own: [second],
+      inTripsCount: 2,
+    });
+    expect(toursOutsideTrips([first], [])).toEqual({ own: [first], inTripsCount: 0 });
+  });
+});
+
 describe('tourListView', () => {
   const many = Array.from({ length: 13 }, (_, index) => ({
     id: `t${index}`,
@@ -396,6 +410,13 @@ describe('tourListView', () => {
     expect(result).toMatchObject({
       totalCount: many.length,
       filtered: true,
+    });
+  });
+
+  it('is not narrowed by a search that leaves out only what it never shows', () => {
+    expect(view({ leftOut: new Set(['of a trip']) })).toMatchObject({
+      totalCount: many.length,
+      filtered: false,
     });
   });
 

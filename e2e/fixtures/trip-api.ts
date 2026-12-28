@@ -1,6 +1,7 @@
 // What the static suite's collections (collection-api.ts) say of trips and of the routes of their days.
 // No Playwright here, as there.
 import { createHash } from 'node:crypto';
+import type { RoadPart } from './api-responses';
 
 export interface Position {
   lat: number;
@@ -45,6 +46,8 @@ export interface TripDay {
   motorwayKm?: number;
   motorwayAt?: 'start' | 'end' | 'both';
   curvy?: boolean;
+  avoidTolls?: boolean;
+  avoidFerries?: boolean;
   avoid?: Position[];
   transfer?: true;
   optional?: true;
@@ -85,6 +88,8 @@ export interface TripBody extends TripHelpers {
     breakMinutes: number;
     motorwayKm: number;
     curvy: boolean;
+    avoidTolls?: boolean;
+    avoidFerries?: boolean;
     longDayHours: number;
     fuelRangeKm?: number;
   };
@@ -92,6 +97,9 @@ export interface TripBody extends TripHelpers {
   stays: TripStay[];
   ideas: ({ id: string; name: string; note: string } & Partial<Position>)[];
   calendarSequence: number;
+  /** A photo of one of its rides. */
+  cover?: { tourId: string; imageId: string };
+  archived?: boolean;
 }
 
 type Point = [number, number];
@@ -103,6 +111,8 @@ export interface MockDayRoute {
   withinMotorwayLimit?: boolean;
   hasToll?: boolean;
   hasFerry?: boolean;
+  tolls?: RoadPart[];
+  ferries?: RoadPart[];
   hasTimeRestrictions?: boolean;
   isLine?: true;
   climbMetres: number;
@@ -196,7 +206,11 @@ function fingerprintOf(
   const avoid = (day.avoid ?? []).map(pairOf).sort((one, other) => {
     return one[0] - other[0] || one[1] - other[1];
   });
-  return hashOf([1, places.map(pairOf), ...roads, avoid]);
+  const avoided = [
+    ...((day.avoidTolls ?? defaults.avoidTolls) ? ['noTolls'] : []),
+    ...((day.avoidFerries ?? defaults.avoidFerries) ? ['noFerries'] : []),
+  ];
+  return hashOf([1, places.map(pairOf), ...roads, avoid, ...avoided]);
 }
 
 const routesOf = (trip: TripBody) =>
@@ -217,6 +231,9 @@ const rounded = (value: number) => Number(value.toFixed(1));
 
 const kmBetween = ([lat, lon]: Point, [toLat, toLon]: Point) =>
   KM_PER_DEGREE * Math.hypot(toLat - lat, (toLon - lon) * Math.cos((lat * Math.PI) / 180));
+
+const kmAlong = (points: Point[]) =>
+  points.slice(1).reduce((km, point, index) => km + kmBetween(points[index], point), 0);
 
 /** A road that swings about the straight line; `turns` tells one road between two places from another. */
 export function mockRoad(from: Position, to: Position, turns = 5): Point[] {
@@ -263,14 +280,25 @@ function measured(
   };
 }
 
+function ferryOver(legs: Point[][], index: number): RoadPart {
+  const before = legs.slice(0, index).reduce((km, leg) => km + kmAlong(leg), 0);
+  return [rounded(before), rounded(before + kmAlong(legs[index]))];
+}
+
 function calculated(places: Position[]) {
   const legs = places.slice(1).map((to, index) => mockRoad(places[index], to));
   const points = legs.flatMap((leg, index) => (index === 0 ? leg : leg.slice(1)));
+  // The way on from the port, unless the day ends there.
+  const ferries = legs.flatMap((leg, index): RoadPart[] =>
+    places[index].lat === FERRY_PORT.lat ? [ferryOver(legs, index)] : [],
+  );
   const facts = {
     motorwayKm: 0,
     withinMotorwayLimit: true,
     hasToll: false,
-    hasFerry: places.some(({ lat }) => lat === FERRY_PORT.lat),
+    hasFerry: ferries.length > 0,
+    tolls: [],
+    ferries,
     hasTimeRestrictions: places.some(({ lat }) => lat === TIMED_PASS.lat),
   };
   const stopIndexes = places.map((_, index) => index * POINTS_A_LEG);
@@ -359,6 +387,7 @@ function lengthOf(trip: TripBody, routes: { routeId: string; distanceKm: number 
 export const tripSummary = (
   trip: StoredTrip,
   routes: { routeId: string; distanceKm: number }[],
+  coverUrl?: string,
 ) => ({
   id: trip.id,
   kind: trip.kind,
@@ -371,6 +400,8 @@ export const tripSummary = (
   tourCount: ridesOf(trip.days).length,
   tourIds: ridesOf(trip.days),
   updatedAt: trip.updatedAt,
+  ...(trip.archived && { archived: true }),
+  ...(coverUrl && { coverUrl }),
 });
 
 /** A day without the rides that are gone from the account. */
@@ -394,6 +425,8 @@ export const tripView = (trip: StoredTrip, ownTourIds: string[]) => ({
   list: trip.list,
   costs: trip.costs,
   papers: trip.papers,
+  cover: trip.cover,
+  ...(trip.archived && { archived: true }),
   calendarSequence: trip.calendarSequence,
   revision: trip.revision,
   createdAt: trip.createdAt,

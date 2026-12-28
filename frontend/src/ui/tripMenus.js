@@ -9,6 +9,7 @@ import { editCollection } from './collectionForms.js';
 import { askToDelete } from './collectionRemoval.js';
 import { areAllToursKnown } from './knownRides.js';
 import { localToday } from './localToday.js';
+import { ridesWithPhotos } from './tripPhotos.js';
 import { wirePanelMenu } from './panelMenu.js';
 import { createRowMenu } from './rowMenu.js';
 import * as rides from './ridesDom.js';
@@ -16,10 +17,12 @@ import { DAY_ACTIONS } from './tripDayActions.js';
 import { openDefaultsDialog, openIdeaDialog } from './tripForms.js';
 import { changeStart } from './tripPlaces.js';
 import { state } from './state.js';
+import { renderArchiveButton, toggleArchived } from './archiving.js';
 import { copyTrip } from './tripCopy.js';
 import { shareTrip } from './shareTrip.js';
 import { focusCard } from './collectionsPage.js';
 import {
+  openTripCover,
   openTripCosts,
   openTripExport,
   openTripList,
@@ -28,7 +31,7 @@ import {
 } from './tripScreens.js';
 import { findStop, STOP_ACTIONS } from './tripStopActions.js';
 import { placeName } from './tripStopRow.js';
-import { dropTrip, routes, trip } from './tripStore.js';
+import { changeTrip, dropTrip, routes, trip } from './tripStore.js';
 import { applyChange } from './tripTalk.js';
 
 const t = i18n.t;
@@ -160,6 +163,12 @@ const editTrip = () =>
 
 const turnTrip = () => applyChange(reverseTrip(trip()), { label: t('trip.did.reversed') });
 
+function renderTripMenu() {
+  setVisible(dom.riddenRoadsButton, state.tours.length > 0 || !areAllToursKnown());
+  setVisible(dom.chooseTripCoverButton, ridesWithPhotos(trip()).length > 0);
+  renderArchiveButton(dom.archiveTripButton, trip());
+}
+
 /** @param {{ close: () => void }} panel */
 export function setupTripMenus({ close }) {
   const deleteTrip = () =>
@@ -172,15 +181,14 @@ export function setupTripMenus({ close }) {
       focusRow: focusCard,
     });
   // Before the menu itself hears of the tap.
-  dom.tripMenuButton.addEventListener('click', () =>
-    setVisible(dom.riddenRoadsButton, state.tours.length > 0 || !areAllToursKnown()),
-  );
+  dom.tripMenuButton.addEventListener('click', renderTripMenu);
   wirePanelMenu({
     trigger: dom.tripMenuButton,
     menu: dom.tripMenuList,
     container: dom.tripMenu,
     actions: [
       [dom.editTripButton, editTrip],
+      [dom.chooseTripCoverButton, openTripCover],
       [dom.tripStartButton, changeStart],
       [dom.tripDefaultsButton, openDefaultsDialog],
       [dom.reverseTripButton, turnTrip],
@@ -192,6 +200,10 @@ export function setupTripMenus({ close }) {
       [dom.copyTripButton, () => copyTrip(state.openCollectionId)],
       [dom.shareTripButton, shareTrip],
       [dom.exportTripButton, openTripExport],
+      [
+        dom.archiveTripButton,
+        () => toggleArchived({ document: trip(), change: changeTrip, close }),
+      ],
       [dom.deleteTripButton, deleteTrip],
     ],
   });

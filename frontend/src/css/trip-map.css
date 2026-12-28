@@ -130,6 +130,18 @@
   background: linear-gradient(#fff, #fff) center / 10px 3px no-repeat #b91c1c;
 }
 
+/* Its sign has the shadow. */
+.trip-pin-ferry,
+.trip-pin-toll {
+  box-shadow: none;
+}
+
+/* No room yet: the band beneath the line says it alone. */
+.trip-pin-ferry.small,
+.trip-pin-toll.small {
+  display: none;
+}
+
 .trip-pin-label {
   position: absolute;
   bottom: calc(100% + 10px);

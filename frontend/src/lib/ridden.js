@@ -10,7 +10,7 @@ import { isOver } from './tripSummaries.js';
 /**
  * @typedef {{
  *   id: string, kind: string, name: string, updatedAt: string, tourIds: string[], planIds?: string[],
- *   coverUrl?: string, startDate?: string, dayCount?: number, ridesByDay?: string[][], distanceKm?: number,
+ *   coverUrl?: string, archived?: boolean, startDate?: string, dayCount?: number, ridesByDay?: string[][], distanceKm?: number,
  * }} Summary a row of the API's list of collections and trips
  */
 /**

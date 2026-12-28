@@ -11,6 +11,8 @@ export const PLANS_CHANGED = 'plans-changed';
 export const LISTS_REDRAWN = 'lists-redrawn';
 // Another place of the app is shown (places.js).
 export const PLACE_CHANGED = 'place-changed';
+// What the account knows of the rider has been read.
+export const PROFILE_LOADED = 'profile-loaded';
 // The list of collections or that of trips.
 export const COLLECTIONS_CHANGED = 'collections-changed';
 // The open trip, its routes or what saving it has to say (tripStore.js).

@@ -21,6 +21,9 @@
  * Plan 1: a planned route: its name, `stops` with optional names, the settings, the last calculated
  * `route` figures with its `points`, `createdAt` and `updatedAt`; both route fields are absent
  * where none was found.
+ * Plan 2: as 1, with `avoidTolls` and `avoidFerries` among the settings, and `hasToll`, `hasFerry`,
+ * `tolls` and `ferries` in its `route`. A plan without them reads as one that avoids neither, on a
+ * route nothing is known of, so there is no backfill.
  * Collection 1: `kind` `collection`: its name, description and `order`, `tourIds`, the chosen
  * `highlights` and optional `cover` (tour and image ids), `dismissedImages`, `texts` by tour, the
  * `recentSaveIds`, `revision`, `createdAt` and `updatedAt`.
@@ -41,19 +44,29 @@
  * `papers`, `fuelRangeKm` among its `defaults`, `filledUp` on a stop, and `countryCode` and
  * `regionCodes` on every place that has a name. A trip without them reads as one where none of it was
  * written down yet, so there is no backfill.
+ * Collection 7: as 6, with `avoidTolls` and `avoidFerries`, both optional, among a trip's `defaults`, on
+ * a day and on its plan B. A trip without them reads as one that avoids neither and keeps its routes,
+ * so there is no backfill.
+ * Collection 8: as 7, with `archived`, whether the rider has put it away, and of a trip its `cover`, a
+ * photo of one of its rides. One without them reads as one that is not put away and whose cover nobody
+ * chose, so there is no backfill.
  * Collection route 1: the route of a day (lib/dayRoute.js) under the id of its trip and its
  * `fingerprint`; never changed, only created and deleted.
+ * Collection route 2: as 1, with `tolls` and `ferries`: from and to how many kilometres each of them is.
+ * One of 1 that has a toll or a ferry is calculated anew when its day is opened, so there is no backfill.
  * User 1: id, name, email, createdAt, and `language` once one is chosen; `role`, only where the
  * operator set it by hand, is never written here.
+ * User 2: as 1, with `notTrips`, the ids of rides that were no trip, once the rider has said so. A
+ * profile without it reads as one that has said nothing yet, so there is no backfill.
  * Limits 1: the one `service.limits` item in `users` (lib/riderLimits.js), created from the documents
  * there are when it is first needed.
  */
 const TOUR_SCHEMA_VERSION = 4;
 const TRACK_SCHEMA_VERSION = 1;
-const PLAN_SCHEMA_VERSION = 1;
-const COLLECTION_SCHEMA_VERSION = 6;
-const COLLECTION_ROUTE_SCHEMA_VERSION = 1;
-const USER_SCHEMA_VERSION = 1;
+const PLAN_SCHEMA_VERSION = 2;
+const COLLECTION_SCHEMA_VERSION = 8;
+const COLLECTION_ROUTE_SCHEMA_VERSION = 2;
+const USER_SCHEMA_VERSION = 2;
 const LIMITS_SCHEMA_VERSION = 1;
 
 module.exports = {

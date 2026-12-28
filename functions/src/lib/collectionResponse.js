@@ -34,6 +34,9 @@ function ridesByDay(trip) {
     .map(({ dayId }) => ridesOf.get(dayId));
 }
 
+/** @param {{ archived?: boolean }} row nothing for one that is not put away */
+const archivedOf = ({ archived }) => (archived ? { archived } : {});
+
 /** What a rider may look for: where it starts, its days, stops and hotels. @param {any} trip */
 function placesOf({ start, days, stays }) {
   const names = [
@@ -44,10 +47,16 @@ function placesOf({ start, days, stays }) {
   return [...new Set(names.filter(Boolean))];
 }
 
+/** @param {{ days: { tourIds?: string[] }[] }} trip */
+const ridesOfTrip = ({ days }) => days.flatMap(({ tourIds = [] }) => tourIds);
+
+/** The rides of a collection or a trip. @param {any} row @returns {string[]} */
+const ridesOfRow = (row) => (row.kind === 'trip' ? ridesOfTrip(row) : row.tourIds);
+
 // With the fields every row has, so that what counts tours need not ask for the kind.
-function toTripSummary(trip, distanceKm) {
+function toTripSummary(trip, { distanceKm, coverUrl }) {
   const { id, kind, name, startDate, days, updatedAt } = trip;
-  const tourIds = days.flatMap((day) => day.tourIds ?? []);
+  const tourIds = ridesOfTrip(trip);
   return {
     id,
     kind,
@@ -60,12 +69,17 @@ function toTripSummary(trip, distanceKm) {
     tourCount: tourIds.length,
     tourIds,
     updatedAt,
+    ...archivedOf(trip),
+    ...(coverUrl && { coverUrl }),
   };
 }
 
-/** The same as in the open collection. @param {any} row @param {Map<string, any>} toursById */
-function coverOfRow({ tourIds, cover, highlights: chosen, dismissedImages: dismissed }, toursById) {
-  const tours = tourIds.map((/** @type {string} */ id) => toursById.get(id)).filter(Boolean);
+/** The same as in the open collection; a trip has no highlights. @param {any} row @param {Map<string, any>} toursById */
+function coverOfRow(row, toursById) {
+  const { cover, highlights: chosen = [], dismissedImages: dismissed = [] } = row;
+  const tours = ridesOfRow(row)
+    .map((/** @type {string} */ id) => toursById.get(id))
+    .filter(Boolean);
   return coverOf({
     tours,
     cover,
@@ -79,12 +93,16 @@ function coverOfRow({ tourIds, cover, highlights: chosen, dismissedImages: dismi
  *
  * @param {any} row a collection's or a trip's
  * @param {Signing & { distanceKm?: number, toursById: Map<string, any> }} known `distanceKm` of a
- *   trip whose routes are all there; `toursById` with the photos of the rides in all collections
+ *   trip whose routes are all there; `toursById` with the photos of all rides that are in one
  */
 async function toCollectionSummary(row, { distanceKm, toursById, ...signing }) {
-  if (row.kind === 'trip') return toTripSummary(row, distanceKm);
+  const cover = coverOfRow(row, toursById);
+  const coverUrl =
+    cover &&
+    (await signing.signUrl(thumbnailBlobName(imageBlobName({ ...cover, userId: signing.userId }))));
+  if (row.kind === 'trip') return toTripSummary(row, { distanceKm, coverUrl });
   const { id, kind, name, tourIds, planIds = [], updatedAt, rule } = row;
-  const summary = {
+  return {
     id,
     kind,
     name,
@@ -93,11 +111,9 @@ async function toCollectionSummary(row, { distanceKm, toursById, ...signing }) {
     planIds,
     updatedAt,
     ...(rule && { rule }),
+    ...archivedOf(row),
+    ...(coverUrl && { coverUrl }),
   };
-  const cover = coverOfRow(row, toursById);
-  if (!cover) return summary;
-  const blobName = imageBlobName({ ...cover, userId: signing.userId });
-  return { ...summary, coverUrl: await signing.signUrl(thumbnailBlobName(blobName)) };
 }
 
 const toCollectionImage = (image) => ({
@@ -140,6 +156,7 @@ function toCollectionResponse(document, { tours, plans }) {
     ...(document.cover && exists(document.cover) && { cover: document.cover }),
     texts: document.texts.filter(({ tourId }) => tourIds.includes(tourId)),
     ...(document.rule && { rule: document.rule }),
+    ...archivedOf(document),
     revision: document.revision,
     createdAt: document.createdAt,
     updatedAt: document.updatedAt,
@@ -187,6 +204,8 @@ const TRIP_FIELDS = [
   'list',
   'costs',
   'papers',
+  'cover',
+  'archived',
   'revision',
   'createdAt',
   'updatedAt',
@@ -218,6 +237,7 @@ const toTripDetailResponse = (document, { routes, ownTourIds }) => ({
 });
 
 module.exports = {
+  ridesOfRow,
   toSavedCollectionResponse,
   toCollectionSummary,
   toTripDetailResponse,

@@ -26,6 +26,8 @@ const LAKE = mockPlan({
   updatedAt: '2026-07-01T00:00:00.000Z',
 });
 
+const WITHOUT_TOLLS_AND_FERRIES = { hasToll: false, hasFerry: false, tolls: [], ferries: [] };
+
 async function openAlb(page: Page, on: On) {
   await page.goto('/');
   await on(page).plans.do.open(ALB.name);
@@ -60,7 +62,9 @@ staticTest.describe('saving a new plan', () => {
         motorwayKm: 20,
         curvy: true,
         roundTrip: false,
-        route: PLANNED_ROUTE,
+        avoidTolls: false,
+        avoidFerries: false,
+        route: { ...PLANNED_ROUTE, ...WITHOUT_TOLLS_AND_FERRIES },
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       },
@@ -175,6 +179,7 @@ staticTest.describe('a saved plan', () => {
         name: 'Swabian Alb, slowly',
         motorwayKm: 0,
         roundTrip: true,
+        route: { ...ALB.route, ...WITHOUT_TOLLS_AND_FERRIES },
         updatedAt: expect.any(String),
       },
     ]);

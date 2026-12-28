@@ -7,15 +7,23 @@ const db = require('../lib/db');
 const { readJsonBody } = require('../lib/jsonBody');
 const { loadRider } = require('../lib/admittedRider');
 const system = require('../lib/system');
-const { nameSchema, languageSchema } = require('../lib/validation');
+const { nameSchema, languageSchema, idListSchema } = require('../lib/validation');
+const { USER_SCHEMA_VERSION } = require('../lib/schemaVersion');
 const { toUserResponse } = require('../lib/userProfile');
 const { ERROR_KEYS, error } = require('../lib/http');
 
-// A brand-new account has no name yet, so a language must be savable alone.
+// With the rides of a long trip, some dozens of refused suggestions.
+const MAX_NOT_TRIPS = 500;
+
+// A brand-new account has no name yet, so each must be savable alone.
 const profileSchema = z
-  .object({ name: nameSchema.optional(), language: languageSchema.optional() })
-  .refine((data) => data.name !== undefined || data.language !== undefined, {
-    message: 'A name or a language is required.',
+  .object({
+    name: nameSchema.optional(),
+    language: languageSchema.optional(),
+    notTrips: idListSchema(MAX_NOT_TRIPS).optional(),
+  })
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: 'One of the fields is required.',
   });
 
 // Only the fields sent are written, so the document's others, the admin role above all, never pass
@@ -46,11 +54,13 @@ async function updateProfile(
   const updated = await db.patchItem(usersContainer(), {
     id: userId,
     partitionKey: userId,
-    operations: Object.entries(parsed.data).map(([field, value]) => ({
-      op: 'set',
-      path: `/${field}`,
-      value,
-    })),
+    operations: Object.entries({ ...parsed.data, schemaVersion: USER_SCHEMA_VERSION }).map(
+      ([field, value]) => ({
+        op: 'set',
+        path: `/${field}`,
+        value,
+      }),
+    ),
   });
 
   return { status: 200, jsonBody: toUserResponse(updated) };

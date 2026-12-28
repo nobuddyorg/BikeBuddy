@@ -369,6 +369,34 @@ describe('savedCollectionDocument', () => {
     expect(Object.keys(saveWith({}, { list }))).not.toContain('costs');
   });
 
+  it.each([
+    ['collection', COLLECTION_BODY, collectionDocument],
+    ['trip', TRIP_BODY, tripDocument],
+  ])('keeps a %s archived for a page that knows no archive, until it is taken out', (...given) => {
+    const [, body, documentWith] = given;
+    const saveWith = (changes, stored) =>
+      savedCollectionDocument(documentWith(stored), {
+        collection: { ...body, ...changes },
+        saveId: SAVE_ID,
+        updatedAt: NOW,
+      });
+
+    expect(saveWith({}, { archived: true }).archived).toBe(true);
+    expect(saveWith({ archived: false }, { archived: true }).archived).toBe(false);
+    expect(saveWith({}, {})).not.toHaveProperty('archived');
+  });
+
+  it('keeps the cover of a trip for a page that knows of none', () => {
+    const cover = { tourId: TOUR_ID, imageId: IMAGE_ID };
+    const saved = savedCollectionDocument(tripDocument({ cover }), {
+      collection: TRIP_BODY,
+      saveId: SAVE_ID,
+      updatedAt: NOW,
+    });
+
+    expect(saved.cover).toEqual(cover);
+  });
+
   it('adds no helpers of a trip to a collection', () => {
     const saved = savedCollectionDocument(collectionDocument(TRIP_HELPERS), {
       collection: COLLECTION_BODY,

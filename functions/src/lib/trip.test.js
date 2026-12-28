@@ -214,6 +214,21 @@ describe('the wish of a day', () => {
     expect(curvy({ curvy: true, stops: [stopAt(49.5)] })).toBe(false);
   });
 
+  it('avoids tolls and ferries where the day or else the trip wants that, on a transfer too', () => {
+    const avoided = (day, defaults = DEFAULTS) => {
+      const [wish] = wishesOf([{ end: placeEnd(49), ...day }], { defaults });
+      return [wish.avoidTolls, wish.avoidFerries];
+    };
+    const neither = { ...DEFAULTS, avoidTolls: true, avoidFerries: true };
+
+    expect(avoided({})).toEqual([false, false]);
+    expect(avoided({ avoidTolls: true })).toEqual([true, false]);
+    expect(avoided({ avoidFerries: true, transfer: true })).toEqual([false, true]);
+    expect(avoided({}, neither)).toEqual([true, true]);
+    expect(avoided({ avoidTolls: false }, neither)).toEqual([false, true]);
+    expect(avoided({ avoidFerries: false }, neither)).toEqual([true, false]);
+  });
+
   it('is the fastest way of a transfer, whatever else is set', () => {
     const [wish] = wishesOf([
       {
@@ -236,6 +251,8 @@ describe('the wish of a day', () => {
       motorwayAt: 'start',
       curvy: false,
       transfer: true,
+      avoidTolls: false,
+      avoidFerries: false,
     });
   });
 });

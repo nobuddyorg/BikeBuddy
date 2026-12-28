@@ -20,10 +20,10 @@ const pairOf = (/** @type {Position} */ { lat, lon }) => [lat, lon];
 function wishOf(trip, { day, from, to }) {
   if (day.lineId) return day.lineId;
   const settings = { ...inheritedSettings(trip, day.id), ...day };
-  const { motorwayKm, motorwayAt, curvy, transfer, avoid } = settings;
+  const { motorwayKm, motorwayAt, curvy, transfer, avoidTolls, avoidFerries, avoid } = settings;
   return JSON.stringify([
     [from, ...day.stops, to].map(pairOf),
-    [motorwayKm, motorwayAt, curvy, transfer],
+    [motorwayKm, motorwayAt, curvy, transfer, avoidTolls, avoidFerries],
     avoid.map(pairOf),
   ]);
 }

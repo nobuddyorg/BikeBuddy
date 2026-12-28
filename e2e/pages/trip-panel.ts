@@ -18,6 +18,11 @@ interface TripPanel {
     rename(name: string): Promise<void>;
     /** Answers the question as well. */
     delete(): Promise<void>;
+    /** Puts it into the archive, which closes it. */
+    archive(): Promise<void>;
+    takeOutOfArchive(): Promise<void>;
+    /** The photos of its rides, to choose one for its card. */
+    openCoverPicker(): Promise<void>;
     /** The last change, with the button in the head. */
     undo(): Promise<void>;
     reverse(): Promise<void>;
@@ -36,6 +41,7 @@ interface TripPanel {
     /** What applies to every day, by the options of its lists. */
     setMotorwayForAll(km: number): Promise<void>;
     setLongDay(hours: number): Promise<void>;
+    avoidForAll(kinds: ('tolls' | 'ferries')[]): Promise<void>;
     writeDay(texts: { title: string; note: string }): Promise<void>;
     addIdea(idea: { name: string; note: string }): Promise<void>;
   };
@@ -61,6 +67,9 @@ interface TripPanel {
     buttons: {
       undo: Locator;
       menu: Locator;
+      chooseCover: Locator;
+      /** Puts it into the archive, or takes it out. */
+      archive: Locator;
       /** The last entry of the menu: deletes the trip. */
       remove: Locator;
       /** The dates, or "Set a date". */
@@ -91,6 +100,8 @@ export function initTripPanel(page: Page): TripPanel {
   const buttons = {
     undo: page.locator('#btn-undo-trip'),
     menu: page.locator('#btn-trip-menu'),
+    chooseCover: page.locator('#btn-choose-trip-cover'),
+    archive: page.locator('#btn-archive-trip'),
     remove: page.locator('#btn-delete-trip'),
     date: page.locator('#btn-trip-date'),
     earlier: page.locator('#btn-trip-earlier'),
@@ -160,7 +171,17 @@ export function initTripPanel(page: Page): TripPanel {
     await place.input.press('Enter');
     await place.root.getByTestId('planner-place').first().click();
   };
+  const toggleArchived = async () => {
+    await buttons.menu.click();
+    await buttons.archive.click();
+  };
   const interactions = {
+    archive: toggleArchived,
+    takeOutOfArchive: toggleArchived,
+    openCoverPicker: async () => {
+      await buttons.menu.click();
+      await buttons.chooseCover.click();
+    },
     close: () => buttons.close.click(),
     setDate: async (date: string) => {
       await buttons.date.click();
@@ -200,6 +221,11 @@ export function initTripPanel(page: Page): TripPanel {
     openDefaults,
     setMotorwayForAll: (km: number) => setForAll(page.locator('#trip-default-motorway'), km),
     setLongDay: (hours: number) => setForAll(page.locator('#trip-default-long-day'), hours),
+    avoidForAll: async (kinds: ('tolls' | 'ferries')[]) => {
+      await openDefaults();
+      for (const kind of kinds) await page.locator(`#trip-default-avoid-${kind}`).check();
+      await page.locator('#btn-save-trip-defaults').click();
+    },
     writeDay: async ({ title, note }: { title: string; note: string }) => {
       await page.locator('#trip-day-title-input').fill(title);
       await page.locator('#trip-day-note').fill(note);

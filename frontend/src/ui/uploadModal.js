@@ -7,7 +7,7 @@ import { renderBatch, renderOneFile, sendBatch, setSending } from './uploadBatch
 import { state } from './state.js';
 import { toast } from './toast.js';
 import { loadTours } from './sidebar.js';
-import { listNewRides, openNewRide } from './newRide.js';
+import { listNewRides, openNewRide, openRideOfPlan } from './newRide.js';
 import { openModal, closeModal, currentOpenModal, wireDropzone } from './modal.js';
 import {
   showElement,
@@ -256,6 +256,9 @@ function showBatchOutcome({ summary, stoppedBy }) {
   submitUploadButton.disabled = !hasSendable(batchEntries);
 }
 
+const openStored = ({ planId, tourId }) =>
+  planId === '' ? openNewRide(tourId) : openRideOfPlan(tourId);
+
 async function submitUpload(event) {
   event.preventDefault();
   if (batchEntries.length > 0) {
@@ -306,7 +309,7 @@ async function submitUpload(event) {
   }
   toast(t('toast.tourUploaded'), { type: 'success' });
   await onUploaded([created.id]);
-  if (isAwaited) await openNewRide(created.id);
+  if (isAwaited) await openStored({ planId, tourId: created.id });
   else await listNewRides();
   await offerElsewhere([created.id], { isPlanKnown: planId !== '' });
 }

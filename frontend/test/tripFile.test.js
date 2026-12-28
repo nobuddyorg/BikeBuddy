@@ -308,7 +308,7 @@ describe('tripFromFile', () => {
     });
   });
 
-  it('takes 28 days with a route, counted once the start is known', () => {
+  it('takes 31 days with a route, counted once the start is known', () => {
     const { file } = write(smallTrip(), { hiding: HIDING });
     const thereAndBack = (count) =>
       Array.from({ length: count }, (_, index) => ({
@@ -317,8 +317,8 @@ describe('tripFromFile', () => {
       }));
     const readDays = (days) => read({ ...file, lines: [], trip: { ...file.trip, days } });
     // The trip starts where its first day ends, which is a rest then.
-    expect(readDays(thereAndBack(29))).toHaveProperty('trip');
-    expect(readDays(thereAndBack(30))).toEqual({ refused: 'tooManyDays' });
+    expect(readDays(thereAndBack(32))).toHaveProperty('trip');
+    expect(readDays(thereAndBack(33))).toEqual({ refused: 'tooManyDays' });
   });
 
   it.each([

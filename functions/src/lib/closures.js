@@ -35,8 +35,9 @@ async function routesAtThatTime(findRoutes, request) {
  * @returns {Promise<import('./closureAnswer').ClosureAnswer>}
  */
 async function checkClosures({ wish, points, departAt }, { findRoutes }) {
-  const { places, avoid, transfer } = wish;
-  const request = { stops: places, avoid, motorways: transfer, alternatives: false };
+  const { places, avoid, avoidTolls, avoidFerries, transfer } = wish;
+  const roads = { avoid, avoidTolls, avoidFerries, motorways: transfer };
+  const request = { stops: places, ...roads, alternatives: false };
   const [legs] = await findRoutes(request);
   const isOnRidersRoad = placesAlong(points);
   const timed = stretchesOf(legs).filter(

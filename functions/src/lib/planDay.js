@@ -3,7 +3,8 @@
 
 const { routeOf, stretchesOf } = require('./motorwayAllowance');
 const { planOneWay, planThereAndBack, costOfWay } = require('./planRoute');
-const { roundToTenth, toDayRoute } = require('./plannedRouteResponse');
+const { roundToTenth, toDayRoute, tollsAndFerries } = require('./plannedRouteResponse');
+const { avoiding } = require('./roadsToAvoid');
 
 /**
  * What the route of a trip's day is calculated from, all of it (lib/trip.js).
@@ -11,7 +12,7 @@ const { roundToTenth, toDayRoute } = require('./plannedRouteResponse');
  * @typedef {{ lat: number, lon: number }} Position
  * @typedef {{ places: Position[], motorwayKm: number,
  *   motorwayAt: import('./planRoute').MotorwayAt, curvy: boolean, transfer: boolean,
- *   avoid: Position[] }} DayWish `places` from the start over the stops to the night
+ *   avoid: Position[], avoidTolls: boolean, avoidFerries: boolean }} DayWish `places` from the start over the stops to the night
  */
 
 /** @param {Position[]} places a loop with one stop, which leaves the choice of a way home */
@@ -73,16 +74,18 @@ function rideAlong(legs) {
  * @returns {Promise<import('./plannedRouteResponse').DayRoute>}
  */
 async function planDay(wish, { findRoutes }) {
+  const { avoid, avoidTolls, avoidFerries } = wish;
   const { legs, motorwayKm, withinMotorwayLimit } = await planRide(wish, {
-    findRoutes: (request) => findRoutes({ ...request, avoid: wish.avoid, heights: true }),
+    findRoutes: avoiding((request) => findRoutes({ ...request, avoid, heights: true }), {
+      avoidTolls,
+      avoidFerries,
+    }),
   });
-  const stretches = stretchesOf(legs);
   return toDayRoute(rideAlong(legs), {
     motorwayKm: roundToTenth(motorwayKm),
     withinMotorwayLimit,
-    hasToll: stretches.some(({ toll }) => toll),
-    hasFerry: stretches.some(({ ferry }) => ferry),
-    hasTimeRestrictions: stretches.some(({ timeRestricted }) => timeRestricted),
+    ...tollsAndFerries(legs),
+    hasTimeRestrictions: stretchesOf(legs).some(({ timeRestricted }) => timeRestricted),
   });
 }
 

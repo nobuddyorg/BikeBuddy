@@ -11,6 +11,8 @@ const SUMMARY_FIELDS = [
   'withinMotorwayLimit',
   'hasToll',
   'hasFerry',
+  'tolls',
+  'ferries',
   'hasTimeRestrictions',
   'isLine',
   'climbMetres',
@@ -58,8 +60,13 @@ const dayRouteIn = (stored) =>
 const toRouteSummary = (stored) => ({ routeId: stored.fingerprint, ...figuresOf(stored) });
 const toFullRoute = (stored) => ({ routeId: stored.fingerprint, ...dayRouteIn(stored) });
 
+/** Of a route from before it was kept where they are. @param {DayRoute} stored */
+const lacksRoadParts = ({ hasToll, hasFerry, tolls }) =>
+  tolls === undefined && (hasToll === true || hasFerry === true);
+
 module.exports = {
   SUMMARY_FIELDS,
+  lacksRoadParts,
   dayRouteId,
   newDayRouteDocument,
   toRouteSummary,

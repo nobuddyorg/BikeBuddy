@@ -3,6 +3,8 @@
 const { randomUUID } = require('node:crypto');
 const { ISO_TIMESTAMP_PATTERN, SAMPLE_COLLECTION, SAMPLE_TRIP } = require('./api');
 const { connectHarness } = require('./harness');
+const { blobNameOf } = require('./views');
+const { geotaggedJpeg } = require('../fixtures/jpegs');
 const {
   PLANNED_KM,
   OUTAGE_STOPS,
@@ -17,10 +19,12 @@ const [WAY_THERE, WAY_HOME] = SAMPLE_TRIP.days;
 const refusal = (key) => ({ error: `errors.${key}` });
 
 let harness;
+let jpeg;
 let rider;
 
 beforeAll(async () => {
   harness = await connectHarness();
+  jpeg = await geotaggedJpeg();
 });
 
 // A rider per test: each starts without trips and routes.
@@ -132,6 +136,27 @@ describe('a trip', () => {
     expect(collections[0].days).toEqual(ridden);
   });
 
+  test('shows a photo of its rides, the one that was chosen, also after a save by an older app', async () => {
+    const tourId = await rider.api.createTour({ name: 'Day one' });
+    const first = await rider.api.addPhoto({ tourId, jpeg });
+    const second = await rider.api.addPhoto({ tourId, jpeg });
+    const days = [{ ...WAY_THERE, tourIds: [tourId] }, WAY_HOME];
+    const { id } = await rider.api.createTrip({ days });
+    const shownPhoto = async () =>
+      blobNameOf((await rider.api.readJson('/collections')).collections[0].coverUrl);
+    const thumbnailOf = (photo) => `${rider.userId}/${tourId}/${photo.id}_thumb.jpg`;
+
+    expect([first, second].map(thumbnailOf)).toContain(await shownPhoto());
+    for (const [index, photo] of [second, first].entries()) {
+      const cover = { tourId, imageId: photo.id };
+      const revision = 1 + 2 * index;
+      expect((await save(id, { revision, days, cover })).status).toBe(200);
+      expect((await save(id, { revision: revision + 1, days })).status).toBe(200);
+      expect((await read(id)).collection.cover).toEqual(cover);
+      expect(await shownPhoto()).toBe(thumbnailOf(photo));
+    }
+  }, 60_000);
+
   test('keeps its list, costs and papers from an older app, exports them, and loses them when emptied', async () => {
     const helpers = {
       list: [{ id: randomUUID(), text: 'Rain gear', group: 'Bags', done: true }],
@@ -144,7 +169,7 @@ describe('a trip', () => {
     expect(older.status).toBe(200);
     expect((await read(id)).collection).toMatchObject({ name: 'Renamed', ...helpers });
     const { collections } = await rider.api.readJson('/me/export');
-    expect(collections[0]).toMatchObject({ schemaVersion: 6, ...helpers });
+    expect(collections[0]).toMatchObject({ schemaVersion: 8, ...helpers });
 
     const emptied = { list: [], costs: { lines: [] }, papers: [] };
     expect((await save(id, { revision: 2, ...emptied })).status).toBe(200);

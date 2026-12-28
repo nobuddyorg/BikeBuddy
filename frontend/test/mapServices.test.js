@@ -51,6 +51,26 @@ describe('the map services', () => {
     ]);
   });
 
+  it('find hotels near a stop with the search for places', async () => {
+    apiRequest.mockImplementation(() => answering({ places: [{ name: 'Inn', ...HOTEL }] }));
+
+    const { answer } = await services.lookUpNearby({ kind: 'hotel', at: HOTEL });
+
+    expect(answer).toEqual({ places: [{ kind: 'hotel', name: 'Inn', ...HOTEL }], isCut: false });
+    expect(asked()).toEqual([
+      ['/api/v1/places/lookup', { stays: true, at: HOTEL, language: 'fr' }],
+    ]);
+  });
+
+  it('say of hotels too that there was no answer', async () => {
+    apiRequest.mockImplementation(async () => ({ response: new Response('{}', { status: 503 }) }));
+
+    const outcome = await services.lookUpNearby({ kind: 'hotel', at: HOTEL });
+
+    expect(outcome).toMatchObject({ status: 503 });
+    expect(outcome).not.toHaveProperty('answer');
+  });
+
   it('get one request each at a time, and none for what nobody waits for any more', async () => {
     let answerRoute;
     apiRequest.mockImplementation((path) =>

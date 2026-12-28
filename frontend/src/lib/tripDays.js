@@ -7,7 +7,7 @@ import { addDays } from './localDates.js';
 /** @typedef {Position & { name: string } & import('./placeArea.js').Area} Place */
 /** @typedef {{ kind: 'stay' | 'start' | 'place' | 'open', stayId?: string } & Partial<Place>} End */
 /** @typedef {Place & { id: string, visitMinutes?: number, through?: true, filledUp?: true }} Stop */
-/** @typedef {{ motorwayKm?: number, motorwayAt?: 'start' | 'end' | 'both', curvy?: boolean, avoid?: Position[] }} RouteSettings */
+/** @typedef {{ motorwayKm?: number, motorwayAt?: 'start' | 'end' | 'both', curvy?: boolean, avoidTolls?: boolean, avoidFerries?: boolean, avoid?: Position[] }} RouteSettings */
 /** @typedef {RouteSettings & { stops: Stop[] }} Variant */
 /**
  * @typedef {Variant & {
@@ -28,7 +28,7 @@ import { addDays } from './localDates.js';
 /**
  * @typedef {{
  *   departMinute: number, breakMinutes: number, motorwayKm: number, curvy: boolean, longDayHours: number,
- *   fuelRangeKm?: number,
+ *   fuelRangeKm?: number, avoidTolls?: boolean, avoidFerries?: boolean,
  * }} TripDefaults `fuelRangeKm`: how far a full tank lasts
  */
 /** @typedef {{ amount: number, currency: string }} Money */
@@ -45,6 +45,7 @@ import { addDays } from './localDates.js';
  *   kind: string, name: string, description: string, startDate?: string, start: Place,
  *   defaults: TripDefaults, days: Day[], stays: Stay[], ideas: Idea[], calendarSequence: number,
  *   list?: ListItem[], costs?: Costs, papers?: Paper[],
+ *   cover?: { tourId: string, imageId: string }, archived?: boolean,
  * }} Trip
  */
 /** @typedef {{ unknown: true }} Unknown */
@@ -113,6 +114,18 @@ export const dayEnds = (trip) =>
 /** '' for a day that is skipped or not there. @param {Trip} trip @param {string} dayId @returns {DayKind | ''} */
 export const dayKind = (trip, dayId) =>
   readDays(trip).find(({ day }) => day.id === dayId)?.kind ?? '';
+
+/**
+ * Whether a night there can only split the day: a stop is still ahead, or the day leads back, and its
+ * night is elsewhere on purpose.
+ *
+ * @param {Trip} trip @param {{ dayId: string, leg: number }} spot `leg` counts the stops of the day before it
+ */
+export const isBeforeTheEnd = (trip, { dayId, leg }) =>
+  readDays(trip).some(
+    ({ day, kind }) =>
+      day.id === dayId && (leg < day.stops.length || day.end.kind === 'start' || kind === 'loop'),
+  );
 
 /** The days that have a route. @param {Trip} trip */
 export const routedDays = (trip) =>
@@ -202,6 +215,7 @@ function motorwaySide({ isFirst, isLast }) {
  */
 export function inheritedSettings(trip, dayId) {
   const { departMinute, breakMinutes, motorwayKm, curvy } = trip.defaults;
+  const { avoidTolls = false, avoidFerries = false } = trip.defaults;
   const routed = routedDays(trip).map(({ id }) => id);
   const place = routed.indexOf(dayId);
   const isFirst = place === 0;
@@ -210,6 +224,8 @@ export function inheritedSettings(trip, dayId) {
     departMinute,
     breakMinutes,
     curvy,
+    avoidTolls,
+    avoidFerries,
     avoid: [],
     transfer: false,
     optional: false,
@@ -221,4 +237,11 @@ export function inheritedSettings(trip, dayId) {
     motorwayKm: isFirst || isLast ? motorwayKm : 0,
     motorwayAt: motorwaySide({ isFirst, isLast }),
   };
+}
+
+/** What the roads of a day are to be without. @param {Trip} trip @param {string} dayId */
+export function avoidedOn(trip, dayId) {
+  const day = trip.days.find(({ id }) => id === dayId);
+  const { avoidTolls, avoidFerries } = { ...inheritedSettings(trip, dayId), ...day };
+  return { avoidTolls, avoidFerries };
 }

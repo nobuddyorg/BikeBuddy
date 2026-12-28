@@ -15,8 +15,8 @@ const byPosition = (left, right) => left[0] - right[0] || left[1] - right[1];
 const lineFingerprint = (lineId) => hashOf(['line', lineId]);
 
 /** @param {import('./planDay').DayWish} wish */
-const wishFingerprint = ({ places, motorwayKm, motorwayAt, curvy, transfer, avoid }) =>
-  hashOf([
+function wishFingerprint({ places, motorwayKm, motorwayAt, curvy, transfer, avoid, ...avoided }) {
+  return hashOf([
     ROUTE_RULES,
     places.map(pairOf),
     motorwayKm,
@@ -24,7 +24,11 @@ const wishFingerprint = ({ places, motorwayKm, motorwayAt, curvy, transfer, avoi
     curvy,
     transfer,
     avoid.map(pairOf).toSorted(byPosition),
+    // Only where they are set, so that a route from before there were these settings is still found.
+    ...(avoided.avoidTolls ? ['noTolls'] : []),
+    ...(avoided.avoidFerries ? ['noFerries'] : []),
   ]);
+}
 
 /**
  * What tells the route of a day; the app compares it and never works it out.

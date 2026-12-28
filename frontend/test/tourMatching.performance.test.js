@@ -4,7 +4,7 @@ import { matchTours } from '../src/lib/tourMatching.js';
 import { takesLessThan } from './duration.js';
 import { fullTripBody } from './trips.js';
 
-describe('matching the rides of four weeks', () => {
+describe('matching the rides of a month', () => {
   it('takes no time worth waiting for, however many points they have', () => {
     const trip = fullTripBody();
     const dates = dayDates(trip);
@@ -20,7 +20,7 @@ describe('matching the rides of four weeks', () => {
     );
     const tours = trip.days.map(({ id }) => ({ id, date: dates.get(id), parts: [recorded] }));
     const known = { trip, dates, routes, tours };
-    expect(matchTours(known)).toHaveLength(28);
+    expect(matchTours(known)).toHaveLength(31);
     // A phone is about five times slower.
     expect(takesLessThan(1000, () => matchTours(known))).toBe(true);
   });

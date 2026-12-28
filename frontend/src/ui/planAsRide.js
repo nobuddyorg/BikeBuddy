@@ -57,13 +57,16 @@ async function replaceInCollections(ride) {
 /**
  * The ride is stored by now, so a plan that stays behind is said and not tried again.
  *
- * @param {{ id: string }} ridden @param {string[]} tourIds
+ * @param {{ id: string }} ridden
+ * @param {{ tourIds: string[], onGone?: () => void }} ride `onGone` comes before the lists lose the plan
  * @returns {Promise<boolean>} whether the plan is gone
  */
-export async function replacePlan({ id }, tourIds) {
+export async function replacePlan({ id }, { tourIds, onGone = () => {} }) {
   const isReplaced = await replaceInCollections({ planId: id, tourIds });
   const removed = isReplaced && (await deletePlan(id));
-  if (removed) showPlans(withoutPlan(state.plans, id));
-  else toast(t('toast.planNotRemoved'), { type: 'error' });
+  if (removed) {
+    onGone();
+    showPlans(withoutPlan(state.plans, id));
+  } else toast(t('toast.planNotRemoved'), { type: 'error' });
   return removed;
 }

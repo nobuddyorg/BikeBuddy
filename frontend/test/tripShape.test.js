@@ -33,6 +33,8 @@ const FIELDS = [
   [withDefaults, 'breakMinutes', [0, 120], [-1, 121, 0.5]],
   [withDefaults, 'motorwayKm', [0, 0.5, 100], [-1, 100.1, NaN, '5']],
   [withDefaults, 'curvy', [true, false], [0, null]],
+  [withDefaults, 'avoidTolls', [true, false], ['no', null]],
+  [withDefaults, 'avoidFerries', [true, false], [1, null]],
   [withDefaults, 'longDayHours', [1, 7.5, 24], [0.9, 24.1]],
   [withDefaults, 'fuelRangeKm', [50, 1000], [49, 1001, 200.5, null]],
   [smallTrip, 'list', [[]], [undefined, null, {}, [null]]],
@@ -46,6 +48,8 @@ const FIELDS = [
   [withDay, 'motorwayKm', [0, 100], [101]],
   [withDay, 'motorwayAt', ['start', 'end', 'both'], ['never', '']],
   [withDay, 'curvy', [true, false], ['yes']],
+  [withDay, 'avoidTolls', [true, false], ['no', null]],
+  [withDay, 'avoidFerries', [true, false], [1, null]],
   [withDay, 'transfer', [true], [false, 1]],
   [withDay, 'optional', [true], [false]],
   [withDay, 'skipped', [true], [false]],
@@ -269,6 +273,8 @@ describe('isTripShape', () => {
       { motorwayKm: 0 },
       { motorwayAt: 'end' },
       { avoid: RIDE.avoid },
+      { avoidTolls: false },
+      { avoidFerries: true },
     ];
     for (const other of others) expect([other, isTripShape(lined(other))]).toEqual([other, false]);
   });

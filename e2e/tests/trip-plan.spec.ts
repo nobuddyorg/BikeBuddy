@@ -96,6 +96,31 @@ staticTest.describe('a weekend', () => {
     },
   );
 
+  staticTest(
+    'avoids tolls and ferries on every day, or on one alone',
+    async ({ collectionApi, on, page }) => {
+      const stored = () => {
+        const { days, defaults } = storedTrip(collectionApi, WEEKEND);
+        return [defaults.avoidTolls, defaults.avoidFerries, days[0].avoidFerries];
+      };
+      await openTrip(page, { on, trip: WEEKEND });
+      await on(page).trip.do.avoidForAll(['tolls', 'ferries']);
+      await expect.poll(stored).toEqual([true, true, undefined]);
+      const day = on(page).tripDay(1);
+      await day.do.toggle();
+      await day.do.openRoads();
+      await expect(day.locators.avoidTolls).toBeChecked();
+
+      await day.locators.avoidFerries.uncheck();
+      await expect.poll(stored).toEqual([true, true, false]);
+      await expect(day.locators.avoidFerries).not.toBeChecked();
+
+      await day.locators.roadsAsTrip.click();
+      await expect(day.locators.avoidFerries).toBeChecked();
+      await expect.poll(stored).toEqual([true, true, undefined]);
+    },
+  );
+
   staticTest('keeps what was typed for all days', async ({ on, page }) => {
     await openTrip(page, { on, trip: WEEKEND });
     const { do: act, locators } = on(page).trip;

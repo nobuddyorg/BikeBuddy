@@ -32,7 +32,13 @@ const tourTextSchema = z.strictObject({
   text: descriptionSchema,
   quote: descriptionSchema,
 });
+// Of either kind. A trip's cover is a photo of one of its rides.
+const sharedFields = {
+  cover: pictureSchema.optional(),
+  archived: z.boolean().optional(),
+};
 const collectionFields = {
+  ...sharedFields,
   kind: z.literal('collection'),
   name: nameSchema,
   description: descriptionSchema,
@@ -46,7 +52,6 @@ const collectionFields = {
     keyOf: ({ imageId }) => imageId,
   }),
   dismissedImages: idListSchema(MAX_DISMISSED_IMAGES),
-  cover: pictureSchema.optional(),
   texts: listWithoutRepeats(tourTextSchema, {
     max: MAX_COLLECTION_ITEMS,
     keyOf: ({ tourId }) => tourId,
@@ -80,7 +85,7 @@ const schemaWith = (/** @type {z.ZodRawShape} */ idField) =>
         ONCE_WELL_FORMED,
       ),
     z
-      .strictObject({ ...idField, ...tripFields })
+      .strictObject({ ...idField, ...tripFields, ...sharedFields })
       .refine(
         (trip) => isConsistentTrip(trip) && isShortEnough(textsOfTrip(trip)),
         ONCE_WELL_FORMED,
@@ -133,15 +138,19 @@ function plansLeftAlone({ planIds, itemOrder }, collection) {
   return { planIds, ...(itemOrder && { itemOrder }) };
 }
 
+const LEFT_ALONE = {
+  collection: ['archived'],
+  trip: ['archived', 'cover', ...HELPER_FIELDS],
+};
+
 /**
- * A page from before a trip had a list, costs and papers sends none, and must not take them out. One
- * that has emptied them sends them empty.
+ * A page from before these fields sends none, and must not take them out. One that has emptied them
+ * sends them empty.
  *
  * @param {Record<string, unknown>} stored @param {Collection} collection
  */
-function helpersLeftAlone(stored, collection) {
-  if (collection.kind !== 'trip') return {};
-  const kept = HELPER_FIELDS.filter(
+function newerFieldsLeftAlone(stored, collection) {
+  const kept = LEFT_ALONE[collection.kind].filter(
     (field) => collection[field] === undefined && stored[field] !== undefined,
   );
   return Object.fromEntries(kept.map((field) => [field, stored[field]]));
@@ -150,7 +159,8 @@ function helpersLeftAlone(stored, collection) {
 /**
  * @param {{ id: string, userId: string, recentSaveIds: string[], revision: number,
  *   createdAt: string, planIds?: string[], itemOrder?: string[],
- *   rule?: import('./collectionRule').Rule, list?: unknown, costs?: unknown, papers?: unknown }} stored
+ *   rule?: import('./collectionRule').Rule, list?: unknown, costs?: unknown, papers?: unknown,
+ *   archived?: boolean, cover?: unknown }} stored
  * @param {{ collection: Collection, saveId: string, updatedAt: Date }} save
  */
 const savedCollectionDocument = (stored, { collection, saveId, updatedAt }) => ({
@@ -159,7 +169,7 @@ const savedCollectionDocument = (stored, { collection, saveId, updatedAt }) => (
   schemaVersion: COLLECTION_SCHEMA_VERSION,
   ...withRuleAfter(stored, collection),
   ...plansLeftAlone(stored, collection),
-  ...helpersLeftAlone(stored, collection),
+  ...newerFieldsLeftAlone(stored, collection),
   recentSaveIds: [...stored.recentSaveIds, saveId].slice(-REMEMBERED_SAVES),
   revision: stored.revision + 1,
   createdAt: stored.createdAt,

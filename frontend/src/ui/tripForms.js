@@ -54,14 +54,16 @@ dom.tripNoDateButton.addEventListener('click', () => {
 });
 
 /** A checkbox as the form reads and fills its fields. */
-const curvyField = {
+const checkField = (check) => ({
   get value() {
-    return dom.tripDefaultCurvy.checked ? ON : '';
+    return check.checked ? ON : '';
   },
   set value(value) {
-    dom.tripDefaultCurvy.checked = value === ON;
+    check.checked = value === ON;
   },
-};
+});
+const isOn = (value) => value === ON;
+const checkValue = (isChecked) => (isChecked ? ON : '');
 
 const { open: openDefaultsForm } = createForm({
   modal: dom.tripDefaultsModal,
@@ -71,7 +73,9 @@ const { open: openDefaultsForm } = createForm({
     departMinute: dom.tripDefaultDepart,
     breakMinutes: dom.tripDefaultBreaks,
     motorwayKm: dom.tripDefaultMotorway,
-    curvy: curvyField,
+    curvy: checkField(dom.tripDefaultCurvy),
+    avoidTolls: checkField(dom.tripDefaultAvoidTolls),
+    avoidFerries: checkField(dom.tripDefaultAvoidFerries),
     longDayHours: dom.tripDefaultLongDay,
     fuelRangeKm: dom.tripDefaultRange,
   },
@@ -81,7 +85,9 @@ const READ_DEFAULT = {
   departMinute: minuteOf,
   breakMinutes: Number,
   motorwayKm: Number,
-  curvy: (value) => value === ON,
+  curvy: isOn,
+  avoidTolls: isOn,
+  avoidFerries: isOn,
   longDayHours: Number,
   fuelRangeKm: Number,
 };
@@ -107,9 +113,11 @@ let listsKey = '';
 /** "For all days": what applies to every day that says nothing itself. */
 export function openDefaultsDialog() {
   const { defaults } = trip();
-  const { departMinute, breakMinutes, motorwayKm, curvy, longDayHours, fuelRangeKm } = defaults;
-  const stored = [departMinute, breakMinutes, motorwayKm, curvy, longDayHours, fuelRangeKm];
-  const key = keyOf(i18n.getLocale(), ...stored);
+  const { departMinute, breakMinutes, motorwayKm, longDayHours, fuelRangeKm } = defaults;
+  const { curvy, avoidTolls, avoidFerries } = defaults;
+  const stored = [departMinute, breakMinutes, motorwayKm, longDayHours, fuelRangeKm];
+  const checks = [curvy, avoidTolls, avoidFerries].map(checkValue);
+  const key = keyOf(i18n.getLocale(), ...stored, ...checks);
   if (key !== listsKey) fillDefaultLists(defaults);
   listsKey = key;
   openDefaultsForm({
@@ -118,7 +126,9 @@ export function openDefaultsDialog() {
       departMinute: formatClock(departMinute),
       breakMinutes: String(breakMinutes),
       motorwayKm: String(motorwayKm),
-      curvy: curvy ? ON : '',
+      curvy: checkValue(curvy),
+      avoidTolls: checkValue(avoidTolls),
+      avoidFerries: checkValue(avoidFerries),
       longDayHours: String(longDayHours),
       fuelRangeKm: String(fuelRangeKm ?? ''),
     },

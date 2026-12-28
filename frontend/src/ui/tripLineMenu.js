@@ -1,7 +1,7 @@
 // The menu of the selected line: what can be done at the place on the day that was tapped.
 import { setDaySettings, splitDay } from '../lib/tripBlocks.js';
 import { insertStop } from '../lib/tripChanges.js';
-import { dayKind, dayNumbers } from '../lib/tripDays.js';
+import { dayNumbers, isBeforeTheEnd } from '../lib/tripDays.js';
 import * as i18n from './i18n.js';
 import * as dom from './tripDom.js';
 import { setVisible } from './dom.js';
@@ -61,14 +61,11 @@ function closeRoadAt({ dayId, place: { lat, lon } }) {
   if (applyChange(setDaySettings(trip(), { dayId, settings: { avoid } }), { label })) say(label);
 }
 
-/** Which entries make sense there: with a stop still ahead a night can only split the day. @param {Spot} spot */
+/** Which entries make sense there. @param {Spot} spot */
 function offersAt({ dayId, leg }) {
-  const { stops, end } = dayOf(dayId);
   const hasPoints = Boolean(routes().get(dayId)?.route?.points);
-  // From a loop or the last day the rider comes back: the hotel is elsewhere on purpose.
-  const leadsBack = end.kind === 'start' || dayKind(trip(), dayId) === 'loop';
   return {
-    sleep: leg >= stops.length && !leadsBack,
+    sleep: !isBeforeTheEnd(trip(), { dayId, leg }),
     split: routes().has(dayId),
     roads: hasPoints,
   };

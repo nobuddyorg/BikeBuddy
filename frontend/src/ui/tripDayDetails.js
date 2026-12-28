@@ -1,7 +1,7 @@
 // What belongs to the selected day, inside its card: note, times and places, what is particular about its
 // route, plan B and its roads.
 import { formatElevation } from '../lib/format.js';
-import { inheritedSettings } from '../lib/tripDays.js';
+import { avoidedOn, dayNumbers, inheritedSettings } from '../lib/tripDays.js';
 import { endPlace } from '../lib/tripNames.js';
 import { fuelNotes } from './fuelLine.js';
 import { holidayNotes } from './holidayNote.js';
@@ -23,11 +23,24 @@ const noteOf = ({ note }) => ({
   create: () => createParagraph({ className: 'trip-note', text: note }),
 });
 
+const dayBefore = (day, { days }) =>
+  days.slice(0, days.indexOf(day)).findLast(({ skipped }) => !skipped);
+
 /** The place of a morning is without a name where it is a hotel's. */
 function startName({ from, day }, { trip }) {
   if (from.name) return from.name;
-  const before = trip.days.slice(0, trip.days.indexOf(day)).findLast(({ skipped }) => !skipped);
+  const before = dayBefore(day, trip);
   return placeName({ ...from, ...(before && endPlace(trip, before.end)) });
+}
+
+/** A day begins where the one before ends, the first one where the trip does. */
+function moveStart(day, trip) {
+  const before = dayBefore(day, trip);
+  return {
+    action: before ? 'move-night' : 'change-start',
+    dayId: (before ?? day).id,
+    about: t('trip.startOfDay', { number: dayNumbers(trip).get(day.id) }),
+  };
 }
 
 function placesOf(reading, { known, selection }) {
@@ -49,6 +62,7 @@ function placesOf(reading, { known, selection }) {
             name: startName(reading, known),
             minute: departMinute,
             sky: skyAt(reading.from, departMinute),
+            move: moveStart(day, trip),
           }),
         ]),
     ...(day.stops.length > 0
@@ -61,8 +75,11 @@ function placesOf(reading, { known, selection }) {
             name: placeName(end),
             minute: arrivals.at(-1),
             sky: skyAt(end, arrivals.at(-1)),
-            // A hotel has a row of its own for that.
-            movedDayId: day.end.kind === 'stay' ? '' : dayId,
+            move: {
+              action: 'move-night',
+              dayId,
+              about: t('trip.endOfDay', { number: dayNumbers(trip).get(dayId) }),
+            },
           }),
         ]
       : []),
@@ -78,15 +95,16 @@ const addStop = (dayId) => ({
 });
 
 /** What the figures do not say: climb, toll, ferry, roads that are not always open. */
-function routeNotes({ day }, { routes }) {
+function routeNotes({ day }, { trip, routes }) {
   const route = routes.get(day.id)?.route;
   if (!route) return [];
   const { climbMetres, hasToll, hasFerry, hasTimeRestrictions } = route;
+  const { avoidTolls, avoidFerries } = avoidedOn(trip, day.id);
   const texts = [
     climbMetres > 0 &&
       t('collection.climb', { height: formatElevation(climbMetres, i18n.intlLocale()) }),
-    hasToll && t('trip.hasToll'),
-    hasFerry && t('trip.hasFerry'),
+    hasToll && t(avoidTolls ? 'planner.tollNeeded' : 'trip.hasToll'),
+    hasFerry && t(avoidFerries ? 'planner.ferryNeeded' : 'trip.hasFerry'),
     hasTimeRestrictions && t('trip.hasTimeRestrictions'),
   ].filter(Boolean);
   if (texts.length === 0) return [];

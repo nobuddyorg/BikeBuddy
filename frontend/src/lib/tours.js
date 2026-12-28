@@ -84,6 +84,13 @@ export function toursInView(tours, bounds) {
   });
 }
 
+/** The rides that the list shows, and how many it leaves to their trips. */
+export function toursOutsideTrips(tours, trips) {
+  const inTrips = new Set(trips.flatMap(({ tourIds }) => tourIds));
+  const own = tours.filter(({ id }) => !inTrips.has(id));
+  return { own, inTripsCount: tours.length - own.length };
+}
+
 /** The tours in view, or all of them; a search leaves some out. */
 export function tourListView({ tours, leftOut, sort, locale, inViewBounds }) {
   const scoped = inViewBounds ? toursInView(tours, inViewBounds) : tours;
@@ -91,7 +98,7 @@ export function tourListView({ tours, leftOut, sort, locale, inViewBounds }) {
   return {
     items: inOrder(visible, { sort, locale }),
     totalCount: tours.length,
-    filtered: Boolean(inViewBounds) || leftOut.size > 0,
+    filtered: Boolean(inViewBounds) || tours.some(({ id }) => leftOut.has(id)),
   };
 }
 

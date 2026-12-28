@@ -2,6 +2,7 @@
 import { legOf } from '../lib/dayLine.js';
 import { formatChange, formatDistance, formatDuration } from '../lib/format.js';
 import { otherRoads } from '../lib/otherRoads.js';
+import { avoidedOn } from '../lib/tripDays.js';
 import { insertStop } from '../lib/tripChanges.js';
 import * as i18n from './i18n.js';
 import * as dom from './tripDom.js';
@@ -200,7 +201,8 @@ export async function openRoadChooser({ dayId, place, leg }) {
   dom.closeRoadsButton.focus({ preventScroll: true });
 
   const { transfer } = trip().days.find(({ id }) => id === dayId);
-  const { answer, problem } = await requestRoads({ from, to, motorways: Boolean(transfer) });
+  const roadsWanted = { motorways: Boolean(transfer), ...avoidedOn(trip(), dayId) };
+  const { answer, problem } = await requestRoads({ from, to, ...roadsWanted });
   if (about !== opened) return;
   const roads = answer ? otherRoads({ roads: answer.alternatives, present }) : [];
   dom.roadChooserStatus.textContent = problem ?? (roads.length === 0 ? t('trip.noOtherRoad') : '');

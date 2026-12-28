@@ -17,7 +17,7 @@ const { flagSchema, moneySchema, phoneSchema, websiteSchema } = require('./tripV
 
 // frontend/src/lib/tripLimits.js names the same limits.
 const MAX_TRIP_DAYS = 42;
-const MAX_ROUTE_DAYS = 28;
+const MAX_ROUTE_DAYS = 31;
 // With both ends as many places as the routing server takes in one request.
 const MAX_DAY_STOPS = 8;
 const MAX_DAY_TOURS = 5;
@@ -72,11 +72,16 @@ const tripStopSchema = z.strictObject({
   // The tank is full when the rider leaves there.
   filledUp: flagSchema,
 });
+const avoidedFields = {
+  avoidTolls: z.boolean().optional(),
+  avoidFerries: z.boolean().optional(),
+};
 const rideFields = {
   stops: z.array(tripStopSchema).max(MAX_DAY_STOPS),
   motorwayKm: motorwaySchema.optional(),
   motorwayAt: z.enum(['start', 'end', 'both']).optional(),
   curvy: z.boolean().optional(),
+  ...avoidedFields,
   avoid: z.array(positionSchema).min(1).max(MAX_AVOIDED).optional(),
 };
 // Of both variants; one that names a stop that is gone says nothing any more, and does no harm.
@@ -135,6 +140,7 @@ const tripFields = {
     breakMinutes: z.int().min(0).max(MAX_BREAK_MINUTES),
     motorwayKm: motorwaySchema,
     curvy: z.boolean(),
+    ...avoidedFields,
     longDayHours: z.number().min(1).max(24),
     fuelRangeKm: z.int().min(FUEL_RANGE_KM.min).max(FUEL_RANGE_KM.max).optional(),
   }),
@@ -185,11 +191,13 @@ const isWhole = ({ stays, ideas }) =>
   ideas.every(({ lat, lon }) => comeTogether(lat, lon));
 
 // A line is ridden as it is, so nothing may ask for another road.
+const ROAD_SETTINGS = /** @type {const} */ ([
+  ...['transfer', 'curvy', 'motorwayKm', 'motorwayAt', 'avoid', 'avoidTolls', 'avoidFerries'],
+]);
 /** @param {Day} day */
-const isPlainLine = ({ lineId, stops, transfer, curvy, motorwayKm, motorwayAt, avoid }) =>
-  lineId === undefined ||
-  (stops.length === 0 &&
-    [transfer, curvy, motorwayKm, motorwayAt, avoid].every((setting) => setting === undefined));
+const isPlainLine = (day) =>
+  day.lineId === undefined ||
+  (day.stops.length === 0 && ROAD_SETTINGS.every((setting) => day[setting] === undefined));
 
 // In this order: a trip is read only once its stays are known to be there.
 const RULES = [

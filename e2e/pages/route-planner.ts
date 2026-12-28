@@ -75,6 +75,7 @@ interface RoutePlanner {
     openOptions(): Promise<void>;
     limitMotorway(kilometres: number): Promise<void>;
     allowAnyRoad(): Promise<void>;
+    avoid(kind: 'tolls' | 'ferries'): Promise<void>;
     makeRoundTrip(): Promise<void>;
     /** What can be done with the plan, in its head. */
     openMenu(): Promise<void>;
@@ -120,6 +121,8 @@ interface RoutePlanner {
     stopButtons: Locator;
     /** One pin per stop on the map. */
     pins: Locator;
+    /** On the map, where the route is a ferry or costs a toll. */
+    roadSigns: Locator;
     /** Where the mouse is on the line, which it can take there. */
     lineDot: Locator;
     /** Shown once the route has as many stops as it can. */
@@ -148,6 +151,9 @@ interface RoutePlanner {
       motorway: Locator;
       /** Says that no route with less motorway was found. */
       overLimit: Locator;
+      /** Say that no route does without what the rider avoids. */
+      tollNeeded: Locator;
+      ferryNeeded: Locator;
     };
     save: {
       /** The plan's name, offered once there is something to save. */
@@ -219,6 +225,7 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     },
     stopButtons: stops.getByRole('button'),
     pins: map.getByTestId('planner-pin'),
+    roadSigns: map.getByTestId('road-sign'),
     lineDot: map.getByTestId('planner-line-dot'),
     fullNotice: page.locator('#planner-full'),
     options: page.locator('#planner-options'),
@@ -239,6 +246,8 @@ export function initRoutePlanner(page: Page): RoutePlanner {
       duration: page.locator('#planner-duration'),
       motorway: page.locator('#planner-motorway-used'),
       overLimit: page.locator('#planner-over-limit'),
+      tollNeeded: page.locator('#planner-toll-needed'),
+      ferryNeeded: page.locator('#planner-ferry-needed'),
     },
     save: {
       form: page.locator('#planner-save'),
@@ -394,6 +403,10 @@ export function initRoutePlanner(page: Page): RoutePlanner {
     allowAnyRoad: async () => {
       await openOptions();
       await locators.curvy.uncheck();
+    },
+    avoid: async (kind: 'tolls' | 'ferries') => {
+      await openOptions();
+      await page.locator(`#planner-avoid-${kind}`).check();
     },
     makeRoundTrip: async () => {
       await openOptions();

@@ -4,7 +4,7 @@ import { pointAtKm } from '../lib/daySchedule.js';
 import { formatDistance } from '../lib/format.js';
 import { fuelEnds } from '../lib/fuelRange.js';
 import { phoneLink } from '../lib/navigationLinks.js';
-import { nearestPlaces, NEARBY_KINDS } from '../lib/nearbyPlaces.js';
+import { isToSleepAt, nearestPlaces, NEARBY_KINDS } from '../lib/nearbyPlaces.js';
 import { placeFrom } from '../lib/placeArea.js';
 import { insertStop } from '../lib/tripChanges.js';
 import { dayNumbers } from '../lib/tripDays.js';
@@ -15,6 +15,7 @@ import { TRIP_CHANGED, whenAnnounced } from './events.js';
 import { clearFound, showFound } from './foundPins.js';
 import { lookUpNearby } from './mapServices.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
+import { focusNight, sleepOnTheWay } from './stayMoves.js';
 import { createGroup, createParagraph } from './tripElements.js';
 import { applyWithUndo } from './tripNotice.js';
 import { hasPoints, loadRoutes } from './tripRouteLoading.js';
@@ -86,6 +87,16 @@ function add(place) {
   selectInTrip({ dayId, stopId: stop.id });
 }
 
+/** Sleeps there. @param {FoundPlace} place */
+async function endDayAt(place) {
+  const { dayId } = about;
+  const name = helperWords().nearbyName(place);
+  // It stays open for another choice if it was not done.
+  if (!(await sleepOnTheWay({ dayId, leg: place.stopIndex, place: { ...place, name } }))) return;
+  close();
+  focusNight(dayId);
+}
+
 function createLink({ href, text }) {
   const link = document.createElement('a');
   link.className = 'nearby-link';
@@ -102,32 +113,49 @@ function createSiteLink(website) {
   return link;
 }
 
-function createAddButton(place) {
+/** @param {FoundPlace} place @param {{ look: string, testId: string, text: string, act: (place: FoundPlace) => void }} action */
+function createButton(place, { look, testId, text, act }) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn btn-secondary';
-  button.append(
-    t('nearby.add'),
-    createTextSpan('visually-hidden', `: ${helperWords().nearbyName(place)}`),
-  );
-  button.addEventListener('click', () => add(place));
+  button.className = `btn ${look}`;
+  button.dataset.testid = testId;
+  button.append(text, createTextSpan('visually-hidden', `: ${helperWords().nearbyName(place)}`));
+  button.addEventListener('click', () => act(place));
   return button;
 }
 
+const createSleepButton = (place) =>
+  createButton(place, {
+    look: 'btn-primary',
+    testId: 'nearby-sleep',
+    text: t('trip.sleepHere'),
+    act: endDayAt,
+  });
+
+const createAddButton = (place) =>
+  createButton(place, {
+    look: 'btn-secondary',
+    testId: 'nearby-add',
+    text: t('nearby.add'),
+    act: add,
+  });
+
+const createFact = (text) => createParagraph({ className: 'nearby-fact', text });
+
 /** @param {FoundPlace} place */
 function createPlace(place) {
-  const { hours, phone, website } = place;
+  const { detail, hours, phone, website } = place;
   const row = document.createElement('li');
   row.className = 'nearby-place';
   row.dataset.testid = 'nearby-place';
   const name = createParagraph({ className: 'nearby-name', text: helperWords().nearbyName(place) });
   row.append(
     name,
-    createParagraph({ className: 'nearby-fact', text: helperWords().nearbyAway(place) }),
-    ...(hours
-      ? [createParagraph({ className: 'nearby-fact', text: t('nearby.hours', { hours }) })]
-      : []),
+    ...(detail ? [createFact(detail)] : []),
+    createFact(helperWords().nearbyAway(place)),
+    ...(hours ? [createFact(t('nearby.hours', { hours }))] : []),
     createGroup({ className: 'nearby-actions' }, [
+      ...(isToSleepAt(place) ? [createSleepButton(place)] : []),
       createAddButton(place),
       ...(phone ? [createLink({ href: phoneLink(phone), text: phone })] : []),
       ...(website ? [createSiteLink(website)] : []),

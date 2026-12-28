@@ -101,6 +101,8 @@ function wishOf(day, { defaults, places, isFirst, isLast }) {
   const ride = {
     places: places.map(roundedPosition),
     avoid: (day.avoid ?? []).map(roundedPosition),
+    avoidTolls: day.avoidTolls ?? defaults.avoidTolls ?? false,
+    avoidFerries: day.avoidFerries ?? defaults.avoidFerries ?? false,
   };
   if (day.transfer) {
     return { ...ride, motorwayKm: 0, motorwayAt: 'start', curvy: false, transfer: true };

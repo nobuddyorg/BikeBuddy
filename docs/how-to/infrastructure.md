@@ -157,7 +157,7 @@ keeps working.
 
 ## Switch off places on the way
 
-Petrol stations, food, viewpoints, passes, workshops and camp sites come from an
+Petrol stations, food, viewpoints, sights, passes, workshops and camp sites come from an
 Overpass server that a private person offers, and may end or ask to be left alone at any time.
 Without `OVERPASS_URL` the API answers "not available right now", and everything
 else keeps working, hotels nearby included. The steps are those above, with

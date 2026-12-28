@@ -38,7 +38,7 @@ describe('a trip turned round', () => {
 
   it.each([
     ['the example', TRIP_BODY],
-    ['four weeks', fullTripBody()],
+    ['a month', fullTripBody()],
     ['one that ends at a place', endingAt({ kind: 'place', ...CAMP })],
     ['one that ends at a hotel', endingAt(nightAt(T))],
     ['one with a night at home', withDays({ [d3]: { end: { kind: 'start' } } })],
