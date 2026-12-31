@@ -14,9 +14,10 @@
   touch-action: pan-x pan-y;
 }
 
-/* Grey, not hue-rotated: inverted greens turn harsh; the route pane above is unaffected. */
+/* Inverted, then the hue rotated back: water keeps its blue, which a grey chain erased (#843);
+   saturate keeps the inverted greens of forests muted. The route pane above is unaffected. */
 .map-tiles-dark {
-  filter: grayscale(1) invert(1) brightness(0.9) contrast(0.9);
+  filter: invert(1) hue-rotate(180deg) saturate(0.6) brightness(0.9) contrast(0.9);
 }
 
 /* Below a phone's map while a list shares the screen with it; what scrolls goes under it too. */

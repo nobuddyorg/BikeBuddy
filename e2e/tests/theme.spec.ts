@@ -10,6 +10,7 @@ staticTest.describe('system dark/light mode', () => {
     await page.goto('/');
 
     await expect(on(page).map()).toHaveAttribute('data-tiles', 'light');
+    await expect(on(page).map.locators.tiles).toHaveCSS('filter', 'none');
     await on(page).a11y.check('light theme');
   });
 
@@ -18,6 +19,9 @@ staticTest.describe('system dark/light mode', () => {
     await page.goto('/');
 
     await expect(on(page).map()).toHaveAttribute('data-tiles', 'dark');
+    // The e2e basemap is a blank tile, so the applied filter is all that can be asserted here;
+    // the water it leaves blue is pinned against the OSM palette in frontend/test/darkTiles.
+    await expect(on(page).map.locators.tiles).toHaveCSS('filter', /invert\(1\)/);
     await on(page).a11y.check('dark theme');
   });
 

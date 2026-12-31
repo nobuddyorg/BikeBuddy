@@ -135,7 +135,8 @@ export function initProfileModal(page: Page): ProfileModal {
     },
     openDeleteAccount: async () => locators.buttons.deleteAccount.click(),
     openLanguageMenu: async () => locators.lang.button.click(),
-    chooseTheme: async (choice) => locators.theme.option(choice).click(),
+    chooseTheme: async (choice: 'system' | 'light' | 'dark') =>
+      locators.theme.option(choice).click(),
     close: async () => locators.buttons.close.click(),
   };
   return Object.assign(() => root, { locators, do: interactions });

@@ -575,8 +575,9 @@ which the number of tours per rider bounds.
 - Map tiles come from `tile.openstreetmap.org`: keyless, and within the OSMF
   tile usage policy for interactive viewing (attribution shown, a Referer
   sent, nothing prefetched, the service worker never caches tiles). It has no
-  dark style, so dark mode shows the light tiles in inverted grey with a CSS
-  filter; inverted colours turned forests a harsh green. CARTO was dropped when
+  dark style, so dark mode shows the light tiles through a CSS filter that
+  inverts them and rotates every hue back, so water keeps its blue (#843); a
+  saturation cut keeps the inverted greens of forests muted. CARTO was dropped when
   its keyless tiles started carrying an "API key required" watermark (September
   2026). OpenFreeMap's keyless vector tiles, drawn by MapLibre GL, were tried
   (#660) and dropped again: the grey OpenStreetMap map read best, and MapLibre
