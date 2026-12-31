@@ -153,8 +153,6 @@
   "tours.fitAll": "Alle ritten in beeld",
   "tours.backToAll": "Terug naar alle ritten",
   "tours.noMatch": "Geen resultaten in deze lijst.",
-  "tours.ofTrips.one": "{count} rit hoort bij een reis",
-  "tours.ofTrips.other": "{count} ritten horen bij reizen",
   "collection.tourCount.one": "{count} rit",
   "collection.tourCount.other": "{count} ritten",
   "collection.showAll": "Alle {count} tonen",

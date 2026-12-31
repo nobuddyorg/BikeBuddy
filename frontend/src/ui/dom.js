@@ -61,7 +61,6 @@ export const yearAgo = byId('year-ago');
 export const yearAgoButton = byId('btn-year-ago');
 export const hideYearAgoButton = byId('btn-hide-year-ago');
 export const tourList = byId('tour-list');
-export const toursOfTripsButton = byId('btn-tours-of-trips');
 export const showAllButton = byId('btn-show-all');
 export const noToursState = byId('no-tours');
 export const sidebarUploadButton = byId('btn-upload-sidebar');

@@ -8,14 +8,7 @@ import { selectTour, closeDetailPanel } from './tourPanel.js';
 import { deleteTourById } from './tourRemoval.js';
 import { enterSelectMode, isSelecting, tickRow } from './selectMode.js';
 import { listRow, NO_MATCH_ROW, showRows } from './listRow.js';
-import {
-  setVisible,
-  tourList,
-  tourCountBadge,
-  toursFailedMark,
-  toursOfTripsButton,
-} from './dom.js';
-import { focusPlace, openPlace } from './places.js';
+import { setVisible, tourList, tourCountBadge, toursFailedMark } from './dom.js';
 
 const t = i18n.t;
 
@@ -57,9 +50,7 @@ function tourRow(tour) {
 export function renderTourList({ signedIn, loading, failed, hasTours }) {
   setVisible(tourCountBadge, !loading && !failed);
   setVisible(toursFailedMark, failed && !offline.since());
-  const { own, inTripsCount } = toursOutsideTrips(state.tours, state.trips);
-  toursOfTripsButton.textContent = t('tours.ofTrips', { count: inTripsCount });
-  setVisible(toursOfTripsButton, hasTours && inTripsCount > 0);
+  const { own } = toursOutsideTrips(state.tours, state.trips);
   if (!hasTours) {
     showRows(tourList, []);
     tourCountBadge.textContent = formatCount(
@@ -82,9 +73,3 @@ export function renderTourList({ signedIn, loading, failed, hasTours }) {
   const isWithoutMatch = items.length === 0 && own.length > 0;
   showRows(tourList, isWithoutMatch ? [NO_MATCH_ROW] : items.map(tourRow));
 }
-
-toursOfTripsButton.addEventListener('click', () => {
-  state.cardFilter = 'trip';
-  openPlace('collections');
-  focusPlace();
-});

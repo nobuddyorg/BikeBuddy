@@ -153,8 +153,6 @@
   "tours.fitAll": "Inquadra tutti i giri",
   "tours.backToAll": "Torna a tutti i giri",
   "tours.noMatch": "Nessun risultato in questo elenco.",
-  "tours.ofTrips.one": "{count} giro fa parte di un viaggio",
-  "tours.ofTrips.other": "{count} giri fanno parte di viaggi",
   "collection.tourCount.one": "{count} giro",
   "collection.tourCount.other": "{count} giri",
   "collection.showAll": "Mostra tutte e {count}",

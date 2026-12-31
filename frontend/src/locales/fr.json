@@ -153,8 +153,6 @@
   "tours.fitAll": "Cadrer toutes les sorties",
   "tours.backToAll": "Retour à toutes les sorties",
   "tours.noMatch": "Aucun résultat dans cette liste.",
-  "tours.ofTrips.one": "{count} sortie fait partie d'un voyage",
-  "tours.ofTrips.other": "{count} sorties font partie de voyages",
   "collection.tourCount.one": "{count} sortie",
   "collection.tourCount.other": "{count} sorties",
   "collection.showAll": "Afficher les {count}",

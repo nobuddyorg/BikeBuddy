@@ -133,20 +133,13 @@ staticTest.describe('a trip nobody has ridden yet', () => {
     const { list } = on(page);
     await page.goto('/');
     await expect(list.locators.count).toHaveText('2');
-    await expect(list.locators.ofTrips).toBeHidden();
   });
 });
 
-staticTest('the rides of a trip are not in the list, which says so', async ({ on, page }) => {
-  const { a11y, collections, list } = on(page);
+staticTest('the rides of a trip are not in the list', async ({ on, page }) => {
+  const { a11y, list } = on(page);
   await page.goto('/');
-  await expect(list.locators.ofTrips).toHaveText(message('tours.ofTrips.other', { count: 2 }));
   await expect(list.locators.count).toHaveText('0');
   await expect(list.locators.rows).toHaveCount(0);
   await a11y.check('the list of tours that leaves some to their trips');
-
-  await list.locators.ofTrips.click();
-  await expect(collections()).toBeVisible();
-  await expect(collections.locators.filter.trips).toHaveAttribute('aria-pressed', 'true');
-  await expect(collections.locators.cards).toHaveText([new RegExp(TRIP)]);
 });

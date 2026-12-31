@@ -153,8 +153,6 @@
   "tours.fitAll": "Fit all tours",
   "tours.backToAll": "Back to all tours",
   "tours.noMatch": "No matches in this list.",
-  "tours.ofTrips.one": "{count} tour belongs to a trip",
-  "tours.ofTrips.other": "{count} tours belong to trips",
   "collection.tourCount.one": "{count} tour",
   "collection.tourCount.other": "{count} tours",
   "collection.showAll": "Show all {count}",

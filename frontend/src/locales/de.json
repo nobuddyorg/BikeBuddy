@@ -153,8 +153,6 @@
   "tours.fitAll": "Alle Touren einpassen",
   "tours.backToAll": "Zurück zu allen Touren",
   "tours.noMatch": "Kein Treffer in dieser Liste.",
-  "tours.ofTrips.one": "{count} Tour gehört zu einer Reise",
-  "tours.ofTrips.other": "{count} Touren gehören zu Reisen",
   "collection.tourCount.one": "{count} Tour",
   "collection.tourCount.other": "{count} Touren",
   "collection.showAll": "Alle {count} zeigen",

@@ -153,8 +153,6 @@
   "tours.fitAll": "Encuadrar todas las rutas",
   "tours.backToAll": "Volver a todas las rutas",
   "tours.noMatch": "Ningún resultado en esta lista.",
-  "tours.ofTrips.one": "{count} ruta es parte de un viaje",
-  "tours.ofTrips.other": "{count} rutas son parte de viajes",
   "collection.tourCount.one": "{count} ruta",
   "collection.tourCount.other": "{count} rutas",
   "collection.showAll": "Mostrar las {count}",

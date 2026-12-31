@@ -153,8 +153,6 @@
   "tours.fitAll": "Enquadrar todos os percursos",
   "tours.backToAll": "Voltar a todos os percursos",
   "tours.noMatch": "Nenhum resultado nesta lista.",
-  "tours.ofTrips.one": "{count} percurso faz parte de uma viagem",
-  "tours.ofTrips.other": "{count} percursos fazem parte de viagens",
   "collection.tourCount.one": "{count} percurso",
   "collection.tourCount.other": "{count} percursos",
   "collection.showAll": "Mostrar todas as {count}",
