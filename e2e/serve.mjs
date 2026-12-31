@@ -31,7 +31,8 @@ createServer(async (req, res) => {
   const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
   // Prevent path traversal, default to index.html.
   const rel = normalize(urlPath === '/' ? '/index.html' : urlPath).replace(/^(\.\.[/\\])+/, '');
-  if (rel === '/config.js') {
+  // normalize() flips the slashes on Windows, where the comparison would never match.
+  if (rel.replace(/\\/g, '/') === '/config.js') {
     res.writeHead(200, { 'content-type': TYPES['.js'] });
     return res.end(CONFIG_JS);
   }
