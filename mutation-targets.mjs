@@ -280,6 +280,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/storyPage.js',
   'src/lib/sunTimes.js',
   'src/lib/takeAlongFiles.js',
+  'src/lib/themeChoice.js',
   'src/lib/todayView.js',
   'src/lib/tourDetail.js',
   'src/lib/tourMatching.js',

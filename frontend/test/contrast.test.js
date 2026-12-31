@@ -13,11 +13,8 @@ function readColor(name, source) {
 }
 
 // :root holds the light theme; the dark block after it overrides a subset.
-const rootBlock = tokens.slice(
-  tokens.indexOf(':root'),
-  tokens.indexOf('@media (prefers-color-scheme: dark)'),
-);
-const darkBlock = tokens.slice(tokens.indexOf('@media (prefers-color-scheme: dark)'));
+const rootBlock = tokens.slice(tokens.indexOf(':root'), tokens.indexOf(":root[data-theme='dark']"));
+const darkBlock = tokens.slice(tokens.indexOf(":root[data-theme='dark']"));
 
 function relativeLuminance(hex) {
   const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);

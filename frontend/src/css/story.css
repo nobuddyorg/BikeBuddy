@@ -223,10 +223,9 @@
   container-type: inline-size;
 }
 
-@media (prefers-color-scheme: dark) {
-  .heights-band {
-    --band: var(--band-colour-dark);
-  }
+/* The theme the rider chose (ui/theme.js), not the OS alone. */
+:root[data-theme='dark'] .heights-band {
+  --band: var(--band-colour-dark);
 }
 
 .heights-band svg {

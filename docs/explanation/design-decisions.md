@@ -412,6 +412,12 @@ which the number of tours per rider bounds.
 
 ## Frontend behaviour
 
+- **The theme is a choice of the app, not of the OS alone**: light, dark or system, kept per
+  device in localStorage (`bikebuddy-theme`) like the line style. `theme-boot.js` resolves the
+  choice to a `data-theme` attribute on `<html>` before any CSS paints (the CSP forbids an
+  inline script); the tokens in `base.css`, the story page's bands and the map's tile filter key
+  off that attribute, so a saved choice wins over `prefers-color-scheme`, which only the
+  unresolved "system" follows.
 - **Three places, and what lies on them.** `ui/places.js` alone knows which place is open:
   tours, collections or, on a phone, the map. `#app-layout[data-place]` and the bar's
   `aria-current` follow it, and Back leads from the others to the tours. A tour, a plan, a

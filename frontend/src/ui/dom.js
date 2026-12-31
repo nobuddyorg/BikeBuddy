@@ -163,6 +163,9 @@ export const profileSpaceBar = byId('profile-space-bar');
 export const languageSwitcher = byId('lang-switcher');
 export const languageButton = byId('btn-lang');
 export const languageMenu = byId('lang-menu');
+export const themeChooser = byId('theme-chooser');
+/** The one radio of each choice (system, light, dark); the labels carry what is seen. */
+export const themeChoices = [...themeChooser.querySelectorAll('input')];
 export const profileNameForm = byId('profile-name-form');
 export const profileNameInput = byId('profile-name-input');
 export const saveProfileNameButton = byId('btn-save-profile-name');

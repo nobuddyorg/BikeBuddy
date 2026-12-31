@@ -20,6 +20,56 @@
   color: var(--color-text);
 }
 
+/* The theme choice: three radios that read as one control, chosen like a row.
+   Kept beside the language, the other choice of the account. */
+.theme-chooser {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+}
+
+.theme-chooser label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--row);
+  padding: 0 12px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.theme-chooser label + label {
+  border-left: 1px solid var(--color-border);
+}
+
+/* The radio alone takes the keys and is read out; its own box is not wanted beside the word. */
+.theme-chooser input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.theme-chooser label:hover {
+  color: var(--color-text);
+}
+
+.theme-chooser label:has(input:checked) {
+  background: var(--color-chosen);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.theme-chooser label:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
 .hidden {
   display: none !important;
 }

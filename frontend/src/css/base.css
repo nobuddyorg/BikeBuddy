@@ -16,8 +16,10 @@
 }
 
 :root {
-  /* The browser's own controls (checkboxes, date picker, scrollbars) follow the theme too. */
-  color-scheme: light dark;
+  /* The browser's own controls (checkboxes, date picker, scrollbars) follow the theme too.
+     theme-boot.js has resolved the rider's choice (light, dark or the OS's) to data-theme
+     before any of this is read. */
+  color-scheme: light;
   --color-bg: #f8fafc;
   --color-surface: #ffffff;
   --color-surface-2: #f1f5f9;
@@ -77,23 +79,23 @@
   --panel-head-height: max(56px, calc(2.5 * var(--text-xl) + 8px));
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #0f1117;
-    --color-surface: #1a1d27;
-    --color-surface-2: #22263a;
-    --color-border: #2a2f45;
-    --color-control: #3a4060;
-    --color-ground: #0f1117;
-    --color-chosen: #5a3416;
-    --color-chosen-row: #2b3046;
-    --color-text: #e2e8f0;
-    --color-text-muted: #98a2b3;
-    /* The light shade is too dark on the dark surface; this clears 6:1. */
-    --color-primary-text: #e0954f;
-    /* The light value is too dark on the dark surface; this clears 6:1. */
-    --color-danger-text: #f87171;
-  }
+/* The dark palette of the theme the rider chose (ui/theme.js), not of the OS alone. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #0f1117;
+  --color-surface: #1a1d27;
+  --color-surface-2: #22263a;
+  --color-border: #2a2f45;
+  --color-control: #3a4060;
+  --color-ground: #0f1117;
+  --color-chosen: #5a3416;
+  --color-chosen-row: #2b3046;
+  --color-text: #e2e8f0;
+  --color-text-muted: #98a2b3;
+  /* The light shade is too dark on the dark surface; this clears 6:1. */
+  --color-primary-text: #e0954f;
+  /* The light value is too dark on the dark surface; this clears 6:1. */
+  --color-danger-text: #f87171;
 }
 
 @media (min-width: 1280px) {

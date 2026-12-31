@@ -1,4 +1,5 @@
 import { mapContainer, appLayout, detailHead, detailPanel, planCard } from './dom.js';
+import { currentTheme, whenThemeChanges } from './theme.js';
 import { state } from './state.js';
 
 const L = window.L;
@@ -95,10 +96,9 @@ function applyMapTheme(theme) {
   tileLayer.getContainer()?.classList.toggle('map-tiles-dark', theme === 'dark');
 }
 
-const themeOf = (darkQuery) => (darkQuery.matches ? 'dark' : 'light');
-const darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-applyMapTheme(themeOf(darkMediaQuery));
-darkMediaQuery.addEventListener('change', (event) => applyMapTheme(themeOf(event)));
+// The theme of the settings (ui/theme.js), which follows the OS while it says system.
+applyMapTheme(currentTheme());
+whenThemeChanges(applyMapTheme);
 
 export const plainBounds = (bounds) => ({
   south: bounds.getSouth(),

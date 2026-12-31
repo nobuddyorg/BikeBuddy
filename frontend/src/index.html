@@ -17,8 +17,9 @@
       name="description"
       content="Upload GPX rides (cycling or motorcycling) and see your routes on the map."
     />
-    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f1117" media="(prefers-color-scheme: dark)" />
+    <!-- One colour, which theme-boot.js and ui/theme.js keep on the chosen theme. -->
+    <meta name="theme-color" content="#f8fafc" />
+    <script src="theme-boot.js"></script>
     <link rel="icon" href="favicon.png" type="image/png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta property="og:title" content="BikeBuddy" />
@@ -35,6 +36,9 @@
     <!-- This page is also MSAL's redirect URI: app.js relays the sign-in answer through the bridge. -->
     <script src="vendor/msal-redirect-bridge.min.js" defer></script>
     <script src="config.js" defer></script>
+
+    <!-- Before any stylesheet: the first paint already shows the chosen theme. -->
+    <script src="theme-boot.js"></script>
 
     <!-- Linked in this order, which is the cascade order; no @import, so they load in parallel.
          A disabled one is loaded by ui/styles.js, with the screen it is for. -->
@@ -2983,6 +2987,28 @@
                     data-i18n-aria-label="profile.language"
                   ></ul>
                 </div>
+              </dd>
+            </div>
+            <div>
+              <dt data-i18n="profile.theme"></dt>
+              <dd>
+                <!-- Native radios: the arrow keys switch, screen readers announce them;
+                     styled as one control in language-and-utilities.css. -->
+                <fieldset id="theme-chooser" class="theme-chooser">
+                  <legend class="visually-hidden" data-i18n="profile.theme"></legend>
+                  <label>
+                    <input type="radio" name="theme" value="system" />
+                    <span data-i18n="profile.themeSystem"></span>
+                  </label>
+                  <label>
+                    <input type="radio" name="theme" value="light" />
+                    <span data-i18n="profile.themeLight"></span>
+                  </label>
+                  <label>
+                    <input type="radio" name="theme" value="dark" />
+                    <span data-i18n="profile.themeDark"></span>
+                  </label>
+                </fieldset>
               </dd>
             </div>
           </dl>

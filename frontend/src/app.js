@@ -60,6 +60,7 @@ import { debounce } from './lib/debounce.js';
 import { isSelectAllShortcut } from './lib/shortcuts.js';
 import { tickAllShown } from './ui/selectMode.js';
 import { setupLanguageSwitcher, setupSignedOutLanguage, setupLineStyleMenu } from './ui/menus.js';
+import { initTheme } from './ui/theme.js';
 import {
   openModal,
   closeAllModals,
@@ -326,6 +327,7 @@ async function start() {
   // Now, as the address follows what is on the screen.
   const isForSharedFile = location.hash === '#shared-file';
   wakeApi();
+  initTheme();
   try {
     await i18n.init();
   } finally {
