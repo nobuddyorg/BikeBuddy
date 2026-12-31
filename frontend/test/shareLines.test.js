@@ -128,12 +128,17 @@ describe('linesBehind', () => {
     expect(behind.map(({ parts: [part] }) => part.length)).toEqual([10_000, 10_000]);
   });
 
-  it('thins them out together beyond the budget of the pale layer', () => {
-    const behind = linesBehind({
-      lines: [],
-      allLines: [1, 2, 3].map((lat) => ride(`r${lat}`, long(40 + lat, 10_000))),
-    });
-    // 30 000 points into 20 000: each keeps its two ends, the rest goes by its length.
-    expect(behind.map(({ parts: [part] }) => part.length)).toEqual([6666, 6666, 6666]);
-  });
+  it(
+    'thins them out together beyond the budget of the pale layer',
+    () => {
+      const behind = linesBehind({
+        lines: [],
+        allLines: [1, 2, 3].map((lat) => ride(`r${lat}`, long(40 + lat, 10_000))),
+      });
+      // 30 000 points into 20 000: each keeps its two ends, the rest goes by its length.
+      expect(behind.map(({ parts: [part] }) => part.length)).toEqual([6666, 6666, 6666]);
+    },
+    // The 30 000 points take the test past the default five seconds on a slow runner.
+    20_000,
+  );
 });

@@ -121,6 +121,12 @@ describe('tileGrid', () => {
     expect(few.tiles.length).toBeLessThanOrEqual(5);
     expect(few.zoom).toBeLessThan(10);
     expect(few.stretch).toBeLessThanOrEqual(2);
+    // Stepping down coarsens the tiles until they would be only blur: then there is no map.
+    expect(grid({ mostTiles: 1 })).toBeUndefined();
+    // A whole world of the least zoom is more than a picture may ask, and no coarser one exists.
+    expect(
+      grid({ transform: { turn: 0, scale: scaleAt(2), left: 60, top: 100 }, mostTiles: 1 }),
+    ).toBeUndefined();
   });
 
   it('answers whatever the lines and the map are, with a bounded grid that lies over the map', () => {
