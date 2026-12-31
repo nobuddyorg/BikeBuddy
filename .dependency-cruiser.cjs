@@ -35,6 +35,8 @@ module.exports = {
           '(^|/)(vitest|stryker)[^/]*\\.(c|m)?js$',
           // Classic scripts loaded by index.html (see vendor-is-script-tags-only).
           '^frontend/src/vendor/',
+          // A classic script too: the theme before the first paint (index.html loads it, nothing imports it).
+          '^frontend/src/theme-boot\\.js$',
         ],
       },
       to: {},

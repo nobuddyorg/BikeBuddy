@@ -1,6 +1,8 @@
 // @ts-check
 
 import { boxAround } from './linePicking.js';
+import { hideHome } from './hideHome.js';
+import { graticuleLines } from './shareGraticule.js';
 
 /** @typedef {import('./routeSection.js').Point} Point */
 /** @typedef {{ width: number, height: number }} Size */
@@ -144,9 +146,28 @@ function narrowestPlane(/** @type {{ parts: [number, number][][] }[]} */ lines) 
     const flat = lines.map(({ parts }) =>
       parts.map((part) => part.map(([lat, lon]) => toPlane([lat, lon < 0 ? lon + turn : lon]))),
     );
-    return { flat, box: boxAround(flat.flat(2)) };
+    return { turn, flat, box: boxAround(flat.flat(2)) };
   });
   return widthOf(eastwards) < widthOf(usual) ? eastwards : usual;
+}
+
+/**
+ * How the lines' plane lands on the map: the turn of its longitudes, how many pixels a radian takes
+ * there, and where the plane's zero lies. Everything on the map's ground hangs on this one.
+ *
+ * @param {{ lines: { parts: [number, number][][] }[], map: Rectangle }} drawing
+ * @returns {{ turn: number, scale: number, left: number, top: number }}
+ */
+export function mapTransform({ lines, map }) {
+  const { turn, box } = narrowestPlane(lines);
+  const scale = Math.min(
+    (map.width - 2 * MAP_PADDING) / (box.maxX - box.minX),
+    (map.height - 2 * MAP_PADDING) / (box.maxY - box.minY),
+    MOST_SCALE,
+  );
+  const left = map.x + map.width / 2 - (scale * (box.minX + box.maxX)) / 2;
+  const top = map.y + map.height / 2 - (scale * (box.minY + box.maxY)) / 2;
+  return { turn, scale, left, top };
 }
 
 /**
@@ -156,14 +177,8 @@ function narrowestPlane(/** @type {{ parts: [number, number][][] }[]} */ lines) 
  * @param {{ lines: L[], map: Rectangle }} drawing
  */
 export function scaledLines({ lines, map }) {
-  const { flat, box } = narrowestPlane(lines);
-  const scale = Math.min(
-    (map.width - 2 * MAP_PADDING) / (box.maxX - box.minX),
-    (map.height - 2 * MAP_PADDING) / (box.maxY - box.minY),
-    MOST_SCALE,
-  );
-  const left = map.x + map.width / 2 - (scale * (box.minX + box.maxX)) / 2;
-  const top = map.y + map.height / 2 - (scale * (box.minY + box.maxY)) / 2;
+  const { flat } = narrowestPlane(lines);
+  const { scale, left, top } = mapTransform({ lines, map });
   return lines.map((line, index) => ({
     ...line,
     parts: flat[index].map((part) =>
@@ -205,11 +220,23 @@ function footerTexts({ area, measure }) {
  *
  * @template {{ parts: [number, number][][] }} L
  * @param {{
- *   format: string, lines: L[], photo?: Size, title: string, date: string, figures: Figure[],
- *   measure: Measure,
+ *   format: string, lines: L[], behind?: import('./hideHome.js').Line[], photo?: Size,
+ *   title: string, date: string, figures: Figure[], measure: Measure,
+ *   homes?: import('./hideHome.js').Place[], circle?: { radiusKm: number, shift: number },
  * }} picture `lines` as hideHome answers them, `date` empty for none; `measure` asks the canvas
  */
-export function shareLayout({ format, lines, photo, title, date, figures, measure }) {
+export function shareLayout({
+  format,
+  lines,
+  behind = [],
+  photo,
+  title,
+  date,
+  figures,
+  measure,
+  homes = [],
+  circle,
+}) {
   const { width, height, marginY } = FORMATS[format];
   const heading = titleLines({ title, width: width - 2 * MARGIN_X, measure });
   const titleLinePx = TITLE_PX * LINE_HEIGHT;
@@ -230,6 +257,23 @@ export function shareLayout({ format, lines, photo, title, date, figures, measur
   const frame = { x: 0, y: 0, width, height: PHOTO_SHARE * bottom };
   const top = photo ? frame.height : marginY;
   const map = { x: MARGIN_X, y: top, width: width - 2 * MARGIN_X, height: bottom - top };
+  const transform = mapTransform({ lines, map });
+  // Whatever the ground carries hides with the lines: round a hidden home nothing is drawn at all.
+  const withoutHomes = (/** @type {import('./hideHome.js').Line[]} */ ground) =>
+    circle === undefined ? ground : hideHome({ lines: ground, homes, ...circle }).lines;
+  const placed = (/** @type {import('./hideHome.js').Line[]} */ ground) =>
+    withoutHomes(ground).map(({ parts, ...rest }) => ({
+      ...rest,
+      parts: parts.map((part) =>
+        part.map(([lat, lon]) => {
+          const { x, y } = toPlane([lat, lon < 0 ? lon + transform.turn : lon]);
+          return {
+            x: transform.left + transform.scale * x,
+            y: transform.top + transform.scale * y,
+          };
+        }),
+      ),
+    }));
   /** @type {Font} */
   const dateFont = { face: 'text', fontPx: DATE_PX };
   return {
@@ -237,7 +281,10 @@ export function shareLayout({ format, lines, photo, title, date, figures, measur
     height,
     ...(photo && { photo: { ...frame, crop: photoCrop({ photo, frame }) } }),
     map,
+    transform,
     lines: scaledLines({ lines, map }),
+    behind: placed(behind),
+    grid: placed(graticuleLines({ map, transform })),
     title: heading.map((text, index) => ({
       ...areas.title,
       text,

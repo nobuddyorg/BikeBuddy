@@ -61,7 +61,6 @@ export const yearAgo = byId('year-ago');
 export const yearAgoButton = byId('btn-year-ago');
 export const hideYearAgoButton = byId('btn-hide-year-ago');
 export const tourList = byId('tour-list');
-export const toursOfTripsButton = byId('btn-tours-of-trips');
 export const showAllButton = byId('btn-show-all');
 export const noToursState = byId('no-tours');
 export const sidebarUploadButton = byId('btn-upload-sidebar');
@@ -163,6 +162,9 @@ export const profileSpaceBar = byId('profile-space-bar');
 export const languageSwitcher = byId('lang-switcher');
 export const languageButton = byId('btn-lang');
 export const languageMenu = byId('lang-menu');
+export const themeChooser = byId('theme-chooser');
+/** The one radio of each choice (system, light, dark); the labels carry what is seen. */
+export const themeChoices = [...themeChooser.querySelectorAll('input')];
 export const profileNameForm = byId('profile-name-form');
 export const profileNameInput = byId('profile-name-input');
 export const saveProfileNameButton = byId('btn-save-profile-name');

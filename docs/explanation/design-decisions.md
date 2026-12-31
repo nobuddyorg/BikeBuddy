@@ -412,6 +412,12 @@ which the number of tours per rider bounds.
 
 ## Frontend behaviour
 
+- **The theme is a choice of the app, not of the OS alone**: light, dark or system, kept per
+  device in localStorage (`bikebuddy-theme`) like the line style. `theme-boot.js` resolves the
+  choice to a `data-theme` attribute on `<html>` before any CSS paints (the CSP forbids an
+  inline script); the tokens in `base.css`, the story page's bands and the map's tile filter key
+  off that attribute, so a saved choice wins over `prefers-color-scheme`, which only the
+  unresolved "system" follows.
 - **Three places, and what lies on them.** `ui/places.js` alone knows which place is open:
   tours, collections or, on a phone, the map. `#app-layout[data-place]` and the bar's
   `aria-current` follow it, and Back leads from the others to the tours. A tour, a plan, a
@@ -568,9 +574,12 @@ which the number of tours per rider bounds.
   focus in the search field, not even when it empties the list.
 - Map tiles come from `tile.openstreetmap.org`: keyless, and within the OSMF
   tile usage policy for interactive viewing (attribution shown, a Referer
-  sent, nothing prefetched, the service worker never caches tiles). It has no
-  dark style, so dark mode shows the light tiles in inverted grey with a CSS
-  filter; inverted colours turned forests a harsh green. CARTO was dropped when
+  sent, nothing prefetched, the service worker never caches tiles). The picture
+  to share fetches its own tiles from there as well, at most the sixty its
+  rectangle needs, and draws the credit on itself. The map has no
+  dark style, so dark mode shows the light tiles through a CSS filter that
+  inverts them and rotates every hue back, so water keeps its blue (#843); a
+  saturation cut keeps the inverted greens of forests muted. CARTO was dropped when
   its keyless tiles started carrying an "API key required" watermark (September
   2026). OpenFreeMap's keyless vector tiles, drawn by MapLibre GL, were tried
   (#660) and dropped again: the grey OpenStreetMap map read best, and MapLibre
@@ -1203,9 +1212,23 @@ A trip that runs, or starts within a week, opens on the road where there is no n
 ### Picture to share
 
 - **Made in the browser** (`ui/sharePicture.js` on a canvas, `lib/shareLayout.js`
-  for the places on it). Nothing about it reaches our API, and it needs no map
-  tiles, whose terms and tainted canvas it would otherwise have to deal with. The
-  lines follow OpenStreetMap's roads where planned, so the credit is always drawn.
+  for the places on it). Nothing about it reaches our API. The lines follow
+  OpenStreetMap's roads where planned, and the tiles of the ground come from there
+  too, so the credit is always drawn.
+- **The ground behind the lines is the map itself** (#842): tiles of
+  `tile.openstreetmap.org` (`lib/shareTiles.js` chooses them, `ui/shareTiles.js`
+  loads them with `crossOrigin`, or the canvas would be tainted), drawn through the
+  same filter as the map's own tiles in the dark theme, and kept inside the map's
+  rectangle. Under them, and where they cannot be read, the drawn ground stays: a
+  graticule of parallels and meridians in the lines' own projection
+  (`lib/shareGraticule.js`), and the rider's other roads pale, as the map's own
+  layer of them looks (`lib/shareLines.js`, `linesBehind`). The grid and the other
+  roads are cut out around the homes by the same circles as the lines; the tiles
+  are not, for a tile of the whole map tells nothing of where home is. One tile
+  that cannot be read leaves all of them out, and the picture says so
+  (`share.mapFailed`) and stands on its drawn ground.
+- **Hide map** leaves the tiles out and keeps the drawn ground: the picture as it
+  was before the tiles came, for a rider who wants no map on it at all.
 - **The homes of all the rider's tours are hidden** (`lib/shareLines.js`), not only
   those of the tours on the picture: a ride may pass the home another one starts
   from. While the points of any tour are missing there is no picture with

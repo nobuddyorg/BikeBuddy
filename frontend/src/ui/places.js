@@ -83,21 +83,6 @@ export function leavePlace() {
   if (activeElement === document.body || collectionsPage.contains(activeElement)) focusPlace();
 }
 
-/**
- * Shows a place without what lies on top of it, as if Back had closed that.
- *
- * @param {'tours' | 'collections' | 'map'} place
- */
-export function openPlace(place) {
-  const isAway = place !== DEFAULT_PLACE;
-  closeLayers({ keep: isAway ? leavePlace : undefined });
-  // Nor what one of them, on closing, wanted to bring back.
-  state.awaitedScreen = { name: '' };
-  show(place);
-  if (isAway && !openLayers().includes(leavePlace)) pushLayer(leavePlace);
-  syncUrl();
-}
-
 /** Once it is known who is there, or that nobody is. */
 export function renderNav() {
   if (!state.user) state.place = DEFAULT_PLACE;
@@ -105,6 +90,21 @@ export function renderNav() {
   // From the address: Back leads to the tours all the same.
   const isAway = state.place !== DEFAULT_PLACE;
   if (isAway && !openLayers().includes(leavePlace)) pushLayer(leavePlace);
+}
+
+/**
+ * Shows a place without what lies on top of it, as if Back had closed that.
+ *
+ * @param {'tours' | 'collections' | 'map'} place
+ */
+function openPlace(place) {
+  const isAway = place !== DEFAULT_PLACE;
+  closeLayers({ keep: isAway ? leavePlace : undefined });
+  // Nor what one of them, on closing, wanted to bring back.
+  state.awaitedScreen = { name: '' };
+  show(place);
+  if (isAway && !openLayers().includes(leavePlace)) pushLayer(leavePlace);
+  syncUrl();
 }
 
 /** @param {'tours' | 'collections' | 'map'} place for an address of something that belongs there */

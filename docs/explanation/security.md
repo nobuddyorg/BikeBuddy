@@ -149,7 +149,10 @@ cross-user data access, file-upload handling, and SAS URL exposure.
 - A picture to share leaves the app by the rider's own hand and may show where they
   live, so **Hide home** is on until they turn it off. It covers the start and end of
   _every_ tour of the rider, and without the points of all of them no picture is made.
-  It is drawn in the browser, and no part of it is sent to the API. **What is left:**
+  The map's own ground behind the lines — its grid and the rider's other roads — is cut
+  out by the same circles; the map's tiles are not, for a tile of the whole map tells
+  nothing of where home is, and **Hide map** leaves even them out. It is drawn in the
+  browser, and no part of it is sent to the API. **What is left:**
   the title and the photo are shown as they are; the dialog cannot know what they
   tell (design-decisions.md, "Picture to share").
 - The video, the photo book and the page made of a look back follow the same rule, and

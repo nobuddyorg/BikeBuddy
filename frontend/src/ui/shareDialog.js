@@ -3,7 +3,7 @@ import { formatDateRange } from '../lib/format.js';
 import { collectionTotals } from '../lib/collections.js';
 import { routePointSets } from '../lib/routes.js';
 import { figuresOfTrip, visibleFigures, wholeFigures } from '../lib/shareFigures.js';
-import { linesWithoutHome, wholeLines } from '../lib/shareLines.js';
+import { homesFor, linesBehind, linesWithoutHome, wholeLines } from '../lib/shareLines.js';
 import { formatTripDates } from '../lib/tripSummaries.js';
 import * as i18n from './i18n.js';
 import { setVisible } from './dom.js';
@@ -19,8 +19,10 @@ import {
   handOverFile,
   loadPhoto,
   loadTitleFont,
+  measureWith,
   pictureFile,
 } from './sharePicture.js';
+import { mapBehind } from './shareTiles.js';
 import { loadStyles } from './styles.js';
 
 /** @typedef {{ tourId: string, imageId: string, url: string, thumbUrl: string }} Picture */
@@ -125,6 +127,21 @@ function composePicture({ choices, read, image }) {
       date: shownDate(choices),
       figures: problem ? [] : figureTexts(picturedFigures(lines, choices)),
       lines,
+      // The ground keeps empty where no picture leaves the dialog, as it always has.
+      ...(problem
+        ? {}
+        : {
+            behind: linesBehind({ lines, allLines: read.allLines }),
+            // The homes of the lines as they were read, not as they may be hidden on the picture.
+            homes: homesFor({
+              lines: read.lines,
+              allLines: read.allLines,
+              start: content.planned?.start,
+            }),
+            circle: choices.hidesHome
+              ? { radiusKm: choices.radiusKm, shift: homeShift() }
+              : undefined,
+          }),
       image,
     },
   };
@@ -176,11 +193,18 @@ async function makePicture(request) {
     const { read, image, photoProblem } = await readParts({ ...choices, isLatest });
     if (!isLatest()) return null;
     const { picture, problem, mostlyHiddenIds } = composePicture({ choices, read, image });
-    drawSharePicture({ canvas: dom.sharePreview, ...picture });
+    // The real map lies behind the lines unless the rider hides it: the cut keeps the home
+    // anonymous, and where the tiles cannot be read the drawn ground stays instead.
+    const { tiles, problem: mapProblem } =
+      problem || choices.hidesMap
+        ? { tiles: [], problem: '' }
+        : await mapBehind(picture, measureWith(dom.sharePreview.getContext('2d')));
+    if (!isLatest()) return null;
+    drawSharePicture({ canvas: dom.sharePreview, ...picture, tiles });
     describePreview(picture);
     showButton(problem);
     report({
-      error: problem || photoProblem,
+      error: problem || photoProblem || mapProblem,
       status: problem ? '' : mostlyHiddenText(mostlyHiddenIds),
     });
     return problem ? null : await pictureFile({ canvas: dom.sharePreview, title: content.title });

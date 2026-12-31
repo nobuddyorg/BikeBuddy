@@ -376,3 +376,93 @@ describe('the lines', () => {
     expect(layout({ lines: [{ id: 'a', parts: [] }] }).lines).toEqual([{ id: 'a', parts: [] }]);
   });
 });
+
+describe('the ground behind the lines', () => {
+  it('places the roads behind it by the projection of the shown lines', () => {
+    const { lines, behind } = layout({
+      lines: [ride([0, 0], [0, 1])],
+      behind: [{ id: 'b', parts: [[[0, 0.25]]] }],
+    });
+    expect(behind[0].parts[0][0].x).toBeCloseTo(316, 9);
+    expect(behind[0].parts[0][0].y).toBeCloseTo(lines[0].parts[0][0].y, 9);
+  });
+
+  it('draws the grid in the same projection, inside the map', () => {
+    const { map, grid } = layout({ lines: [ride([0, 0], [0, 1])] });
+    // 896 pixels to a degree: the power of two of a degree that keeps 128 apart is a quarter, and
+    // placed, the quarter meridian runs 92 + 224 pixels east of where the ride begins.
+    const quarter = grid.find(
+      ({ parts: [part] }) => part[0].x === part[1].x && Math.abs(part[0].x - 316) < 0.001,
+    );
+    expect(quarter).toBeDefined();
+    const equator = grid.find(
+      ({ parts: [part] }) => Math.abs(part[0].y - (map.y + map.height / 2)) < 0.001,
+    );
+    expect(equator).toBeDefined();
+    for (const { x, y } of grid.flatMap(({ parts }) => parts.flat())) {
+      expect(x).toBeGreaterThanOrEqual(map.x);
+      expect(x).toBeLessThanOrEqual(map.x + map.width);
+      expect(y).toBeGreaterThanOrEqual(map.y);
+      expect(y).toBeLessThanOrEqual(map.y + map.height);
+    }
+  });
+
+  it('hides the grid and the roads behind round the homes, like the lines', () => {
+    const shown = layout({ lines: [ride([48, 8], [48, 9])] });
+    const homeAt = shown.lines[0].parts[0][0];
+    const span = shown.lines[0].parts[0].at(-1).y - homeAt.y;
+    const pixelsPerKm = Math.abs(span) / 111.195;
+    const hidden = layout({
+      lines: [ride([48, 8], [48, 9])],
+      behind: [
+        {
+          id: 'b',
+          parts: [
+            [
+              [48, 8],
+              [48, 8.02],
+            ],
+          ],
+        },
+      ],
+      homes: [{ lat: 48, lon: 8 }],
+      circle: { radiusKm: 5, shift: 0.3 },
+    });
+    const near = (placed) =>
+      placed
+        .flatMap(({ parts }) => parts.flat())
+        .filter(({ x, y }) => Math.hypot(x - homeAt.x, y - homeAt.y) < 2.9 * pixelsPerKm);
+    expect(near(hidden.grid)).toEqual([]);
+    expect(near(hidden.behind)).toEqual([]);
+    expect(hidden.grid.length).toBeGreaterThan(0);
+  });
+
+  it('leaves the ground whole while the homes are shown', () => {
+    const ground = {
+      behind: [
+        {
+          id: 'b',
+          parts: [
+            [
+              [48, 8],
+              [48, 8.5],
+            ],
+          ],
+        },
+      ],
+      homes: [{ lat: 48, lon: 8 }],
+    };
+    const whole = layout({ lines: [ride([48, 8], [48, 9])], ...ground });
+    const cut = layout({
+      lines: [ride([48, 8], [48, 9])],
+      ...ground,
+      circle: { radiusKm: 5, shift: 0.3 },
+    });
+    expect(whole.behind).not.toEqual(cut.behind);
+    expect(whole.grid).not.toEqual(cut.grid);
+  });
+
+  it('needs no grid where no line gives the map its place', () => {
+    expect(layout({ lines: [{ id: 'a', parts: [] }] }).grid).toEqual([]);
+  });
+});

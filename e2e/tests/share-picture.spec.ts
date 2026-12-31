@@ -82,8 +82,8 @@ staticTest('nothing is drawn around any home', async ({ on, page }) => {
   const pixelsPerKm = (bottom - top) / ((north - south) * KM_PER_DEGREE);
   const home: PicturePoint = { x: (left + right) / 2, y: (top + bottom) / 2 };
   const neighbour: PicturePoint = { x: (left + right) / 2, y: bottom - 4 };
-  expect(await share.picture.drawnAround(home, 3)).toBeGreaterThan(0);
-  expect(await share.picture.drawnAround(neighbour, 3)).toBeGreaterThan(0);
+  expect(await share.picture.linePixelsAround(home, 3)).toBeGreaterThan(0);
+  expect(await share.picture.linePixelsAround(neighbour, 3)).toBeGreaterThan(0);
 
   await share.locators.hideHome.check();
   for (const kilometres of [10, 5] as const) {
@@ -91,13 +91,14 @@ staticTest('nothing is drawn around any home', async ({ on, page }) => {
     // The circle's centre is moved by up to two fifths, so that much round home is always hidden.
     const hidden = Math.floor(0.6 * kilometres * pixelsPerKm) - HALF_LINE_PX;
     expect(hidden).toBeGreaterThan(10);
-    await expect.poll(() => share.picture.drawnAround(home, hidden)).toBe(0);
-    await expect.poll(() => share.picture.drawnAround(neighbour, hidden)).toBe(0);
+    // The map's tiles keep lying there, but they say nothing of where home is: only the line does.
+    await expect.poll(() => share.picture.linePixelsAround(home, hidden)).toBe(0);
+    await expect.poll(() => share.picture.linePixelsAround(neighbour, hidden)).toBe(0);
     // The rest of the picture stays where it was.
     const { x, y } = home;
-    expect(await share.picture.drawnAround({ x, y }, Math.floor(y - top + 20))).toBeGreaterThan(
-      500,
-    );
+    expect(
+      await share.picture.linePixelsAround({ x, y }, Math.floor(y - top + 20)),
+    ).toBeGreaterThan(500);
     expect(Math.abs((await share.picture.lineBox()).left - left)).toBeLessThanOrEqual(1);
   }
 });
@@ -152,6 +153,8 @@ staticTest('each format has its size, and the photo is on it or not', async ({ o
   const { share } = on(page).modal;
   await on(page).list.row('Round the hills').do.click();
   await share.do.openForTour();
+  // Without its tiles, so that what is drawn where the photo would lie is the grid alone.
+  await share.do.hideMap();
   await expect(share.format('story')).toBeChecked();
   await expect.poll(() => share.picture.size()).toEqual({ width: 1080, height: 1920 });
   const inPhoto = () => share.picture.drawnAround({ x: 540, y: 60 }, 20);
@@ -164,7 +167,8 @@ staticTest('each format has its size, and the photo is on it or not', async ({ o
   expect(await inPhoto()).toBeGreaterThan(1000);
 
   await share.do.choosePhoto(0);
-  await expect.poll(inPhoto).toBe(0);
+  // The ground keeps its map, where the photo would lie: its grid crosses, a photo would fill it.
+  await expect.poll(inPhoto).toBeLessThan(450);
 });
 
 staticTest('a ride near home may be hidden as a whole, and that is said', async ({ on, page }) => {
@@ -192,6 +196,72 @@ staticTest('a ride of which little is left is named', async ({ on, page }) => {
   await on(page).list.row('To the baker').do.click();
   await share.do.openForTour();
   await expect(share.locators.status).toHaveText('Most of “To the baker” is hidden.');
+});
+
+staticTest('the route lies on the map it was ridden on', async ({ on, page }) => {
+  // A tile of one colour, to see where the map was drawn: the app's own tiles are darkened, and
+  // the picture keeps its dark ground under them.
+  await page.route('https://tile.openstreetmap.org/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      headers: { 'access-control-allow-origin': '*' },
+      body:
+        '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">' +
+        '<rect width="100%" height="100%" fill="#7a9e7e"/></svg>',
+    }),
+  );
+  const { share } = on(page).modal;
+  await on(page).list.row('Round the hills').do.click();
+  await share.do.openForTour();
+  await expect(share.locators.error).toBeHidden();
+
+  // The tiles are loaded before the picture is drawn, so the box of the line is there only after a
+  // moment; whatever is read of it, it is the picture that is read once the lines are on it.
+  await expect.poll(async () => (await share.picture.lineBox()).left).toBeLessThan(1080);
+  const { left, top } = await share.picture.lineBox();
+  // In the strip the layout keeps free around the line, where only the map is drawn.
+  await expect
+    .poll(() => share.picture.drawnAround({ x: left + 16, y: top - 16 }, 6))
+    .toBeGreaterThan(50);
+});
+
+staticTest.describe('tiles that cannot be read', () => {
+  staticTest.use({ allowedConsoleErrors: { matching: [/tile\.openstreetmap\.org/] } });
+
+  staticTest('the picture is still made without them, and says so', async ({ on, page }) => {
+    await page.route('https://tile.openstreetmap.org/**', (route) =>
+      route.fulfill({ status: 404, body: '' }),
+    );
+    const { share } = on(page).modal;
+    await on(page).list.row('Round the hills').do.click();
+    await share.do.openForTour();
+
+    await expect(share.locators.error).toHaveText('The map could not be drawn.');
+    expect((await share.picture.lineBox()).left).toBeGreaterThan(60);
+    const download = page.waitForEvent('download');
+    await share.do.submit();
+    expect((await download).suggestedFilename()).toBe('Round_the_hills.png');
+  });
+
+  staticTest('are not asked for while the map is hidden', async ({ on, page }) => {
+    let tileRequests = 0;
+    await page.route('https://tile.openstreetmap.org/**', (route) => {
+      tileRequests += 1;
+      return route.fulfill({ status: 404, body: '' });
+    });
+    const { share } = on(page).modal;
+    await on(page).list.row('Round the hills').do.click();
+    await share.do.openForTour();
+    // The map shown has asked for its tiles, and says that it could not read them.
+    await expect(share.locators.error).toHaveText('The map could not be drawn.');
+
+    tileRequests = 0;
+    await share.do.hideMap();
+    // The picture is still made, of the drawn ground alone, and no tile is asked for.
+    await expect(share.locators.error).toBeHidden();
+    expect((await share.picture.lineBox()).left).toBeLessThan(1080);
+    expect(tileRequests).toBe(0);
+  });
 });
 
 staticTest.describe('without the photo', () => {

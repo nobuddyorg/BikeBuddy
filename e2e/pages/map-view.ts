@@ -44,6 +44,8 @@ interface MapView {
   locators: {
     /** The map pane: the Leaflet map plus its toolbar and overlays. */
     pane: Locator;
+    /** The tile layer, which the dark theme's filter lands on (ui/map.js). */
+    tiles: Locator;
     /** In view, photo pins, line style and expand, top right. */
     toolbar: Locator;
     /** The numbers on the lines of a collection. */
@@ -90,6 +92,7 @@ export function initMapView(page: Page): MapView {
   const root = page.locator('#map');
   const locators = {
     pane: page.locator('#map-container'),
+    tiles: root.locator('.leaflet-tile-pane .leaflet-layer'),
     toolbar: page.locator('#map-toolbar'),
     discs: root.getByTestId('line-disc'),
     discMarkers: root.locator('.line-disc-marker'),

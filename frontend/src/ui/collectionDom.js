@@ -175,6 +175,7 @@ export const sharePhotoChoice = byId('share-photo-choice');
 export const sharePhotos = byId('share-photos');
 export const shareFigures = byId('share-figures');
 export const shareHideHomeInput = byId('share-hide-home');
+export const shareHideMapInput = byId('share-hide-map');
 export const shareHomeRadiusField = byId('share-home-radius-field');
 export const shareHomeRadiusSelect = byId('share-home-radius');
 export const shareHomeHint = byId('share-home-hint');

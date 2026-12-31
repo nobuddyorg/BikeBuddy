@@ -31,8 +31,6 @@ interface TourList {
     count: Locator;
     /** The ride of a year ago today, on top of the list on such a day. */
     yearAgo: { root: Locator; open: Locator; hide: Locator };
-    /** Below the list, how many rides are in trips and so not in it. */
-    ofTrips: Locator;
     empty: Locator;
     loadError: Locator;
     /** Says, without a network, that only the saved trip opens. */
@@ -74,7 +72,6 @@ export function initTourList(page: Page): TourList {
       open: page.locator('#btn-year-ago'),
       hide: page.locator('#btn-hide-year-ago'),
     },
-    ofTrips: page.locator('#btn-tours-of-trips'),
     empty: page.locator('#no-tours'),
     loadError: page.locator('#tour-load-error'),
     offline: page.locator('#tours-offline'),

@@ -116,4 +116,15 @@ staticTest.describe('the picture to share', () => {
 
     await expect(on(page).modal.share.locators.preview).toHaveAccessibleName(/20\d\d, Days \d/);
   });
+
+  staticTest('lies on the map, not on the bare ground', async ({ on, page }) => {
+    await openTrip(page, { on, trip: WEEKEND });
+    const { modal, tripExport } = on(page);
+    const { share } = modal;
+    await tripExport.do.openPicture();
+    await expect(share.locators.preview).toHaveAccessibleName(/Days 3/);
+
+    // The grid of the map and the roads already ridden, over the plain ground (#842).
+    await expect.poll(() => share.picture.mapGround()).toBeGreaterThan(500);
+  });
 });

@@ -8,6 +8,9 @@ import { saveFile } from './saveFile.js';
 
 const FILE_TYPE = 'image/png';
 const TITLE_FONT = '700 64px Archivo';
+// The picture is dark whatever the app's theme: its tiles are darkened as the map's own are in the
+// dark theme. Kept the same as the filter of .map-tiles-dark in css/tours-and-map.css.
+const TILE_FILTER = 'invert(1) hue-rotate(180deg) saturate(0.6) brightness(0.9) contrast(0.9)';
 
 export const LINE_WIDTH = 9;
 const THIN_LINE_WIDTH = 6;
@@ -27,6 +30,13 @@ const RING = 4;
 export const TITLE_COLOUR = '#ffffff';
 export const FIGURE_COLOUR = '#ffc48f';
 export const QUIET_COLOUR = '#cbd5e1';
+
+// The quiet ground of a map behind the lines: its grid, and the roads already ridden, pale as the
+// map's own layer of them is.
+const GRID_WIDTH = 2;
+const GRID_ALPHA = 0.3;
+const ROADS_WIDTH = 5;
+const ROADS_ALPHA = 0.35;
 
 const fontOf = ({ face, fontPx }) => {
   const family = getComputedStyle(document.body).fontFamily;
@@ -68,6 +78,46 @@ export function drawPhoto({ context, image, photo }) {
   context.lineTo(x, bottom + 1);
   context.fillStyle = GROUND;
   context.fill();
+}
+
+function drawQuiet({ context, width, alpha, lines }) {
+  context.lineWidth = width;
+  context.strokeStyle = QUIET_COLOUR;
+  context.setLineDash([]);
+  context.globalAlpha = alpha;
+  for (const { parts } of lines) {
+    const path = new Path2D();
+    for (const part of parts) {
+      part.forEach(({ x, y }, index) => (index === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
+    }
+    context.stroke(path);
+  }
+  context.globalAlpha = 1;
+}
+
+/** The map's ground, kept to the map: a grid line or another ride may reach past its edge. */
+function drawGround({ context, map, grid, behind }) {
+  if (grid.length === 0 && behind.length === 0) return;
+  context.save();
+  context.beginPath();
+  context.rect(map.x, map.y, map.width, map.height);
+  context.clip();
+  drawQuiet({ context, width: GRID_WIDTH, alpha: GRID_ALPHA, lines: grid });
+  drawQuiet({ context, width: ROADS_WIDTH, alpha: ROADS_ALPHA, lines: behind });
+  context.restore();
+}
+
+/** The tiles of the map, kept inside the map: the grid's edge tiles reach over its borders. */
+function drawTiles({ context, map, tiles }) {
+  if (tiles.length === 0) return;
+  context.save();
+  context.beginPath();
+  context.rect(map.x, map.y, map.width, map.height);
+  context.clip();
+  context.imageSmoothingQuality = 'high';
+  context.filter = TILE_FILTER;
+  for (const { image, x, y, side } of tiles) context.drawImage(image, x, y, side, side);
+  context.restore();
 }
 
 function dashOf({ dashed, isPlanned }) {
@@ -128,18 +178,21 @@ export const loadTitleFont = () => document.fonts.load(TITLE_FONT).catch(console
 /**
  * @param {{
  *   canvas: HTMLCanvasElement, format: string, title: string, date: string, image?: ImageBitmap,
+ *   tiles?: { image: HTMLImageElement, x: number, y: number, side: number }[],
  *   lines: { parts: [number, number][][], colour: string, dashed: boolean, number: number, isPlanned?: boolean }[],
  *   figures: import('../lib/shareLayout.js').Figure[],
  * }} picture `lines` as they may be seen by others
  */
-export function drawSharePicture({ canvas, image, ...content }) {
+export function drawSharePicture({ canvas, image, tiles = [], ...content }) {
   const context = canvas.getContext('2d');
   const layout = shareLayout({ ...content, photo: image, measure: measureWith(context) });
   canvas.width = layout.width;
   canvas.height = layout.height;
   context.fillStyle = GROUND;
   context.fillRect(0, 0, layout.width, layout.height);
+  drawGround({ context, map: layout.map, grid: layout.grid, behind: layout.behind });
   if (image) drawPhoto({ context, image, photo: layout.photo });
+  drawTiles({ context, map: layout.map, tiles });
   const width = layout.lines.length > MOST_WIDE_LINES ? THIN_LINE_WIDTH : LINE_WIDTH;
   for (const line of layout.lines) drawLine({ context, width, line });
   if (layout.lines.length > 1) {
