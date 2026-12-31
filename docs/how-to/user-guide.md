@@ -525,7 +525,7 @@ map zoomed far out there are no pins: zoom in to see them.
 ## Picture to share
 
 Open a tour, a [collection](#collections) or a [trip](#plan-a-trip), and choose
-**Picture to share** (in the menu of a tour or a trip, or **Picture** below **Share** in a collection) for a picture of its lines with the name and figures, as a **Story**, **Post** or
+**Picture to share** (in the menu of a tour or a trip, or **Picture** below **Share** in a collection) for a picture of its lines on a map of pale grid lines and the other roads you have ridden, with the name and figures, as a **Story**, **Post** or
 **Square**. Choose one of the photos or
 **No photo**, and which figures it shows. **Share** hands the picture to another
 app; where the browser can't do that, **Save** downloads it.
@@ -533,7 +533,8 @@ app; where the browser can't do that, **Save** downloads it.
 **Hide home** is on to begin with. It hides every line in a circle around the start
 and end of each tour you have, with a radius of 2 km unless you choose 1, 5 or
 10 km. Your home is not in the middle of the circle, so the line may show again a
-little nearer to it than that on one side. The picture then shows the length of the
+little nearer to it than that on one side. The map's grid and the other roads are
+hidden in the same circles: round a hidden home nothing is drawn at all. The picture then shows the length of the
 visible line, without riding time or climb. The name and the photo are shown as
 they are: check that they don't tell where you live.
 

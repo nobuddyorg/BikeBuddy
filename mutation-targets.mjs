@@ -271,6 +271,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/shareColours.js',
   'src/lib/shareDiscs.js',
   'src/lib/shareFigures.js',
+  'src/lib/shareGraticule.js',
   'src/lib/shareLayout.js',
   'src/lib/shareLines.js',
   'src/lib/shortcuts.js',

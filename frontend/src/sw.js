@@ -215,6 +215,7 @@ const PRECACHE_URLS = [
   'lib/shareDiscs.js',
   'lib/shareFigures.js',
   'lib/shareLayout.js',
+  'lib/shareGraticule.js',
   'lib/shareLines.js',
   'lib/shortcuts.js',
   'lib/sidebarView.js',

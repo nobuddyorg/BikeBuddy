@@ -35,6 +35,8 @@ interface ShareDialog {
     lineBox(): Promise<{ left: number; right: number; top: number; bottom: number }>;
     /** How many pixels around a place are not the plain ground. */
     drawnAround(centre: PicturePoint, radius: number): Promise<number>;
+    /** How many pixels are the drawn ground of a map: its grid and the roads already ridden. */
+    mapGround(): Promise<number>;
     /** The whole picture, to compare it with another. */
     content(): Promise<string>;
   };
@@ -63,6 +65,11 @@ interface ShareDialog {
 
 const LINE_COLOUR = [0x60, 0xa5, 0xfa];
 const GROUND_COLOUR = [0x1e, 0x29, 0x3b];
+/** What the map's ground is drawn in over the plain one, at its alpha: the grid, and the roads already ridden. */
+const DRAWN_COLOURS = [
+  [0x52, 0x5d, 0x6d],
+  [0x5b, 0x65, 0x75],
+];
 
 export function initShareDialog(page: Page): ShareDialog {
   const root = page.locator('#share-modal');
@@ -140,6 +147,37 @@ export function initShareDialog(page: Page): ShareDialog {
           }).length;
         },
         { centre, radius, ground: GROUND_COLOUR },
+      ),
+    mapGround: async () =>
+      locators.preview.evaluate(
+        (canvas: HTMLCanvasElement, { ground, drawn }: { ground: number[]; drawn: number[][] }) => {
+          const { width, height } = canvas;
+          const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height);
+          // Every blend the anti-aliasing leaves, a twentieth of the way from the ground up.
+          const shades = drawn.flatMap(([red, green, blue]) =>
+            Array.from({ length: 20 }, (_, step) => {
+              const over = (channel: number, at: number) =>
+                Math.round(channel * ((step + 1) / 20) + ground[at] * (1 - (step + 1) / 20));
+              return [over(red, 0), over(green, 1), over(blue, 2)];
+            }),
+          );
+          let count = 0;
+          for (let at = 0; at < data.length; at += 4) {
+            if (
+              shades.some(
+                ([red, green, blue]) =>
+                  Math.abs(data[at] - red) <= 2 &&
+                  Math.abs(data[at + 1] - green) <= 2 &&
+                  Math.abs(data[at + 2] - blue) <= 2,
+              )
+            ) {
+              count++;
+              if (count > 999) return count;
+            }
+          }
+          return count;
+        },
+        { ground: GROUND_COLOUR, drawn: DRAWN_COLOURS },
       ),
     content: async () =>
       locators.preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()),

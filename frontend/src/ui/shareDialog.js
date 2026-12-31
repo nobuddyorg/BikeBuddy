@@ -3,7 +3,7 @@ import { formatDateRange } from '../lib/format.js';
 import { collectionTotals } from '../lib/collections.js';
 import { routePointSets } from '../lib/routes.js';
 import { figuresOfTrip, visibleFigures, wholeFigures } from '../lib/shareFigures.js';
-import { linesWithoutHome, wholeLines } from '../lib/shareLines.js';
+import { homesFor, linesBehind, linesWithoutHome, wholeLines } from '../lib/shareLines.js';
 import { formatTripDates } from '../lib/tripSummaries.js';
 import * as i18n from './i18n.js';
 import { setVisible } from './dom.js';
@@ -125,6 +125,21 @@ function composePicture({ choices, read, image }) {
       date: shownDate(choices),
       figures: problem ? [] : figureTexts(picturedFigures(lines, choices)),
       lines,
+      // The ground keeps empty where no picture leaves the dialog, as it always has.
+      ...(problem
+        ? {}
+        : {
+            behind: linesBehind({ lines, allLines: read.allLines }),
+            // The homes of the lines as they were read, not as they may be hidden on the picture.
+            homes: homesFor({
+              lines: read.lines,
+              allLines: read.allLines,
+              start: content.planned?.start,
+            }),
+            circle: choices.hidesHome
+              ? { radiusKm: choices.radiusKm, shift: homeShift() }
+              : undefined,
+          }),
       image,
     },
   };

@@ -164,7 +164,8 @@ staticTest('each format has its size, and the photo is on it or not', async ({ o
   expect(await inPhoto()).toBeGreaterThan(1000);
 
   await share.do.choosePhoto(0);
-  await expect.poll(inPhoto).toBe(0);
+  // The ground keeps its map, where the photo would lie: its grid crosses, a photo would fill it.
+  await expect.poll(inPhoto).toBeLessThan(450);
 });
 
 staticTest('a ride near home may be hidden as a whole, and that is said', async ({ on, page }) => {

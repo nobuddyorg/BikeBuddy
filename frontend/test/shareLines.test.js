@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { linesWithoutHome, wholeLines } from '../src/lib/shareLines.js';
+import { homesFor, linesBehind, linesWithoutHome, wholeLines } from '../src/lib/shareLines.js';
 
 const CIRCLE = { radiusKm: 5, shift: 0.3 };
 const HOME = [48, 8];
@@ -88,5 +88,52 @@ describe('linesWithoutHome', () => {
 
     const none = linesWithoutHome({ lines: [short], allLines: both }, CIRCLE);
     expect(none.problem).toBe('share.nothingLeft');
+  });
+});
+
+describe('homesFor', () => {
+  it('takes them from all the tours and, for a planned trip, from its start', () => {
+    const other = ride('other', eastwards(18, 19));
+    expect(homesFor({ lines: [FROM_HOME], allLines: [other] })).toEqual([
+      { lat: 48, lon: 18 },
+      { lat: 48, lon: 19 },
+      { lat: 48, lon: 8 },
+      { lat: 48, lon: 9 },
+    ]);
+    expect(homesFor({ lines: [], allLines: [], start: [47, 7] })).toEqual([
+      { lat: 47, lon: 7 },
+      { lat: 47, lon: 7 },
+    ]);
+  });
+});
+
+describe('linesBehind', () => {
+  const long = (lat, points) =>
+    Array.from({ length: points }, (_, index) => [lat, 8 + index / 1000]);
+
+  it('leaves out what the picture shows and what is no road', () => {
+    const behind = linesBehind({
+      lines: [ride('shown', eastwards(8, 9))],
+      allLines: [ride('shown', eastwards(8, 9)), ride('other', eastwards(9, 10)), ride('few', [])],
+    });
+    expect(behind).toHaveLength(1);
+    expect(behind[0]).toMatchObject({ id: 'behind', parts: [eastwards(9, 10)] });
+  });
+
+  it('keeps every point while they all fit', () => {
+    const behind = linesBehind({
+      lines: [],
+      allLines: [ride('a', long(48, 10_000)), ride('b', long(49, 10_000))],
+    });
+    expect(behind.map(({ parts: [part] }) => part.length)).toEqual([10_000, 10_000]);
+  });
+
+  it('thins them out together beyond the budget of the pale layer', () => {
+    const behind = linesBehind({
+      lines: [],
+      allLines: [1, 2, 3].map((lat) => ride(`r${lat}`, long(40 + lat, 10_000))),
+    });
+    // 30 000 points into 20 000: each keeps its two ends, the rest goes by its length.
+    expect(behind.map(({ parts: [part] }) => part.length)).toEqual([6666, 6666, 6666]);
   });
 });

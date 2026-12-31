@@ -28,6 +28,13 @@ export const TITLE_COLOUR = '#ffffff';
 export const FIGURE_COLOUR = '#ffc48f';
 export const QUIET_COLOUR = '#cbd5e1';
 
+// The quiet ground of a map behind the lines: its grid, and the roads already ridden, pale as the
+// map's own layer of them is.
+const GRID_WIDTH = 2;
+const GRID_ALPHA = 0.3;
+const ROADS_WIDTH = 5;
+const ROADS_ALPHA = 0.35;
+
 const fontOf = ({ face, fontPx }) => {
   const family = getComputedStyle(document.body).fontFamily;
   return face === 'title' ? `700 ${fontPx}px Archivo, ${family}` : `${fontPx}px ${family}`;
@@ -68,6 +75,33 @@ export function drawPhoto({ context, image, photo }) {
   context.lineTo(x, bottom + 1);
   context.fillStyle = GROUND;
   context.fill();
+}
+
+function drawQuiet({ context, width, alpha, lines }) {
+  context.lineWidth = width;
+  context.strokeStyle = QUIET_COLOUR;
+  context.setLineDash([]);
+  context.globalAlpha = alpha;
+  for (const { parts } of lines) {
+    const path = new Path2D();
+    for (const part of parts) {
+      part.forEach(({ x, y }, index) => (index === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
+    }
+    context.stroke(path);
+  }
+  context.globalAlpha = 1;
+}
+
+/** The map's ground, kept to the map: a grid line or another ride may reach past its edge. */
+function drawGround({ context, map, grid, behind }) {
+  if (grid.length === 0 && behind.length === 0) return;
+  context.save();
+  context.beginPath();
+  context.rect(map.x, map.y, map.width, map.height);
+  context.clip();
+  drawQuiet({ context, width: GRID_WIDTH, alpha: GRID_ALPHA, lines: grid });
+  drawQuiet({ context, width: ROADS_WIDTH, alpha: ROADS_ALPHA, lines: behind });
+  context.restore();
 }
 
 function dashOf({ dashed, isPlanned }) {
@@ -139,6 +173,7 @@ export function drawSharePicture({ canvas, image, ...content }) {
   canvas.height = layout.height;
   context.fillStyle = GROUND;
   context.fillRect(0, 0, layout.width, layout.height);
+  drawGround({ context, map: layout.map, grid: layout.grid, behind: layout.behind });
   if (image) drawPhoto({ context, image, photo: layout.photo });
   const width = layout.lines.length > MOST_WIDE_LINES ? THIN_LINE_WIDTH : LINE_WIDTH;
   for (const line of layout.lines) drawLine({ context, width, line });

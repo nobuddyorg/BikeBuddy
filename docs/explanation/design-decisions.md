@@ -1213,6 +1213,12 @@ A trip that runs, or starts within a week, opens on the road where there is no n
   for the places on it). Nothing about it reaches our API, and it needs no map
   tiles, whose terms and tainted canvas it would otherwise have to deal with. The
   lines follow OpenStreetMap's roads where planned, so the credit is always drawn.
+- **The ground behind the lines is a map, drawn and not loaded** (#842): a graticule
+  of parallels and meridians in the lines' own projection (`lib/shareGraticule.js`),
+  and the rider's other roads pale, as the map's own layer of them looks
+  (`lib/shareLines.js`, `linesBehind`). Both are cut out around the homes by the
+  same circles as the lines, so round a hidden home nothing at all is drawn. Still
+  no tiles: their terms are why the picture loads none.
 - **The homes of all the rider's tours are hidden** (`lib/shareLines.js`), not only
   those of the tours on the picture: a ride may pass the home another one starts
   from. While the points of any tour are missing there is no picture with
