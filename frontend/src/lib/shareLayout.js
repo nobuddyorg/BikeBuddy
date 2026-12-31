@@ -281,6 +281,7 @@ export function shareLayout({
     height,
     ...(photo && { photo: { ...frame, crop: photoCrop({ photo, frame }) } }),
     map,
+    transform,
     lines: scaledLines({ lines, map }),
     behind: placed(behind),
     grid: placed(graticuleLines({ map, transform })),

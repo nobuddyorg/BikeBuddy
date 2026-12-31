@@ -1,0 +1,51 @@
+// The map behind the lines of a picture to share: OpenStreetMap's raster tiles, the ones the app's
+// map shows. Read only while a picture is made, one small grid, and kept for the session.
+import { tileGrid } from '../lib/shareTiles.js';
+import { shareLayout } from '../lib/shareLayout.js';
+
+const MOST_CACHED = 256;
+
+const cache = new Map();
+
+function tileImage(/** @type {string} */ url) {
+  const known = cache.get(url);
+  if (known) return known;
+  const image = new Promise((resolve, reject) => {
+    const tile = new Image();
+    // The picture must stay exportable: the server answers CORS, or the tiles are left out.
+    tile.crossOrigin = 'anonymous';
+    tile.onload = () => resolve(tile);
+    tile.onerror = () => {
+      cache.delete(url);
+      reject(new Error(`The tile did not answer: ${url}`));
+    };
+    tile.src = url;
+  });
+  if (cache.size >= MOST_CACHED) cache.clear();
+  cache.set(url, image);
+  return image;
+}
+
+/**
+ * The map behind the lines, every tile where it lands on the picture; none at all when one cannot
+ * be read, which the picture survives on its drawn ground. Fails with `share.mapFailed`.
+ *
+ * @param {Record<string, unknown>} picture as composePicture answers it
+ * @param {import('../lib/shareLayout.js').Measure} measure as the canvas measures
+ * @returns {Promise<{ tiles: { image: HTMLImageElement, url: string, x: number, y: number, side: number }[], problem: string }>}
+ */
+export async function mapBehind(picture, measure) {
+  const layout = shareLayout({ ...picture, photo: picture.image, measure });
+  const grid = tileGrid({ transform: layout.transform, map: layout.map });
+  if (!grid) return { tiles: [], problem: '' };
+  try {
+    const images = await Promise.all(grid.tiles.map(({ url }) => tileImage(url)));
+    return {
+      tiles: grid.tiles.map((tile, index) => ({ ...tile, image: images[index] })),
+      problem: '',
+    };
+  } catch (error) {
+    console.warn(error);
+    return { tiles: [], problem: 'share.mapFailed' };
+  }
+}

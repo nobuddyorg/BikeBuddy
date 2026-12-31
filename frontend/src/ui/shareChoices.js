@@ -112,6 +112,7 @@ export const chosen = () => ({
   format: checkedValue('share-format'),
   photoId: checkedValue('share-photo'),
   hidesHome: dom.shareHideHomeInput.checked,
+  hidesMap: dom.shareHideMapInput.checked,
   radiusKm: Number(dom.shareHomeRadiusSelect.value),
   showsDate: checkedFigures().has(DATE),
 });

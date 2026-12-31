@@ -19,8 +19,10 @@ import {
   handOverFile,
   loadPhoto,
   loadTitleFont,
+  measureWith,
   pictureFile,
 } from './sharePicture.js';
+import { mapBehind } from './shareTiles.js';
 import { loadStyles } from './styles.js';
 
 /** @typedef {{ tourId: string, imageId: string, url: string, thumbUrl: string }} Picture */
@@ -191,11 +193,18 @@ async function makePicture(request) {
     const { read, image, photoProblem } = await readParts({ ...choices, isLatest });
     if (!isLatest()) return null;
     const { picture, problem, mostlyHiddenIds } = composePicture({ choices, read, image });
-    drawSharePicture({ canvas: dom.sharePreview, ...picture });
+    // The real map lies behind the lines unless the rider hides it: the cut keeps the home
+    // anonymous, and where the tiles cannot be read the drawn ground stays instead.
+    const { tiles, problem: mapProblem } =
+      problem || choices.hidesMap
+        ? { tiles: [], problem: '' }
+        : await mapBehind(picture, measureWith(dom.sharePreview.getContext('2d')));
+    if (!isLatest()) return null;
+    drawSharePicture({ canvas: dom.sharePreview, ...picture, tiles });
     describePreview(picture);
     showButton(problem);
     report({
-      error: problem || photoProblem,
+      error: problem || photoProblem || mapProblem,
       status: problem ? '' : mostlyHiddenText(mostlyHiddenIds),
     });
     return problem ? null : await pictureFile({ canvas: dom.sharePreview, title: content.title });

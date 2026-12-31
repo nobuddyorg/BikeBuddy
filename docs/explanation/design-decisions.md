@@ -574,7 +574,9 @@ which the number of tours per rider bounds.
   focus in the search field, not even when it empties the list.
 - Map tiles come from `tile.openstreetmap.org`: keyless, and within the OSMF
   tile usage policy for interactive viewing (attribution shown, a Referer
-  sent, nothing prefetched, the service worker never caches tiles). It has no
+  sent, nothing prefetched, the service worker never caches tiles). The picture
+  to share fetches its own tiles from there as well, at most the sixty its
+  rectangle needs, and draws the credit on itself. The map has no
   dark style, so dark mode shows the light tiles through a CSS filter that
   inverts them and rotates every hue back, so water keeps its blue (#843); a
   saturation cut keeps the inverted greens of forests muted. CARTO was dropped when
@@ -1210,15 +1212,23 @@ A trip that runs, or starts within a week, opens on the road where there is no n
 ### Picture to share
 
 - **Made in the browser** (`ui/sharePicture.js` on a canvas, `lib/shareLayout.js`
-  for the places on it). Nothing about it reaches our API, and it needs no map
-  tiles, whose terms and tainted canvas it would otherwise have to deal with. The
-  lines follow OpenStreetMap's roads where planned, so the credit is always drawn.
-- **The ground behind the lines is a map, drawn and not loaded** (#842): a graticule
-  of parallels and meridians in the lines' own projection (`lib/shareGraticule.js`),
-  and the rider's other roads pale, as the map's own layer of them looks
-  (`lib/shareLines.js`, `linesBehind`). Both are cut out around the homes by the
-  same circles as the lines, so round a hidden home nothing at all is drawn. Still
-  no tiles: their terms are why the picture loads none.
+  for the places on it). Nothing about it reaches our API. The lines follow
+  OpenStreetMap's roads where planned, and the tiles of the ground come from there
+  too, so the credit is always drawn.
+- **The ground behind the lines is the map itself** (#842): tiles of
+  `tile.openstreetmap.org` (`lib/shareTiles.js` chooses them, `ui/shareTiles.js`
+  loads them with `crossOrigin`, or the canvas would be tainted), drawn through the
+  same filter as the map's own tiles in the dark theme, and kept inside the map's
+  rectangle. Under them, and where they cannot be read, the drawn ground stays: a
+  graticule of parallels and meridians in the lines' own projection
+  (`lib/shareGraticule.js`), and the rider's other roads pale, as the map's own
+  layer of them looks (`lib/shareLines.js`, `linesBehind`). The grid and the other
+  roads are cut out around the homes by the same circles as the lines; the tiles
+  are not, for a tile of the whole map tells nothing of where home is. One tile
+  that cannot be read leaves all of them out, and the picture says so
+  (`share.mapFailed`) and stands on its drawn ground.
+- **Hide map** leaves the tiles out and keeps the drawn ground: the picture as it
+  was before the tiles came, for a rider who wants no map on it at all.
 - **The homes of all the rider's tours are hidden** (`lib/shareLines.js`), not only
   those of the tours on the picture: a ride may pass the home another one starts
   from. While the points of any tour are missing there is no picture with

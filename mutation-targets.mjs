@@ -274,6 +274,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/shareGraticule.js',
   'src/lib/shareLayout.js',
   'src/lib/shareLines.js',
+  'src/lib/shareTiles.js',
   'src/lib/shortcuts.js',
   'src/lib/sidebarView.js',
   'src/lib/stats.js',

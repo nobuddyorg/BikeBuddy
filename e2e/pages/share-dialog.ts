@@ -25,6 +25,7 @@ interface ShareDialog {
     choosePhoto(index: number): Promise<void>;
     chooseRadius(kilometres: 1 | 2 | 5 | 10): Promise<void>;
     showHome(): Promise<void>;
+    hideMap(): Promise<void>;
     submit(): Promise<void>;
     close(): Promise<void>;
   };
@@ -35,6 +36,9 @@ interface ShareDialog {
     lineBox(): Promise<{ left: number; right: number; top: number; bottom: number }>;
     /** How many pixels around a place are not the plain ground. */
     drawnAround(centre: PicturePoint, radius: number): Promise<number>;
+    /** How many pixels around a place are the line of the ride itself: the map's tiles lie under
+     * everything, so only these tell where the rider has been. */
+    linePixelsAround(centre: PicturePoint, radius: number): Promise<number>;
     /** How many pixels are the drawn ground of a map: its grid and the roads already ridden. */
     mapGround(): Promise<number>;
     /** The whole picture, to compare it with another. */
@@ -49,6 +53,7 @@ interface ShareDialog {
     /** A checkbox for each figure. */
     figures: Locator;
     hideHome: Locator;
+    hideMap: Locator;
     hideHomeHint: Locator;
     homeRadius: Locator;
     status: Locator;
@@ -78,6 +83,7 @@ export function initShareDialog(page: Page): ShareDialog {
     photos: page.locator('#share-photos').getByRole('radio'),
     figures: page.locator('#share-figures').getByRole('checkbox'),
     hideHome: page.locator('#share-hide-home'),
+    hideMap: page.locator('#share-hide-map'),
     hideHomeHint: page.locator('#share-home-hint'),
     homeRadius: page.locator('#share-home-radius'),
     status: page.locator('#share-status'),
@@ -101,6 +107,7 @@ export function initShareDialog(page: Page): ShareDialog {
       await locators.homeRadius.selectOption(String(kilometres));
     },
     showHome: async () => locators.hideHome.uncheck(),
+    hideMap: async () => locators.hideMap.check(),
     submit: async () => locators.buttons.submit.click(),
     close: async () => locators.buttons.close.click(),
   };
@@ -147,6 +154,27 @@ export function initShareDialog(page: Page): ShareDialog {
           }).length;
         },
         { centre, radius, ground: GROUND_COLOUR },
+      ),
+    linePixelsAround: async (centre: PicturePoint, radius: number) =>
+      locators.preview.evaluate(
+        (canvas: HTMLCanvasElement, { centre: { x, y }, radius, line: [red, green, blue] }) => {
+          const side = 2 * radius + 1;
+          const left = Math.round(x) - radius;
+          const top = Math.round(y) - radius;
+          const { data } = canvas.getContext('2d')!.getImageData(left, top, side, side);
+          return Array.from({ length: side * side }, (_, index) => index).filter((index) => {
+            const isLine =
+              data[4 * index] === red &&
+              data[4 * index + 1] === green &&
+              data[4 * index + 2] === blue;
+            const fromCentre = Math.hypot(
+              (index % side) - radius,
+              Math.floor(index / side) - radius,
+            );
+            return fromCentre <= radius && isLine;
+          }).length;
+        },
+        { centre, radius, line: LINE_COLOUR },
       ),
     mapGround: async () =>
       locators.preview.evaluate(

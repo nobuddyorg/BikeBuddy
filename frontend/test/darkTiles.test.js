@@ -88,4 +88,10 @@ describe('the dark map tiles', () => {
     expect(Math.max(red, green, blue)).toBeLessThanOrEqual(32);
     expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThanOrEqual(4);
   });
+
+  it('is the filter the picture to share darkens its tiles with', () => {
+    const sharePicture = readFileSync(join(here, '../src/ui/sharePicture.js'), 'utf8');
+    const tileFilter = sharePicture.match(/const TILE_FILTER = '([^']+)';/)?.[1];
+    expect(tileFilter).toBe(filter.trim());
+  });
 });

@@ -8,6 +8,9 @@ import { saveFile } from './saveFile.js';
 
 const FILE_TYPE = 'image/png';
 const TITLE_FONT = '700 64px Archivo';
+// The picture is dark whatever the app's theme: its tiles are darkened as the map's own are in the
+// dark theme. Kept the same as the filter of .map-tiles-dark in css/tours-and-map.css.
+const TILE_FILTER = 'invert(1) hue-rotate(180deg) saturate(0.6) brightness(0.9) contrast(0.9)';
 
 export const LINE_WIDTH = 9;
 const THIN_LINE_WIDTH = 6;
@@ -104,6 +107,19 @@ function drawGround({ context, map, grid, behind }) {
   context.restore();
 }
 
+/** The tiles of the map, kept inside the map: the grid's edge tiles reach over its borders. */
+function drawTiles({ context, map, tiles }) {
+  if (tiles.length === 0) return;
+  context.save();
+  context.beginPath();
+  context.rect(map.x, map.y, map.width, map.height);
+  context.clip();
+  context.imageSmoothingQuality = 'high';
+  context.filter = TILE_FILTER;
+  for (const { image, x, y, side } of tiles) context.drawImage(image, x, y, side, side);
+  context.restore();
+}
+
 function dashOf({ dashed, isPlanned }) {
   if (isPlanned) return dashed ? PAIRS : DOTS;
   return dashed ? DASH : [];
@@ -162,11 +178,12 @@ export const loadTitleFont = () => document.fonts.load(TITLE_FONT).catch(console
 /**
  * @param {{
  *   canvas: HTMLCanvasElement, format: string, title: string, date: string, image?: ImageBitmap,
+ *   tiles?: { image: HTMLImageElement, x: number, y: number, side: number }[],
  *   lines: { parts: [number, number][][], colour: string, dashed: boolean, number: number, isPlanned?: boolean }[],
  *   figures: import('../lib/shareLayout.js').Figure[],
  * }} picture `lines` as they may be seen by others
  */
-export function drawSharePicture({ canvas, image, ...content }) {
+export function drawSharePicture({ canvas, image, tiles = [], ...content }) {
   const context = canvas.getContext('2d');
   const layout = shareLayout({ ...content, photo: image, measure: measureWith(context) });
   canvas.width = layout.width;
@@ -175,6 +192,7 @@ export function drawSharePicture({ canvas, image, ...content }) {
   context.fillRect(0, 0, layout.width, layout.height);
   drawGround({ context, map: layout.map, grid: layout.grid, behind: layout.behind });
   if (image) drawPhoto({ context, image, photo: layout.photo });
+  drawTiles({ context, map: layout.map, tiles });
   const width = layout.lines.length > MOST_WIDE_LINES ? THIN_LINE_WIDTH : LINE_WIDTH;
   for (const line of layout.lines) drawLine({ context, width, line });
   if (layout.lines.length > 1) {

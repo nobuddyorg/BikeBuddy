@@ -247,11 +247,15 @@ export const buddyTest = test.extend<BuddyFixtures>({
   offlineBasemap: [
     async ({ page }, use) => {
       // Of the whole context: a test may open a second tab.
-      await page
-        .context()
-        .route('https://tile.openstreetmap.org/**', (route) =>
-          route.fulfill({ status: 200, contentType: 'image/png', body: BLANK_TILE }),
-        );
+      await page.context().route('https://tile.openstreetmap.org/**', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'image/png',
+          // The picture to share loads its tiles with crossOrigin, or its canvas would be tainted.
+          headers: { 'access-control-allow-origin': '*' },
+          body: BLANK_TILE,
+        }),
+      );
       await use();
     },
     { auto: true },
