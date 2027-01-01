@@ -7,7 +7,7 @@ import { listFollowsMap, mapBoundsPlain } from './map.js';
 import { selectTour, closeDetailPanel } from './tourPanel.js';
 import { deleteTourById } from './tourRemoval.js';
 import { enterSelectMode, isSelecting, tickRow } from './selectMode.js';
-import { listRow, NO_MATCH_ROW, showRows } from './listRow.js';
+import { ALL_IN_TRIPS_ROW, listRow, NO_MATCH_ROW, showRows } from './listRow.js';
 import { setVisible, tourList, tourCountBadge, toursFailedMark } from './dom.js';
 
 const t = i18n.t;
@@ -70,6 +70,6 @@ export function renderTourList({ signedIn, loading, failed, hasTours }) {
   tourCountBadge.textContent = filtered
     ? t('sidebar.filteredCount', { count: items.length, total: totalCount })
     : formatCount(totalCount, i18n.intlLocale());
-  const isWithoutMatch = items.length === 0 && own.length > 0;
-  showRows(tourList, isWithoutMatch ? [NO_MATCH_ROW] : items.map(tourRow));
+  const emptyRow = own.length === 0 ? ALL_IN_TRIPS_ROW : NO_MATCH_ROW;
+  showRows(tourList, items.length === 0 ? [emptyRow] : items.map(tourRow));
 }

@@ -223,9 +223,63 @@ staticTest('the route lies on the map it was ridden on', async ({ on, page }) =>
   await expect
     .poll(() => share.picture.drawnAround({ x: left + 16, y: top - 16 }, 6))
     .toBeGreaterThan(50);
+  // Dark, also in a browser whose canvas has no filter: the tile's own green is 158.
+  const [red, green, blue] = await share.picture.colourAt({ x: left + 16, y: top - 16 });
+  expect(Math.max(red, green, blue)).toBeLessThan(120);
+});
+
+staticTest.describe('beside another tour', () => {
+  staticTest.use({
+    mockAccount: {
+      tours: [
+        mockTour({
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Round the hills',
+          heatmapData: ROUND,
+        }),
+        mockTour({
+          id: '44444444-4444-4444-8444-444444444444',
+          name: 'Not to be seen',
+          heatmapData: straight([48.21, 7.66], [48.21, 8.34]),
+        }),
+      ],
+    },
+  });
+
+  staticTest('only the chosen one is on the picture', async ({ on, page }) => {
+    const { share } = on(page).modal;
+    await on(page).list.row('Round the hills').do.click();
+    await share.do.openForTour();
+    await share.do.hideMap();
+    await share.do.showHome();
+    await expect.poll(async () => (await share.picture.lineBox()).left).toBeLessThan(1080);
+
+    const { left, right, top, bottom } = await share.picture.lineBox();
+    // On the other tour, where neither the grid nor the chosen ride passes.
+    const place = {
+      x: left + (right - left) * 0.57,
+      y: top + ((bottom - top) * (north - 48.21)) / (north - south),
+    };
+    expect(await share.picture.drawnAround(place, 8)).toBe(0);
+  });
 });
 
 staticTest.describe('tiles that cannot be read', () => {
+  staticTest('that never answer are not waited for', async ({ on, page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await on(page).list.row('Round the hills').do.click();
+    await page.route('https://tile.openstreetmap.org/**', () => {});
+    const { share } = on(page).modal;
+    await share.do.openForTour();
+    await page.clock.runFor(1_000);
+    await expect(share.locators.status).toHaveText('Preparing the picture…');
+
+    await page.clock.runFor(10_000);
+    await expect(share.locators.error).toHaveText('The map could not be drawn.');
+    expect((await share.picture.lineBox()).left).toBeGreaterThan(60);
+  });
+
   staticTest.use({ allowedConsoleErrors: { matching: [/tile\.openstreetmap\.org/] } });
 
   staticTest('the picture is still made without them, and says so', async ({ on, page }) => {

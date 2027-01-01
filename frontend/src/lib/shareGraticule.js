@@ -8,7 +8,7 @@ const DEGREES = 180 / Math.PI;
 // A grid line about this far from the next: nearer would crowd the ride, farther would leave the
 // ground bare.
 const GAP_PX = 128;
-// A point every few pixels, so that a hidden home cuts a hole into a line instead of erasing it.
+// A point every few pixels: two ends alone would not say which way round the world a line goes.
 const POINT_PX = 4;
 
 /** How far east of the turned counting's zero a place of the map lies, in degrees. */

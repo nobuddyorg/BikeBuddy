@@ -1,7 +1,6 @@
 // @ts-check
 
 import { boxAround } from './linePicking.js';
-import { hideHome } from './hideHome.js';
 import { graticuleLines } from './shareGraticule.js';
 
 /** @typedef {import('./routeSection.js').Point} Point */
@@ -220,23 +219,11 @@ function footerTexts({ area, measure }) {
  *
  * @template {{ parts: [number, number][][] }} L
  * @param {{
- *   format: string, lines: L[], behind?: import('./hideHome.js').Line[], photo?: Size,
- *   title: string, date: string, figures: Figure[], measure: Measure,
- *   homes?: import('./hideHome.js').Place[], circle?: { radiusKm: number, shift: number },
+ *   format: string, lines: L[], photo?: Size, title: string, date: string, figures: Figure[],
+ *   measure: Measure,
  * }} picture `lines` as hideHome answers them, `date` empty for none; `measure` asks the canvas
  */
-export function shareLayout({
-  format,
-  lines,
-  behind = [],
-  photo,
-  title,
-  date,
-  figures,
-  measure,
-  homes = [],
-  circle,
-}) {
+export function shareLayout({ format, lines, photo, title, date, figures, measure }) {
   const { width, height, marginY } = FORMATS[format];
   const heading = titleLines({ title, width: width - 2 * MARGIN_X, measure });
   const titleLinePx = TITLE_PX * LINE_HEIGHT;
@@ -258,22 +245,15 @@ export function shareLayout({
   const top = photo ? frame.height : marginY;
   const map = { x: MARGIN_X, y: top, width: width - 2 * MARGIN_X, height: bottom - top };
   const transform = mapTransform({ lines, map });
-  // Whatever the ground carries hides with the lines: round a hidden home nothing is drawn at all.
-  const withoutHomes = (/** @type {import('./hideHome.js').Line[]} */ ground) =>
-    circle === undefined ? ground : hideHome({ lines: ground, homes, ...circle }).lines;
-  const placed = (/** @type {import('./hideHome.js').Line[]} */ ground) =>
-    withoutHomes(ground).map(({ parts, ...rest }) => ({
-      ...rest,
-      parts: parts.map((part) =>
-        part.map(([lat, lon]) => {
-          const { x, y } = toPlane([lat, lon < 0 ? lon + transform.turn : lon]);
-          return {
-            x: transform.left + transform.scale * x,
-            y: transform.top + transform.scale * y,
-          };
-        }),
-      ),
-    }));
+  const grid = graticuleLines({ map, transform }).map(({ parts, ...rest }) => ({
+    ...rest,
+    parts: parts.map((part) =>
+      part.map(([lat, lon]) => {
+        const { x, y } = toPlane([lat, lon < 0 ? lon + transform.turn : lon]);
+        return { x: transform.left + transform.scale * x, y: transform.top + transform.scale * y };
+      }),
+    ),
+  }));
   /** @type {Font} */
   const dateFont = { face: 'text', fontPx: DATE_PX };
   return {
@@ -283,8 +263,7 @@ export function shareLayout({
     map,
     transform,
     lines: scaledLines({ lines, map }),
-    behind: placed(behind),
-    grid: placed(graticuleLines({ map, transform })),
+    grid,
     title: heading.map((text, index) => ({
       ...areas.title,
       text,

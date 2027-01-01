@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { homesFor, linesWithoutHome, wholeLines } from '../src/lib/shareLines.js';
+import { linesWithoutHome, wholeLines } from '../src/lib/shareLines.js';
 
 const CIRCLE = { radiusKm: 5, shift: 0.3 };
 const HOME = [48, 8];
@@ -88,21 +88,5 @@ describe('linesWithoutHome', () => {
 
     const none = linesWithoutHome({ lines: [short], allLines: both }, CIRCLE);
     expect(none.problem).toBe('share.nothingLeft');
-  });
-});
-
-describe('homesFor', () => {
-  it('takes them from all the tours and, for a planned trip, from its start', () => {
-    const other = ride('other', eastwards(18, 19));
-    expect(homesFor({ lines: [FROM_HOME], allLines: [other] })).toEqual([
-      { lat: 48, lon: 18 },
-      { lat: 48, lon: 19 },
-      { lat: 48, lon: 8 },
-      { lat: 48, lon: 9 },
-    ]);
-    expect(homesFor({ lines: [], allLines: [], start: [47, 7] })).toEqual([
-      { lat: 47, lon: 7 },
-      { lat: 47, lon: 7 },
-    ]);
   });
 });

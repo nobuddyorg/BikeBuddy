@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { darkenTiles } from '../src/lib/darkTiles.js';
 
 // Issue #843: on the dark map the rider cannot tell water from land. The whole change is the CSS
 // filter of .map-tiles-dark, so it is run here over the colours OpenStreetMap paints, and what
@@ -89,9 +90,16 @@ describe('the dark map tiles', () => {
     expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThanOrEqual(4);
   });
 
-  it('is the filter the picture to share darkens its tiles with', () => {
-    const sharePicture = readFileSync(join(here, '../src/ui/sharePicture.js'), 'utf8');
-    const tileFilter = sharePicture.match(/const TILE_FILTER = '([^']+)';/)?.[1];
-    expect(tileFilter).toBe(filter.trim());
+  it('are as dark on the picture to share, which no canvas filter darkens in Safari', () => {
+    for (const colour of [OSM_WATER, OSM_LAND, OSM_FOREST, [255, 255, 255], [200, 40, 90]]) {
+      const pixels = new Uint8ClampedArray([1, 2, 3, 0, ...colour, 128]);
+      darkenTiles(pixels);
+      const expected = darkened(colour);
+      [...pixels.slice(4, 7)].forEach((channel, index) =>
+        expect(Math.abs(channel - expected[index])).toBeLessThanOrEqual(1),
+      );
+      // How much a tile covers stays as it was.
+      expect([pixels[3], pixels[7]]).toEqual([0, 128]);
+    }
   });
 });
