@@ -226,7 +226,6 @@ value fails the plan. See the [cost report](../cost-report.md).
 Application Insights (`bikebuddy-insights`), capped at 0.1 GB a day. Each of
 these mails `budget_contact_email` through the `bikebuddy-ops` action group:
 
-- `/api/v1/health` fails its availability test;
 - more than 5 requests fail in 15 minutes, which includes the 503s the route
   planner answers while FOSSGIS's routing server is down, and those of the place
   search while Nominatim is down or the search is switched off;
@@ -235,6 +234,11 @@ these mails `budget_contact_email` through the `bikebuddy-ops` action group:
 
 A failed scheduled run of `process-deletions.yml` opens an issue, or comments
 on the open one.
+
+Nothing tells you when the site is down: the availability test in `monitoring.tf`
+is switched off, as each run is billed. For a mail within about 15 minutes of an
+outage, set `enabled` of the test and of its alert to `true`, for about €1.60 a
+month.
 
 ### Budget stop
 

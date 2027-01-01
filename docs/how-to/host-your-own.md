@@ -29,9 +29,9 @@ ones.
 ## What it costs
 
 GitHub, sign-in and the map services are free at this size. Azure bills about
-**€2 a month** even when nobody rides, for the check that tells you when the
-site is down, and a few cents to a few euros more with use: 1 GB of photos costs
-about 2 cents a month.
+**€0.50 a month** even when nobody rides, for the alert that tells you when
+sign-ins fail (not when the site is down), and a few cents to a few euros more
+with use: 1 GB of photos costs about 2 cents a month.
 
 Two limits in the code protect you: 20 riders and 250 MB of space each, which
 you can change on [your admin page](#9-become-the-admin), and a budget of 5 a month in your currency,

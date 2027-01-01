@@ -66,12 +66,16 @@ run "the_api_reports_to_application_insights_within_a_cap" {
   }
 }
 
-run "an_outage_and_failures_alert_the_maintainer" {
+run "the_billed_availability_test_stays_off" {
   command = plan
   assert {
-    condition     = azurerm_application_insights_standard_web_test.health.request[0].url == "https://${azurerm_function_app_flex_consumption.main.default_hostname}/api/v1/health"
-    error_message = "The availability test probes the public liveness route."
+    condition     = !azurerm_application_insights_standard_web_test.health.enabled && !azurerm_monitor_metric_alert.health.enabled
+    error_message = "Each run of the availability test is billed."
   }
+}
+
+run "failures_alert_the_maintainer" {
+  command = plan
   assert {
     condition = alltrue([
       for alert in [azurerm_monitor_metric_alert.health, azurerm_monitor_metric_alert.failed_requests] :
