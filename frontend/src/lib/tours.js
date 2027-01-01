@@ -84,11 +84,10 @@ export function toursInView(tours, bounds) {
   });
 }
 
-/** The rides that the list shows, and how many it leaves to their trips. */
+/** The rides that the list shows, without those it leaves to their trips. */
 export function toursOutsideTrips(tours, trips) {
   const inTrips = new Set(trips.flatMap(({ tourIds }) => tourIds));
-  const own = tours.filter(({ id }) => !inTrips.has(id));
-  return { own, inTripsCount: tours.length - own.length };
+  return { own: tours.filter(({ id }) => !inTrips.has(id)) };
 }
 
 /** The tours in view, or all of them; a search leaves some out. */

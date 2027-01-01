@@ -17,7 +17,8 @@
       name="description"
       content="Upload GPX rides (cycling or motorcycling) and see your routes on the map."
     />
-    <!-- One colour, which theme-boot.js and ui/theme.js keep on the chosen theme. -->
+    <!-- One colour, which theme-boot.js and ui/theme.js keep on the chosen theme; the script runs
+         before any stylesheet below, so the first paint already shows it. -->
     <meta name="theme-color" content="#f8fafc" />
     <script src="theme-boot.js"></script>
     <link rel="icon" href="favicon.png" type="image/png" />
@@ -36,9 +37,6 @@
     <!-- This page is also MSAL's redirect URI: app.js relays the sign-in answer through the bridge. -->
     <script src="vendor/msal-redirect-bridge.min.js" defer></script>
     <script src="config.js" defer></script>
-
-    <!-- Before any stylesheet: the first paint already shows the chosen theme. -->
-    <script src="theme-boot.js"></script>
 
     <!-- Linked in this order, which is the cascade order; no @import, so they load in parallel.
          A disabled one is loaded by ui/styles.js, with the screen it is for. -->

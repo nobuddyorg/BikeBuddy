@@ -372,11 +372,8 @@ describe('toursOutsideTrips', () => {
     const [first, second, third] = ['a', 'b', 'c'].map((id) => ({ id }));
     const trips = [{ tourIds: ['a', 'gone'] }, { tourIds: ['c'] }];
 
-    expect(toursOutsideTrips([first, second, third], trips)).toEqual({
-      own: [second],
-      inTripsCount: 2,
-    });
-    expect(toursOutsideTrips([first], [])).toEqual({ own: [first], inTripsCount: 0 });
+    expect(toursOutsideTrips([first, second, third], trips)).toEqual({ own: [second] });
+    expect(toursOutsideTrips([first], [])).toEqual({ own: [first] });
   });
 });
 

@@ -1,6 +1,5 @@
 // The picture itself: drawn on a canvas, then handed to the device.
 import { PLANNED_TINT } from '../lib/lineColours.js';
-import { shareLayout } from '../lib/shareLayout.js';
 import { discsOn } from '../lib/shareDiscs.js';
 import { brightColour, GROUND } from '../lib/shareColours.js';
 import { pictureFileName } from '../lib/files.js';
@@ -177,15 +176,14 @@ export const loadTitleFont = () => document.fonts.load(TITLE_FONT).catch(console
 
 /**
  * @param {{
- *   canvas: HTMLCanvasElement, format: string, title: string, date: string, image?: ImageBitmap,
- *   tiles?: { image: HTMLImageElement, x: number, y: number, side: number }[],
- *   lines: { parts: [number, number][][], colour: string, dashed: boolean, number: number, isPlanned?: boolean }[],
- *   figures: import('../lib/shareLayout.js').Figure[],
- * }} picture `lines` as they may be seen by others
+ *   canvas: HTMLCanvasElement,
+ *   layout: ReturnType<import('../lib/shareLayout.js').shareLayout>,
+ *   image?: ImageBitmap,
+ *   tiles?: { image: HTMLImageElement, url: string, x: number, y: number, side: number }[],
+ * }} drawing the layout as it was answered once, its `transform` also what the tiles were placed by
  */
-export function drawSharePicture({ canvas, image, tiles = [], ...content }) {
+export function drawSharePicture({ canvas, layout, image, tiles = [] }) {
   const context = canvas.getContext('2d');
-  const layout = shareLayout({ ...content, photo: image, measure: measureWith(context) });
   canvas.width = layout.width;
   canvas.height = layout.height;
   context.fillStyle = GROUND;

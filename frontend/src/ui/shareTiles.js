@@ -1,8 +1,8 @@
 // The map behind the lines of a picture to share: OpenStreetMap's raster tiles, the ones the app's
 // map shows. Read only while a picture is made, one small grid, and kept for the session.
 import { tileGrid } from '../lib/shareTiles.js';
-import { shareLayout } from '../lib/shareLayout.js';
 
+// Tiles of several pictures: one picture asks for at most sixty, and a session may share many.
 const MOST_CACHED = 256;
 
 const cache = new Map();
@@ -21,7 +21,8 @@ function tileImage(/** @type {string} */ url) {
     };
     tile.src = url;
   });
-  if (cache.size >= MOST_CACHED) cache.clear();
+  // The oldest goes first, for Map remembers the order they were asked in.
+  if (cache.size >= MOST_CACHED) cache.delete(cache.keys().next().value);
   cache.set(url, image);
   return image;
 }
@@ -30,12 +31,11 @@ function tileImage(/** @type {string} */ url) {
  * The map behind the lines, every tile where it lands on the picture; none at all when one cannot
  * be read, which the picture survives on its drawn ground. Fails with `share.mapFailed`.
  *
- * @param {Record<string, unknown>} picture as composePicture answers it
- * @param {import('../lib/shareLayout.js').Measure} measure as the canvas measures
- * @returns {Promise<{ tiles: { image: HTMLImageElement, url: string, x: number, y: number, side: number }[], problem: string }>}
+ * @param {ReturnType<import('../lib/shareLayout.js').shareLayout>} layout the one the picture is drawn on
+ * @returns {Promise<{ tiles: { image: HTMLImageElement, url: string, x: number, y: number, side: number }[], problem: string }>} tiles
+ *   placed by that very layout's transform
  */
-export async function mapBehind(picture, measure) {
-  const layout = shareLayout({ ...picture, photo: picture.image, measure });
+export async function mapBehind(layout) {
   const grid = tileGrid({ transform: layout.transform, map: layout.map });
   if (!grid) return { tiles: [], problem: '' };
   try {

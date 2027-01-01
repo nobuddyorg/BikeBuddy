@@ -12,6 +12,7 @@ import { state } from './state.js';
 import { closeModal, openModal, wireModalClose } from './modal.js';
 import { loadMapData } from './routes.js';
 import { chosen, figureTexts, resetChoices, syncChoices } from './shareChoices.js';
+import { shareLayout } from '../lib/shareLayout.js';
 import { homeShift } from './shareShift.js';
 import {
   canShareFiles,
@@ -193,14 +194,18 @@ async function makePicture(request) {
     const { read, image, photoProblem } = await readParts({ ...choices, isLatest });
     if (!isLatest()) return null;
     const { picture, problem, mostlyHiddenIds } = composePicture({ choices, read, image });
-    // The real map lies behind the lines unless the rider hides it: the cut keeps the home
-    // anonymous, and where the tiles cannot be read the drawn ground stays instead.
+    // One layout for the picture and its tiles alike: the tiles are placed by the very transform
+    // the lines are drawn by. No tiles while no picture leaves the dialog, or the rider hides the
+    // map; where the tiles cannot be read, the drawn ground stays instead (`share.mapFailed`).
+    const layout = shareLayout({
+      ...picture,
+      photo: picture.image,
+      measure: measureWith(dom.sharePreview.getContext('2d')),
+    });
     const { tiles, problem: mapProblem } =
-      problem || choices.hidesMap
-        ? { tiles: [], problem: '' }
-        : await mapBehind(picture, measureWith(dom.sharePreview.getContext('2d')));
+      problem || choices.hidesMap ? { tiles: [], problem: '' } : await mapBehind(layout);
     if (!isLatest()) return null;
-    drawSharePicture({ canvas: dom.sharePreview, ...picture, tiles });
+    drawSharePicture({ canvas: dom.sharePreview, layout, image, tiles });
     describePreview(picture);
     showButton(problem);
     report({
