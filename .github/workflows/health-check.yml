@@ -23,15 +23,23 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      # Apart from the check: trouble with GitHub's API fails the run and is no outage.
+      - name: Look up the website
+        id: site
+        run: |
+          url=$(gh api "repos/$GH_REPO/pages" --jq .html_url)
+          echo "url=$url" >>"$GITHUB_OUTPUT"
+
       # The published config.js names the API, so a fork needs no setting of its own.
       - name: Ask the website and the API
         id: check
         continue-on-error: true
         timeout-minutes: 7
+        env:
+          SITE: ${{ steps.site.outputs.url }}
         run: |
           fetch() { curl --fail --silent --show-error --location --max-time 30 --retry 3 --retry-delay 20 --retry-all-errors "$1"; }
-          site=$(gh api "repos/$GH_REPO/pages" --jq .html_url)
-          config=$(fetch "${site%/}/config.js")
+          config=$(fetch "${SITE%/}/config.js")
           api=$(grep -oP "apiBaseUrl: '\Khttps://[^']+" <<<"$config")
           fetch "$api/api/v1/health"
 
@@ -50,7 +58,7 @@ jobs:
           if [ "$OUTCOME" = success ]; then
             [ -z "$open" ] || gh issue close "$open" --comment "It answers again: $RUN_URL"
           elif [ -z "$open" ]; then
-            gh issue create --title "$title" --assignee "$ASSIGNEE" --body "The website or \`/api/v1/health\` failed four times in a row: $RUN_URL
+            gh api "repos/$GH_REPO/issues" --silent -f title="$title" -f "assignees[]=$ASSIGNEE" -f body="The website or \`/api/v1/health\` failed four times in a row: $RUN_URL
 
           The budget stop switches the API off on purpose, see docs/how-to/infrastructure.md, \"Budget stop\". This issue closes itself once both answer again."
           fi
