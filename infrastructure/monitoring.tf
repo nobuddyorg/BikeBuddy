@@ -34,12 +34,13 @@ resource "azurerm_monitor_action_group" "ops" {
   }
 }
 
-# Every 15 minutes from one region: enough to notice an outage, a few thousand runs a month.
+# Off, as each run is billed: .github/workflows/health-check.yml asks instead. Kept, as provision.sh refuses a delete.
 resource "azurerm_application_insights_standard_web_test" "health" {
   name                    = "bikebuddy-health"
   location                = azurerm_resource_group.main.location
   resource_group_name     = azurerm_resource_group.main.name
   application_insights_id = azurerm_application_insights.main.id
+  enabled                 = false
   frequency               = 900
   timeout                 = 30
   retry_enabled           = true
@@ -57,6 +58,7 @@ resource "azurerm_application_insights_standard_web_test" "health" {
 
 resource "azurerm_monitor_metric_alert" "health" {
   name                = "bikebuddy-health-down"
+  enabled             = false # with its test
   resource_group_name = azurerm_resource_group.main.name
   scopes              = [azurerm_application_insights_standard_web_test.health.id, azurerm_application_insights.main.id]
   description         = "GET /api/v1/health failed: the API is down."

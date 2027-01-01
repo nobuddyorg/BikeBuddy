@@ -226,7 +226,6 @@ value fails the plan. See the [cost report](../cost-report.md).
 Application Insights (`bikebuddy-insights`), capped at 0.1 GB a day. Each of
 these mails `budget_contact_email` through the `bikebuddy-ops` action group:
 
-- `/api/v1/health` fails its availability test;
 - more than 5 requests fail in 15 minutes, which includes the 503s the route
   planner answers while FOSSGIS's routing server is down, and those of the place
   search while Nominatim is down or the search is switched off;
@@ -235,6 +234,18 @@ these mails `budget_contact_email` through the `bikebuddy-ops` action group:
 
 A failed scheduled run of `process-deletions.yml` opens an issue, or comments
 on the open one.
+
+`health-check.yml` asks the website and `/api/v1/health` every 15 minutes, four
+times before it counts as an outage. It opens one issue for each outage and
+closes it once both answer again; its runs stay green. The issue is assigned to
+the person the schedule runs as, so GitHub notifies them. GitHub starts
+scheduled runs late or drops them: the two daily jobs started 7 to 8 hours late
+at the end of December 2026, so an outage may be noticed hours later. It switches
+the schedule off after 60 days without activity in the repository.
+
+The availability test in `monitoring.tf` did this before and is switched off, as
+each run is billed. To notice an outage within minutes again, set `enabled` of
+the test and of its alert to `true`, for about €1.60 a month.
 
 ### Budget stop
 

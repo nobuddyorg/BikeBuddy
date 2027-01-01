@@ -24,8 +24,8 @@ for a month (see [Reviewing actual costs](#reviewing-actual-costs)).
 | Cosmos DB                   | **Serverless** (pay-per-RU)      | none, but RU/storage are tiny here           | **~€0–1**                  |
 | Blob Storage                | Standard, LRS, Hot               | none                                         | **~€0–0.50**               |
 | Bandwidth (egress)          | pay-per-GB                       | 100 GB/mo                                    | **€0**                     |
-| Monitoring                  | availability test, one log alert | 5 GB of logs, 10 metric alerts               | **~€2**                    |
-| **Total**                   |                                  |                                              | **≈ €2–4 / month**         |
+| Monitoring                  | one log alert                    | 5 GB of logs, 10 metric alerts               | **~€0.50**                 |
+| **Total**                   |                                  |                                              | **≈ €0.50–2 / month**      |
 
 Almost every line is **€0** at this scale. **Monitoring** is a fixed amount;
 **Cosmos DB** and **Blob Storage** meter real usage, and both are pennies for a
@@ -142,7 +142,7 @@ container. Soft delete and versioning (#541) bill deleted files on, at
 the same rate, for [up to 28 days](#deleted-files-are-billed-for-up-to-28-days).
 Cosmos continuous backup at the 7-day tier carries no backup-storage charge.
 
-### Monitoring — ~€2
+### Monitoring — ~€0.50
 
 `infrastructure/monitoring.tf` (#547) sends the Functions host's requests,
 failures and console output to workspace-based Application Insights. Both the
@@ -150,10 +150,14 @@ Log Analytics workspace and Application Insights cap ingestion at 0.1 GB a
 day, which stays inside the workspace's free monthly ingestion (0.1 × 31 = 3.1 GB of
 5 GB). What costs, whether anybody rides or not:
 
-- the availability test on `/api/v1/health`, every 15 minutes from one region:
-  2,880 runs × €0.000547 = €1.58;
 - one log alert on token failures, evaluated every 15 minutes: €0.46;
-- two metric alerts (API down, failed requests): within the 10 free ones.
+- two metric alerts (failed requests, and the one switched off): within the 10 free ones.
+
+Whether the site answers at all is asked by `.github/workflows/health-check.yml`, every 15
+minutes and free in a public repository. The Azure availability test that did it before is
+switched off: it cost €1.58 a month (2,880 runs × €0.000547). The price of the saving is that
+GitHub starts scheduled runs late or drops them, so an outage can be noticed
+[hours later](how-to/infrastructure.md#monitoring).
 
 ### Route planner — €0
 
@@ -193,7 +197,7 @@ number of people could sign up, with 5 GB each.
 
 | Case                                                                 | With the limits                                              | Before them                                       |
 | -------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------- |
-| Every account taken, all space full, normal use                      | **about €4 a month**, about €6 if all have more space        | no upper end: €0.10 a month more per full account |
+| Every account taken, all space full, normal use                      | **about €3 a month**, about €5 if all have more space        | no upper end: €0.10 a month more per full account |
 | One account abusing it for a month, budget stop **working**          | **about €45**, once, then the site is off                    | about €560                                        |
 | All riders abusing it together, budget stop **working**              | about €450, once, then the site is off                       | about €690                                        |
 | One account abusing it for a month, budget stop **without its role** | **about €680**, and every further month                      | about €8,300                                      |
@@ -220,7 +224,6 @@ of December 2026, without tax. 1 USD = €0.9115, the rate that list itself uses
 | Cosmos DB serverless             | €0.258 per million request units (RU)                 |
 | Cosmos DB storage                | €0.228 per GB and month                               |
 | Outgoing data                    | 100 GB a month free, then up to €0.079 per GB         |
-| Availability test                | $0.0006 per run                                       |
 | Log alert, every 15 minutes      | €0.456 a month                                        |
 | Functions Flex, on demand, time  | 100,000 GB-seconds free, then $0.000026 per GB-second |
 | Functions Flex, on demand, calls | 250,000 free, then $0.40 per million                  |
@@ -231,19 +234,19 @@ of December 2026, without tax. 1 USD = €0.9115, the rate that list itself uses
 
 | Item                                                                          | Arithmetic                                      | A month   |
 | ----------------------------------------------------------------------------- | ----------------------------------------------- | --------- |
-| Monitoring                                                                    | €1.58 + €0.46                                   | €2.04     |
+| Monitoring                                                                    | one log alert                                   | €0.46     |
 | Photos and GPX files                                                          | 19 × 0.244 GB + 5 GB = 9.6 GB × €0.0201         | €0.19     |
 | Database, stored: 1,000 long tours each, about 0.1 GB, and 100 plans, 0.01 GB | 20 × 0.11 GB = 2.2 GB × €0.228                  | €0.50     |
 | Database, read: 30 visits a rider, each reading a full account (10,000 RU)    | 20 × 30 × 10,000 = 6 million RU × €0.258        | €1.55     |
 | API: about a minute a visit on an instance of 2 GB                            | 600 × 60 s × 2 GB = 72,000 GB-seconds, all free | €0        |
 | Outgoing data: 50 MB of photos a visit                                        | 600 × 0.05 GB = 30 GB, all free                 | €0        |
-| **Total**                                                                     |                                                 | **€4.28** |
+| **Total**                                                                     |                                                 | **€2.70** |
 
 - **More space for everybody**: 20 × 5 GB = 100 GB × €0.0201 = €2.01 instead of
-  €0.19, together **€6.10**.
+  €0.19, together **€4.52**.
 - **Before the limits**, each further full account added 5 GB × €0.0201 = €0.10
   for files and up to €0.10 for the database, with nothing to stop the hundredth.
-- Both totals are close to or above the default budget of 5, and at 100 % the
+- The second total is close to the default budget of 5, and at 100 % the
   budget switches the site off for everybody. If the space really fills up, raise
   `budget_amount` first.
 
