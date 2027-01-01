@@ -153,11 +153,8 @@ day, which stays inside the workspace's free monthly ingestion (0.1 × 31 = 3.1 
 - one log alert on token failures, evaluated every 15 minutes: €0.46;
 - two metric alerts (failed requests, and the one switched off): within the 10 free ones.
 
-Whether the site answers at all is asked by `.github/workflows/health-check.yml`, every 15
-minutes and free in a public repository. The Azure availability test that did it before is
-switched off: it cost €1.58 a month (2,880 runs × €0.000547). The price of the saving is that
-GitHub starts scheduled runs late or drops them, so an outage can be noticed
-[hours later](how-to/infrastructure.md#monitoring).
+The availability test on `/api/v1/health` is switched off: every 15 minutes it cost €1.58 a
+month (2,880 runs × €0.000547). So [nothing reports an outage](how-to/infrastructure.md#monitoring).
 
 ### Route planner — €0
 

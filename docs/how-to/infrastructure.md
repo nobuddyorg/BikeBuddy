@@ -235,17 +235,10 @@ these mails `budget_contact_email` through the `bikebuddy-ops` action group:
 A failed scheduled run of `process-deletions.yml` opens an issue, or comments
 on the open one.
 
-`health-check.yml` asks the website and `/api/v1/health` every 15 minutes, four
-times before it counts as an outage. It opens one issue for each outage and
-closes it once both answer again; its runs stay green. The issue is assigned to
-the person the schedule runs as, so GitHub notifies them. GitHub starts
-scheduled runs late or drops them: the two daily jobs started 7 to 8 hours late
-at the end of December 2026, so an outage may be noticed hours later. It switches
-the schedule off after 60 days without activity in the repository.
-
-The availability test in `monitoring.tf` did this before and is switched off, as
-each run is billed. To notice an outage within minutes again, set `enabled` of
-the test and of its alert to `true`, for about €1.60 a month.
+Nothing tells you when the site is down: the availability test in `monitoring.tf`
+is switched off, as each run is billed. For a mail within about 15 minutes of an
+outage, set `enabled` of the test and of its alert to `true`, for about €1.60 a
+month.
 
 ### Budget stop
 

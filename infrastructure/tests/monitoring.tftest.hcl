@@ -70,7 +70,7 @@ run "the_billed_availability_test_stays_off" {
   command = plan
   assert {
     condition     = !azurerm_application_insights_standard_web_test.health.enabled && !azurerm_monitor_metric_alert.health.enabled
-    error_message = "Each run of the availability test is billed; the Health Check workflow asks for free."
+    error_message = "Each run of the availability test is billed."
   }
 }
 

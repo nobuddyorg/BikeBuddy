@@ -34,7 +34,7 @@ resource "azurerm_monitor_action_group" "ops" {
   }
 }
 
-# Off, as each run is billed: .github/workflows/health-check.yml asks instead. Kept, as provision.sh refuses a delete.
+# Off, as each run is billed. Kept, as provision.sh refuses a delete.
 resource "azurerm_application_insights_standard_web_test" "health" {
   name                    = "bikebuddy-health"
   location                = azurerm_resource_group.main.location

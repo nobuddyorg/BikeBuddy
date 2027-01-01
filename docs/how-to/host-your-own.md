@@ -30,8 +30,8 @@ ones.
 
 GitHub, sign-in and the map services are free at this size. Azure bills about
 **€0.50 a month** even when nobody rides, for the alert that tells you when
-sign-ins fail, and a few cents to a few euros more with use: 1 GB of photos costs
-about 2 cents a month.
+sign-ins fail (not when the site is down), and a few cents to a few euros more
+with use: 1 GB of photos costs about 2 cents a month.
 
 Two limits in the code protect you: 20 riders and 250 MB of space each, which
 you can change on [your admin page](#9-become-the-admin), and a budget of 5 a month in your currency,
@@ -311,8 +311,7 @@ Never write a secret into a file. Your fork is public.
 
 1. **Actions** tab: confirm that you want to enable workflows.
 2. In the list on the left, open **Deploy** and press **Enable workflow**. Do the
-   same with **Account Deletions** and **Health Check**, which opens an issue when
-   the site is down. GitHub
+   same with **Account Deletions**. GitHub
    [switches off](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)
    everything that runs on a schedule in a new fork.
 3. **CI Gate → Run workflow**, on `main`. It runs all the tests and tells you
@@ -456,8 +455,8 @@ The tests of the forecast fail after that: `trip-weather.spec.ts`, two in
   the deploy refuses to.
 - **Every 60 days.** In a public repository where nothing happens for 60 days,
   GitHub switches the scheduled jobs off. Then deleted riders keep their sign-in
-  account, and nobody tells you when the site is down. Sync the fork from time to
-  time, or enable the three workflows again as in step 6.
+  account. Sync the fork from time to time, or enable the two workflows again as
+  in step 6.
 - **Once a year.** The password of `bikebuddy-ci` runs out after a year, the
   secret of `bikebuddy-deletions` on the date you chose. Put both in your
   calendar. New ones: `az ad sp credential reset --id <appId>`, and step 3,
@@ -471,7 +470,7 @@ every setting.
 ## Stop it or remove it
 
 **Stop:** the Function App → **Stop**. The site no longer answers, the data stays,
-and only storage and the alerts are billed. Switch off the three workflows of step 6
+and only storage and the alerts are billed. Switch off the two workflows of step 6
 as well, or the next deploy fails because the site does not answer.
 
 **Remove everything**, in this order. It deletes all rides and photos of all
