@@ -165,6 +165,7 @@ export const FRONTEND_TARGETS = [
   'src/lib/collectionWords.js',
   'src/lib/collections.js',
   'src/lib/concurrency.js',
+  'src/lib/darkTiles.js',
   'src/lib/dayLine.js',
   'src/lib/dayLoad.js',
   'src/lib/dayOffers.js',

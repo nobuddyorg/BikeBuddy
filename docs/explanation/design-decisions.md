@@ -1217,18 +1217,18 @@ A trip that runs, or starts within a week, opens on the road where there is no n
   too, so the credit is always drawn.
 - **The ground behind the lines is the map itself** (#842): tiles of
   `tile.openstreetmap.org` (`lib/shareTiles.js` chooses them, `ui/shareTiles.js`
-  loads them with `crossOrigin`, or the canvas would be tainted), drawn through the
-  same filter as the map's own tiles in the dark theme, and kept inside the map's
-  rectangle. Under them, and where they cannot be read, the drawn ground stays: a
-  graticule of parallels and meridians in the lines' own projection
-  (`lib/shareGraticule.js`), and the rider's other roads pale, as the map's own
-  layer of them looks (`lib/shareLines.js`, `linesBehind`). The grid and the other
-  roads are cut out around the homes by the same circles as the lines; the tiles
-  are not, for a tile of the whole map tells nothing of where home is. One tile
-  that cannot be read leaves all of them out, and the picture says so
-  (`share.mapFailed`) and stands on its drawn ground.
-- **Hide map** leaves the tiles out and keeps the drawn ground: the picture as it
-  was before the tiles came, for a rider who wants no map on it at all.
+  loads them with `crossOrigin`, or the canvas would be tainted), kept inside the
+  map's rectangle and as dark as the map's own tiles in the dark theme.
+  `lib/darkTiles.js` calculates that pixel by pixel, as Safari has no canvas filter;
+  a test holds it to the CSS filter. Under the tiles, and where they cannot be read,
+  lies a graticule of parallels and meridians in the lines' own projection
+  (`lib/shareGraticule.js`). One tile that cannot be read, or takes more than ten
+  seconds, leaves all of them out, and the picture says so (`share.mapFailed`).
+- **Nothing of the rider's other tours is on it**, and the grid has no gaps around
+  their homes: who shares one ride shows that one only.
+- **Hide map** leaves the tiles out and keeps the grid. With **Hide home** the map still
+  shows where the cut ends of the lines lie, and so roughly where the circle is: **Hide
+  map** or a larger circle tells less.
 - **The homes of all the rider's tours are hidden** (`lib/shareLines.js`), not only
   those of the tours on the picture: a ride may pass the home another one starts
   from. While the points of any tour are missing there is no picture with

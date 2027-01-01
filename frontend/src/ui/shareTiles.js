@@ -4,6 +4,8 @@ import { tileGrid } from '../lib/shareTiles.js';
 
 // Tiles of several pictures: one picture asks for at most sixty, and a session may share many.
 const MOST_CACHED = 256;
+// A picture without its map is better than none: no server is waited for longer.
+const MOST_WAIT_MS = 10_000;
 
 const cache = new Map();
 
@@ -14,11 +16,17 @@ function tileImage(/** @type {string} */ url) {
     const tile = new Image();
     // The picture must stay exportable: the server answers CORS, or the tiles are left out.
     tile.crossOrigin = 'anonymous';
-    tile.onload = () => resolve(tile);
-    tile.onerror = () => {
+    const giveUp = () => {
+      clearTimeout(waiting);
       cache.delete(url);
       reject(new Error(`The tile did not answer: ${url}`));
     };
+    const waiting = setTimeout(giveUp, MOST_WAIT_MS);
+    tile.onload = () => {
+      clearTimeout(waiting);
+      resolve(tile);
+    };
+    tile.onerror = giveUp;
     tile.src = url;
   });
   // The oldest goes first, for Map remembers the order they were asked in.

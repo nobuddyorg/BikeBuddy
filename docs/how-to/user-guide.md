@@ -36,7 +36,7 @@ sign-in account** in that message. You can also
 
 Click **You** to open your account. From there you can set a
 display name (**Save name** appears once you have changed it), pick one of the seven
-languages, export your data, or delete your account with all its tours, plans, collections and photos.
+languages, choose the **Theme** (**Light**, **Dark**, or **System** to follow your device; kept on this device only), export your data, or delete your account with all its tours, plans, collections and photos.
 The privacy notice opens as a page of its own, whose arrow leads back here. **Space** shows how much of
 your storage space your tours and photos take up. Once it is used up, nothing is lost, but new uploads are refused.
 Delete tours or photos to free space, or [host your own copy](host-your-own.md).
@@ -533,15 +533,14 @@ app; where the browser can't do that, **Save** downloads it.
 **Hide home** is on to begin with. It hides every line in a circle around the start
 and end of each tour you have, with a radius of 2 km unless you choose 1, 5 or
 10 km. Your home is not in the middle of the circle, so the line may show again a
-little nearer to it than that on one side. The map's grid and the other roads are
-hidden in the same circles; the map itself stays, for it tells nothing of where
-you live. The picture then shows the length of the visible line, without riding time or climb. The name and the photo are shown as
+little nearer to it than that on one side. The map stays visible there, so others
+can see roughly which area is hidden: choose a larger radius or **Hide map** to
+tell them less. The picture then shows the length of the visible line, without riding time or climb. The name and the photo are shown as
 they are: check that they don't tell where you live.
 
 **Hide map** is off to begin with. It leaves the map out of the picture, so only
-the pale grid lines and the other roads you have ridden are drawn behind the
-lines. If the map cannot be read, the picture is made without it and the dialog
-says so.
+pale grid lines are drawn behind the lines. If the map cannot be read, the picture
+is made without it and the dialog says so. Your other tours are never on the picture.
 
 ## Edit or delete a tour
 

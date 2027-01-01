@@ -3,7 +3,7 @@ import { formatDateRange } from '../lib/format.js';
 import { collectionTotals } from '../lib/collections.js';
 import { routePointSets } from '../lib/routes.js';
 import { figuresOfTrip, visibleFigures, wholeFigures } from '../lib/shareFigures.js';
-import { homesFor, linesBehind, linesWithoutHome, wholeLines } from '../lib/shareLines.js';
+import { linesWithoutHome, wholeLines } from '../lib/shareLines.js';
 import { formatTripDates } from '../lib/tripSummaries.js';
 import * as i18n from './i18n.js';
 import { setVisible } from './dom.js';
@@ -128,21 +128,6 @@ function composePicture({ choices, read, image }) {
       date: shownDate(choices),
       figures: problem ? [] : figureTexts(picturedFigures(lines, choices)),
       lines,
-      // The ground keeps empty where no picture leaves the dialog, as it always has.
-      ...(problem
-        ? {}
-        : {
-            behind: linesBehind({ lines, allLines: read.allLines }),
-            // The homes of the lines as they were read, not as they may be hidden on the picture.
-            homes: homesFor({
-              lines: read.lines,
-              allLines: read.allLines,
-              start: content.planned?.start,
-            }),
-            circle: choices.hidesHome
-              ? { radiusKm: choices.radiusKm, shift: homeShift() }
-              : undefined,
-          }),
       image,
     },
   };
@@ -177,21 +162,20 @@ function describePreview({ title, date, figures }) {
   dom.sharePreview.setAttribute('aria-label', name);
 }
 
-/** What a picture is made of, once all of it is there; a slow one is announced. */
-async function readParts({ photoId, isLatest }) {
-  const waiting = setTimeout(() => {
-    if (isLatest()) report({ error: '', status: t('share.preparing') });
-  }, PREPARING_AFTER_MS);
+/** What a picture is made of, once all of it is there. */
+async function readParts(photoId) {
   const [read, photo] = await Promise.all([tracks, photoImage(photoId), loadTitleFont()]);
-  clearTimeout(waiting);
   return { read, ...photo };
 }
 
 async function makePicture(request) {
   const isLatest = () => request === requests;
   const choices = chosen();
+  const waiting = setTimeout(() => {
+    if (isLatest()) report({ error: '', status: t('share.preparing') });
+  }, PREPARING_AFTER_MS);
   try {
-    const { read, image, photoProblem } = await readParts({ ...choices, isLatest });
+    const { read, image, photoProblem } = await readParts(choices.photoId);
     if (!isLatest()) return null;
     const { picture, problem, mostlyHiddenIds } = composePicture({ choices, read, image });
     // One layout for the picture and its tiles alike: the tiles are placed by the very transform
@@ -204,6 +188,7 @@ async function makePicture(request) {
     });
     const { tiles, problem: mapProblem } =
       problem || choices.hidesMap ? { tiles: [], problem: '' } : await mapBehind(layout);
+    clearTimeout(waiting);
     if (!isLatest()) return null;
     drawSharePicture({ canvas: dom.sharePreview, layout, image, tiles });
     describePreview(picture);
@@ -220,6 +205,8 @@ async function makePicture(request) {
       report({ error: 'share.failed', status: '' });
     }
     return null;
+  } finally {
+    clearTimeout(waiting);
   }
 }
 

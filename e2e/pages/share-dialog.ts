@@ -39,8 +39,10 @@ interface ShareDialog {
     /** How many pixels around a place are the line of the ride itself: the map's tiles lie under
      * everything, so only these tell where the rider has been. */
     linePixelsAround(centre: PicturePoint, radius: number): Promise<number>;
-    /** How many pixels are the drawn ground of a map: its grid and the roads already ridden. */
+    /** How many pixels are the grid that is drawn where no map lies. */
     mapGround(): Promise<number>;
+    /** Red, green and blue of one pixel. */
+    colourAt(place: PicturePoint): Promise<number[]>;
     /** The whole picture, to compare it with another. */
     content(): Promise<string>;
   };
@@ -70,11 +72,8 @@ interface ShareDialog {
 
 const LINE_COLOUR = [0x60, 0xa5, 0xfa];
 const GROUND_COLOUR = [0x1e, 0x29, 0x3b];
-/** What the map's ground is drawn in over the plain one, at its alpha: the grid, and the roads already ridden. */
-const DRAWN_COLOURS = [
-  [0x52, 0x5d, 0x6d],
-  [0x5b, 0x65, 0x75],
-];
+/** What the grid is drawn in over the plain ground, at its alpha. */
+const DRAWN_COLOURS = [[0x52, 0x5d, 0x6d]];
 
 export function initShareDialog(page: Page): ShareDialog {
   const root = page.locator('#share-modal');
@@ -206,6 +205,16 @@ export function initShareDialog(page: Page): ShareDialog {
           return count;
         },
         { ground: GROUND_COLOUR, drawn: DRAWN_COLOURS },
+      ),
+    colourAt: async ({ x, y }: PicturePoint) =>
+      locators.preview.evaluate(
+        (canvas: HTMLCanvasElement, place) => [
+          ...canvas
+            .getContext('2d')!
+            .getImageData(Math.round(place.x), Math.round(place.y), 1, 1)
+            .data.slice(0, 3),
+        ],
+        { x, y },
       ),
     content: async () =>
       locators.preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()),

@@ -378,15 +378,6 @@ describe('the lines', () => {
 });
 
 describe('the ground behind the lines', () => {
-  it('places the roads behind it by the projection of the shown lines', () => {
-    const { lines, behind } = layout({
-      lines: [ride([0, 0], [0, 1])],
-      behind: [{ id: 'b', parts: [[[0, 0.25]]] }],
-    });
-    expect(behind[0].parts[0][0].x).toBeCloseTo(316, 9);
-    expect(behind[0].parts[0][0].y).toBeCloseTo(lines[0].parts[0][0].y, 9);
-  });
-
   it('draws the grid in the same projection, inside the map', () => {
     const { map, grid } = layout({ lines: [ride([0, 0], [0, 1])] });
     // 896 pixels to a degree: the power of two of a degree that keeps 128 apart is a quarter, and
@@ -407,59 +398,19 @@ describe('the ground behind the lines', () => {
     }
   });
 
-  it('hides the grid and the roads behind round the homes, like the lines', () => {
-    const shown = layout({ lines: [ride([48, 8], [48, 9])] });
-    const homeAt = shown.lines[0].parts[0][0];
-    const span = shown.lines[0].parts[0].at(-1).y - homeAt.y;
-    const pixelsPerKm = Math.abs(span) / 111.195;
-    const hidden = layout({
-      lines: [ride([48, 8], [48, 9])],
-      behind: [
-        {
-          id: 'b',
-          parts: [
-            [
-              [48, 8],
-              [48, 8.02],
-            ],
-          ],
-        },
-      ],
-      homes: [{ lat: 48, lon: 8 }],
-      circle: { radiusKm: 5, shift: 0.3 },
-    });
-    const near = (placed) =>
-      placed
-        .flatMap(({ parts }) => parts.flat())
-        .filter(({ x, y }) => Math.hypot(x - homeAt.x, y - homeAt.y) < 2.9 * pixelsPerKm);
-    expect(near(hidden.grid)).toEqual([]);
-    expect(near(hidden.behind)).toEqual([]);
-    expect(hidden.grid.length).toBeGreaterThan(0);
-  });
-
-  it('leaves the ground whole while the homes are shown', () => {
-    const ground = {
-      behind: [
-        {
-          id: 'b',
-          parts: [
-            [
-              [48, 8],
-              [48, 8.5],
-            ],
-          ],
-        },
-      ],
-      homes: [{ lat: 48, lon: 8 }],
-    };
-    const whole = layout({ lines: [ride([48, 8], [48, 9])], ...ground });
-    const cut = layout({
-      lines: [ride([48, 8], [48, 9])],
-      ...ground,
-      circle: { radiusKm: 5, shift: 0.3 },
-    });
-    expect(whole.behind).not.toEqual(cut.behind);
-    expect(whole.grid).not.toEqual(cut.grid);
+  it.each([
+    ['in the north', [48, 8], [48.5, 8.5], [49, 9]],
+    ['in the south-west', [-49, -9], [-48.5, -8.5], [-48, -8]],
+    ['west of the date line', [0, 179], [0.5, 179.5], [1, -179]],
+    ['east of the date line', [0, 179], [0.5, -179.5], [1, -179]],
+  ])('lays the grid where the lines have the same place, %s', (_, from, between, to) => {
+    const { lines, grid } = layout({ lines: [ride(from, between, to)] });
+    const [, place] = lines[0].parts[0];
+    const lies = (axis) =>
+      grid.some(({ parts: [part] }) =>
+        part.every((point) => Math.abs(point[axis] - place[axis]) < 0.001),
+      );
+    expect([lies('x'), lies('y')]).toEqual([true, true]);
   });
 
   it('needs no grid where no line gives the map its place', () => {

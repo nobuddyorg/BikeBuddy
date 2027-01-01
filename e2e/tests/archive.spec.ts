@@ -136,10 +136,14 @@ staticTest.describe('a trip nobody has ridden yet', () => {
   });
 });
 
-staticTest('the rides of a trip are not in the list', async ({ on, page }) => {
-  const { a11y, list } = on(page);
-  await page.goto('/');
-  await expect(list.locators.count).toHaveText('0');
-  await expect(list.locators.rows).toHaveCount(0);
-  await a11y.check('the list of tours that leaves some to their trips');
-});
+staticTest(
+  'the rides of a trip are not in the list, which says where they are',
+  async ({ on, page }) => {
+    const { a11y, list } = on(page);
+    await page.goto('/');
+    await expect(list.locators.count).toHaveText('0');
+    await expect(list.locators.rows).toHaveCount(0);
+    await expect(list()).toContainText(english['tours.allInTrips']);
+    await a11y.check('the list of tours that leaves some to their trips');
+  },
+);

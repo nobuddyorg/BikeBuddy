@@ -106,6 +106,7 @@ const PRECACHE_URLS = [
   'lib/collectionWords.js',
   'lib/collections.js',
   'lib/concurrency.js',
+  'lib/darkTiles.js',
   'lib/dayLine.js',
   'lib/dayLoad.js',
   'lib/dayOffers.js',

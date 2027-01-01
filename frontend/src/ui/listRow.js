@@ -113,16 +113,21 @@ export const listRow = ({ item, status, actions }) => ({
   update: (row) => updateRow(row, status),
 });
 
-/** What a list says when the filters leave nothing of it. */
-export const NO_MATCH_ROW = {
-  key: 'no-match',
+const wordsRow = ({ key, labelKey }) => ({
+  key,
   create() {
     const row = document.createElement('li');
     row.className = 'tour-empty';
-    row.textContent = i18n.t('tours.noMatch');
+    row.textContent = i18n.t(labelKey);
     return row;
   },
-};
+});
+
+/** What a list says when the filters leave nothing of it. */
+export const NO_MATCH_ROW = wordsRow({ key: 'no-match', labelKey: 'tours.noMatch' });
+
+/** What the list of tours says when all of them lie in their trips. */
+export const ALL_IN_TRIPS_ROW = wordsRow({ key: 'all-in-trips', labelKey: 'tours.allInTrips' });
 
 /** Shows these rows of `listRow` alone; the one that has the focus keeps it, also with another name or place. */
 export function showRows(list, rows) {
