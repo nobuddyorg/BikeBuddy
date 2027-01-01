@@ -24,11 +24,11 @@
     "mutation:summary": "node scripts/mutation-summary.mjs --title 'Mutation testing (functions)' --artifact mutation-report-functions"
   },
   "dependencies": {
-    "@azure/cosmos": "^4.10.2",
+    "@azure/cosmos": "^4.10.4",
     "@azure/functions": "^4.17.1",
     "@azure/storage-blob": "^12.34.0",
     "busboy": "^1.6.0",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "jsonwebtoken": "^9.0.2",
     "jwks-rsa": "^4.1.0",
     "sharp": "^0.35.6",
