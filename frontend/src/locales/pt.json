@@ -1380,5 +1380,6 @@
   "loop.noneAtAll": "Não foi encontrada nenhuma volta aqui.",
   "holiday.country": "Feriado ({place}): muitas lojas podem estar fechadas.",
   "holiday.region": "Feriado na região de {place}: muitas lojas podem estar fechadas.",
-  "holiday.partly": "Feriado em partes da região de {place}: muitas lojas podem estar fechadas."
+  "holiday.partly": "Feriado em partes da região de {place}: muitas lojas podem estar fechadas.",
+  "profile.themeAria": "Mudar tema"
 }

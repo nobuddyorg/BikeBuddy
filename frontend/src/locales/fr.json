@@ -1380,5 +1380,6 @@
   "loop.noneAtAll": "Aucune boucle n'a été trouvée ici.",
   "holiday.country": "Jour férié ({place}) : de nombreux magasins peuvent être fermés.",
   "holiday.region": "Jour férié dans la région de {place} : de nombreux magasins peuvent être fermés.",
-  "holiday.partly": "Jour férié dans une partie de la région de {place} : de nombreux magasins peuvent être fermés."
+  "holiday.partly": "Jour férié dans une partie de la région de {place} : de nombreux magasins peuvent être fermés.",
+  "profile.themeAria": "Changer de thème"
 }

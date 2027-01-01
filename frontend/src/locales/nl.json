@@ -1380,5 +1380,6 @@
   "loop.noneAtAll": "Hier is geen rondrit gevonden.",
   "holiday.country": "Feestdag ({place}): veel winkels kunnen gesloten zijn.",
   "holiday.region": "Feestdag in de regio rond {place}: veel winkels kunnen gesloten zijn.",
-  "holiday.partly": "Feestdag in delen van de regio rond {place}: veel winkels kunnen gesloten zijn."
+  "holiday.partly": "Feestdag in delen van de regio rond {place}: veel winkels kunnen gesloten zijn.",
+  "profile.themeAria": "Thema wijzigen"
 }

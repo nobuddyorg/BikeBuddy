@@ -2989,23 +2989,21 @@
             <div>
               <dt data-i18n="profile.theme"></dt>
               <dd>
-                <!-- Native radios: the arrow keys switch, screen readers announce them;
-                     styled as one control in language-and-utilities.css. -->
-                <fieldset id="theme-chooser" class="theme-chooser">
-                  <legend class="visually-hidden" data-i18n="profile.theme"></legend>
-                  <label>
-                    <input type="radio" name="theme" value="system" />
-                    <span data-i18n="profile.themeSystem"></span>
-                  </label>
-                  <label>
-                    <input type="radio" name="theme" value="light" />
-                    <span data-i18n="profile.themeLight"></span>
-                  </label>
-                  <label>
-                    <input type="radio" name="theme" value="dark" />
-                    <span data-i18n="profile.themeDark"></span>
-                  </label>
-                </fieldset>
+                <!-- The same disclosure as the language above: a button that holds the choice,
+                     and a menu of buttons; on a phone the menu is the bottom sheet. -->
+                <div id="theme-switcher">
+                  <button
+                    id="btn-theme"
+                    type="button"
+                    class="lang-btn"
+                    aria-expanded="false"
+                  ></button>
+                  <ul
+                    id="theme-menu"
+                    class="sort-menu-list hidden"
+                    data-i18n-aria-label="profile.theme"
+                  ></ul>
+                </div>
               </dd>
             </div>
           </dl>

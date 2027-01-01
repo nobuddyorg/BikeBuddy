@@ -18,7 +18,9 @@ interface ProfileModal {
     /** Types the confirmation phrase into the open delete-account dialog and confirms. */
     confirmDeleteAccount(): Promise<void>;
     openLanguageMenu(): Promise<void>;
-    /** Picks a theme setting ('system', 'light' or 'dark') through its label. */
+    /** Opens the menu of the theme, without choosing. */
+    openThemeMenu(): Promise<void>;
+    /** Picks a theme setting ('system', 'light' or 'dark') from its menu. */
     chooseTheme(choice: 'system' | 'light' | 'dark'): Promise<void>;
     close(): Promise<void>;
   };
@@ -44,10 +46,9 @@ interface ProfileModal {
       option(code: string): Locator;
     };
     theme: {
-      /** The label of one choice ('system', 'light', 'dark'); a tap on it chooses. */
+      button: Locator;
+      menu: Locator;
       option(choice: 'system' | 'light' | 'dark'): Locator;
-      /** The radio of one choice, for reading its state and for the keyboard. */
-      radio(choice: 'system' | 'light' | 'dark'): Locator;
     };
     buttons: {
       saveName: Locator;
@@ -92,10 +93,10 @@ export function initProfileModal(page: Page): ProfileModal {
       option: (code: string) => page.locator(`#lang-menu [data-value="${code}"]`),
     },
     theme: {
+      button: page.locator('#btn-theme'),
+      menu: page.locator('#theme-menu'),
       option: (choice: 'system' | 'light' | 'dark') =>
-        page.locator(`#theme-chooser label:has(input[value="${choice}"])`),
-      radio: (choice: 'system' | 'light' | 'dark') =>
-        page.locator(`#theme-chooser input[value="${choice}"]`),
+        page.locator(`#theme-menu [data-value="${choice}"]`),
     },
     buttons: {
       saveName: page.locator('#btn-save-profile-name'),
@@ -135,8 +136,11 @@ export function initProfileModal(page: Page): ProfileModal {
     },
     openDeleteAccount: async () => locators.buttons.deleteAccount.click(),
     openLanguageMenu: async () => locators.lang.button.click(),
-    chooseTheme: async (choice: 'system' | 'light' | 'dark') =>
-      locators.theme.option(choice).click(),
+    openThemeMenu: async () => locators.theme.button.click(),
+    chooseTheme: async (choice: 'system' | 'light' | 'dark') => {
+      await locators.theme.button.click();
+      await locators.theme.option(choice).click();
+    },
     close: async () => locators.buttons.close.click(),
   };
   return Object.assign(() => root, { locators, do: interactions });

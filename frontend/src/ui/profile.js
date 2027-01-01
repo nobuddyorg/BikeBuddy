@@ -8,7 +8,6 @@ import { toast } from './toast.js';
 import { saveFile } from './saveFile.js';
 import { openModal, closeModal, wireModalClose } from './modal.js';
 import { openAdminPage } from './adminEntry.js';
-import { loadThemeChoice, saveThemeChoice } from './theme.js';
 import { renderNav } from './places.js';
 import { leaveAccount } from './router.js';
 import { showSpace } from './spaceBar.js';
@@ -18,8 +17,6 @@ import {
   languageButton,
   setVisible,
   profileModal,
-  themeChooser,
-  themeChoices,
   profileAvatar,
   profileTitle,
   profileNameInput,
@@ -58,7 +55,6 @@ function renderAllowance() {
 function renderProfile() {
   profileTitle.textContent = state.user.name || t('profile.yourAccount');
   profileAvatar.textContent = initials(state.user.name || state.user.email);
-  for (const input of themeChoices) input.checked = input.value === loadThemeChoice();
   profileEmail.textContent = state.user.email || '—';
   profileMemberSince.textContent = state.user.createdAt
     ? formatDate(state.user.createdAt, i18n.intlLocale())
@@ -227,7 +223,6 @@ export function setup() {
   adminButton.addEventListener('click', openAdminPageFromProfile);
   profileNameForm.addEventListener('submit', saveProfileName);
   profileNameInput.addEventListener('input', updateSaveNameState);
-  themeChooser.addEventListener('change', ({ target }) => saveThemeChoice(target.value));
   exportDataButton.addEventListener('click', downloadMyData);
   deleteAccountButton.addEventListener('click', openDeleteAccountModal);
   deleteAccountInput.addEventListener('input', updateDeleteAccountConfirmState);

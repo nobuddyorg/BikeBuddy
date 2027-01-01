@@ -1,4 +1,5 @@
 import { SUPPORTED_LOCALES } from '../lib/i18n.js';
+import { THEME_CHOICES } from '../lib/themeChoice.js';
 import {
   DEFAULT_LINE_STYLE,
   WEIGHT_MIN,
@@ -11,6 +12,7 @@ import {
 import { formatPercent } from '../lib/format.js';
 import * as i18n from './i18n.js';
 import { saveLineStyle } from './lineStyleStorage.js';
+import { loadThemeChoice, saveThemeChoice } from './theme.js';
 import { state } from './state.js';
 import { redrawRoutes } from './routes.js';
 import { loadProfile } from './profileEntry.js';
@@ -34,6 +36,9 @@ import {
   languageButton,
   languageMenu,
   languageSwitcher,
+  themeButton,
+  themeMenu,
+  themeSwitcher,
   signedOutLanguageSelect,
 } from './dom.js';
 
@@ -54,6 +59,44 @@ export function setupLanguageSwitcher() {
     onChoose: async (code) => {
       const { selectLanguage } = await loadProfile();
       await selectLanguage(code);
+    },
+  });
+}
+
+const THEME_LABELS = {
+  system: 'profile.themeSystem',
+  light: 'profile.themeLight',
+  dark: 'profile.themeDark',
+};
+const THEME_ICONS = { system: 'display', light: 'sun', dark: 'moon' };
+
+// The theme is this device's alone and applies without a reload, so unlike the language the
+// trigger itself is re-rendered with the choice it now holds.
+function renderThemeButton(choice) {
+  const name = t(THEME_LABELS[choice]);
+  themeButton.replaceChildren(
+    createIcon(THEME_ICONS[choice]),
+    createTextSpan('', name),
+    createIcon('chevron-right'),
+  );
+  themeButton.setAttribute('aria-label', `${name}, ${t('profile.themeAria')}`);
+}
+
+export function setupThemeSwitcher() {
+  renderThemeButton(loadThemeChoice());
+  wireSortMenu({
+    container: themeSwitcher,
+    trigger: themeButton,
+    menu: themeMenu,
+    options: THEME_CHOICES.map((key) => ({
+      key,
+      labelKey: THEME_LABELS[key],
+      icon: THEME_ICONS[key],
+    })),
+    chosen: loadThemeChoice,
+    onChoose: (choice) => {
+      saveThemeChoice(choice);
+      renderThemeButton(choice);
     },
   });
 }

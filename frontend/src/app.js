@@ -59,7 +59,12 @@ import { lazily, openOnTap } from './ui/screens.js';
 import { debounce } from './lib/debounce.js';
 import { isSelectAllShortcut } from './lib/shortcuts.js';
 import { tickAllShown } from './ui/selectMode.js';
-import { setupLanguageSwitcher, setupSignedOutLanguage, setupLineStyleMenu } from './ui/menus.js';
+import {
+  setupLanguageSwitcher,
+  setupSignedOutLanguage,
+  setupLineStyleMenu,
+  setupThemeSwitcher,
+} from './ui/menus.js';
 import { initTheme } from './ui/theme.js';
 import {
   openModal,
@@ -335,6 +340,7 @@ async function start() {
     document.body.classList.remove('i18n-loading');
   }
   setupLanguageSwitcher();
+  setupThemeSwitcher();
   setupSignedOutLanguage();
   setupLineStyleMenu();
   setupPlannerEntry({ showPlan });

@@ -1380,5 +1380,6 @@
   "loop.noneAtAll": "Hier wurde keine Rundtour gefunden.",
   "holiday.country": "Feiertag ({place}): Viele Geschäfte können geschlossen sein.",
   "holiday.region": "Feiertag in der Region um {place}: Viele Geschäfte können geschlossen sein.",
-  "holiday.partly": "Feiertag in Teilen der Region um {place}: Viele Geschäfte können geschlossen sein."
+  "holiday.partly": "Feiertag in Teilen der Region um {place}: Viele Geschäfte können geschlossen sein.",
+  "profile.themeAria": "Design ändern"
 }

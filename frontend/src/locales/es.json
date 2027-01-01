@@ -1380,5 +1380,6 @@
   "loop.noneAtAll": "No se ha encontrado ninguna ruta circular aquí.",
   "holiday.country": "Festivo ({place}): muchas tiendas pueden estar cerradas.",
   "holiday.region": "Festivo en la región de {place}: muchas tiendas pueden estar cerradas.",
-  "holiday.partly": "Festivo en algunas zonas de la región de {place}: muchas tiendas pueden estar cerradas."
+  "holiday.partly": "Festivo en algunas zonas de la región de {place}: muchas tiendas pueden estar cerradas.",
+  "profile.themeAria": "Cambiar el tema"
 }

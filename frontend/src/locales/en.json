@@ -1380,5 +1380,6 @@
   "loop.noneAtAll": "No loop was found here.",
   "holiday.country": "Public holiday ({place}): many shops may be closed.",
   "holiday.region": "Public holiday in the region around {place}: many shops may be closed.",
-  "holiday.partly": "Public holiday in parts of the region around {place}: many shops may be closed."
+  "holiday.partly": "Public holiday in parts of the region around {place}: many shops may be closed.",
+  "profile.themeAria": "Change theme"
 }

@@ -32,15 +32,24 @@ staticTest.describe('the theme setting', () => {
     },
   );
 
-  staticTest('the choices are reached and switched by the arrow keys', async ({ on, page }) => {
-    await page.goto('/');
-    await on(page).main.do.openProfile();
-    const theme = on(page).modal.profile.locators.theme;
+  staticTest(
+    'the menu opens by keyboard, closes on Escape, and gives the focus back',
+    async ({ on, page }) => {
+      await page.goto('/');
+      await on(page).main.do.openProfile();
+      const theme = on(page).modal.profile.locators.theme;
 
-    await theme.radio('system').focus();
-    await page.keyboard.press('ArrowRight');
+      await theme.button.focus();
+      await page.keyboard.press('Enter');
 
-    await expect(theme.radio('light')).toBeChecked();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  });
+      await expect(theme.button).toHaveAttribute('aria-expanded', 'true');
+      await expect(theme.option('dark')).toBeVisible();
+      await on(page).a11y.check('the theme menu open');
+
+      await page.keyboard.press('Escape');
+
+      await expect(theme.button).toHaveAttribute('aria-expanded', 'false');
+      await expect(theme.button).toBeFocused();
+    },
+  );
 });
