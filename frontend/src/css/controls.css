@@ -50,8 +50,8 @@
 }
 
 :where(input[type='checkbox']:checked) {
-  border-color: var(--color-primary-strong);
-  background: var(--color-primary-strong);
+  border-color: var(--color-primary);
+  background: var(--color-primary);
 }
 
 :where(input[type='checkbox']:not(.switch):checked)::before {
@@ -59,13 +59,13 @@
   width: 6px;
   height: 11px;
   margin-bottom: 3px;
-  border: solid #fff;
+  border: solid var(--color-on-primary);
   border-width: 0 2px 2px 0;
   rotate: 45deg;
 }
 
 :where(input[type='radio']) {
-  accent-color: var(--color-primary-strong);
+  accent-color: var(--color-primary);
 }
 
 :where(input[type='range']) {
@@ -135,8 +135,8 @@
 }
 
 .btn-primary {
-  background: var(--color-primary-strong);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .btn-secondary {
@@ -164,7 +164,7 @@
 /* A finger leaves the shade behind on what it has tapped. */
 @media (hover: hover) {
   .btn-primary:hover:not(:disabled) {
-    background: var(--color-primary-strong-hover);
+    background: var(--color-primary-hover);
   }
 
   .btn-secondary:hover:not(:disabled) {

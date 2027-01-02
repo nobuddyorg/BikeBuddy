@@ -34,14 +34,16 @@ function contrastRatio(foreground, background) {
 const AA_NORMAL_TEXT = 4.5;
 
 describe('WCAG AA contrast of the colour tokens', () => {
-  it('white text on --color-primary-strong (.btn-primary) clears 4.5:1', () => {
-    const background = readColor('color-primary-strong', rootBlock);
-    expect(contrastRatio('#ffffff', background)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+  it('--color-on-primary on --color-primary (.btn-primary) clears 4.5:1', () => {
+    const foreground = readColor('color-on-primary', rootBlock);
+    const background = readColor('color-primary', rootBlock);
+    expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
   });
 
-  it('white text on --color-primary-strong-hover clears 4.5:1', () => {
-    const background = readColor('color-primary-strong-hover', rootBlock);
-    expect(contrastRatio('#ffffff', background)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
+  it('--color-on-primary on --color-primary-hover clears 4.5:1', () => {
+    const foreground = readColor('color-on-primary', rootBlock);
+    const background = readColor('color-primary-hover', rootBlock);
+    expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
   });
 
   it('white text on --color-danger-strong (.btn-danger) clears 4.5:1', () => {

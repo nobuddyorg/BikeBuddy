@@ -30,16 +30,16 @@
   --color-ground: #ffffff;
   --color-chosen: #d5e6fc;
   --color-chosen-row: #e8edf4;
-  /* The app's colour on nobuddy.org, also of its icon; -strong is the shade for light pages there, also of logo.svg beside the buttons. */
+  /* The app's colour on nobuddy.org, also the ground of the icon and of logo.svg. */
   --color-primary: #3d91f5;
-  /* White on --color-primary is ~3:1, below AA; filled buttons with text use this. */
-  --color-primary-strong: #1570d1;
-  --color-primary-strong-hover: #115bab;
+  --color-primary-hover: #6aaaf8;
+  /* What is on it, in both themes: white is ~3:1 there, below AA. */
+  --color-on-primary: #0f1117;
   --color-text: #1e293b;
   /* 5:1 on --color-surface-2 (the selected row, code chips). */
   --color-text-muted: #5e6a7d;
   --color-danger: #ef4444;
-  /* The same AA gap as --color-primary, for filled danger buttons. */
+  /* White on --color-danger is below AA; filled danger buttons use this. */
   --color-danger-strong: #b91c1c;
   /* Red text: --color-danger is 3.8:1 on white, below AA for 12px text. */
   --color-danger-text: #b91c1c;
@@ -159,8 +159,12 @@ body {
 }
 
 :where(.btn-primary, .btn-danger, .main-nav-new):focus-visible {
-  outline-color: #fff;
+  outline-color: var(--color-on-primary);
   outline-offset: -4px;
+}
+
+:where(.btn-danger):focus-visible {
+  outline-color: #fff;
 }
 
 /* Nor on the blue frame of what is chosen. */

@@ -97,7 +97,7 @@
   position: absolute;
   inset: 0;
   z-index: 1000;
-  outline: 3px solid var(--color-primary-strong);
+  outline: 3px solid var(--color-primary);
   outline-offset: -3px;
   box-shadow: inset 0 0 0 5px #fff;
   pointer-events: none;

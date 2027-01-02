@@ -111,12 +111,12 @@
 }
 
 .switch:checked {
-  background: var(--color-primary-strong);
-  border-color: var(--color-primary-strong);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 .switch:checked::before {
-  background: #fff;
+  background: var(--color-on-primary);
   transform: translateX(16px);
 }
 
