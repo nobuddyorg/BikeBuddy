@@ -3,6 +3,7 @@ body:not(.prints-book, .prints-trip):has(.collection-panel:not(.hidden)) {
   --color-text: #000;
   --color-text-muted: #000;
   --color-primary-text: #000;
+  --color-warning: #000;
   --color-danger-text: #b91c1c;
   --color-ground: #fff;
   --color-surface: #fff;

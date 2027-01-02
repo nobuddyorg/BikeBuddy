@@ -107,7 +107,7 @@ body:has(:is(#stay-compare-modal, #move-night-modal, #paste-booking-modal):not(.
   flex: none;
   width: var(--icon-s);
   height: var(--icon-s);
-  color: var(--color-primary-text);
+  color: var(--color-warning);
 }
 
 .stay-link {

@@ -652,8 +652,8 @@ part exists once, and a screen says only what is its own.
 - **One head** (`.panel-head`, 56 px, more where larger text needs it): the way back, the name and what else there is to do, for a dialog, a menu, an open tour,
   a plan, a collection, a trip, the planner and the privacy notice. Only what is below it (`.modal-body`, or the panel)
   scrolls, and what ends a form stands in `.dialog-foot` below that, in reach however long the form is.
-- **Chosen looks the same everywhere**: tab, chip, tile and map button have the ground `--color-chosen` and an orange frame.
-  The filled orange is left to the one button that goes on.
+- **Chosen looks the same everywhere**: tab, chip, tile and map button have the ground `--color-chosen` and a blue frame.
+  The filled blue is left to the one button that goes on. Orange (`--color-warning`) is only the sign of a warning.
 - **Corners are square.** Round is only what is a circle: a place on a map, the avatar, what turns. The rule for all
   controls is the first one in `css/controls.css`; boxes set none. Whoever wants round corners again gives that rule, `.btn` in the same
   file and `.modal`, `.sort-menu-list` (`css/dialogs.css`) and `.toast` one property from `css/base.css`.

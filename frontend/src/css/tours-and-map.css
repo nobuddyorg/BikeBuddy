@@ -108,7 +108,7 @@
   outline-offset: -2px;
 }
 
-/* As in base.css: its frame is orange already. */
+/* As in base.css: its frame is blue already. */
 .pin-toggle:has(input:checked:focus-visible) {
   outline-color: var(--color-text);
   outline-offset: -4px;
