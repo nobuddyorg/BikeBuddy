@@ -59,7 +59,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme });
     await page.goto('/');
     const { map, tabs } = on(page);
-    const [text, orange] = await page.evaluate(() => {
+    const [text, primary] = await page.evaluate(() => {
       const probe = document.createElement('i');
       document.body.append(probe);
       return ['--color-text', '--color-primary'].map((name) => {
@@ -72,7 +72,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
     expect(await styleOf(tabs.locators.done, 'outline-color')).toBe(text);
     const { toggle, toggleInput } = map.locators.pins;
     await toggleInput.focus();
-    expect(await styleOf(toggle, 'outline-color')).toBe(orange);
+    expect(await styleOf(toggle, 'outline-color')).toBe(primary);
     await toggleInput.press(' ');
     await expect(toggleInput).toBeChecked();
     expect(await styleOf(toggle, 'outline-color')).toBe(text);

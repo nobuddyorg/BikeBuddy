@@ -126,9 +126,9 @@
 }
 
 .trip-plan[aria-pressed='true'] .trip-plan-number {
-  background: var(--color-primary-strong);
+  background: var(--color-primary);
   border-color: transparent;
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .trip-plan-name {

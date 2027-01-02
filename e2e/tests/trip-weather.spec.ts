@@ -71,7 +71,10 @@ weatherTest.describe('the weather of the next days', () => {
     const storm = message('weather.warn.storm', { speed: '78 km/h' });
 
     await expect(on(page).tripDay(1).locators.warningSign).toBeHidden();
-    await expect(on(page).tripDay(3).locators.warningSign).toContainText(storm);
+    const { warningSign } = on(page).tripDay(3).locators;
+    await expect(warningSign).toContainText(storm);
+    // Orange, as the app's own blue would make it look like a button.
+    await expect(warningSign.locator('svg')).toHaveCSS('color', 'rgb(150, 79, 28)');
     const hint = message('trip.hint.storm', { number: 3, speed: '78 km/h' });
     // The whole line leads there.
     const line = trip.locators.hints.filter({ hasText: hint });

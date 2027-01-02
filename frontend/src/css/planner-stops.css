@@ -67,8 +67,8 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  background: var(--color-primary-strong);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-size: var(--text-xs);
   font-weight: 700;
 }
@@ -104,7 +104,7 @@
 /* The bar at the edge is what tells it apart without colours. */
 .planner-stop.selected {
   background: var(--color-surface-2);
-  box-shadow: inset 4px 0 0 var(--color-primary-strong);
+  box-shadow: inset 4px 0 0 var(--color-primary);
 }
 
 /* Its pin is pointed at on the map. */
@@ -126,7 +126,7 @@
   position: relative;
   z-index: 1;
   background: var(--color-ground);
-  outline: 1px solid var(--color-primary-strong);
+  outline: 1px solid var(--color-primary);
   box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
   transition: none;
 }

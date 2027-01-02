@@ -120,7 +120,7 @@ body:has(#new-trip-panel:not(.hidden) > #first-draft:not(.hidden)) {
 /* The bar at the edge is what tells it apart without colours. */
 .draft-day[aria-pressed='true'] {
   background: var(--color-surface-2);
-  box-shadow: inset 4px 0 0 var(--color-primary-strong);
+  box-shadow: inset 4px 0 0 var(--color-primary);
 }
 
 .draft-day-text {

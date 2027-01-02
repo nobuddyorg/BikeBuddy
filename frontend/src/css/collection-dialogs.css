@@ -182,7 +182,7 @@
 }
 
 .highlight-tours .collection-photo[aria-pressed='true'] {
-  box-shadow: 0 0 0 3px var(--color-primary-strong);
+  box-shadow: 0 0 0 3px var(--color-primary);
 }
 
 @media (min-width: 600px) {

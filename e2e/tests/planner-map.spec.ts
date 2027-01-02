@@ -289,6 +289,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(before).toBe(after);
     expect(thumb).not.toBe(before);
     const [red, , blue] = thumb.split(',').map(Number);
-    expect(red, 'the thumb is orange').toBeGreaterThan(blue + 100);
+    expect(blue, 'the thumb is blue').toBeGreaterThan(red + 100);
   });
 }
